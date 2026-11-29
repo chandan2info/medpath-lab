@@ -196,7 +196,7 @@ const SNAPSHOTS: Record<DateRange, AnalyticsSnapshot> = {
 };
 
 @Injectable({ providedIn: 'root' })
-export class AnalyticsDataService {
+export class AnalyticsFacade {
   private readonly _range = signal<DateRange>('7d');
   private readonly _departmentFilter = signal<string | 'all'>('all');
   private readonly _loading = signal(false);

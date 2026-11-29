@@ -10,6 +10,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 import { UserSessionService } from '../../../core/services/user-session.service';
 import { CursorPreferenceService } from '../../../core/services/cursor-preference.service';
+import { PatientFlowFacade } from '../../../features/test-order/data-access/patient-flow.facade';
 
 interface ChipMenuLink {
   label: string;
@@ -38,6 +39,7 @@ export class UserChipComponent {
   readonly cursorPreference = inject(CursorPreferenceService);
   private readonly router = inject(Router);
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly patientFlow = inject(PatientFlowFacade);
 
   /** Surface this chip sits on — swaps the color tokens it uses. */
   readonly variant = input<'topbar' | 'sidebar'>('topbar');
@@ -64,6 +66,7 @@ export class UserChipComponent {
 
   signOut(): void {
     this.close();
+    this.patientFlow.clearActiveWorkflow();
     this.session.logout();
     this.router.navigateByUrl('/lis-home');
   }

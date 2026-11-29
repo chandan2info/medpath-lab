@@ -6,7 +6,7 @@
 //  Cleared after finalisation or cancellation.
 // ─────────────────────────────────────────────────────────────
 import { Injectable, signal } from '@angular/core';
-import { ResultParameter } from '../../shared/models/lis.models';
+import { ResultParameter } from '../../../shared/models/lis.models';
 
 export interface ReportPreviewData {
   // Patient & sample identifiers
@@ -103,7 +103,7 @@ const DEFAULT_DATA: ReportPreviewData = {
 };
 
 @Injectable({ providedIn: 'root' })
-export class ReportPreviewService {
+export class ReportPreviewFacade {
   private _data = signal<ReportPreviewData>(DEFAULT_DATA);
 
   /** Read-only snapshot for the preview component */

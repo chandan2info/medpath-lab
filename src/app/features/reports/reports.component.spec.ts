@@ -2,7 +2,7 @@ import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
-import { ReportDetail, ReportRow, ReportsDataService } from './reports-data.service';
+import { ReportDetail, ReportRow, ReportsFacade } from './data-access/reports.facade';
 import { ReportsComponent } from './reports.component';
 
 describe('ReportsComponent test heading', () => {
@@ -27,7 +27,7 @@ describe('ReportsComponent test heading', () => {
       providers: [
         provideRouter([]),
         {
-          provide: ReportsDataService,
+          provide: ReportsFacade,
           useValue: {
             reports: signal([report]),
             getReportDetail: () => detail,

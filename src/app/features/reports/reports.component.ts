@@ -1,6 +1,6 @@
 import { Component, signal, computed, ChangeDetectionStrategy, inject } from '@angular/core';
-import { ReportsDataService } from './reports-data.service';
-import type { ReportRow } from './reports-data.service';
+import { ReportsFacade } from './data-access/reports.facade';
+import type { ReportRow } from './data-access/reports.facade';
 import { RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
@@ -17,7 +17,7 @@ type ReportStatusFilter = 'all' | 'pending' | 'generated' | 'dispatched';
   styleUrl: './reports.component.css',
 })
 export class ReportsComponent {
-  private readonly reportsData = inject(ReportsDataService);
+  private readonly reportsData = inject(ReportsFacade);
   private readonly pdfPreferences = inject(PdfPreferencesService);
   readonly customPdfSettings = this.pdfPreferences.customSettingsEnabled;
   reports = this.reportsData.reports;

@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import { StatusPillComponent } from '../../shared/components/status-pill/status-pill.component';
 import { Sample, SampleStatus } from '../../shared/models/lis.models';
 import { TableSort } from '../../shared/utils/table-sort';
-import { SampleTrackingService } from '../../core/services/sample-tracking.service';
+import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
 
 /** Sortable projection of a Sample row — priority/status ranked so STAT/critical sort to the top. */
 interface SampleRow extends Sample {
@@ -45,7 +45,7 @@ const FILTER_OPTS: { label: string; value: SampleStatus | 'all' | 'stat-priority
 })
 export class SampleTrackingComponent {
   private readonly host = inject(ElementRef<HTMLElement>);
-  private readonly svc = inject(SampleTrackingService);
+  private readonly svc = inject(SampleTrackingFacade);
   private readonly route = inject(ActivatedRoute);
 
   protected readonly filterOpts  = FILTER_OPTS;

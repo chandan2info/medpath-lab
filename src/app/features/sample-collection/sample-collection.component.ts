@@ -14,14 +14,14 @@
 //   - full process timeline, not just 4 steps
 //  (For the lab-wide queue view, see Sample Tracking.)
 // ─────────────────────────────────────────────
-import { Component, signal, computed, inject, ChangeDetectionStrategy, HostListener, ElementRef } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy, HostListener, ElementRef, OnInit } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PatientFlowService } from '../../core/services/patient-flow.service';
+import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { Priority } from '../../shared/models/lis.models';
-import { SampleTrackingService } from '../../core/services/sample-tracking.service';
-import { LabWorkflowMockService } from '../../core/services/lab-workflow-mock.service';
+import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
+import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
 
@@ -86,9 +86,9 @@ const TIMELINE_STEPS: WorkflowStep[] = [
   templateUrl: './sample-collection.component.html',
   styleUrl: './sample-collection.component.css',
 })
-export class SampleCollectionComponent {
+export class SampleCollectionComponent implements OnInit {
   private readonly hostRef = inject(ElementRef<HTMLElement>);
-  protected readonly flow          = inject(PatientFlowService);
+  protected readonly flow          = inject(PatientFlowFacade);
   protected readonly barcodeWidths = [2,1,3,1,2,1,1,2,3,1,2,1,2,3,1];
   protected readonly checklistItems = CHECKLIST_ITEMS;
   protected readonly timelineSteps  = TIMELINE_STEPS;
@@ -101,8 +101,8 @@ export class SampleCollectionComponent {
   timePickerExpanded = signal(false);
   readonly datePickerPosition = signal({ top: 0, left: 0, width: 320, maxHeight: 360 });
   private readonly router = inject(Router);
-  private readonly sampleTracking = inject(SampleTrackingService);
-  private readonly workflowStore = inject(LabWorkflowMockService);
+  private readonly sampleTracking = inject(SampleTrackingFacade);
+  private readonly workflowStore = inject(LabWorkflowFacade);
   readonly createdSampleId = signal<string | null>(null);
   readonly previewTube = signal<{ id: string; color: string; label: string; tests: string[] } | null>(null);
   private readonly initialCollectionDateTime = this.toDateTimeLocal(new Date());
@@ -436,6 +436,16 @@ export class SampleCollectionComponent {
   }
 
   get patient() { return this.flow.patient(); }
+
+  ngOnInit(): void {
+    if (!this.flow.patient()) {
+      this.router.navigate(['/dashboard/registration']);
+      return;
+    }
+    if (this.flow.selectedTests().length === 0) {
+      this.router.navigate(['/dashboard/test-order']);
+    }
+  }
   get patientInitials(): string {
     const p = this.patient;
     if (!p) return '?';

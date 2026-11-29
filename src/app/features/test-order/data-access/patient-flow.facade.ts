@@ -5,8 +5,8 @@
 //  Sample Collection workflow.
 // ─────────────────────────────────────────────
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { LabWorkflowMockService } from './lab-workflow-mock.service';
-import { LabTest, Priority, PaymentMode, TestPackage } from '../../shared/models/lis.models';
+import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { LabTest, Priority, PaymentMode, TestPackage } from '../../../shared/models/lis.models';
 
 export interface RegisteredPatient {
   id: string;           // PAT-2406-NNNN
@@ -130,28 +130,19 @@ const KNOWN_PATIENTS: KnownPatientRecord[] = [
 ];
 
 @Injectable({ providedIn: 'root' })
-export class PatientFlowService {
-  private readonly workflowStore = inject(LabWorkflowMockService);
-  private readonly sessionKey = 'medpath.active-patient-flow.v1';
-  readonly activeVisitId = signal<string | null>(this.readSession()?.visitId ?? null);
-  readonly activeOrderId = signal<string | null>(this.readSession()?.orderId ?? null);
-  private readSession(): { patient: RegisteredPatient | null; visitId: string | null; orderId: string | null; testIds: string[]; priority: Priority } | null {
+export class PatientFlowFacade {
+  private readonly workflowStore = inject(LabWorkflowFacade);
+
+  constructor() {
+    // Remove patient state saved by older builds. It is intentionally not
+    // restored because a remembered login must not imply a selected patient.
     try {
-      if (typeof localStorage === 'undefined') return null;
-      const raw = localStorage.getItem(this.sessionKey);
-      return raw ? JSON.parse(raw) : null;
-    } catch { return null; }
+      if (typeof localStorage !== 'undefined') localStorage.removeItem('medpath.active-patient-flow.v1');
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
   }
 
-  private persistSession(): void {
-    try {
-      if (typeof localStorage === 'undefined') return;
-      localStorage.setItem(this.sessionKey, JSON.stringify({
-        patient: this._patient(), visitId: this.activeVisitId(), orderId: this.activeOrderId(),
-        testIds: [...this._selected()], priority: this._priority()
-      }));
-    } catch { /* workflow records remain in the mock repository; session restore is best-effort */ }
-  }
+  readonly activeVisitId = signal<string | null>(null);
+  readonly activeOrderId = signal<string | null>(null);
 
   // ── Master test catalogue ─────────────────
   readonly allTests  = LAB_TESTS;
@@ -167,12 +158,12 @@ export class PatientFlowService {
   }
 
   // ── Registered patient ────────────────────
-  private _patient  = signal<RegisteredPatient | null>(this.readSession()?.patient ?? null);
+  private _patient  = signal<RegisteredPatient | null>(null);
   readonly patient  = this._patient.asReadonly();
 
   // ── Test order ────────────────────────────
-  private _selected  = signal<Set<string>>(new Set(this.readSession()?.testIds ?? []));
-  private _priority  = signal<Priority>(this.readSession()?.priority ?? 'routine');
+  private _selected  = signal<Set<string>>(new Set());
+  private _priority  = signal<Priority>('routine');
   readonly priority  = this._priority.asReadonly();
 
   readonly selectedIds    = this._selected.asReadonly();
@@ -293,7 +284,6 @@ export class PatientFlowService {
     this.activeDraftId.set(null);
     this._discountPct.set(0);
     this._payMode.set('cash');
-    this.persistSession();
     return pat;
   }
 
@@ -304,12 +294,26 @@ export class PatientFlowService {
       return n;
     });
     this.persistActiveDraft();
-    this.persistSession();
   }
 
-  setPriority(p: Priority): void { this._priority.set(p); this.persistActiveDraft(); this.persistSession(); }
+  setPriority(p: Priority): void { this._priority.set(p); this.persistActiveDraft(); }
   setDiscount(pct: number): void { this._discountPct.set(pct); }
   setPayMode(m: PaymentMode): void { this._payMode.set(m); }
+
+  /** Clear patient-scoped transient state when the operator signs out. */
+  clearActiveWorkflow(): void {
+    this._patient.set(null);
+    this.activeVisitId.set(null);
+    this.activeOrderId.set(null);
+    this._selected.set(new Set());
+    this._priority.set('routine');
+    this._discountPct.set(0);
+    this._payMode.set('cash');
+    this.activeDraftId.set(null);
+    try {
+      if (typeof localStorage !== 'undefined') localStorage.removeItem('medpath.active-patient-flow.v1');
+    } catch { /* Storage can be unavailable in restricted browser contexts. */ }
+  }
 
   ensureWorkflowOrder(): string {
     const patient = this._patient();
@@ -325,7 +329,6 @@ export class PatientFlowService {
       discount: this.discountAmt(), total: this.grandTotal()
     });
     this.activeOrderId.set(order.id);
-    this.persistSession();
     return order.id;
   }
 

@@ -1,9 +1,10 @@
 import { Component, ChangeDetectionStrategy, computed, signal, inject, HostListener } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { PatientFlowService } from '../../core/services/patient-flow.service';
-import { LabWorkflowMockService } from '../../core/services/lab-workflow-mock.service';
-import { ReportPreviewService } from '../../core/services/report-preview.service';
-import { PatientHistoryService, HistoryPatientRecord, HistoryVisitRecord } from './services/patient-history.service';
+import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
+import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
+import { ReportPreviewFacade } from '../reports/data-access/report-preview.facade';
+import { PatientHistoryFacade, HistoryPatientRecord, HistoryVisitRecord } from './data-access/patient-history.facade';
+import { createDemoTests, flagFromValue } from '../results/data-access/result-entry.facade';
 
 type VisitRecord = HistoryVisitRecord;
 type PatientRecord = HistoryPatientRecord;
@@ -16,10 +17,10 @@ interface PatientRow { patient: PatientRecord; latest: VisitRecord; }
 })
 export class PatientHistoryComponent {
   private readonly router = inject(Router);
-  private readonly patientFlow = inject(PatientFlowService);
-  private readonly workflowStore = inject(LabWorkflowMockService);
-  private readonly reportPreview = inject(ReportPreviewService);
-  private readonly historyService = inject(PatientHistoryService);
+  private readonly patientFlow = inject(PatientFlowFacade);
+  private readonly workflowStore = inject(LabWorkflowFacade);
+  private readonly reportPreview = inject(ReportPreviewFacade);
+  private readonly historyService = inject(PatientHistoryFacade);
   get allPatients(): PatientRecord[] { return this.historyService.patients(); }
   readonly viewTabs = ['All Patients', 'By Patient', 'By Test', 'Report Comparison', 'Trends & Analytics'];
   readonly detailTabs = ['History', 'Reports', 'Trends'];
@@ -224,10 +225,41 @@ export class PatientHistoryComponent {
     const order = this.workflowStore.orders().find(item => item.id === visit.orderId);
     const patient = this.selectedPatient();
     if (!report || !sample || !result || !order || !patient) { this.notice.set('No finalized report is available for this order.'); return; }
-    const params = Object.entries(result.values).map(([key, value], index) => ({
-      id: 'result-' + index, name: result.parameterLabels?.[key] || key, value: String(value), unit: 'Not available', refLow: null, refHigh: null,
-      refLabel: 'Not available', flag: 'unavailable' as const
-    }));
+    const workflowVisit = this.workflowStore.visits().find(item => item.id === sample.visitId);
+    const recordedAge = patient.age || Number.parseInt(workflowVisit?.ageYears ?? '', 10);
+    const configuredTests = createDemoTests(
+      order.testIds,
+      this.patientFlow.allTests,
+      sample.gender ?? patient.sex.toLowerCase(),
+      sample.dob,
+      sample.collectedAt,
+      Number.isFinite(recordedAge) ? recordedAge : undefined,
+    );
+    const configuredParameters = new Map<string, (typeof configuredTests)[number]['parameters'][number]>(configuredTests.flatMap(test =>
+      test.parameters.map(parameter => [`${test.id}.${parameter.id}`, parameter] as const)
+    ));
+    const params = Object.entries(result.values).map(([key, rawValue], index) => {
+      const value = String(rawValue);
+      const recorded = result.parameterDetails?.[key];
+      const configured = configuredParameters.get(key);
+      const refLabel = recorded?.range || configured?.range || 'Not available';
+      const unit = recorded?.unit || configured?.unit || 'Not available';
+      const rangeBounds = refLabel.match(/[0-9]+(?:\.[0-9]+)?/g)?.map(Number) ?? [];
+      const hasConfiguredRange = rangeBounds.length > 0 && !/not configured|not available|unavailable|as per lab reference|configured range/i.test(refLabel);
+      const flag = hasConfiguredRange
+        ? recorded?.flag ?? flagFromValue(value, refLabel, configured?.criticalLow, configured?.criticalHigh)
+        : 'unavailable';
+      return {
+        id: 'result-' + index,
+        name: result.parameterLabels?.[key] || configured?.name || key,
+        value,
+        unit,
+        refLow: rangeBounds.length > 1 ? rangeBounds[0] : null,
+        refHigh: rangeBounds.length > 1 ? rangeBounds[1] : null,
+        refLabel,
+        flag,
+      };
+    });
     this.reportPreview.stage({
       patientName: patient.name, patientId: patient.id,
       ageGender: patient.age ? patient.age + ' years / ' + patient.sex : patient.sex,
@@ -252,7 +284,7 @@ export class PatientHistoryComponent {
     }, patient.id);
     this.router.navigate(['/dashboard/test-order']);
   }
-  selectedInvoice = signal<import('../../core/services/lab-workflow-mock.service').MockInvoice | null>(null);
+  selectedInvoice = signal<import('../../features/workflow/data-access/lab-workflow.facade').MockInvoice | null>(null);
   showInvoice(visit: VisitRecord): void {
     const invoice = this.workflowStore.invoices().find(item => item.id === visit.invoiceRecordId && item.orderId === visit.orderId);
     if (!invoice) { this.notice.set('No invoice has been generated for this order yet.'); return; }

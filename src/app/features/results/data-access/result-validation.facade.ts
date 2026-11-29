@@ -1,5 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { LabWorkflowMockService } from '../../core/services/lab-workflow-mock.service';
+import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
 
 /**
  * Result-validation data boundary.
@@ -8,8 +8,8 @@ import { LabWorkflowMockService } from '../../core/services/lab-workflow-mock.se
  * validation page and review workflow unchanged.
  */
 @Injectable({ providedIn: 'root' })
-export class ResultValidationDataService {
-  private readonly repository = inject(LabWorkflowMockService);
+export class ResultValidationFacade {
+  private readonly repository = inject(LabWorkflowFacade);
 
   readonly visits = computed(() => this.repository.visits());
   readonly orders = computed(() => this.repository.orders());

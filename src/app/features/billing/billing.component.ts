@@ -7,8 +7,8 @@ import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit } 
 import { Router, RouterLink } from '@angular/router';
 import { NgClass, DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PatientFlowService } from '../../core/services/patient-flow.service';
-import { LabWorkflowMockService } from '../../core/services/lab-workflow-mock.service';
+import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
+import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
 import { PaymentMode } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
@@ -22,9 +22,9 @@ import { PatientCardComponent } from '../../shared/components/patient-card/patie
   styleUrl: './billing.component.css',
 })
 export class BillingComponent implements OnInit {
-  protected readonly flow   = inject(PatientFlowService);
+  protected readonly flow   = inject(PatientFlowFacade);
   private   readonly router = inject(Router);
-  private readonly workflowStore = inject(LabWorkflowMockService);
+  private readonly workflowStore = inject(LabWorkflowFacade);
 
   protected readonly payModes: { id: PaymentMode; icon: string; label: string }[] = [
     { id: 'cash',   icon: 'cash',        label: 'Cash'   },
