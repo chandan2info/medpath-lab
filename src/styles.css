@@ -7222,13 +7222,76 @@ app-root > router-outlet + * {
 }
 
 
-/* Card lift kill switch: preserve pointer magnetism and glass reflection,
-   while removing only the vertical lift and scale when disabled. */
+/* Independent effect switches. Each attribute disables only its named effect. */
 @media (hover: hover) and (pointer: fine) {
-  html[data-card-lift="off"] .pc-page-content .card:hover,
-  html[data-card-lift="off"] .pc-page-content .lis-card:hover,
-  html[data-card-lift="off"] .pc-page-content app-stat-card .stat-card:hover,
-  html[data-card-lift="off"] .pc-page-content .settings-card:hover {
+  html[data-effect-card-lift="off"] .pc-page-content .card:hover,
+  html[data-effect-card-lift="off"] .pc-page-content .lis-card:hover,
+  html[data-effect-card-lift="off"] .pc-page-content app-stat-card .stat-card:hover,
+  html[data-effect-card-lift="off"] .pc-page-content .settings-card:hover {
     transform: translate3d(var(--magnet-x,0px),var(--magnet-y,0px),0) !important;
   }
+  html[data-effect-magnetic-pointer="off"] .pc-page-content .card:hover,
+  html[data-effect-magnetic-pointer="off"] .pc-page-content .lis-card:hover,
+  html[data-effect-magnetic-pointer="off"] .pc-page-content app-stat-card .stat-card:hover,
+  html[data-effect-magnetic-pointer="off"] .pc-page-content .settings-card:hover {
+    --magnet-x: 0px !important;
+    --magnet-y: 0px !important;
+  }
+  html[data-effect-layered-elevation="off"] .pc-page-content .card:hover,
+  html[data-effect-layered-elevation="off"] .pc-page-content .lis-card:hover,
+  html[data-effect-layered-elevation="off"] .pc-page-content app-stat-card .stat-card:hover,
+  html[data-effect-layered-elevation="off"] .pc-page-content .settings-card:hover {
+    box-shadow: var(--shadow-card) !important;
+    border-color: var(--border) !important;
+  }
+  html[data-effect-glass-reflection="off"] .pc-page-content .card::after,
+  html[data-effect-glass-reflection="off"] .pc-page-content .lis-card::after,
+  html[data-effect-glass-reflection="off"] .pc-page-content app-stat-card .stat-card::after,
+  html[data-effect-glass-reflection="off"] .pc-page-content .settings-card::after {
+    display: none !important;
+  }
+}
+html[data-effect-sidebar-indicator="off"] .pc-sidebar.lis-sidebar .nav-item a::before {
+  opacity: 0 !important;
+  transform: scaleY(0) !important;
+  box-shadow: none !important;
+}
+html[data-effect-icon-movement="off"] .pc-sidebar.lis-sidebar .nav-item a .nav-icon,
+html[data-effect-icon-movement="off"] .pc-sidebar.lis-sidebar .nav-item a .nav-label {
+  transform: none !important;
+  filter: none !important;
+}
+html[data-effect-button-feedback="off"] .pc-page-content button:not(:disabled),
+html[data-effect-button-feedback="off"] .pc-page-content .lis-btn:not(:disabled),
+html[data-effect-button-feedback="off"] .pc-page-content [role="button"]:not([aria-disabled="true"]) {
+  transition: none !important;
+}
+html[data-effect-button-feedback="off"] .pc-page-content button:not(:disabled):hover,
+html[data-effect-button-feedback="off"] .pc-page-content .lis-btn:not(:disabled):hover,
+html[data-effect-button-feedback="off"] .pc-page-content [role="button"]:not([aria-disabled="true"]):hover,
+html[data-effect-button-feedback="off"] .pc-page-content button:not(:disabled):active,
+html[data-effect-button-feedback="off"] .pc-page-content .lis-btn:not(:disabled):active,
+html[data-effect-button-feedback="off"] .pc-page-content [role="button"]:not([aria-disabled="true"]):active {
+  transform: none !important;
+  box-shadow: none !important;
+}
+html[data-effect-page-transitions="off"] app-root > router-outlet + * {
+  animation: none !important;
+}
+html[data-effect-staggered-entrance="off"] .pc-page-content > *,
+html[data-effect-staggered-entrance="off"] .dashboard-section > * {
+  animation: none !important;
+}
+html[data-effect-chart-animations="off"] .chart-area-placeholder svg path[stroke="var(--primary)"],
+html[data-effect-chart-animations="off"] .chart-area-placeholder svg path[stroke="var(--secondary)"] {
+  animation: none !important;
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+}
+html[data-effect-progress-animations="off"] .stat-progress-fill {
+  animation: none !important;
+  transform: none !important;
+}
+html[data-effect-progress-animations="off"] .stat-progress-fill::after {
+  display: none !important;
 }

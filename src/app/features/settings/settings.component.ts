@@ -2,7 +2,7 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ThemeService, Palette } from '../../core/services/theme.service';
 import { CursorPreferenceService } from '../../core/services/cursor-preference.service';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
-import { CardMotionPreferenceService } from '../../core/services/card-motion-preference.service';
+import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/services/interaction-preferences.service';
 
 @Component({
   selector: 'app-settings',
@@ -62,26 +62,32 @@ import { CardMotionPreferenceService } from '../../core/services/card-motion-pre
     </section>
 
     <section class="settings-card motion-card" aria-labelledby="card-motion-heading">
-      <div class="settings-card-head">
-        <i class="ti ti-layers-intersect settings-card-icon" aria-hidden="true"></i>
+<div class="settings-card-head">
+        <i class="ti ti-sparkles settings-card-icon" aria-hidden="true"></i>
         <div>
-          <h2 id="card-motion-heading" class="settings-card-title">Card hover motion</h2>
-          <p class="settings-card-sub">Control the gentle lift and scale animation when hovering over dashboard cards. Magnetic pointer response and glass reflections remain independent.</p>
+          <h2 id="interaction-heading" class="settings-card-title">Interaction effects</h2>
+          <p class="settings-card-sub">Independently enable or disable each visual transition and hover effect. Your choices apply instantly and are saved on this device.</p>
         </div>
       </div>
-      <div class="mode-row motion-preference-row">
-        <div class="mode-row-text">
-          <span class="theme-label">Enable card lift effect</span>
-          <span class="theme-desc">Cards gently rise and scale when you move the pointer over them.</span>
-        </div>
-        <div class="mode-switch-control">
-          <button type="button" class="mode-switch" role="switch" aria-label="Enable card lift effect"
-            [class.is-on]="cardMotion.enabled()" [attr.aria-checked]="cardMotion.enabled()"
-            (click)="cardMotion.toggle()">
-            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
-          </button>
-          <span class="switch-state">{{ cardMotion.enabled() ? 'On' : 'Off' }}</span>
-        </div>
+      <div class="interaction-preference-list">
+        @for (effect of interactionEffects; track effect.id) {
+          <div class="mode-row interaction-preference-row">
+            <div class="mode-row-text">
+              <span class="theme-label">{{ effect.label }}</span>
+              <span class="theme-desc">{{ effect.description }}</span>
+            </div>
+            <div class="mode-switch-control">
+              <button type="button" class="mode-switch" role="switch"
+                [attr.aria-label]="'Enable ' + effect.label"
+                [class.is-on]="interactions.isEnabled(effect.id)"
+                [attr.aria-checked]="interactions.isEnabled(effect.id)"
+                (click)="interactions.toggle(effect.id)">
+                <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+              </button>
+              <span class="switch-state">{{ interactions.isEnabled(effect.id) ? 'On' : 'Off' }}</span>
+            </div>
+          </div>
+        }
       </div>
     </section>
 
@@ -369,7 +375,8 @@ import { CardMotionPreferenceService } from '../../core/services/card-motion-pre
   `]
 })
 export class SettingsComponent {
-  readonly cardMotion = inject(CardMotionPreferenceService);
+  readonly interactions = inject(InteractionPreferencesService);
+  readonly interactionEffects = INTERACTION_EFFECTS;
   protected readonly theme = inject(ThemeService);
   protected readonly cursor = inject(CursorPreferenceService);
   protected readonly pdfPreferences = inject(PdfPreferencesService);

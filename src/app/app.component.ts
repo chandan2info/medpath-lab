@@ -57,7 +57,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:pointermove', ['$event'])
   onDocumentPointerMove(event: PointerEvent): void {
-    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute('data-effect-magnetic-pointer') === 'off') {
       this.resetMagneticCard();
       return;
     }
