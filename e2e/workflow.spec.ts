@@ -108,6 +108,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   const receiptPdf = await printPreview.pdf({ format: 'A4', printBackground: true });
   const pdfPageCount = (receiptPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
   expect(pdfPageCount, 'receipt should print as one page for a single-test order').toBe(1);
+  await writeFile(testInfo.outputPath('invoice-receipt.pdf'), receiptPdf);
   await printPreview.close();
   await page.getByRole('button', { name: /Open Sample Collection/ }).click();
   await expect(page).toHaveURL(/dashboard\/collection/);
@@ -145,6 +146,35 @@ test('synthetic patient lifecycle flows from registration through history and re
   await submissionDialog.getByRole('button', { name: 'Go to Validation Queue' }).click();
   await expect(page).toHaveURL(/dashboard\/validation/);
 
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
+  await page.getByRole('button', { name: /Review/ }).click();
+  const returnDialog = page.getByRole('dialog', { name: 'Review submitted results' });
+  const dialogBounds = await returnDialog.evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    return { top: bounds.top, bottom: bounds.bottom, viewportHeight: window.innerHeight };
+  });
+  expect(dialogBounds.top).toBeGreaterThanOrEqual(0);
+  expect(dialogBounds.bottom).toBeLessThanOrEqual(dialogBounds.viewportHeight);
+  await returnDialog.getByRole('button', { name: 'Return for correction' }).click();
+  await expect(returnDialog.getByRole('alert')).toContainText('Add a correction note');
+  await page.locator('#return-note').fill('Please verify the entered glucose value.');
+  await page.getByRole('button', { name: 'Return for correction' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Results returned to Result Entry' })).toBeVisible();
+
+  await page.setViewportSize({ width: 975, height: 819 });
+  await page.goto('/#/dashboard/results');
+  await page.getByRole('button', { name: /Returned for correction/ }).click();
+  const returnedRow = page.getByRole('row').filter({ hasText: marker });
+  await expect(returnedRow).toContainText('Returned for correction');
+  await returnedRow.getByRole('button', { name: 'Correct results' }).click();
+  await expect(page.locator('.result-input').first()).toHaveValue('70');
+  await expect(page.getByLabel('Reviewer correction note')).toContainText('Please verify the entered glucose value.');
+  await page.getByRole('button', { name: 'Submit for Validation' }).click();
+  const resubmissionDialog = page.getByRole('dialog', { name: 'Results sent for validation' });
+  await expect(resubmissionDialog).toBeVisible();
+  await resubmissionDialog.getByRole('button', { name: 'Go to Validation Queue' }).click();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
   await page.getByRole('button', { name: /Review/ }).click();
   await page.getByRole('button', { name: 'Approve results' }).click();

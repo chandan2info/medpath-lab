@@ -24,6 +24,9 @@
       <div class="queue-kpi queue-kpi--validation" aria-label="Awaiting validation">
         <i aria-hidden="true" class="ti ti-shield-check"></i><span><strong>{{ queueCounts().validation }}</strong><small>Awaiting validation</small></span>
       </div>
+      <div class="queue-kpi queue-kpi--returned" aria-label="Returned for correction">
+        <i aria-hidden="true" class="ti ti-corner-up-left"></i><span><strong>{{ queueCounts().returned }}</strong><small>Returned for correction</small></span>
+      </div>
       <div class="queue-kpi queue-kpi--muted" aria-label="Not ready yet">
         <i aria-hidden="true" class="ti ti-hourglass"></i><span><strong>{{ queueCounts().notReady }}</strong><small>Not ready yet</small></span>
       </div>
@@ -42,6 +45,7 @@
         <button type="button" [class.filter-chip--active]="queueFilter() === 'READY'" (click)="setQueueFilter('READY')">Ready for entry <span>{{ queueCounts().ready }}</span></button>
         <button type="button" [class.filter-chip--active]="queueFilter() === 'DRAFT'" (click)="setQueueFilter('DRAFT')">Drafts <span>{{ queueCounts().draft }}</span></button>
         <button type="button" [class.filter-chip--active]="queueFilter() === 'VALIDATION'" (click)="setQueueFilter('VALIDATION')">Awaiting validation <span>{{ queueCounts().validation }}</span></button>
+        <button type="button" [class.filter-chip--active]="queueFilter() === 'RETURNED'" (click)="setQueueFilter('RETURNED')">Returned for correction <span>{{ queueCounts().returned }}</span></button>
         <button type="button" [class.filter-chip--active]="queueFilter() === 'NOT_READY'" (click)="setQueueFilter('NOT_READY')">Not ready <span>{{ queueCounts().notReady }}</span></button>
       </div>
       <div class="result-queue-table-wrap">
@@ -54,8 +58,8 @@
                 <td><strong class="queue-order-id">{{ row.sample.id }}</strong><small class="queue-subline">{{ row.sample.priority | titlecase }} priority</small></td>
                 <td><div class="queue-test-tags" [attr.aria-label]="row.sample.tests.length + ' ordered tests'">@for (test of row.sample.tests.slice(0, 4); track test) { <span>{{ test }}</span> }@if (row.sample.tests.length > 4) { <span class="queue-test-tags__more" tabindex="0" [attr.aria-label]="'Remaining tests: ' + row.sample.tests.slice(4).join(', ')">+{{ row.sample.tests.length - 4 }} more<span class="queue-test-tooltip" role="tooltip">{{ row.sample.tests.slice(4).join(', ') }}</span></span> }</div></td>
                 <td>{{ row.sample.collectedAt || '—' }}</td>
-                <td><span class="queue-status" [class.queue-status--ready]="row.state === 'READY'" [class.queue-status--draft]="row.state === 'DRAFT'" [class.queue-status--validation]="row.state === 'VALIDATION'" [class.queue-status--waiting]="row.state === 'NOT_READY'">{{ row.state === 'READY' ? 'Ready for entry' : row.state === 'DRAFT' ? 'Draft in progress' : row.state === 'VALIDATION' ? 'Awaiting validation' : (row.sample.status | titlecase) }}</span></td>
-                <td><button type="button" class="queue-enter-button" [disabled]="row.state === 'NOT_READY' || row.state === 'VALIDATION'" (click)="openQueueSample(row.sample)"><i class="ti" [ngClass]="row.state === 'DRAFT' ? 'ti-player-play' : 'ti-writing'"></i>{{ row.state === 'DRAFT' ? 'Resume' : row.state === 'VALIDATION' ? 'Submitted' : row.state === 'NOT_READY' ? 'Unavailable' : 'Enter results' }}</button></td>
+                <td><span class="queue-status" [class.queue-status--ready]="row.state === 'READY'" [class.queue-status--draft]="row.state === 'DRAFT'" [class.queue-status--validation]="row.state === 'VALIDATION'" [class.queue-status--returned]="row.state === 'RETURNED'" [class.queue-status--waiting]="row.state === 'NOT_READY'">{{ row.state === 'READY' ? 'Ready for entry' : row.state === 'DRAFT' ? 'Draft in progress' : row.state === 'VALIDATION' ? 'Awaiting validation' : row.state === 'RETURNED' ? 'Returned for correction' : (row.sample.status | titlecase) }}</span></td>
+                <td><button type="button" class="queue-enter-button" [disabled]="row.state === 'NOT_READY' || row.state === 'VALIDATION'" (click)="openQueueSample(row.sample)"><i class="ti" [ngClass]="row.state === 'DRAFT' ? 'ti-player-play' : row.state === 'RETURNED' ? 'ti-corner-up-left' : 'ti-writing'"></i>{{ row.state === 'DRAFT' ? 'Resume' : row.state === 'RETURNED' ? 'Correct results' : row.state === 'VALIDATION' ? 'Submitted' : row.state === 'NOT_READY' ? 'Unavailable' : 'Enter results' }}</button></td>
               </tr>
             } @empty {
               <tr><td colspan="6"><div class="result-queue-empty"><i class="ti ti-inbox"></i><strong>No matching samples</strong><span>Try another filter or search term.</span></div></td></tr>
@@ -86,6 +90,13 @@
 
   @if (patient(); as p) {
     <lis-patient-card [patient]="$any(p)" />
+  }
+
+  @if (correctionNote()) {
+    <aside class="result-return-note" aria-label="Reviewer correction note">
+      <i class="ti ti-corner-up-left" aria-hidden="true"></i>
+      <div><strong>Returned for correction</strong><p>{{ correctionNote() }}</p></div>
+    </aside>
   }
 
   @if (showDemoNotice()) {

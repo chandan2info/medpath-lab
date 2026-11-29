@@ -182,7 +182,12 @@
         @if (item.result.status === 'awaiting-validation') {
           <label class="review-note-field">
             <span>Review note <small>Required when returning results</small></span>
-            <textarea [value]="reviewNote()" (input)="reviewNote.set($any($event.target).value)" rows="3" placeholder="Add a note for the lab technician if corrections are needed…"></textarea>
+            <textarea id="return-note" [value]="reviewNote()" (input)="setReviewNote($any($event.target).value)" [attr.aria-invalid]="!!returnNoteError()" aria-describedby="return-note-help" rows="3" placeholder="Describe the result or detail that needs correction…"></textarea>
+            @if (returnNoteError()) {
+              <small id="return-note-help" class="return-note-error" role="alert">{{ returnNoteError() }}</small>
+            } @else {
+              <small id="return-note-help" class="return-note-hint">A note is required when returning results.</small>
+            }
           </label>
         }
         <footer class="review-dialog-footer">

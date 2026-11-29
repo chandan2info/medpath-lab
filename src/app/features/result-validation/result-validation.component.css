@@ -459,6 +459,52 @@
   .queue-table-wrap { max-height: 60vh; }
 }
 
+/* Keep the review dialog attached to the viewport and its actions reachable. */
+.review-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.review-dialog {
+  max-height: min(92dvh, 900px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+.review-dialog-header,
+.review-dialog-footer {
+  position: sticky;
+  z-index: 2;
+  background: var(--card-bg);
+}
+.review-dialog-header { top: 0; }
+.review-dialog-footer {
+  bottom: 0;
+  border-top: 1px solid var(--border-color);
+}
+.review-note-error {
+  color: var(--lis-danger);
+  font-size: 11px;
+  font-weight: 600;
+}
+.return-note-hint {
+  color: var(--text-secondary);
+  font-size: 10px;
+}
+.review-note-field textarea[aria-invalid="true"] {
+  border-color: var(--lis-danger);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lis-danger) 12%, transparent);
+}
+@media (max-width: 650px) {
+  .review-backdrop { place-items: end center; padding: 8px; }
+  .review-dialog { max-height: 94dvh; }
+}
+
 
 /* Match the Result Entry page's content origin and top-card alignment exactly. */
 :host {

@@ -2193,7 +2193,7 @@
 /* Result Entry work queue — shown when opened directly from the sidebar. */
 .result-queue-header { margin-bottom:14px; }
 .result-queue-kpis {
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px;
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px;
 }
 .queue-kpi {
   display:flex;align-items:center;gap:12px;min-width:0;padding:14px;
@@ -2207,6 +2207,7 @@
 .queue-kpi--ready>i { color:var(--lis-primary);background:var(--lis-primary-xlight); }
 .queue-kpi--draft>i { color:var(--lis-info,#3B82F6); }
 .queue-kpi--validation>i { color:var(--lis-accent,#8B5CF6); }
+.queue-kpi--returned>i { color:var(--lis-warning);background:color-mix(in srgb,var(--lis-warning) 12%,var(--body-bg)); }
 .queue-kpi--muted>i { color:var(--lis-warning); }
 .queue-kpi--active { border-color:var(--lis-primary);background:var(--lis-primary-xlight); }
 .result-queue-panel { display:flex;flex-direction:column;min-width:0;overflow:hidden; }
@@ -2239,6 +2240,7 @@
 .queue-status--ready { background:var(--lis-primary-xlight);color:var(--lis-primary); }
 .queue-status--draft { background:color-mix(in srgb,var(--lis-info,#3B82F6) 12%,transparent);color:var(--lis-info,#3B82F6); }
 .queue-status--validation { background:color-mix(in srgb,var(--lis-accent,#8B5CF6) 12%,transparent);color:var(--lis-accent,#8B5CF6); }
+.queue-status--returned { background:color-mix(in srgb,var(--lis-warning) 12%,transparent);color:var(--lis-warning); }
 .queue-status--waiting { background:color-mix(in srgb,var(--lis-warning) 12%,transparent);color:var(--lis-warning); }
 .queue-enter-button { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:32px;padding:6px 9px;border:1px solid var(--lis-primary);border-radius:7px;background:transparent;color:var(--lis-primary);font-size:10px;font-weight:650;white-space:nowrap;cursor:pointer; }
 .queue-enter-button:hover:not(:disabled) { background:var(--lis-primary-xlight); }
@@ -2310,6 +2312,20 @@
 }
 .result-top-heading .breadcrumb a:hover { color: var(--lis-primary); }
 .result-top-card .save-state { flex: 0 0 auto; max-width: 100%; }
+.result-return-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid color-mix(in srgb, var(--lis-warning) 30%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--lis-warning) 8%, var(--card-bg));
+  color: var(--text-primary);
+}
+.result-return-note > i { margin-top: 1px; color: var(--lis-warning); }
+.result-return-note strong { font-size: 11px; }
+.result-return-note p { margin: 3px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.4; }
 @media (max-width: 640px) {
   .result-top-card { padding: 10px 12px; }
   .result-top-layout { align-items: flex-start; flex-direction: column; gap: 9px; }

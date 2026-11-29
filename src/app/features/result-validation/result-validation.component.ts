@@ -29,6 +29,7 @@ export class ResultValidationComponent {
   readonly priorityFilter = signal('all');
   readonly selectedSampleId = signal<string | null>(null);
   readonly reviewNote = signal('');
+  readonly returnNoteError = signal('');
   readonly notice = signal('');
   readonly noticeType = signal<'success' | 'error'>('success');
   readonly isReviewOpen = signal(false);
@@ -98,6 +99,7 @@ export class ResultValidationComponent {
   openReview(item: ValidationItem): void {
     this.selectedSampleId.set(item.sample.id);
     this.reviewNote.set(item.result.reviewNote ?? '');
+    this.returnNoteError.set('');
     this.notice.set('');
     this.isReviewOpen.set(true);
   }
@@ -106,6 +108,12 @@ export class ResultValidationComponent {
     this.isReviewOpen.set(false);
     this.selectedSampleId.set(null);
     this.reviewNote.set('');
+    this.returnNoteError.set('');
+  }
+
+  setReviewNote(value: string): void {
+    this.reviewNote.set(value);
+    if (value.trim()) this.returnNoteError.set('');
   }
 
   approve(): void {
@@ -126,12 +134,15 @@ export class ResultValidationComponent {
     const note = this.reviewNote().trim();
     if (!item) return;
     if (!note) {
-      this.showNotice('Add a correction note before returning these results.', 'error');
+      this.returnNoteError.set('Add a correction note to explain what needs to be fixed.');
+      document.getElementById('return-note')?.focus();
       return;
     }
     try {
       this.data.returnForCorrection(item.sample.id, 'Demo Pathologist', note);
-      this.sampleTracking.updateStatus(item.sample.id, 'pending');
+      // The sample was already marked ready before result entry. Keep that
+      // specimen state intact; changing it through the collection workflow
+      // would incorrectly restart or reject the specimen lifecycle.
       this.showNotice('Results returned to Result Entry for correction.', 'success');
       this.closeReview();
     } catch (error) {

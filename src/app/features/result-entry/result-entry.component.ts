@@ -21,6 +21,7 @@ const EMPTY_ORDERED_TEST: MockOrderedTest = {
   id: '', code: '', name: 'Loading results', shortName: 'Loading results…',
   status: 'PENDING', parameters: [],
 };
+type ResultQueueState = 'READY' | 'DRAFT' | 'VALIDATION' | 'RETURNED' | 'NOT_READY';
 
 @Component({
   selector: 'app-result-entry',
@@ -40,20 +41,14 @@ export class ResultEntryComponent implements OnInit {
 
   readonly isQueueView = computed(() => !this.sampleId());
   readonly queueSearch = signal('');
-  readonly queueFilter = signal<'ALL' | 'READY' | 'DRAFT' | 'VALIDATION' | 'NOT_READY'>('READY');
+  readonly queueFilter = signal<'ALL' | ResultQueueState>('READY');
   readonly queueSamples = computed(() => this.sampleSvc.samples());
   readonly queueRows = computed(() => {
     const query = this.queueSearch().trim().toLowerCase();
     const filter = this.queueFilter();
     return this.queueSamples().map(sample => {
       const saved = this.resultData.getSavedRecord(sample.id);
-      const state = saved?.workflowStatus === 'SUBMITTED_FOR_VALIDATION'
-        ? 'VALIDATION' as const
-        : saved?.workflowStatus === 'DRAFT'
-          ? 'DRAFT' as const
-          : sample.status === 'ready' || sample.status === 'critical'
-            ? 'READY' as const
-            : 'NOT_READY' as const;
+      const state = this.queueState(sample, saved?.workflowStatus);
       return { sample, state, saved };
     }).filter(row => {
       const matchesFilter = filter === 'ALL' || row.state === filter;
@@ -64,12 +59,18 @@ export class ResultEntryComponent implements OnInit {
   readonly queueCounts = computed(() => {
     const rows = this.queueSamples().map(sample => {
       const saved = this.resultData.getSavedRecord(sample.id);
-      return saved?.workflowStatus === 'SUBMITTED_FOR_VALIDATION' ? 'VALIDATION'
-        : saved?.workflowStatus === 'DRAFT' ? 'DRAFT'
-        : sample.status === 'ready' || sample.status === 'critical' ? 'READY' : 'NOT_READY';
+      return this.queueState(sample, saved?.workflowStatus);
     });
-    return { all: rows.length, ready: rows.filter(s => s === 'READY').length, draft: rows.filter(s => s === 'DRAFT').length, validation: rows.filter(s => s === 'VALIDATION').length, notReady: rows.filter(s => s === 'NOT_READY').length };
+    return { all: rows.length, ready: rows.filter(s => s === 'READY').length, draft: rows.filter(s => s === 'DRAFT').length, validation: rows.filter(s => s === 'VALIDATION').length, returned: rows.filter(s => s === 'RETURNED').length, notReady: rows.filter(s => s === 'NOT_READY').length };
   });
+
+  private queueState(sample: Sample, workflowStatus?: string): ResultQueueState {
+    const resultStatus = this.workflowStore.results().find(result => result.sampleId === sample.id)?.status;
+    if (resultStatus === 'rejected') return 'RETURNED';
+    if (resultStatus === 'awaiting-validation' || workflowStatus === 'SUBMITTED_FOR_VALIDATION') return 'VALIDATION';
+    if (workflowStatus === 'DRAFT') return 'DRAFT';
+    return sample.status === 'ready' || sample.status === 'critical' ? 'READY' : 'NOT_READY';
+  }
 
   private readonly sampleId = toSignal(
     this.route.paramMap.pipe(map(params => params.get('sampleId'))),
@@ -98,6 +99,12 @@ export class ResultEntryComponent implements OnInit {
     };
   });
   readonly sampleLabel = computed(() => this.sample()?.id ?? 'Active sample');
+  readonly correctionNote = computed(() => {
+    const sampleId = this.sampleId();
+    if (!sampleId) return '';
+    const result = this.workflowStore.results().find(item => item.sampleId === sampleId && item.status === 'rejected');
+    return result?.reviewNote ?? '';
+  });
   readonly collectedLabel = computed(() => {
     const collectedAt = this.sample()?.collectedAt?.trim();
     if (!collectedAt) return '—';
@@ -324,7 +331,7 @@ export class ResultEntryComponent implements OnInit {
     this.queueSearch.set(value);
   }
 
-  setQueueFilter(value: 'ALL' | 'READY' | 'DRAFT' | 'VALIDATION' | 'NOT_READY'): void {
+  setQueueFilter(value: 'ALL' | ResultQueueState): void {
     this.queueFilter.set(value);
   }
 
