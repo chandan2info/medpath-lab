@@ -142,3 +142,33 @@
   .wb-divider { display: none; }
   .wb-stat-val { font-size: 18px; }
 }
+
+
+/* Arctic Sea Glass page finish — theme-driven in both light and dark modes. */
+.welcome-band {
+  background:
+    radial-gradient(ellipse at 12% 0%, rgba(255,255,255,0.20), transparent 48%),
+    linear-gradient(135deg, var(--lis-primary-deep, #064E55), var(--lis-primary, #087E83));
+  border: 1px solid color-mix(in srgb, var(--lis-primary) 48%, rgba(255,255,255,0.35));
+  box-shadow: 0 12px 30px color-mix(in srgb, var(--lis-primary) 16%, transparent),
+              inset 0 1px 0 rgba(255,255,255,0.22);
+}
+.home-row2 > .lis-card,
+section.lis-card[aria-labelledby="quick-actions-title"] {
+  background: color-mix(in srgb, var(--card-bg) 94%, var(--lis-primary) 6%);
+  border-color: color-mix(in srgb, var(--border-color) 78%, var(--lis-primary) 22%);
+  box-shadow: var(--shadow-card, 0 3px 16px rgba(6,78,85,0.08)),
+              inset 0 1px 0 rgba(255,255,255,0.42);
+}
+.qa-btn {
+  border-color: color-mix(in srgb, var(--border-color) 76%, var(--lis-primary) 24%);
+  background: color-mix(in srgb, var(--card-bg) 92%, var(--lis-primary) 8%);
+}
+.qa-btn:hover {
+  background: color-mix(in srgb, var(--card-bg) 84%, var(--lis-primary) 16%);
+  border-color: color-mix(in srgb, var(--lis-primary) 62%, var(--border-color));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .qa-btn { transition: background 180ms ease, border-color 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1); }
+  .qa-btn:hover { transform: translateY(-2px); }
+}
