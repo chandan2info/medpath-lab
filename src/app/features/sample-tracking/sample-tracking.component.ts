@@ -27,7 +27,7 @@ const STATUS_RANK: Record<SampleStatus, number> = { critical: 0, rejected: 1, pe
 const FILTER_OPTS: { label: string; value: SampleStatus | 'all' | 'stat-priority' }[] = [
   { label: 'All samples', value: 'all' },
   { label: 'STAT priority', value: 'stat-priority' },
-  { label: 'Awaiting receipt', value: 'pending' },
+  { label: 'Awaiting lab receipt', value: 'pending' },
   { label: 'Received', value: 'received' },
   { label: 'Processing', value: 'processing' },
   { label: 'Ready for entry', value: 'ready' },

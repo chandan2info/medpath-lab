@@ -258,14 +258,20 @@
     position: relative;
     top: auto;
     left: auto;
-    width: 28px;
-    height: 28px;
-    min-width: 28px;
-    flex: 0 0 28px;
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    flex: 0 0 44px;
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border-color)) !important;
+    background: var(--bg-surface) !important;
+    color: var(--primary) !important;
+    box-shadow: 0 2px 8px rgba(20, 35, 55, .09);
     transform: none;
   }
 
-  .lis-topbar .sidebar-toggle-btn i { font-size: 17px; }
+  .lis-topbar .sidebar-toggle-btn i { font-size: 20px; color: var(--primary) !important; }
+  .lis-topbar .sidebar-toggle-btn:hover { background: var(--bg-surface-alt) !important; }
   .lis-topbar .sidebar-toggle-btn:active { transform: scale(.94); }
   .lis-topbar .topbar-search {
     flex: 1 1 180px;

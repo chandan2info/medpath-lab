@@ -29,7 +29,7 @@ export class StatusPillComponent {
 
   label(): string {
     const map: Record<string, string> = {
-      pending:    'Awaiting receipt',
+      pending:    'Awaiting lab receipt',
       received:   'Received',
       processing: 'Processing',
       ready:      'Ready',

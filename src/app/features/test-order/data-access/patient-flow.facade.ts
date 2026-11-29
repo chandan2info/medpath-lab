@@ -129,16 +129,29 @@ const KNOWN_PATIENTS: KnownPatientRecord[] = [
   { id:'PAT-2611-0102', name:'Priya Sharma', firstName:'Priya', lastName:'Sharma', mobile:'9845123456', dob:'1994-02-21', gender:'Female', bloodGroup:'O+', email:'priya@example.com', address:'Indiranagar, Bengaluru', registeredLabel:'Registered 2 weeks ago' },
 ];
 
+const PATIENT_DIRECTORY_KEY = 'medpath.patient-directory.v1';
+const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
+
+interface PersistedActiveFlow {
+  patient: RegisteredPatient;
+  visitId: string | null;
+  orderId: string | null;
+  selectedTestIds: string[];
+  priority: Priority;
+  activeDraftId: string | null;
+}
+
 @Injectable({ providedIn: 'root' })
 export class PatientFlowFacade {
   private readonly workflowStore = inject(LabWorkflowFacade);
 
   constructor() {
-    // Remove patient state saved by older builds. It is intentionally not
-    // restored because a remembered login must not imply a selected patient.
+    // Discard the unsafe legacy cross-session state, then restore only the
+    // tab-scoped workflow created by an explicit registration/selection.
     try {
       if (typeof localStorage !== 'undefined') localStorage.removeItem('medpath.active-patient-flow.v1');
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
+    this.restoreActiveWorkflow();
   }
 
   readonly activeVisitId = signal<string | null>(null);
@@ -284,6 +297,8 @@ export class PatientFlowFacade {
     this.activeDraftId.set(null);
     this._discountPct.set(0);
     this._payMode.set('cash');
+    this.upsertPatientRecord(pat);
+    this.persistActiveWorkflow();
     return pat;
   }
 
@@ -294,11 +309,12 @@ export class PatientFlowFacade {
       return n;
     });
     this.persistActiveDraft();
+    this.persistActiveWorkflow();
   }
 
-  setPriority(p: Priority): void { this._priority.set(p); this.persistActiveDraft(); }
-  setDiscount(pct: number): void { this._discountPct.set(pct); }
-  setPayMode(m: PaymentMode): void { this._payMode.set(m); }
+  setPriority(p: Priority): void { this._priority.set(p); this.persistActiveDraft(); this.persistActiveWorkflow(); }
+  setDiscount(pct: number): void { this._discountPct.set(pct); this.persistActiveWorkflow(); }
+  setPayMode(m: PaymentMode): void { this._payMode.set(m); this.persistActiveWorkflow(); }
 
   /** Clear patient-scoped transient state when the operator signs out. */
   clearActiveWorkflow(): void {
@@ -312,6 +328,7 @@ export class PatientFlowFacade {
     this.activeDraftId.set(null);
     try {
       if (typeof localStorage !== 'undefined') localStorage.removeItem('medpath.active-patient-flow.v1');
+      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(ACTIVE_FLOW_KEY);
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
   }
 
@@ -329,6 +346,7 @@ export class PatientFlowFacade {
       discount: this.discountAmt(), total: this.grandTotal()
     });
     this.activeOrderId.set(order.id);
+    this.persistActiveWorkflow();
     return order.id;
   }
 
@@ -343,13 +361,13 @@ export class PatientFlowFacade {
   // registration form can warn about possible duplicates.
   findByMobile(mobile: string): KnownPatientRecord | null {
     if (!mobile || mobile.length !== 10) return null;
-    return KNOWN_PATIENTS.find(p => p.mobile === mobile) ?? null;
+    return this.readPatientDirectory().find(p => p.mobile === mobile) ?? null;
   }
 
   searchPatients(query: string): KnownPatientRecord[] {
     const q = query.trim().toLowerCase();
     if (q.length < 2) return [];
-    const known = KNOWN_PATIENTS.filter(p =>
+    const known = this.readPatientDirectory().filter(p =>
       p.id.toLowerCase().includes(q) ||
       p.name.toLowerCase().includes(q) ||
       p.mobile.includes(q)
@@ -365,6 +383,71 @@ export class PatientFlowFacade {
       });
     }
     return known;
+  }
+
+  private readPatientDirectory(): KnownPatientRecord[] {
+    try {
+      const raw = localStorage.getItem(PATIENT_DIRECTORY_KEY);
+      const saved = raw ? JSON.parse(raw) as KnownPatientRecord[] : [];
+      const byId = new Map<string, KnownPatientRecord>();
+      const visitRecords: KnownPatientRecord[] = this.workflowStore.visits().map(visit => {
+        const [firstName = '', ...lastNameParts] = visit.patientName.trim().split(/\s+/);
+        return {
+          id: visit.patientId, name: visit.patientName, firstName,
+          lastName: lastNameParts.join(' '), mobile: visit.mobile ?? '', dob: '',
+          gender: visit.gender ?? 'Not recorded', bloodGroup: 'Not recorded',
+          email: '', address: '', registeredLabel: 'Recovered from visit history',
+        };
+      });
+      for (const patient of [...KNOWN_PATIENTS, ...visitRecords, ...(Array.isArray(saved) ? saved : [])]) byId.set(patient.id, patient);
+      return [...byId.values()];
+    } catch { return [...KNOWN_PATIENTS]; }
+  }
+
+  private upsertPatientRecord(patient: RegisteredPatient): void {
+    const record: KnownPatientRecord = {
+      id: patient.id,
+      name: `${patient.firstName} ${patient.lastName}`.trim(),
+      firstName: patient.firstName, lastName: patient.lastName,
+      mobile: patient.mobile, dob: patient.dob, gender: patient.gender,
+      bloodGroup: patient.bloodGroup, email: patient.email, address: patient.address,
+      registeredLabel: 'Registered today',
+    };
+    try {
+      const directory = this.readPatientDirectory().filter(item => item.id !== record.id && item.mobile !== record.mobile);
+      localStorage.setItem(PATIENT_DIRECTORY_KEY, JSON.stringify([record, ...directory]));
+    } catch { /* Keep the in-memory active patient usable if storage is unavailable. */ }
+  }
+
+  private persistActiveWorkflow(): void {
+    const patient = this._patient();
+    if (!patient) return;
+    const snapshot: PersistedActiveFlow = {
+      patient, visitId: this.activeVisitId(), orderId: this.activeOrderId(),
+      selectedTestIds: [...this._selected()], priority: this._priority(), activeDraftId: this.activeDraftId(),
+    };
+    try { sessionStorage.setItem(ACTIVE_FLOW_KEY, JSON.stringify(snapshot)); }
+    catch { /* Same-tab reload recovery is best-effort in restricted storage contexts. */ }
+  }
+
+  private restoreActiveWorkflow(): void {
+    try {
+      const raw = sessionStorage.getItem(ACTIVE_FLOW_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as PersistedActiveFlow;
+      if (!saved?.patient?.id || !Array.isArray(saved.selectedTestIds)) {
+        sessionStorage.removeItem(ACTIVE_FLOW_KEY);
+        return;
+      }
+      this._patient.set(saved.patient);
+      this.activeVisitId.set(saved.visitId);
+      this.activeOrderId.set(saved.orderId);
+      this._selected.set(new Set(saved.selectedTestIds.filter(id => this.allTests.some(test => test.id === id))));
+      this._priority.set(saved.priority ?? 'routine');
+      this.activeDraftId.set(saved.activeDraftId ?? null);
+    } catch {
+      try { sessionStorage.removeItem(ACTIVE_FLOW_KEY); } catch { /* Ignore blocked storage. */ }
+    }
   }
 
   calcAge(dob: string): string {

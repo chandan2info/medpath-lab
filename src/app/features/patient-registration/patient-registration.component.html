@@ -126,20 +126,25 @@
               </div>
               <div class="patient-search-results" aria-label="Matching patients">
                 @for (patient of patientSearchResults(); track patient.id) {
-                  <button type="button" class="patient-search-result"
+                  <article class="patient-search-result"
                     [class.patient-search-result--selected]="selectedExistingPatientId() === patient.id"
-                    (click)="selectExistingPatient(patient)">
+                  >
                     <span class="patient-search-result__identity">
                       <span class="patient-search-result__tag">Existing patient</span>
                       <strong>{{ patient.name }}</strong>
                       <small>{{ patient.id }}</small>
                       <small>{{ patient.dob | date:'dd MMM yyyy' }} · {{ patient.gender }} · +91 {{ patient.mobile }}</small>
                     </span>
-                    <span class="patient-search-result__action">
-                      {{ selectedExistingPatientId() === patient.id ? 'Selected' : 'Select patient' }}
-                      <i class="ti ti-arrow-right" aria-hidden="true"></i>
+                    <span class="patient-search-result__actions">
+                      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="viewPatientDetails(patient)">
+                        <i class="ti ti-eye" aria-hidden="true"></i> View details
+                      </button>
+                      <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectExistingPatient(patient)">
+                        {{ selectedExistingPatientId() === patient.id ? 'Selected' : 'Select patient' }}
+                        <i class="ti ti-arrow-right" aria-hidden="true"></i>
+                      </button>
                     </span>
-                  </button>
+                  </article>
                 }
               </div>
             </div>
@@ -668,3 +673,24 @@
 
   </form>
 </div>
+
+@if (detailsPatient(); as patient) {
+  <div class="patient-details-overlay" (click)="closePatientDetails()">
+    <section class="patient-details-dialog" role="dialog" aria-modal="true" aria-labelledby="patient-details-title" (click)="$event.stopPropagation()">
+      <header class="patient-details-head">
+        <div><span class="patient-details-eyebrow">Patient record</span><h2 id="patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.id }}</span></div>
+        <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="closePatientDetails()"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </header>
+      <div class="patient-details-grid">
+        <div><span>Date of birth</span><strong>{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'Not recorded' }}</strong></div>
+        <div><span>Gender</span><strong>{{ patient.gender }}</strong></div>
+        <div><span>Blood group</span><strong>{{ patient.bloodGroup || 'Not recorded' }}</strong></div>
+        <div><span>Mobile</span><strong>+91 {{ patient.mobile }}</strong></div>
+        <div><span>Email</span><strong>{{ patient.email || 'Not recorded' }}</strong></div>
+        <div class="patient-details-grid__wide"><span>Address</span><strong>{{ patient.address || 'Not recorded' }}</strong></div>
+        <div><span>Registration</span><strong>{{ patient.registeredLabel || 'Not recorded' }}</strong></div>
+      </div>
+      <footer class="patient-details-footer"><i class="ti ti-lock" aria-hidden="true"></i> Read-only patient details</footer>
+    </section>
+  </div>
+}

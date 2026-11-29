@@ -29,7 +29,9 @@
   }
 </div>
 
-<div class="reports-layout">
+<div class="reports-layout"
+  [class.reports-layout--mobile-list]="mobileView() === 'list'"
+  [class.reports-layout--mobile-preview]="mobileView() === 'preview'">
   <!-- Report list -->
   <div class="lis-card report-list">
     <div class="lis-card__header">
@@ -270,6 +272,9 @@
   <!-- Report preview -->
   @if (selected()) {
     <div class="report-preview-area" [class.report-preview-area--expanded]="previewExpanded()">
+      <button type="button" class="mobile-report-back lis-btn lis-btn--secondary lis-btn--sm" (click)="showReportList()">
+        <i class="ti ti-arrow-left" aria-hidden="true"></i> All reports
+      </button>
       <ng-container *ngTemplateOutlet="reportSheet"></ng-container>
     </div>
   } @else {

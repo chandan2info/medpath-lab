@@ -178,6 +178,7 @@ export class ResultEntryComponent implements OnInit {
   readonly noteDraft = signal<NoteDraft | null>(null);
   readonly moreMenuId = signal<string | null>(null);
   readonly showNotificationDialog = signal(false);
+  readonly showSubmissionDialog = signal(false);
   readonly notificationDraft = signal<NotificationDraft | null>(null);
   readonly showCriticalDetails = signal(false);
   readonly showDemoNotice = signal(false);
@@ -274,6 +275,8 @@ export class ResultEntryComponent implements OnInit {
           this.workflowStore.saveResults(sampleId, values, parameterLabels, parameterDetails);
           if (submit) {
             this.workflowStore.submitResults(sampleId);
+            this.showDemoNotice.set(false);
+            this.showSubmissionDialog.set(true);
           }
           this.demoSavedState.set('idle');
         } catch (error) {
@@ -421,8 +424,11 @@ export class ResultEntryComponent implements OnInit {
     const incomplete=this.tests().filter(test=>test.parameters.some(parameter=>!parameter.value.trim()));
     if(incomplete.length){this.demoNoticeMessage.set('Complete all required parameters before submitting for validation.');this.showDemoNotice.set(true);return;}
     this.persistResults(true);
-    this.demoNoticeMessage.set('Results submitted for validation in the local mock workflow.');
-    this.showDemoNotice.set(true);
+  }
+  closeSubmissionDialog(): void { this.showSubmissionDialog.set(false); }
+  goToValidationQueue(): void {
+    this.showSubmissionDialog.set(false);
+    this.router.navigate(['/dashboard/validation']);
   }
   submitReviewDemo(): void {
     const sampleId = this.sample()?.id;

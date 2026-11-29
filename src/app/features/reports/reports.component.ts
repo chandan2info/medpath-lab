@@ -22,6 +22,7 @@ export class ReportsComponent {
   readonly customPdfSettings = this.pdfPreferences.customSettingsEnabled;
   reports = this.reportsData.reports;
   selected = signal<ReportRow | null>(this.reports()[0] ?? null);
+  mobileView = signal<'list' | 'preview'>('list');
   previewExpanded = signal(false);
   testListExpanded = signal(false);
   showDispatchConfirm = signal(false);
@@ -101,6 +102,12 @@ export class ReportsComponent {
     this.selected.set(report);
     this.previewExpanded.set(false);
     this.testListExpanded.set(false);
+    this.mobileView.set('preview');
+  }
+
+  showReportList(): void {
+    this.mobileView.set('list');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   markAsDispatched(): void {

@@ -1,5 +1,6 @@
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter, Subscription } from 'rxjs';
 
 @Component({
   selector: 'app-root',
@@ -10,7 +11,9 @@ import { RouterOutlet } from '@angular/router';
 })
 export class AppComponent implements AfterViewInit, OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly router = inject(Router);
   private observer?: MutationObserver;
+  private routeScrollSubscription?: Subscription;
   private activeDialog: HTMLElement | null = null;
   private returnFocus: HTMLElement | null = null;
   private magneticCard: HTMLElement | null = null;
@@ -24,9 +27,22 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     this.observer = new MutationObserver(() => this.syncDialogFocus());
     this.observer.observe(this.root, { childList: true, subtree: true });
     this.syncDialogFocus();
+    this.routeScrollSubscription = this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd)
+    ).subscribe(() => this.scrollToTopOnSmallScreen());
+    this.scrollToTopOnSmallScreen();
   }
 
-  ngOnDestroy(): void { this.observer?.disconnect(); }
+  ngOnDestroy(): void {
+    this.observer?.disconnect();
+    this.routeScrollSubscription?.unsubscribe();
+  }
+
+  private scrollToTopOnSmallScreen(): void {
+    if (typeof window === 'undefined' || !window.matchMedia('(max-width: 1023px)').matches) return;
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
+  }
 
   private syncDialogFocus(): void {
     const dialog = this.root.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');

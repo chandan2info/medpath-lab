@@ -5473,13 +5473,31 @@
    unencapsulated rule is the only place that can hide them.
    ══════════════════════════════════════════════════════════ */
 @media print {
+  html,
+  body {
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
   .pc-sidebar,
   .pc-topbar {
     display: none !important;
   }
-  .pc-container {
+  .pc-container,
+  .pc-container.lis-app-shell,
+  .pc-container.lis-app-shell > .pc-main-content,
+  .pc-container.lis-app-shell .pc-page-content {
+    display: block !important;
     margin-left: 0 !important;
     margin-top: 0 !important;
+    width: auto !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   /* Clinically meaningful color coding (result flags, alerts,
@@ -6060,9 +6078,9 @@
     right: auto !important;
     bottom: 0 !important;
     left: 0 !important;
-    width: min(var(--sidebar-expanded, 240px), calc(100vw - 56px)) !important;
+    width: min(340px, calc(100vw - 40px)) !important;
     min-width: 0 !important;
-    max-width: calc(100vw - 56px) !important;
+    max-width: calc(100vw - 40px) !important;
     height: auto !important;
     max-height: calc(100dvh - var(--header-height, 56px)) !important;
     margin: 0 !important;
@@ -6075,6 +6093,8 @@
     z-index: 62 !important;
     transition: transform 220ms cubic-bezier(.2,.8,.2,1), visibility 220ms ease !important;
     box-shadow: 12px 0 32px rgba(0, 0, 0, .24) !important;
+    border-top-right-radius: 18px;
+    border-bottom-right-radius: 18px;
   }
 
   .pc-sidebar.lis-sidebar.mobile-open {
@@ -6125,6 +6145,14 @@
     max-width: 100% !important;
     margin-left: 0 !important;
     box-sizing: border-box !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .pc-sidebar.lis-sidebar,
+  .pc-sidebar.lis-sidebar.mobile-open {
+    width: min(300px, calc(100vw - 64px)) !important;
+    max-width: calc(100vw - 64px) !important;
   }
 }
 

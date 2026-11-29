@@ -30,6 +30,13 @@
   width: 100%;
 }
 
+@media (max-width: 600px) {
+  .variant-sidebar .chip-text { display: flex !important; }
+  .variant-sidebar .chip-trigger { padding: 7px 9px; gap: 10px; }
+  .variant-sidebar .chip-name { font-size: 12px; }
+  .variant-sidebar .chip-role { font-size: 10px; }
+}
+
 /* ── Trigger ─────────────────────────────────────────── */
 .chip-trigger {
   display: flex;
