@@ -87,7 +87,7 @@
   transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
 }
 .an-kpi-card:hover {
-  box-shadow: var(--shadow-card-hover, 0 12px 36px rgba(83,103,254,0.16));
+  box-shadow: var(--shadow-card-hover);
   border-color: color-mix(in srgb, var(--lis-primary) 35%, transparent);
   transform: translateY(-2px);
 }
@@ -99,16 +99,16 @@
 }
 .an-kpi-icon--primary { background: var(--lis-primary-xlight, #E8EBFF); color: var(--lis-primary, #3DC9A8); }
 .an-kpi-icon--accent  { background: color-mix(in srgb, var(--primary-deeper) 10%, transparent); color: var(--primary-deeper); }
-.an-kpi-icon--warning { background: #FAEEDA; color: #A9660C; }
-.an-kpi-icon--danger  { background: #FCEBEB; color: var(--color-danger, #C0392B); }
+.an-kpi-icon--warning { background: color-mix(in srgb, var(--lis-warning) 14%, transparent); color: var(--lis-warning); }
+.an-kpi-icon--danger  { background: color-mix(in srgb, var(--lis-danger) 12%, transparent); color: var(--lis-danger); }
 .an-kpi-body { min-width: 0; flex: 1; }
 .an-kpi-label { font-size: 11.5px; color: var(--text-secondary); margin-bottom: 3px; }
 .an-kpi-value { font-size: 20px; font-weight: 600; color: var(--text-primary); line-height: 1.15; }
 .an-kpi-spark { width: 56px; height: 26px; flex: 0 0 auto; }
 .an-kpi-spark--primary polyline { stroke: var(--lis-primary, #3DC9A8); }
 .an-kpi-spark--accent  polyline { stroke: var(--primary-deeper); }
-.an-kpi-spark--warning polyline { stroke: #EF9F27; }
-.an-kpi-spark--danger  polyline { stroke: #E24B4A; }
+.an-kpi-spark--warning polyline { stroke: var(--lis-warning); }
+.an-kpi-spark--danger  polyline { stroke: var(--lis-danger); }
 .an-kpi-delta { margin-top: 8px; font-size: 11px; }
 .an-kpi-delta--up      { color: var(--color-success, #0F6E56); }
 .an-kpi-delta--down    { color: var(--color-danger, #C0392B); }
@@ -189,7 +189,7 @@
 .an-tat-samples { font-size: 10.5px; font-weight: 400; color: var(--text-secondary); }
 .an-tat-bar { position: relative; height: 8px; border-radius: 6px; background: var(--body-bg); overflow: visible; }
 .an-tat-bar__fill { height: 100%; border-radius: 6px; background: var(--lis-primary, #3DC9A8); transition: width 0.4s cubic-bezier(0.4,0,0.2,1); }
-.an-tat-bar__fill--over { background: #E24B4A; }
+.an-tat-bar__fill--over { background: var(--lis-danger); }
 .an-tat-bar__target { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--text-secondary); opacity: 0.5; }
 .an-tat-value { font-size: 12px; color: var(--text-primary); font-weight: 600; text-align: right; }
 .an-tat-value--over { color: var(--color-danger, #C0392B); }
