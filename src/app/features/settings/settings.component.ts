@@ -71,7 +71,7 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
         <button type="button" class="interaction-expand-toggle"
           [attr.aria-expanded]="interactionEffectsExpanded()"
           aria-controls="interaction-preference-list"
-          (click)="interactionEffectsExpanded.update(expanded => !expanded)">
+          (click)="toggleInteractionEffectsExpanded()">
           <span>{{ interactionEffectsExpanded() ? 'Hide effects' : 'Show effects' }}</span>
           <i class="ti" [class.ti-chevron-down]="!interactionEffectsExpanded()" [class.ti-chevron-up]="interactionEffectsExpanded()" aria-hidden="true"></i>
         </button>
@@ -432,6 +432,10 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
 export class SettingsComponent {
   readonly interactionEffectsExpanded = signal(false);
   readonly interactions = inject(InteractionPreferencesService);
+
+  protected toggleInteractionEffectsExpanded(): void {
+    this.interactionEffectsExpanded.update(value => !value);
+  }
   readonly interactionEffects = INTERACTION_EFFECTS;
   protected readonly theme = inject(ThemeService);
   protected readonly cursor = inject(CursorPreferenceService);
