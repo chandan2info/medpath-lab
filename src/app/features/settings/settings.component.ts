@@ -61,7 +61,7 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
       </div>
     </section>
 
-    <section class="settings-card motion-card" aria-labelledby="card-motion-heading">
+    <section class="settings-card motion-card" aria-labelledby="interaction-heading">
 <div class="settings-card-head">
         <i class="ti ti-sparkles settings-card-icon" aria-hidden="true"></i>
         <div>
@@ -224,7 +224,7 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
       min-width:0; background:var(--bg-surface); border:1px solid var(--border); border-radius:var(--radius-lg);
       box-shadow:var(--shadow-card); padding:var(--space-6); margin:0;
     }
-    .appearance-card { grid-column:1 / -1; }
+    .appearance-card,.motion-card { grid-column:1 / -1; }
     .cursor-card,.pdf-card { height:100%; }
     .pdf-card { display:flex; flex-direction:column; }
     .pdf-preference-row { align-items:center; }
@@ -291,7 +291,27 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
       display:flex; align-items:center; justify-content:space-between; gap:var(--space-4);
       margin-top:var(--space-5); padding-top:var(--space-5); border-top:1px solid var(--border);
     }
-        .mode-switch-control {
+        .interaction-preference-list {
+      display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;
+    }
+    .interaction-preference-row {
+      min-width:0; min-height:72px; margin:0; padding:11px 12px;
+      border:1px solid var(--border); border-radius:12px; background:var(--bg-surface-alt);
+      gap:12px; transition:border-color .2s ease,background .2s ease,box-shadow .2s ease;
+    }
+    .interaction-preference-row:hover {
+      border-color:var(--primary-light); background:var(--bg-surface);
+      box-shadow:0 3px 12px color-mix(in srgb,var(--primary-deeper) 7%,transparent);
+    }
+    .interaction-preference-row .mode-row-text { flex:1 1 auto; }
+    .interaction-preference-row .theme-label { font-size:12px; }
+    .interaction-preference-row .theme-desc { font-size:10.5px; line-height:1.35; }
+    .interaction-preference-row .mode-switch-control { min-width:66px; gap:7px; }
+    .interaction-preference-row .mode-switch { width:44px; height:26px; flex-basis:44px; }
+    .interaction-preference-row .switch-thumb { width:18px; height:18px; }
+    .interaction-preference-row .mode-switch.is-on .switch-thumb { transform:translateX(18px); }
+    .interaction-preference-row .switch-state { font-size:9px; min-width:20px; }
+    .mode-switch-control {
       display:inline-flex; align-items:center; justify-content:flex-end; gap:12px;
       flex:0 0 auto; min-width:78px;
     }
@@ -362,11 +382,20 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     @media(max-width:760px) {
       .theme-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
+    @media(max-width:1100px) {
+      .interaction-preference-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
+    }
     @media(max-width:900px) {
       .settings-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
-      .appearance-card { grid-column:auto; }
+      .appearance-card,.motion-card { grid-column:auto; }
+      .interaction-preference-list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+    }
+    @media(max-width:760px) {
+      .interaction-preference-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
     @media(max-width:560px) {
+      .interaction-preference-list { grid-template-columns:minmax(0,1fr); }
+      .interaction-preference-row { min-height:66px; }
       .settings-card { padding:16px; }
       .theme-grid { grid-template-columns:minmax(0,1fr); }
       .cursor-enable-row,.cursor-color-row,.cursor-shape-row { align-items:flex-start; flex-direction:column; }
