@@ -2024,3 +2024,54 @@ button.report-row:focus-visible {
 .pdf-setting-control select:disabled { cursor: not-allowed; }
 .pdf-preview-paper--landscape { width: min(100%, 980px); }
 .pdf-preview-paper--landscape .report-sheet { width: 100%; }
+
+
+/* Arctic Sea Glass finish for the report workspace and on-screen report preview. */
+.rsc-card,
+.report-list,
+.report-sheet,
+.rpt-panel {
+  border-color: color-mix(in srgb, var(--border-color) 76%, var(--lis-primary) 24%);
+  box-shadow: var(--shadow-card, 0 3px 16px rgba(6,78,85,0.08)),
+              inset 0 1px 0 color-mix(in srgb, #FFFFFF 48%, transparent);
+}
+.rsc-card,
+.report-list,
+.report-sheet {
+  background: color-mix(in srgb, var(--card-bg) 96%, var(--lis-primary) 4%);
+}
+.rpt-panel {
+  background: color-mix(in srgb, var(--card-bg) 97%, var(--lis-primary) 3%);
+}
+.report-status-pill--active,
+.report-row--selected,
+.rr-av {
+  background: color-mix(in srgb, var(--lis-primary-xlight) 82%, var(--card-bg) 18%);
+}
+.report-row--selected {
+  box-shadow: inset 3px 0 0 var(--lis-primary),
+              inset 0 1px 0 rgba(255,255,255,0.28);
+}
+.report-search,
+.report-status-filter,
+.report-pagination {
+  border-color: color-mix(in srgb, var(--border-color) 82%, var(--lis-primary) 18%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rsc-card,
+  .report-row,
+  .report-status-pill,
+  .page-btn {
+    transition-duration: 220ms;
+    transition-timing-function: cubic-bezier(.2,.8,.2,1);
+  }
+}
+@media print {
+  .rsc-card,
+  .report-list,
+  .report-sheet,
+  .rpt-panel {
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+}
