@@ -193,12 +193,6 @@ Audit requirements include patient detail/history reads, report preview/content 
 
 ## 8. Reliability, offline deployment and recovery
 
-### 8.4 Operational readiness decisions
-
-For a single lab handling approximately 10 patients/day, 4 vCPU, 8 GB RAM and 100 GB usable SSD may be used only as a provisional sizing hypothesis; report and backup storage must be sized separately. Benchmark the complete offline stack with representative synthetic data on minimum supported hardware before approving a production configuration.
-
-RPO/RTO must be agreed with the lab owner. Planning values for discussion only are RPO ≤ 24 hours with verified daily backups and RTO ≤ 4 hours for a single-workstation restore. These are not service guarantees until an isolated restore drill verifies every service database, report files, configuration and identity-key recovery, with integrity checks and recorded elapsed time/data loss.
-
 
 ### 8.1 Initial deployment
 Run the stack locally using Docker Compose:
@@ -215,6 +209,12 @@ For a future lab LAN deployment, host services and databases on an on-premise se
 
 ### 8.3 Backup and restore
 Back up all service databases and report files to a consistent restore point. Include configuration and secure key-recovery instructions. Verify checksums and perform restore drills in an isolated environment. Define RPO/RTO with the lab owner; do not present untested targets as guarantees.
+
+### 8.4 Operational readiness decisions
+
+For a single lab handling approximately 10 patients/day, 4 vCPU, 8 GB RAM and 100 GB usable SSD may be used only as a provisional sizing hypothesis; report and backup storage must be sized separately. Benchmark the complete offline stack with representative synthetic data on minimum supported hardware before approving a production configuration.
+
+RPO/RTO must be agreed with the lab owner. Planning values for discussion only are RPO ≤ 24 hours with verified daily backups and RTO ≤ 4 hours for a single-workstation restore. These are not service guarantees until an isolated restore drill verifies every service database, report files, configuration and identity-key recovery, with integrity checks and recorded elapsed time/data loss.
 
 ## 9. Non-functional requirements
 
