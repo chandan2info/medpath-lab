@@ -13,4 +13,4 @@
     .pill-ready    { background: var(--pill-ready-bg,    #E1F5EE); color: var(--pill-ready-color,    #085041); }
     .pill-critical { background: var(--pill-critical-bg, #FCEBEB); color: var(--pill-critical-color, #791F1F); }
     .pill-stat     { background: var(--pill-stat-bg,     #E24B4A); color: var(--pill-stat-color,     #ffffff); }
-    .pill-dispatched { background: #E1F5EE; color: #085041; }
+    .pill-dispatched { background: var(--pill-ready-bg, var(--lis-primary-xlight)); color: var(--pill-ready-color, var(--lis-primary-deep)); }
