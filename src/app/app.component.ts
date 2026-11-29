@@ -1,4 +1,4 @@
-import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, HostListener, NgZone, OnDestroy, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
 
@@ -12,11 +12,27 @@ import { filter, Subscription } from 'rxjs';
 export class AppComponent implements AfterViewInit, OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly router = inject(Router);
+  private readonly ngZone = inject(NgZone);
   private observer?: MutationObserver;
   private routeScrollSubscription?: Subscription;
   private activeDialog: HTMLElement | null = null;
   private returnFocus: HTMLElement | null = null;
   private magneticCard: HTMLElement | null = null;
+  private latestPointerEvent: PointerEvent | null = null;
+  private pointerFrame = 0;
+
+  private readonly pointerMoveListener = (event: PointerEvent): void => {
+    this.latestPointerEvent = event;
+    if (this.pointerFrame) return;
+    this.pointerFrame = window.requestAnimationFrame(() => {
+      this.pointerFrame = 0;
+      const latest = this.latestPointerEvent;
+      this.latestPointerEvent = null;
+      if (latest) this.updateMagneticCard(latest);
+    });
+  };
+
+  private readonly pointerLeaveListener = (): void => this.resetMagneticCard();
 
   // ElementRef.nativeElement is typed as any; keep DOM queries strongly typed.
   private get root(): HTMLElement {
@@ -24,8 +40,22 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   }
 
   ngAfterViewInit(): void {
-    this.observer = new MutationObserver(() => this.syncDialogFocus());
-    this.observer.observe(this.root, { childList: true, subtree: true });
+    // DOM-only observers and pointer effects do not update Angular state. Keep
+    // them outside the zone so pointer movement cannot trigger app-wide CD.
+    this.ngZone.runOutsideAngular(() => {
+      this.observer = new MutationObserver(records => {
+        if (this.mayAffectDialog(records)) this.syncDialogFocus();
+      });
+      this.observer.observe(this.root, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['role', 'aria-modal'],
+      });
+      document.addEventListener('pointermove', this.pointerMoveListener, { passive: true });
+      document.addEventListener('pointerleave', this.pointerLeaveListener, { passive: true });
+    });
+
     this.syncDialogFocus();
     this.routeScrollSubscription = this.router.events.pipe(
       filter((event): event is NavigationEnd => event instanceof NavigationEnd)
@@ -36,12 +66,46 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   ngOnDestroy(): void {
     this.observer?.disconnect();
     this.routeScrollSubscription?.unsubscribe();
+    document.removeEventListener('pointermove', this.pointerMoveListener);
+    document.removeEventListener('pointerleave', this.pointerLeaveListener);
+    if (this.pointerFrame) window.cancelAnimationFrame(this.pointerFrame);
+    this.resetMagneticCard();
   }
 
   private scrollToTopOnSmallScreen(): void {
     if (typeof window === 'undefined' || !window.matchMedia('(max-width: 1023px)').matches) return;
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
+  }
+
+  /**
+   * Ignore routine DOM churn. Only rescan for dialog focus when a dialog is
+   * inserted/removed or its modal semantics change.
+   */
+  private mayAffectDialog(records: MutationRecord[]): boolean {
+    for (const record of records) {
+      if (record.type === 'attributes') {
+        const target = record.target;
+        if (target instanceof HTMLElement && (
+          target.matches('[role="dialog"][aria-modal="true"]') ||
+          target === this.activeDialog
+        )) return true;
+        continue;
+      }
+
+      for (const node of Array.from(record.addedNodes)) {
+        if (!(node instanceof HTMLElement)) continue;
+        if (node.matches('[role="dialog"][aria-modal="true"]') ||
+          node.querySelector('[role="dialog"][aria-modal="true"]')) return true;
+      }
+
+      if (this.activeDialog) {
+        for (const node of Array.from(record.removedNodes)) {
+          if (node === this.activeDialog || (node instanceof Node && node.contains(this.activeDialog))) return true;
+        }
+      }
+    }
+    return false;
   }
 
   private syncDialogFocus(): void {
@@ -68,12 +132,18 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     if (!dialog.isConnected) return;
     const first = this.focusables(dialog)[0];
     if (first) first.focus();
-    else { if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1'); dialog.focus(); }
+    else {
+      if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1');
+      dialog.focus();
+    }
   }
 
-  @HostListener('document:pointermove', ['$event'])
-  onDocumentPointerMove(event: PointerEvent): void {
-    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute('data-effect-magnetic-pointer') === 'off') {
+  private updateMagneticCard(event: PointerEvent): void {
+    if (
+      event.pointerType !== 'mouse' ||
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
+      document.documentElement.getAttribute('data-effect-magnetic-pointer') === 'off'
+    ) {
       this.resetMagneticCard();
       return;
     }
@@ -100,14 +170,10 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     card.style.setProperty('--magnet-y', `${Math.max(-1, Math.min(1, offsetY)) * 1.8}px`);
   }
 
-  @HostListener('document:pointerleave')
-  onDocumentPointerLeave(): void {
-    this.resetMagneticCard();
-  }
-
   private resetMagneticCard(): void {
-    this.magneticCard?.style.removeProperty('--magnet-x');
-    this.magneticCard?.style.removeProperty('--magnet-y');
+    if (!this.magneticCard) return;
+    this.magneticCard.style.removeProperty('--magnet-x');
+    this.magneticCard.style.removeProperty('--magnet-y');
     this.magneticCard = null;
   }
 
