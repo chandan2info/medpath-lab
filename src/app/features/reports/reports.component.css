@@ -2026,36 +2026,33 @@ button.report-row:focus-visible {
 .pdf-preview-paper--landscape .report-sheet { width: 100%; }
 
 
-/* Arctic Sea Glass finish for the report workspace and on-screen report preview. */
+/* Report workspace uses the active palette's semantic surfaces and accents. */
 .rsc-card,
 .report-list,
 .report-sheet,
 .rpt-panel {
-  border-color: color-mix(in srgb, var(--border-color) 76%, var(--lis-primary) 24%);
-  box-shadow: var(--shadow-card, 0 3px 16px rgba(6,78,85,0.08)),
-              inset 0 1px 0 color-mix(in srgb, #FFFFFF 48%, transparent);
+  border-color: var(--border-color);
+  box-shadow: var(--shadow-card, 0 3px 16px rgba(0,0,0,0.08)),
+              inset 0 1px 0 color-mix(in srgb, var(--text-primary) 5%, transparent);
 }
 .rsc-card,
 .report-list,
-.report-sheet {
-  background: color-mix(in srgb, var(--card-bg) 96%, var(--lis-primary) 4%);
-}
+.report-sheet,
 .rpt-panel {
-  background: color-mix(in srgb, var(--card-bg) 97%, var(--lis-primary) 3%);
+  background: var(--card-bg);
 }
 .report-status-pill--active,
 .report-row--selected,
 .rr-av {
-  background: color-mix(in srgb, var(--lis-primary-xlight) 82%, var(--card-bg) 18%);
+  background: var(--lis-primary-xlight);
 }
 .report-row--selected {
-  box-shadow: inset 3px 0 0 var(--lis-primary),
-              inset 0 1px 0 rgba(255,255,255,0.28);
+  box-shadow: inset 3px 0 0 var(--lis-primary);
 }
 .report-search,
 .report-status-filter,
 .report-pagination {
-  border-color: color-mix(in srgb, var(--border-color) 82%, var(--lis-primary) 18%);
+  border-color: var(--border-color);
 }
 @media (prefers-reduced-motion: no-preference) {
   .rsc-card,
