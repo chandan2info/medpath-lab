@@ -10,9 +10,9 @@
 .metric-card{padding:14px 16px}
 .metric-top{display:flex;align-items:center;justify-content:space-between;color:var(--text-secondary);font-size:11px;font-weight:600}
 .metric-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;font-size:16px}
-.metric-icon--blue{color:#4f83db;background:rgba(79,131,219,.12)}.metric-icon--green{color:var(--color-success);background:color-mix(in srgb,var(--color-success) 14%,transparent)}.metric-icon--amber{color:#d28a20;background:rgba(210,138,32,.13)}.metric-icon--teal{color:#169b9b;background:rgba(22,155,155,.12)}
+.metric-icon--blue{color:var(--primary);background:color-mix(in srgb,var(--primary) 12%,transparent)}.metric-icon--green{color:var(--color-success);background:color-mix(in srgb,var(--color-success) 14%,transparent)}.metric-icon--amber{color:var(--lis-warning);background:color-mix(in srgb,var(--lis-warning) 13%,transparent)}.metric-icon--teal{color:var(--lis-primary);background:color-mix(in srgb,var(--lis-primary) 12%,transparent)}
 .metric-card>strong{display:block;margin:8px 0 2px;color:var(--text-primary);font-size:25px;line-height:1.15;font-weight:750;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.metric-card small{color:var(--text-secondary);font-size:10px}.amount-warning{color:#d97706!important}
+.metric-card small{color:var(--text-secondary);font-size:10px}.amount-warning{color:var(--lis-warning)!important}
 .worklist-card{overflow:hidden}.worklist-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:17px 18px 13px}.worklist-heading h2{margin:0 0 4px;font-size:15px;font-weight:700}
 .text-action{display:inline-flex;align-items:center;gap:5px;color:var(--lis-primary,#1d9e75);font-size:12px;font-weight:650;text-decoration:none;white-space:nowrap}
 .billing-tabs{display:flex;align-items:center;gap:4px;padding:0 14px;border-bottom:1px solid var(--border-color);overflow-x:auto}
@@ -35,7 +35,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--lis-primary,#1d9e75) 3%,transp
 .patient-name{margin-bottom:3px;font-size:12px;font-weight:700}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
 .test-summary{max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.money{font-variant-numeric:tabular-nums;white-space:nowrap}
 .status-pill{display:inline-flex;align-items:center;padding:4px 8px;border-radius:20px;font-size:9px;font-weight:700;white-space:nowrap}
-.status-pill--paid,.status-pill--ready{color:var(--color-success);background:color-mix(in srgb,var(--color-success) 14%,transparent)}.status-pill--partial{color:#b7791f;background:rgba(183,121,31,.13)}.status-pill--unpaid{color:#c24141;background:rgba(194,65,65,.12)}.status-pill--neutral{color:var(--text-secondary);background:var(--body-bg)}
+.status-pill--paid,.status-pill--ready{color:var(--color-success);background:color-mix(in srgb,var(--color-success) 14%,transparent)}.status-pill--partial{color:var(--lis-warning);background:color-mix(in srgb,var(--lis-warning) 13%,transparent)}.status-pill--unpaid{color:var(--lis-danger);background:color-mix(in srgb,var(--lis-danger) 12%,transparent)}.status-pill--neutral{color:var(--text-secondary);background:var(--body-bg)}
 .row-actions{display:flex;align-items:center;gap:6px;min-width:155px}
 .small-action{padding:6px 9px;border:1px solid var(--border-color);border-radius:7px;background:var(--body-bg);color:var(--text-primary);font:inherit;font-size:10px;font-weight:650;white-space:nowrap;cursor:pointer}
 .small-action--primary{border-color:transparent;background:var(--lis-primary,#1d9e75);color:#fff}.small-action--secondary{color:var(--lis-primary,#1d9e75)}
@@ -48,7 +48,7 @@ tbody tr:hover{background:color-mix(in srgb,var(--lis-primary,#1d9e75) 3%,transp
 .close-dialog{width:30px;height:30px;border:0;border-radius:8px;background:var(--body-bg);color:var(--text-secondary);cursor:pointer}
 .dialog-patient{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:9px;background:var(--body-bg)}
 .dialog-patient strong{font-size:13px}.dialog-patient span{color:var(--text-secondary);font-size:10px}
-.balance-line{display:flex;justify-content:space-between;gap:10px;margin:15px 0;font-size:12px}.balance-line strong{color:#d97706;font-variant-numeric:tabular-nums}
+.balance-line{display:flex;justify-content:space-between;gap:10px;margin:15px 0;font-size:12px}.balance-line strong{color:var(--lis-warning);font-variant-numeric:tabular-nums}
 .payment-dialog label{display:block;margin:12px 0 6px;color:var(--text-secondary);font-size:11px;font-weight:650}
 .amount-input{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 11px;border:1px solid var(--border-color);border-radius:8px}.amount-input span{color:var(--text-secondary)}
 .amount-input input,.payment-dialog select{width:100%;min-height:40px;border:1px solid var(--border-color);border-radius:8px;padding:0 10px;outline:0;background:var(--body-bg);color:var(--text-primary);font:inherit;font-size:12px}
@@ -58,10 +58,10 @@ tbody tr:hover{background:color-mix(in srgb,var(--lis-primary,#1d9e75) 3%,transp
 @media(max-width:640px){.billing-heading{align-items:flex-start;flex-direction:column}.billing-heading .primary-action{width:100%}.metric-grid{gap:8px}.metric-card{padding:11px}.metric-card>strong{font-size:21px}.worklist-heading{align-items:flex-start;flex-direction:column}.table-toolbar{align-items:flex-start;flex-direction:column}.search-field{width:100%}.billing-tabs{padding:0 8px}.billing-tabs button{padding:11px 9px;font-size:11px}th,td{padding:10px 9px}}
 /* Invoice deletion and confirmation */
 .icon-action{display:grid;place-items:center;width:29px;height:29px;flex:0 0 auto;border:1px solid var(--border-color);border-radius:7px;background:var(--body-bg);font-size:14px;cursor:pointer}
-.icon-action--danger{color:#c24141;border-color:rgba(194,65,65,.2)}
-.icon-action--danger:hover{background:rgba(194,65,65,.1);border-color:rgba(194,65,65,.45)}
+.icon-action--danger{color:var(--lis-danger);border-color:color-mix(in srgb,var(--lis-danger) 20%,transparent)}
+.icon-action--danger:hover{background:color-mix(in srgb,var(--lis-danger) 10%,transparent);border-color:color-mix(in srgb,var(--lis-danger) 45%,transparent)}
 .confirm-delete-dialog{max-width:430px}
-.delete-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:13px;border-radius:12px;background:rgba(194,65,65,.1);color:#c24141;font-size:21px}
+.delete-icon{display:grid;place-items:center;width:42px;height:42px;margin-bottom:13px;border-radius:12px;background:color-mix(in srgb,var(--lis-danger) 10%,transparent);color:var(--lis-danger);font-size:21px}
 .confirm-delete-dialog h2{margin:5px 0 8px;font-size:20px}
 .confirm-delete-dialog>p{margin:0;color:var(--text-secondary);font-size:12px;line-height:1.6}
 .confirm-delete-dialog>p strong{color:var(--text-primary)}
@@ -69,10 +69,10 @@ tbody tr:hover{background:color-mix(in srgb,var(--lis-primary,#1d9e75) 3%,transp
 .delete-summary div{display:flex;flex-direction:column;gap:4px}
 .delete-summary span{color:var(--text-secondary);font-size:10px}
 .delete-summary strong{font-size:13px;font-variant-numeric:tabular-nums}
-.confirm-delete-dialog .delete-note{display:flex;align-items:flex-start;gap:7px;padding:10px;border-radius:8px;background:rgba(210,138,32,.09);color:var(--text-secondary);font-size:10px}
-.delete-note i{color:#c18425;font-size:14px;flex:0 0 auto}
-.danger-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border:0;border-radius:9px;background:#c24141;color:#fff;font-size:12px;font-weight:650;cursor:pointer}
-.danger-action:hover{background:#a83232}
+.confirm-delete-dialog .delete-note{display:flex;align-items:flex-start;gap:7px;padding:10px;border-radius:8px;background:color-mix(in srgb,var(--lis-warning) 9%,transparent);color:var(--text-secondary);font-size:10px}
+.delete-note i{color:var(--lis-warning);font-size:14px;flex:0 0 auto}
+.danger-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:0 14px;border:0;border-radius:9px;background:var(--lis-danger);color:#fff;font-size:12px;font-weight:650;cursor:pointer}
+.danger-action:hover{background:color-mix(in srgb,var(--lis-danger) 82%,#000)}
 
 
 /* Billing overview layout: card heading and a viewport-bounded work area. */
