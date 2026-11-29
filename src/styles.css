@@ -7018,6 +7018,37 @@ button:disabled.is-loading {
   --lis-card-radius:          14px;
 }
 
+/* Report preview semantic tokens follow whichever palette is selected.
+   Keep the report document's structure, but derive its accents/surfaces from
+   the active theme instead of retaining the default green brand colors. */
+[data-palette]:not([data-palette="pastel"]) {
+  --rpt-band-bg:          var(--lis-primary-deep, var(--primary-dark));
+  --rpt-band-bg-2:        var(--lis-primary, var(--primary));
+  --rpt-band-text:        #FFFFFF;
+  --rpt-band-text-sub:    color-mix(in srgb, #FFFFFF 78%, var(--lis-primary));
+  --rpt-tint-bg:          color-mix(in srgb, var(--card-bg) 88%, var(--lis-primary) 12%);
+  --rpt-tint-border:      var(--lis-primary);
+  --rpt-tint-label:       color-mix(in srgb, var(--text-primary) 28%, var(--lis-primary) 72%);
+  --rpt-tint-strong:      var(--text-primary);
+  --rpt-note-bg:          color-mix(in srgb, var(--card-bg) 86%, var(--lis-warning) 14%);
+  --rpt-note-border:      var(--lis-warning);
+  --rpt-note-text:        var(--text-primary);
+  --rpt-crit-bg:          color-mix(in srgb, var(--card-bg) 86%, var(--lis-danger) 14%);
+  --rpt-flag-danger:      var(--lis-danger);
+  --rpt-ref-text:         var(--text-secondary);
+}
+
+/* Selected-palette report surfaces stay legible in dark mode as well. */
+[data-theme="dark"][data-palette]:not([data-palette="pastel"]) {
+  --rpt-band-text-sub:    color-mix(in srgb, #FFFFFF 82%, var(--lis-primary));
+  --rpt-tint-bg:          color-mix(in srgb, var(--card-bg) 84%, var(--lis-primary) 16%);
+  --rpt-tint-label:       color-mix(in srgb, var(--text-primary) 58%, var(--lis-primary) 42%);
+  --rpt-note-bg:          color-mix(in srgb, var(--card-bg) 88%, var(--lis-warning) 12%);
+  --rpt-note-text:        var(--text-primary);
+  --rpt-crit-bg:          color-mix(in srgb, var(--card-bg) 88%, var(--lis-danger) 12%);
+  --rpt-ref-text:         var(--text-secondary);
+}
+
 /* ═══════════════════════════════════════════════════════════════
    LIQUID CRYSTAL INTERACTION SYSTEM
    Palette-independent motion and reflection; no color-token changes.
