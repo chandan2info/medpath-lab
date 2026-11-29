@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 
 async function signIn(page: import('@playwright/test').Page) {
-  await page.goto('/dashboard/registration');
+  await page.goto('/#/dashboard/registration');
   await expect(page).toHaveURL(/lis-home/);
   await page.locator('#lp-user').fill('ravi.anand');
   await page.locator('#lp-pass').fill('MedPath@2024');
@@ -26,7 +26,7 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
   await signIn(page);
 
   for (const path of ['/dashboard/test-order', '/dashboard/review-order', '/dashboard/billing/new', '/dashboard/collection']) {
-    await page.goto(path);
+    await page.goto(`/#${path}`);
     await expect(page).toHaveURL(/dashboard\/registration/);
     await expect(page.locator('.patient-card')).toHaveCount(0);
     await expect(page.getByText('PAT-STALE-001')).toHaveCount(0);
@@ -37,7 +37,7 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
 test('synthetic patient lifecycle flows from registration through history and reports', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await signIn(page);
-  await page.goto('/dashboard/registration');
+  await page.goto('/#/dashboard/registration');
 
   const marker = `E2E${Date.now()}`;
   const firstName = 'Synthetic';
@@ -119,7 +119,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('button', { name: /Mark as Collected/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Sample Collected' })).toBeVisible();
 
-  await page.goto('/dashboard/tracking');
+  await page.goto('/#/dashboard/tracking');
   await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
   await page.getByRole('row').filter({ hasText: marker }).click();
   await page.getByRole('textbox', { name: 'Search samples' }).fill('No matching synthetic patient');
@@ -153,11 +153,11 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('button', { name: 'Generate report' }).click();
   await expect(page.getByRole('status').filter({ hasText: /Report RPT-.* generated successfully/ })).toBeVisible();
 
-  await page.goto('/dashboard/history');
+  await page.goto('/#/dashboard/history');
   await page.locator('input[placeholder^="Search patient, mobile"]').fill(marker);
   await expect(page.getByText(new RegExp(marker)).first()).toBeVisible();
 
-  await page.goto('/dashboard/reports');
+  await page.goto('/#/dashboard/reports');
   const reportSearch = page.getByRole('searchbox', { name: 'Search reports' });
   const demoReportIds = [
     'RPT-2406-041', 'RPT-2406-040', 'RPT-2406-039', 'RPT-2406-038',
@@ -193,7 +193,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.locator('.rr-identifiers')).toContainText(reportId!);
   await expect(page.locator('.report-row').getByText('Dispatched')).toBeVisible();
 
-  await page.goto('/dashboard/history');
+  await page.goto('/#/dashboard/history');
   await page.locator('input[placeholder^="Search patient, mobile"]').fill(marker);
   const patientRow = page.getByRole('row').filter({ hasText: marker });
   await patientRow.getByRole('button', { name: 'View patient' }).click();
@@ -225,7 +225,7 @@ test('synthetic patient lifecycle flows from registration through history and re
 });
 
 test('protected workflow redirects unauthenticated users to sign in', async ({ page }) => {
-  await page.goto('/dashboard/results');
+  await page.goto('/#/dashboard/results');
   await expect(page).toHaveURL(/lis-home/);
   await expect(page.getByRole('region', { name: 'Operator login' })).toBeVisible();
 });

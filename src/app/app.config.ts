@@ -1,5 +1,5 @@
 import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
-import { provideRouter, withComponentInputBinding, withViewTransitions } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withHashLocation, withViewTransitions } from '@angular/router';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { routes } from './app.routes';
 import { correlationIdInterceptor } from './core/http/correlation-id.interceptor';
@@ -9,6 +9,10 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(
       routes,
+      // Static hosts may return their own 404 for deep links before the SPA
+      // rewrite is applied. Keep client routes in the fragment so refreshes
+      // always request the real app entry point at `/`.
+      withHashLocation(),
       withComponentInputBinding(),   // route params as @Input()
       withViewTransitions(),         // native page transition animations
     ),

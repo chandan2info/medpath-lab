@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 async function signIn(page: import('@playwright/test').Page) {
-  await page.goto('/lis-home');
+  await page.goto('/#/lis-home');
   await page.locator('#lp-user').fill('ravi.anand');
   await page.locator('#lp-pass').fill('MedPath@2024');
   await page.getByRole('button', { name: /Sign in to dashboard/ }).click();
@@ -49,9 +49,9 @@ test('dashboard routes fit and survive reload across mobile, tablet, and desktop
   for (const viewport of viewports) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     for (const route of routes) {
-      await page.goto(route);
+      await page.goto(`/#${route}`);
       const expectedPath = patientScopedRoutes.has(route) ? '/dashboard/registration' : route;
-      await expect.poll(() => new URL(page.url()).pathname).toBe(expectedPath);
+      await expect.poll(() => new URL(page.url()).hash.slice(1)).toBe(expectedPath);
       await expect(page.locator('main').first(), `${route} should render at ${viewport.label}`).toBeVisible();
       const resolvedUrl = page.url();
       await page.reload();
@@ -77,9 +77,9 @@ test('dashboard routes fit and survive reload across mobile, tablet, and desktop
   ]) {
     await page.setViewportSize({ width: viewport.width, height: viewport.height });
     for (const route of routes) {
-      await page.goto(route);
+      await page.goto(`/#${route}`);
       const expectedPath = patientScopedRoutes.has(route) ? '/dashboard/registration' : route;
-      await expect.poll(() => new URL(page.url()).pathname).toBe(expectedPath);
+      await expect.poll(() => new URL(page.url()).hash.slice(1)).toBe(expectedPath);
       await page.reload();
       await expect(page.getByRole('button', { name: 'Switch to light mode' }), `${viewport.label} theme should persist after reload`).toBeVisible();
       const dimensions = await page.evaluate(() => ({
