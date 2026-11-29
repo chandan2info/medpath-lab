@@ -3,7 +3,7 @@ import { Injectable, signal, effect } from '@angular/core';
 export type Theme = 'light' | 'dark';
 
 /** 'default' = original Teal/Indigo brand palette (no data-palette attr). */
-export type Palette = 'default' | 'ocean' | 'sunset' | 'violet' | 'pastel';
+export type Palette = 'default' | 'ocean' | 'sunset' | 'violet' | 'pastel' | 'arctic';
 
 export interface PaletteOption {
   id: Palette;
@@ -37,6 +37,12 @@ export const PALETTE_OPTIONS: PaletteOption[] = [
     label: 'Violet',
     description: 'Rich purple with a magenta accent.',
     swatches: { primary: '#8B5CF6', secondary: '#EC4899', accent: '#C026D3' },
+  },
+  {
+    id: 'arctic',
+    label: 'Arctic Sea Glass',
+    description: 'Deep ocean teal with cool sea-glass clarity.',
+    swatches: { primary: '#087E83', secondary: '#0C9997', accent: '#064E55' },
   },
   {
     id: 'pastel',
