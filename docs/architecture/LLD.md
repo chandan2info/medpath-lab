@@ -10,7 +10,7 @@
 
 This LLD defines implementable service boundaries, ownership, APIs, event contracts, persistence, workflow orchestration, security, deployment and test strategy for MedPath LIS using a **microservice architecture**.
 
-The target preserves the existing Angular screens and workflow, but replaces the shared mock store with independently deployable backend services. The initial deployment may run all services on one lab workstation or a small on-premise server. Network access to the internet is not required for core operations.
+The target preserves the existing Angular screens and workflow, but replaces the shared mock store with independently deployable backend services. **Microservices apply only to the backend/API layer. The UI remains one Angular application (a single frontend deployment), not a set of UI microservices or separately deployed micro-frontends.** Angular feature areas remain normal modules/features within that application and call backend capabilities through the API Gateway. The initial deployment may run all backend services on one lab workstation or a small on-premise server. Network access to the internet is not required for core operations.
 
 ### 1.1 Current implementation facts
 
@@ -538,7 +538,11 @@ Do not promise cross-service atomicity. UI must represent pending, failed/retryi
 
 ## 11. Angular integration and migration
 
-### 11.1 Frontend structure
+### 11.1 Frontend architecture boundary
+
+The frontend is intentionally **not microservices-based**. Keep one Angular SPA, one routing/application shell, one shared design system and the existing feature pages. Do not split Registration, Billing, Results, Reports, etc. into separately deployed frontend applications or micro-frontends for this architecture. The microservice boundary exists behind the API Gateway in the backend only. Angular feature services are API clients/adapters, not independently deployed services.
+
+### 11.2 Frontend structure
 
 Keep Angular as a presentation client. Introduce a typed API client per capability:
 - `PatientApiService`
@@ -552,7 +556,7 @@ Keep Angular as a presentation client. Introduce a typed API client per capabili
 
 All clients use the Gateway base URL, attach access token and correlation ID, map the common response/error envelope, and handle 401/403/409/422 consistently. The Angular app must never connect directly to RabbitMQ or service databases.
 
-### 11.2 Existing-to-target mapping
+### 11.3 Existing-to-target mapping
 
 | Current code | Target |
 |---|---|
