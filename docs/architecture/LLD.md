@@ -325,21 +325,6 @@ When backend implementation is separately approved:
 - Test migrations against an empty database and the immediately preceding released schema. Back up before production migration and document rollback as restore/forward-fix rather than editing an applied migration.
 - Treat any earlier single-schema SQL draft or decimal-currency draft as non-authoritative; do not apply it. Reconcile its entities and types against service ownership and integer-paise rules before any future migration is authored.
 
-
-### 5.4 Migration design and scope (documentation only)
-
-This LLD defines the future migration ownership and conventions; it does **not** include executable SQL, Flyway files, database creation, or backend implementation. No migration is to be applied as part of this architecture-documentation task.
-
-When backend implementation is separately approved:
-- Each service owns its own Flyway migration directory and schema-history table; migration credentials are limited to that service's database.
-- Use ordered, immutable, forward-only versioned migrations (for example, V1__baseline.sql) and review each migration with the owning service.
-- Keep service-specific DDL and seed/reference data with that service; never create one shared-schema migration spanning multiple services.
-- Use BIGINT integer paise for monetary amounts, UUID identifiers and timestamptz UTC timestamps, consistent with this LLD.
-- Add constraints/indexes that enforce documented invariants; avoid cross-service foreign keys.
-- Test migrations against an empty database and the immediately preceding released schema. Back up before production migration and document rollback as restore/forward-fix rather than editing an applied migration.
-- Treat any earlier single-schema SQL draft or decimal-currency draft as non-authoritative; do not apply it. Reconcile its entities and types against service ownership and integer-paise rules before any future migration is authored.
-
-
 ### 5.1 Data ownership map
 
 | Database | Tables/aggregates owned |
@@ -665,7 +650,7 @@ Keep localStorage only for non-sensitive UI preferences (e.g. theme) where appro
 
 ### Results and validation
 
-### 12.1.1 Deterministic reference-interval selection and unsafe-value handling
+#### Deterministic reference-interval selection and unsafe-value handling
 
 The Results service is the authoritative classifier. The Angular UI may preview but must not calculate or persist clinical flags.
 
