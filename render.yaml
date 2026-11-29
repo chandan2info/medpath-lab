@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: medpath-lis-ui
+    runtime: static
+    buildCommand: npm ci && npm run build -- --configuration development
+    staticPublishPath: dist/crypto-dashboard/browser
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

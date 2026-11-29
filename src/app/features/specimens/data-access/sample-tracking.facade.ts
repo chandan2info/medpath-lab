@@ -143,7 +143,13 @@ export class SampleTrackingFacade {
   private createSampleId(): string {
     const now = new Date();
     const datePart = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, '0')}`;
-    const sequence = String(this._samples().length + 1).padStart(3, '0');
+    const prefix = `SMP-${datePart}-`;
+    const highestSequence = this._samples().reduce((highest, sample) => {
+      if (!sample.id.startsWith(prefix)) return highest;
+      const sequence = Number(sample.id.slice(prefix.length));
+      return Number.isInteger(sequence) ? Math.max(highest, sequence) : highest;
+    }, 0);
+    const sequence = String(highestSequence + 1).padStart(3, '0');
     return `SMP-${datePart}-${sequence}`;
   }
 }

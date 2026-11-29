@@ -10,6 +10,11 @@
       <div class="patient-card__name-row">
         <strong class="patient-card__name">{{ patient().firstName }} {{ patient().lastName }}</strong>
         <span class="patient-card__id lis-mono">{{ patient().id }}</span>
+        @if (showViewDetails()) {
+          <button type="button" class="patient-card__view" aria-label="View patient details" title="View patient details" (click)="openDetails()">
+            <i class="ti ti-eye" aria-hidden="true"></i>
+          </button>
+        }
       </div>
       <div class="patient-card__demographics">
         <span><i class="ti {{ genderIcon() }}" aria-hidden="true"></i>{{ patient().gender | titlecase }}</span>
@@ -28,3 +33,28 @@
     }
   </div>
 </section>
+
+@if (detailsOpen()) {
+  <div class="patient-details-overlay" (click)="closeDetails()">
+    <section class="patient-details-dialog" role="dialog" aria-modal="true" aria-labelledby="patient-details-title" (click)="$event.stopPropagation()">
+      <header class="patient-details-head">
+        <div>
+          <span class="patient-details-eyebrow">Patient record</span>
+          <h2 id="patient-details-title">{{ patient().firstName }} {{ patient().lastName }}</h2>
+          <span class="patient-details-id lis-mono">{{ patient().id }}</span>
+        </div>
+        <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="closeDetails()"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </header>
+      <div class="patient-details-grid">
+        <div><span>Date of birth</span><strong>{{ patient().dob ? (patient().dob | date:'dd MMM yyyy') : 'Not recorded' }}</strong></div>
+        <div><span>Gender</span><strong>{{ patient().gender || 'Not recorded' }}</strong></div>
+        <div><span>Blood group</span><strong>{{ patient().bloodGroup || 'Not recorded' }}</strong></div>
+        <div><span>Mobile</span><strong>{{ patient().mobile ? '+91 ' + patient().mobile : 'Not recorded' }}</strong></div>
+        <div><span>Email</span><strong>{{ patient().email || 'Not recorded' }}</strong></div>
+        <div><span>Address</span><strong>{{ patient().address || 'Not recorded' }}</strong></div>
+        <div class="patient-details-grid__wide"><span>Visit type</span><strong>{{ visitType() | titlecase }}</strong></div>
+      </div>
+      <footer class="patient-details-footer"><i class="ti ti-lock" aria-hidden="true"></i> Read-only patient details</footer>
+    </section>
+  </div>
+}

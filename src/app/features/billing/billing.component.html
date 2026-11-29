@@ -12,33 +12,42 @@
         <i class="ti ti-circle-check"></i>
       </div>
       <h2 id="receipt-title" class="receipt-title">{{ advance() > 0 ? 'Payment Recorded' : 'Invoice Created' }}</h2>
-      <div class="receipt-inv lis-mono">{{ invoiceId }}</div>
+      <div class="receipt-inv lis-mono">Invoice {{ invoiceId }} · {{ today | date:'dd MMM yyyy, h:mm a' }}</div>
+
+      <div class="receipt-tests">
+        <div class="receipt-section-title">Tests on this invoice</div>
+        @for (test of flow.selectedTests(); track test.id) {
+          <div class="receipt-test-row"><span>{{ test.name }}</span><strong>₹{{ test.price.toLocaleString('en-IN') }}</strong></div>
+        }
+      </div>
 
       <div class="receipt-summary">
         <div class="rcpt-row">
           <span>Patient</span>
           <span>{{ patient?.firstName }} {{ patient?.lastName }}</span>
         </div>
+        <div class="rcpt-row"><span>Patient ID</span><span class="lis-mono">{{ patient?.id }}</span></div>
+        <div class="rcpt-row"><span>Subtotal</span><span>₹{{ subtotal().toLocaleString('en-IN') }}</span></div>
+        @if (discAmt() > 0) {
+          <div class="rcpt-row"><span>Discount</span><span>−₹{{ discAmt().toLocaleString('en-IN') }}</span></div>
+        }
+        <div class="rcpt-row rcpt-total"><span>Invoice total</span><span>₹{{ grandTotal().toLocaleString('en-IN') }}</span></div>
         <div class="rcpt-row">
-          <span>Tests</span>
-          <span>{{ flow.selectedTests().length }}</span>
-        </div>
-        <div class="rcpt-row">
-          <span>Mode</span>
-          <span class="rcpt-cap">{{ payMode() }}</span>
+          <span>Payment method</span><span class="rcpt-cap">{{ payMode() }}</span>
         </div>
         <div class="rcpt-row rcpt-total">
           <span>Received now</span>
           <span>₹{{ advance().toLocaleString('en-IN') }}</span>
         </div>
         <div class="rcpt-row">
-          <span>Balance due</span>
-          <span>₹{{ outstanding().toLocaleString('en-IN') }}</span>
+          <span>Payment status</span>
+          <span>{{ outstanding() === 0 ? 'Paid' : advance() > 0 ? 'Partially paid' : 'Unpaid' }}</span>
         </div>
+        <div class="rcpt-row rcpt-balance"><span>Balance due</span><strong>₹{{ outstanding().toLocaleString('en-IN') }}</strong></div>
       </div>
 
       <div class="receipt-actions">
-        <button type="button" class="lis-btn lis-btn--secondary receipt-btn">
+        <button type="button" class="lis-btn lis-btn--secondary receipt-btn" (click)="printReceipt()">
           <i class="ti ti-printer" aria-hidden="true"></i> Print receipt
         </button>
         <button type="button" class="lis-btn lis-btn--primary receipt-btn"

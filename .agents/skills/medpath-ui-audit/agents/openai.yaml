@@ -1,0 +1,3 @@
+interface:
+  display_name: "MedPath UI Audit"
+  short_description: "Audit and fix responsive LIS workflows"

@@ -152,6 +152,92 @@ export class BillingComponent implements OnInit {
     }
   }
 
+  printReceipt(): void {
+    const patient = this.patient;
+    if (!patient) return;
+    const printWindow = window.open('', '_blank', 'width=900,height=720');
+    if (!printWindow) {
+      window.alert('Allow pop-ups for this app to print the receipt.');
+      return;
+    }
+
+    const escape = (value: string | number | null | undefined): string => String(value ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const money = (amount: number): string => `₹${amount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const tests = this.flow.selectedTests();
+    const rows = tests.map((test, index) => `
+      <tr>
+        <td class="center">${index + 1}</td>
+        <td class="code">${escape(test.id)}</td>
+        <td><strong>${escape(test.name)}</strong><small>${escape(test.category)}</small></td>
+        <td>${escape(test.sampleType)}<small>${escape(test.tubeType)}</small></td>
+        <td class="amount">${money(test.price)}</td>
+      </tr>`).join('');
+    const paymentStatus = this.outstanding() === 0 ? 'Paid' : this.advance() > 0 ? 'Partially paid' : 'Unpaid';
+    const createdAt = this.today.toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' });
+    const html = `<!doctype html>
+      <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+      <title>Invoice ${escape(this.invoiceId)} · MedPath Diagnostics</title>
+      <style>
+        @page{size:A4 portrait;margin:13mm}
+        *{box-sizing:border-box}body{margin:0;color:#152238;background:#fff;font:12px/1.45 Arial,Helvetica,sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+        .receipt{max-width:184mm;margin:0 auto}.lab-header{display:grid;grid-template-columns:54px 1fr auto;gap:14px;align-items:center;padding:0 0 16px;border-bottom:2px solid #16846f}
+        .brand-mark{display:grid;place-items:center;width:50px;height:50px;border:2px solid #16846f;border-radius:12px;color:#16846f;font-size:25px;font-weight:800}
+        .lab-identity h1{margin:0;color:#143c3b;font-size:20px}.lab-identity p{margin:2px 0;color:#526174;font-size:10px}
+        .document-kind{text-align:right}.document-kind strong{display:block;color:#143c3b;font-size:17px;letter-spacing:.07em}.document-kind span{color:#526174;font-size:10px}
+        .invoice-meta{display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:10px;margin:15px 0;padding:11px 12px;border:1px solid #d8e1e7;border-radius:8px;background:#f7fafb}
+        .field label{display:block;margin-bottom:3px;color:#69778a;font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.field strong{font-size:11px;overflow-wrap:anywhere}
+        .section-title{margin:16px 0 7px;color:#143c3b;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+        .patient-grid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:9px 14px;padding:12px;border:1px solid #d8e1e7;border-radius:8px}
+        table{width:100%;margin-top:8px;border-collapse:collapse;table-layout:fixed}thead{display:table-header-group}th{padding:8px 7px;background:#eff5f5;color:#294a4b;text-align:left;font-size:9px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #cad7dc}
+        td{padding:8px 7px;border-bottom:1px solid #e0e7eb;vertical-align:top;font-size:10px;overflow-wrap:anywhere}td small{display:block;margin-top:2px;color:#6b7787;font-size:9px}.center{text-align:center;width:7%}.code{width:13%;font-family:monospace}.amount{text-align:right;white-space:nowrap;width:18%;font-weight:700}
+        .totals-wrap{display:flex;justify-content:flex-end;margin-top:13px}.totals{width:min(100%,290px)}.total-row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;color:#536174}.total-row.grand{margin-top:4px;padding:8px 0;border-top:1px solid #aebbc4;border-bottom:1px solid #aebbc4;color:#172b3b;font-size:14px;font-weight:700}.total-row.paid{color:#176c58}.total-row.balance{font-weight:700;color:${this.outstanding() > 0 ? '#9a4d18' : '#176c58'}}
+        .payment-box{margin-top:14px;padding:10px 12px;border:1px solid #d8e1e7;border-radius:8px}.payment-box .section-title{margin:0 0 7px}.payment-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+        .receipt-footer{margin-top:24px;padding-top:10px;border-top:1px solid #cbd5df;color:#637083;font-size:9px}.receipt-footer .thanks{margin-bottom:4px;color:#254b49;font-size:10px;font-weight:700}.footer-contact{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+        @media print{body{margin:0}.receipt{max-width:none}.avoid-break{break-inside:avoid}tr{break-inside:avoid}}
+      </style></head><body><main class="receipt">
+        <header class="lab-header">
+          <div class="brand-mark" aria-hidden="true">M</div>
+          <div class="lab-identity"><h1>MedPath Diagnostics</h1><p>Diagnostic Laboratory</p><p>123, Health Street, Medical Area, Bengaluru — 560001</p><p>+91 98765 43210 · info@medpath.in</p></div>
+          <div class="document-kind"><strong>INVOICE</strong><span>Payment receipt</span></div>
+        </header>
+        <section class="invoice-meta avoid-break">
+          <div class="field"><label>Invoice number</label><strong class="code">${escape(this.invoiceId)}</strong></div>
+          <div class="field"><label>Issued</label><strong>${escape(createdAt)}</strong></div>
+          <div class="field"><label>Payment status</label><strong>${paymentStatus}</strong></div>
+        </section>
+        <h2 class="section-title">Patient details</h2>
+        <section class="patient-grid avoid-break">
+          <div class="field"><label>Patient name</label><strong>${escape(`${patient.firstName} ${patient.lastName}`.trim())}</strong></div>
+          <div class="field"><label>Patient ID</label><strong class="code">${escape(patient.id)}</strong></div>
+          <div class="field"><label>Mobile</label><strong>${escape(patient.mobile)}</strong></div>
+        </section>
+        <h2 class="section-title">Investigations</h2>
+        <table><thead><tr><th class="center">No.</th><th class="code">Code</th><th>Test / service</th><th>Specimen</th><th class="amount">Amount</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="totals-wrap"><section class="totals avoid-break">
+          <div class="total-row"><span>Subtotal</span><strong>${money(this.subtotal())}</strong></div>
+          ${this.discAmt() > 0 ? `<div class="total-row"><span>Discount</span><strong>−${money(this.discAmt())}</strong></div>` : ''}
+          <div class="total-row grand"><span>Invoice total</span><strong>${money(this.grandTotal())}</strong></div>
+          <div class="total-row paid"><span>Received (${escape(this.payMode())})</span><strong>${money(this.advance())}</strong></div>
+          <div class="total-row balance"><span>Balance due</span><strong>${money(this.outstanding())}</strong></div>
+        </section></div>
+        <section class="payment-box avoid-break"><h2 class="section-title">Payment details</h2><div class="payment-grid">
+          <div class="field"><label>Method</label><strong>${escape(this.payMode())}</strong></div>
+          <div class="field"><label>Received now</label><strong>${money(this.advance())}</strong></div>
+          <div class="field"><label>Status</label><strong>${paymentStatus}</strong></div>
+        </div></section>
+        <footer class="receipt-footer"><div class="thanks">Thank you for choosing MedPath Diagnostics.</div><div class="footer-contact"><span>For billing queries: +91 98765 43210 · info@medpath.in</span><span>Generated by MedPath LIS · Please retain for your records.</span></div></footer>
+      </main></body></html>`;
+
+    printWindow.document.open();
+    printWindow.document.write(html);
+    printWindow.document.close();
+    printWindow.addEventListener('afterprint', () => printWindow.close(), { once: true });
+    printWindow.focus();
+    printWindow.print();
+  }
+
   proceedToSample(): void {
     if (this.discountPct() > 0 && !this.discountReason()) return;
     this.saving.set(true);

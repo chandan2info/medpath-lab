@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, HostListener, input, signal } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { RegisteredPatient, KnownPatientRecord } from '../../../features/test-order/data-access/patient-flow.facade';
 
@@ -15,6 +15,14 @@ export class PatientCardComponent {
   readonly variant = input<'standard' | 'compact' | 'collection'>('standard');
   readonly priority = input<string | null>(null);
   readonly collected = input(false);
+  readonly showViewDetails = input(false);
+  readonly detailsOpen = signal(false);
+
+  openDetails(): void { this.detailsOpen.set(true); }
+  closeDetails(): void { this.detailsOpen.set(false); }
+
+  @HostListener('document:keydown.escape')
+  closeDetailsOnEscape(): void { this.closeDetails(); }
 
   initials(): string {
     const p = this.patient();

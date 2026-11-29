@@ -492,6 +492,7 @@
 
 /* Print overrides */
 @media print {
+  @page { size: A4 portrait; margin: 8mm; }
   .rp-canvas-toolbar,
   .rp-canvas-notice,
   .rp-nav,
@@ -499,5 +500,12 @@
   .page-header { display: none; }
   .rp-shell { display: block; }
   .rp-sheet-scroll { border: none; padding: 0; background: none; }
-  .rpt-sheet { border: none; border-radius: 0; box-shadow: none; }
+  .rpt-sheet { border: none; border-radius: 0; box-shadow: none; overflow: visible; }
+  .rpt-hdr { padding: 10px 14px; }
+  .rpt-pf { padding: 5px 8px; }
+  .rpt-test-hdr { padding: 5px 14px; }
+  .rpt-tbl th,
+  .rpt-tbl td { padding: 4px 8px; }
+  .rpt-footer { padding: 6px 14px; gap: 8px; }
+  .rpt-qr-block { width: 36px; height: 36px; }
 }

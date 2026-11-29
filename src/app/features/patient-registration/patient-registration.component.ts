@@ -69,6 +69,7 @@ export class PatientRegistrationComponent implements OnInit {
   showNewPatientForm = signal(false);
   isEditingExistingPatient = signal(false);
   searchAttempted = signal(false);
+  detailsPatient = signal<KnownPatientRecord | null>(null);
 
   // Brief reassurance flash shown right before advancing to
   // Clinical Info, so the operator sees confirmation instead
@@ -329,6 +330,15 @@ export class PatientRegistrationComponent implements OnInit {
     this.patientSearchResults.set([]);
   }
 
+  /** Open a read-only view without selecting the record or changing the form. */
+  viewPatientDetails(patient: KnownPatientRecord): void {
+    this.detailsPatient.set(patient);
+  }
+
+  closePatientDetails(): void {
+    this.detailsPatient.set(null);
+  }
+
   /** Return from the clinical recap to edit the selected existing patient's demographics. */
   editPatientFromClinical(): void {
     if (!this.selectedExistingPatient()) return;
@@ -456,7 +466,8 @@ export class PatientRegistrationComponent implements OnInit {
       this.currentStep() === 1 ? this.nextStep() : this.saveAndContinue();
     } else if (evt.key === 'Escape') {
       evt.preventDefault();
-      this.goBack();
+      if (this.detailsPatient()) this.closePatientDetails();
+      else this.goBack();
     }
   }
 

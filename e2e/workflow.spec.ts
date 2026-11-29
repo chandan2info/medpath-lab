@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { writeFile } from 'node:fs/promises';
 
 async function signIn(page: import('@playwright/test').Page) {
   await page.goto('/dashboard/registration');
@@ -33,7 +34,7 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
   }
 });
 
-test('synthetic patient lifecycle flows from registration through history and reports', async ({ page }) => {
+test('synthetic patient lifecycle flows from registration through history and reports', async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await signIn(page);
   await page.goto('/dashboard/registration');
@@ -75,6 +76,39 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.locator('.invoice-panel')).toContainText('₹200');
   await page.getByRole('button', { name: /Confirm & Print Receipt/ }).click();
   await expect(page.getByRole('heading', { name: /Payment Recorded|Invoice Created/ })).toBeVisible();
+  await page.evaluate(() => {
+    const capture = window as Window & { __receiptHtml?: string; __printRequested?: boolean };
+    capture.__receiptHtml = '';
+    capture.__printRequested = false;
+    capture.open = (() => ({
+      document: {
+        open: () => undefined,
+        write: (html: string) => { capture.__receiptHtml = html; },
+        close: () => undefined,
+      },
+      addEventListener: () => undefined,
+      focus: () => undefined,
+      print: () => { capture.__printRequested = true; },
+    }) as unknown as Window) as typeof window.open;
+  });
+  await page.getByRole('button', { name: 'Print receipt', exact: true }).click();
+  const printOutput = await page.evaluate(() => ({
+    html: (window as Window & { __receiptHtml?: string }).__receiptHtml ?? '',
+    printed: (window as Window & { __printRequested?: boolean }).__printRequested ?? false,
+  }));
+  expect(printOutput.printed, 'Print receipt should invoke the browser print action').toBe(true);
+  expect(printOutput.html).toContain('MedPath Diagnostics');
+  const printPreview = await page.context().newPage();
+  await printPreview.setContent(printOutput.html);
+  await expect(printPreview.locator('.lab-identity h1')).toHaveText('MedPath Diagnostics');
+  await expect(printPreview.locator('.document-kind strong')).toHaveText('INVOICE');
+  await expect(printPreview.locator('.patient-grid')).toContainText(`${firstName} ${lastName}`);
+  await expect(printPreview.locator('table tbody')).toContainText('CBC — Complete blood count');
+  await expect(printPreview.locator('.payment-box')).toContainText('Unpaid');
+  const receiptPdf = await printPreview.pdf({ format: 'A4', printBackground: true });
+  const pdfPageCount = (receiptPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+  expect(pdfPageCount, 'receipt should print as one page for a single-test order').toBe(1);
+  await printPreview.close();
   await page.getByRole('button', { name: /Open Sample Collection/ }).click();
   await expect(page).toHaveURL(/dashboard\/collection/);
   await expect(page.getByRole('heading', { name: 'Sample Collection' })).toBeVisible();
@@ -96,13 +130,21 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('button', { name: 'Receive sample' }).click();
   await page.getByRole('button', { name: 'Start processing' }).click();
   await page.getByRole('button', { name: 'Mark ready for result entry' }).click();
+  await page.setViewportSize({ width: 975, height: 819 });
   await page.getByRole('link', { name: 'Enter results' }).click();
   await expect(page.getByRole('heading', { name: 'Result Entry' })).toBeVisible();
+  await expect(page.locator('.ordered-panel')).toBeVisible();
+  await expect(page.locator('.parameter-table')).toBeVisible();
+  await expect(page.locator('.parameter-table tbody tr')).toHaveCount(22);
   for (const input of await page.locator('.result-input:not([readonly])').all()) await input.fill('70');
   await page.getByRole('button', { name: 'Submit for Validation' }).click();
-  await expect(page.getByRole('status').filter({ hasText: 'Results submitted for validation' })).toBeVisible();
+  const submissionDialog = page.getByRole('dialog', { name: 'Results sent for validation' });
+  await expect(submissionDialog).toBeVisible();
+  await expect(submissionDialog).toContainText(`${firstName} ${lastName}`);
+  await expect(submissionDialog).toContainText(/Awaiting validation/);
+  await submissionDialog.getByRole('button', { name: 'Go to Validation Queue' }).click();
+  await expect(page).toHaveURL(/dashboard\/validation/);
 
-  await page.goto('/dashboard/validation');
   await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
   await page.getByRole('button', { name: /Review/ }).click();
   await page.getByRole('button', { name: 'Approve results' }).click();
@@ -166,6 +208,20 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(historyPreviewRow.locator('td').nth(2)).toHaveText('g/dL');
   await expect(historyPreviewRow.locator('td').nth(3)).toHaveText('13.0 – 17.0');
   await expect(historyPreviewRow.locator('td').nth(4)).toHaveText('High');
+  await page.emulateMedia({ media: 'print' });
+  const printLayout = await page.locator('#rpt-sheet-preview').evaluate(element => {
+    const style = getComputedStyle(element);
+    const rect = element.getBoundingClientRect();
+    return { display: style.display, visibility: style.visibility, color: style.color, width: rect.width, height: rect.height, top: rect.top };
+  });
+  expect(printLayout.display).not.toBe('none');
+  expect(printLayout.visibility).toBe('visible');
+  expect(printLayout.width).toBeGreaterThan(0);
+  const reportPdf = await page.pdf({ format: 'A4', printBackground: true });
+  expect(reportPdf.byteLength, 'report preview should produce printable PDF output').toBeGreaterThan(1000);
+  const reportPageCount = (reportPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
+  expect(reportPageCount, 'a 22-parameter CBC report should fit on one A4 page with its footer').toBe(1);
+  await writeFile(testInfo.outputPath('report-preview.pdf'), reportPdf);
 });
 
 test('protected workflow redirects unauthenticated users to sign in', async ({ page }) => {

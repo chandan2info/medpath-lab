@@ -94,6 +94,28 @@ describe('ReportsFacade workflow integration', () => {
     expect(reports.getReportDetail(report.id)?.testNames).toEqual(['CBC — Complete blood count']);
   });
 
+  it('keeps separately accessioned specimens for one order linked to their own sample IDs', () => {
+    const first = createValidatedReport();
+    const secondSampleId = 'SMP-QA-REPORT-002';
+    store.createSample({
+      id: secondSampleId, orderId, visitId: store.orders()[0].visitId, patientId,
+      patientName: 'Synthetic Report', testIds: ['CBC'], priority: 'routine', gender: 'female',
+      dob: '1991-11-26', collectedAt: '2026-11-26T11:00:00.000Z', collector: 'QA',
+      checklist: [], notes: '', specimenGroups: [],
+    });
+    store.saveResults(secondSampleId, { 'CBC.cbc-0': '13.1' }, { 'CBC.cbc-0': 'Haemoglobin' });
+    store.submitResults(secondSampleId);
+    store.reviewResults(secondSampleId, 'Dr QA', true);
+    const second = store.generateReport(secondSampleId);
+
+    expect(store.samples().filter(sample => sample.orderId === orderId).map(sample => sample.id))
+      .toEqual([secondSampleId, sampleId]);
+    expect(first.sampleId).toBe(sampleId);
+    expect(second.sampleId).toBe(secondSampleId);
+    expect(reports.getReportDetail(second.id)?.rows[0].result).toBe('13.1');
+    expect(reports.getReportDetail(first.id)?.rows[0].result).toBe('12.5');
+  });
+
   it('exposes composite report tests as individual names for the compact preview header', () => {
     expect(reports.getReportDetail('RPT-2406-038')?.testNames).toEqual([
       'Complete Blood Count (CBC)', 'ESR',

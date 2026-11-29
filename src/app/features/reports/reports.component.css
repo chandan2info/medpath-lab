@@ -296,25 +296,81 @@
   box-shadow: var(--shadow-card-hover, 0 10px 32px rgba(0,0,0,0.10));
 }
 @media print {
-  /* Print only the selected report, not the dashboard chrome or report list. */
+  /* Print the selected report in normal document flow. Absolute positioning
+     and the mobile preview switch can otherwise create a blank print page. */
   :host * {
     visibility: hidden !important;
+  }
+  :host {
+    display: block !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .page-header,
+  .report-list,
+  .mobile-report-back,
+  .preview-empty,
+  .pdf-preview-overlay {
+    display: none !important;
+  }
+  .reports-layout {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+  .report-preview-area {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
   }
   .report-sheet,
   .report-sheet * {
     visibility: visible !important;
   }
   .report-sheet {
-    position: absolute;
-    inset: 0 auto auto 0;
+    position: static !important;
+    inset: auto !important;
     width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
     border: none;
     border-radius: 0;
     box-shadow: none;
     padding: 0;
+    overflow: visible !important;
+    break-inside: auto;
+    page-break-inside: auto;
   }
-  .page-header-actions {
-    display: none !important;
+  .rpt-test-scroll,
+  .rpt-tbl-wrap {
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+  .rpt-panel,
+  .rpt-tbl,
+  .rpt-tbl tbody,
+  .rpt-tbl tr {
+    break-inside: auto;
+    page-break-inside: auto;
+  }
+  .rpt-tbl tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
 }
 
@@ -743,7 +799,21 @@
   .report-rows {
     max-height: 380px;
   }
+
+  .reports-layout--mobile-list .report-preview-area,
+  .reports-layout--mobile-list .preview-empty,
+  .reports-layout--mobile-preview .report-list {
+    display: none;
+  }
+
+  .mobile-report-back {
+    display: inline-flex;
+    align-self: flex-start;
+    margin-bottom: 2px;
+  }
 }
+
+.mobile-report-back { display: none; }
 
 @media (max-width: 560px) {
   .reports-stats-grid {
@@ -1952,6 +2022,10 @@ button.report-row:focus-visible {
   .pdf-preview-settings { padding: 12px 14px; }
   .pdf-preview-actions { display: grid; grid-template-columns: 1fr 1fr; }
   .pdf-preview-actions .lis-btn { justify-content: center; padding-inline: 8px; }
+}
+
+@media (max-width: 900px) {
+  .mobile-report-back { display: inline-flex; }
 }
 
 /* The duplicate report markup in the in-app preview must never print.

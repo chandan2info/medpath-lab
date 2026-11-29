@@ -179,6 +179,28 @@
     <div class="result-actions"><button type="button" class="outline-action" (click)="saveDraft()"><i class="ti ti-device-floppy"></i> Save Draft</button><button type="button" class="primary-action" (click)="validateDemo()"><i class="ti ti-check"></i> Submit for Validation</button></div><a class="outline-action" routerLink="/dashboard/validation">Open Validation Queue</a>
   </footer>
 
+  @if (showSubmissionDialog()) {
+    <div class="submission-success-overlay" (click)="closeSubmissionDialog()">
+      <section class="submission-success-dialog" role="dialog" aria-modal="true" aria-labelledby="submission-success-title" (click)="$event.stopPropagation()">
+        <button type="button" class="submission-success-close" aria-label="Close confirmation" (click)="closeSubmissionDialog()"><i class="ti ti-x" aria-hidden="true"></i></button>
+        <div class="submission-success-icon" aria-hidden="true"><i class="ti ti-shield-check"></i></div>
+        <span class="submission-success-eyebrow">Submission complete</span>
+        <h2 id="submission-success-title">Results sent for validation</h2>
+        <p class="submission-success-copy">The results are now waiting for review in the Validation Queue.</p>
+        <div class="submission-success-summary">
+          <div><span>Patient</span><strong>{{ patient()?.firstName }} {{ patient()?.lastName }}</strong></div>
+          <div><span>Sample ID</span><strong class="lis-mono">{{ sample()?.id }}</strong></div>
+          <div class="submission-success-status"><i class="ti ti-clock" aria-hidden="true"></i><span>Awaiting validation</span></div>
+        </div>
+        <p class="submission-success-note"><i class="ti ti-info-circle" aria-hidden="true"></i> UI preview · submission is saved in the local mock workflow.</p>
+        <div class="submission-success-actions">
+          <button type="button" class="secondary-button" (click)="closeSubmissionDialog()">Stay on Result Entry</button>
+          <button type="button" class="primary-action" (click)="goToValidationQueue()"><i class="ti ti-arrow-right" aria-hidden="true"></i> Go to Validation Queue</button>
+        </div>
+      </section>
+    </div>
+  }
+
   @if (noteDraft(); as draft) {
     <div class="modal-backdrop" (click)="closeNotes()">
       <section class="dialog notes-dialog" role="dialog" aria-modal="true" aria-labelledby="notes-title" (click)="$event.stopPropagation()">
