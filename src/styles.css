@@ -6914,6 +6914,21 @@ button:disabled.is-loading {
   --lis-sb-col-icon-bg:      rgba(255,255,255,0.08);
   --lis-sb-col-icon-hover:   rgba(12,153,151,0.18);
   --lis-sb-col-icon-active:  rgba(12,153,151,0.24);
+
+  /* Compatibility aliases used by shared dashboard and report components. */
+  --theme-accent:             #087E83;
+  --theme-accent-soft:        rgba(12,153,151,0.12);
+  --theme-primary:            #087E83;
+  --surface-overlay-hover:    rgba(12,153,151,0.07);
+  --color-accent:             #064E55;
+  --color-accent-soft:        rgba(12,153,151,0.12);
+  --color-ai:                 #087E83;
+  --color-ai-soft:            rgba(12,153,151,0.08);
+  --color-ai-header-bg:       rgba(12,153,151,0.04);
+  --color-ai-soft-overlay:    rgba(12,153,151,0.14);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.22);
+  --block-hover-bg:           rgba(12,153,151,0.045);
+  --lis-card-radius:          14px;
 }
 
 [data-theme="dark"][data-palette="arctic"] {
@@ -6986,6 +7001,21 @@ button:disabled.is-loading {
   --lis-sb-col-icon-bg:     rgba(12,153,151,0.08);
   --lis-sb-col-icon-hover:  rgba(12,153,151,0.16);
   --lis-sb-col-icon-active: rgba(12,153,151,0.18);
+
+  /* Dark-mode compatibility aliases for shared dashboard and report components. */
+  --theme-accent:             #0C9997;
+  --theme-accent-soft:        rgba(12,153,151,0.16);
+  --theme-primary:            #0C9997;
+  --surface-overlay-hover:    rgba(12,153,151,0.10);
+  --color-accent:             #D9EFEC;
+  --color-accent-soft:        rgba(12,153,151,0.14);
+  --color-ai:                 #0C9997;
+  --color-ai-soft:            rgba(12,153,151,0.10);
+  --color-ai-header-bg:       rgba(12,153,151,0.05);
+  --color-ai-soft-overlay:    rgba(12,153,151,0.18);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.26);
+  --block-hover-bg:           rgba(12,153,151,0.06);
+  --lis-card-radius:          14px;
 }
 
 /* ═══════════════════════════════════════════════════════════════
