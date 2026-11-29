@@ -1,383 +1,454 @@
 # MedPath LIS — Low-Level Design (LLD)
 
-> **Document status:** Proposed implementation design  
+> **Document status:** Proposed microservice implementation design  
 > **Parent:** [High-Level Design](./HLD.md)  
-> **Baseline:** `feature/nov-26` source audit
+> **Repository baseline:** `feature/nov-26` source audit  
+> **Architecture style:** Domain-oriented microservices, API gateway, asynchronous domain events  
+> **Important:** This document describes the target architecture. The current repository remains an Angular application with mock workflow services and browser `localStorage` persistence.
 
-## 1. Scope and implementation boundary
+## 1. Purpose and scope
 
-This LLD translates the HLD into concrete modules, TypeScript contracts, SQLite tables, use cases, state transitions, IPC messages, validation rules and test scenarios.
+This LLD defines implementable service boundaries, ownership, APIs, event contracts, persistence, workflow orchestration, security, deployment and test strategy for MedPath LIS using a **microservice architecture**.
 
-### 1.1 Facts from the current codebase
+The target preserves the existing Angular screens and workflow, but replaces the shared mock store with independently deployable backend services. The initial deployment may run all services on one lab workstation or a small on-premise server. Network access to the internet is not required for core operations.
 
-The current Angular application already has routes and screens for:
+### 1.1 Current implementation facts
 
-- `/dashboard/registration`, `test-order`, `review-order`, `billing/new`, `billing`, `collection`, `tracking`, `results`, `results/:sampleId`, `validation`, `reports`, `report-preview`, `history`, `analytics` and `settings`.
-- `PatientFlowService` owns the in-progress patient/order flow and a local session draft.
-- `LabWorkflowMockService` exposes visit, order, invoice, sample, result and report records and methods including `createVisit`, `createOrder`, `recordInvoice`, `addPayment`, `createSample`, `updateSampleStatus`, `saveResults`, `submitResults`, `reviewResults`, `generateReport` and `dispatchReport`.
-- `PatientHistoryService` and `ReportsDataService` derive screen data by joining workflow records.
-- `ResultValidationDataService` delegates validation actions to the mock workflow service.
-- The mock repository uses `localStorage`; it is demo persistence and must be replaced for production.
+The audited repository contains Angular routes/screens for registration, test order, review order, billing, collection, tracking, results, validation, reports, report preview, history, analytics and settings. `PatientFlowService`, `LabWorkflowMockService`, `PatientHistoryService`, `ReportsDataService` and `ResultValidationDataService` currently support the UI workflow. The mock workflow store persists demo records in browser `localStorage`.
 
-The proposed design preserves the existing page/service boundaries where useful, but replaces the mock implementation with application use cases and SQLite-backed repositories.
+The repository does not currently contain the production microservices, API gateway, message broker, service databases, authentication server or production audit pipeline described below. The checked-in package manifest was audited as Angular 17.3.x; verify the actual dependency baseline before planning Angular 20-specific implementation.
 
-## 2. Proposed source layout
+### 1.2 Architecture principles
 
-```text
-src/
-  app/
-    core/
-      auth/                 # local session, capabilities, lock/timeout
-      ipc/                  # typed renderer-side IPC client only
-      theme/                # existing theme and palette preferences
-      error/                # typed application errors and mapping
-    features/
-      patients/
-      visits/
-      test-catalogue/
-      orders/
-      billing/
-      specimens/
-      results/
-      validation/
-      reports/
-      history/
-      analytics/
-      settings/
-    shared/
-      components/
-      models/               # transport/view types; no SQL row models
-  desktop/
-    main/
-      main.ts               # BrowserWindow and app lifecycle
-      security/             # CSP, window restrictions, permission policy
-      ipc/                  # validated handlers
-      database/
-        connection.ts
-        migrations/
-        repositories/
-        transaction-manager.ts
-      services/
-        backup.service.ts
-        pdf.service.ts
-        audit.service.ts
-        auth.service.ts
-      adapters/
-        instrument/
-        export/
-    preload/
-      index.ts              # narrow contextBridge API
-      api.d.ts              # shared type declarations
-  docs/
-    architecture/
-      HLD.md
-      LLD.md
+1. Each microservice owns its business capability, data model and database.
+2. A service never reads or writes another service's database directly.
+3. Synchronous REST APIs are used for immediate commands/queries; domain events are used to propagate committed facts.
+4. Cross-service workflows use a saga/process manager and compensating actions, not distributed database transactions.
+5. Every event-producing service uses a transactional outbox; consumers are idempotent.
+6. Clinical and financial records are traceable, versioned where required, and never silently overwritten.
+7. The UI talks only to the API Gateway/BFF; it does not call internal services or the broker.
+8. All core services run locally/on-premise for offline operation. Cloud services are not runtime dependencies.
+
+## 2. Target architecture
+
+### 2.1 Runtime topology
+
+```mermaid
+flowchart TB
+  UI[Angular Web UI]
+  GW[API Gateway / BFF]
+  AUTH[Identity and Access Service]
+  PAT[Patient Service]
+  CAT[Catalogue Service]
+  ORD[Order Service]
+  BILL[Billing Service]
+  LAB[Specimen / Lab Operations Service]
+  RES[Results and Validation Service]
+  REP[Report Service]
+  AUD[Audit Service]
+  MQ[(RabbitMQ)]
+  DB[(Service-owned PostgreSQL databases)]
+  FILES[(Local report and backup storage)]
+  UI --> GW
+  GW --> AUTH
+  GW --> PAT
+  GW --> CAT
+  GW --> ORD
+  GW --> BILL
+  GW --> LAB
+  GW --> RES
+  GW --> REP
+  PAT --> MQ
+  CAT --> MQ
+  ORD --> MQ
+  BILL --> MQ
+  LAB --> MQ
+  RES --> MQ
+  REP --> MQ
+  MQ --> PAT
+  MQ --> ORD
+  MQ --> BILL
+  MQ --> LAB
+  MQ --> RES
+  MQ --> REP
+  MQ --> AUD
+  PAT --> DB
+  CAT --> DB
+  ORD --> DB
+  BILL --> DB
+  LAB --> DB
+  RES --> DB
+  REP --> DB
+  AUTH --> DB
+  AUD --> DB
+  REP --> FILES
 ```
 
-Keep Electron main-process code out of Angular bundles. Share only serializable DTO types between renderer and preload/main. Domain services in the main process must not import Angular.
+The diagram's shared database symbol represents separate databases owned by each service, not a shared schema. Each service has its own database credentials and migration history.
 
-## 3. Module and dependency rules
+### 2.2 Service catalogue and ownership
 
-| Module | Owns | Depends on |
+| Service | Owns | Primary responsibilities | Data it must not own |
+|---|---|---|---|
+| API Gateway / BFF | Routing/configuration only | UI-facing API, request validation, aggregation, rate limits, correlation IDs | Clinical or financial business records |
+| Identity & Access | Operators, roles, capabilities, sessions | Login, token issuance, session lock, permission policy | Patient/order/result data |
+| Patient | Patient demographics and identifiers | Registration, search, update, duplicate candidates, merge/deactivate | Visit/order/result records |
+| Catalogue | Test definitions and versions | Test panels, parameters, specimen requirements, methods, pricing versions, reference-range definitions | Patient-specific results |
+| Order | Visits, orders and order items | Visit context, order creation/confirmation/cancellation, order snapshots | Invoice/payment ledger, sample/result values |
+| Billing | Invoices, payments, refunds/voids | Invoice issue, discounts, receipts, payment reconciliation | Order lifecycle state as source of truth |
+| Lab Operations | Samples/specimens and events | Collection, labels, receipt, processing, rejection, recollection, work queues | Result values and report content |
+| Results & Validation | Result sets, values and review decisions | Drafts, submit, approve, return, reopen/correction, validation queue | Report binary/PDF |
+| Report | Report versions and dispatch attempts | Snapshot approved results, render PDF, print/export, dispatch tracking | Mutable result values |
+| Audit | Immutable audit event archive | Append-only business/security audit, search/export | Ownership of source business entities |
+
+**Boundary decision:** Visits are owned by the Order service as encounter context for ordering in v1. If scheduling/encounter management becomes a substantial independent capability, extract a Visit service later. Keep the initial service count deliberate.
+
+### 2.3 Technology baseline
+
+| Layer | Proposed technology | Notes |
 |---|---|---|
-| Patients | Patient create/search/update/merge candidates | Patient repository, audit |
-| Visits | Visit open/close and visit context | Patient repository, visit repository |
-| Catalogue | Tests, panels, specimen requirements, TAT, price and reference profile versions | Catalogue repository |
-| Orders | Order draft, confirmation, priority and order items | Patient, visit, catalogue |
-| Billing | Invoice, discount, payment, receipt and void rules | Order, invoice/payment repositories |
-| Specimens | Collection, container assignment, receipt, processing, rejection | Order, specimen repository |
-| Results | Draft values, flags, comments and submission | Specimen, catalogue/reference range |
-| Validation | Review queue, approve, return, reopen | Results, audit |
-| Reports | Immutable report version, print/PDF and dispatch | Validated result, patient/visit/order |
-| History | Read-only patient timeline | Query/read repositories |
-| Analytics | Read-only operational/financial aggregates | Query/read repositories |
-| Settings | Lab profile, operator capabilities, backup, print and UI preferences | Settings/auth/backup services |
+| Frontend | Existing Angular application | Keep theme/components and UI routes; replace mock service adapters |
+| Backend services | Java 21 + Spring Boot 3.x (or current supported Spring Boot baseline at implementation time) | One independently buildable application per service |
+| Service APIs | REST/JSON, OpenAPI | Version public contracts under `/api/v1` |
+| Internal messaging | RabbitMQ | Durable queues, manual acknowledgements, dead-letter queues |
+| Database | PostgreSQL | Separate database and credentials per service |
+| Gateway | Spring Cloud Gateway or a lightweight BFF | Do not put domain rules in the gateway |
+| Authentication | Spring Security OAuth2 Resource Server; local identity provider/service | Short-lived access tokens; local/offline token issuance |
+| Migrations | Flyway | One migration stream per service |
+| Observability | Micrometer + OpenTelemetry-compatible traces; local structured logs | Redact patient identifiers and sensitive payloads |
+| Deployment | Docker Compose for single-lab on-premise installation | Kubernetes is not required for the first deployment |
+| File storage | Local managed filesystem directory | Report PDFs and backups are not stored as database blobs by default |
 
-Dependency direction is inward: features call application services; application services call domain policies and repository interfaces; infrastructure implements repositories. A feature must not import another feature's component or query its private state.
+Technology versions must be pinned and checked against supported compatibility matrices during implementation.
 
-## 4. Domain model
+## 3. Service dependency and communication rules
 
-### 4.1 Entity definitions
+### 3.1 Synchronous calls
 
-| Entity | Identifier | Important fields |
-|---|---|---|
-| Patient | `patientId` | patientCode, firstName, lastName, DOB, sex, mobile, email, address, createdAt, updatedAt, active |
-| Visit | `visitId` | patientId, visitNumber, visitDate, visitType, referral, clinicalNotes, fastingStatus, status |
-| TestDefinition | `testId` | code, name, category, active, specimen type, tube type, TAT, method |
-| TestVersion | `testVersionId` | testId, version, pricePaise, effectiveFrom, effectiveTo |
-| ReferenceRange | `rangeId` | testVersionId, parameterCode, sex/profile/age bounds, low/high/text range, unit, method |
-| LabOrder | `orderId` | visitId, orderNumber, priority, status, subtotalPaise, discountPaise, totalPaise, createdAt |
-| OrderItem | `orderItemId` | orderId, testId, testVersionId, pricePaise, status |
-| Invoice | `invoiceId` | orderId, invoiceNumber, totalPaise, paidPaise, balancePaise, status, issuedAt |
-| Payment | `paymentId` | invoiceId, amountPaise, mode, reference, receivedAt, receivedBy, reversalOfPaymentId |
-| Sample | `sampleId` | sampleNumber, orderId, patientId, status, priority, collectedAt, receivedAt, collector, notes |
-| SampleItem | `sampleItemId` | sampleId, orderItemId, specimenType, containerType |
-| SampleEvent | `eventId` | sampleId, fromStatus, toStatus, reason, actorId, occurredAt |
-| ResultSet | `resultSetId` | sampleId, version, status, enteredBy, enteredAt, submittedAt |
-| ResultValue | `resultValueId` | resultSetId, orderItemId, parameterCode, labelSnapshot, valueText, numericValue, unitSnapshot, rangeSnapshot, flag, comment |
-| ValidationEvent | `validationId` | resultSetId, decision, reviewerId, note, decidedAt |
-| Report | `reportId` | sampleId, currentVersion, status, generatedAt |
-| ReportVersion | `reportVersionId` | reportId, version, resultSetId, templateVersion, contentHash, generatedAt, generatedBy, supersedesVersionId, correctionReason |
-| ReportDispatch | `dispatchId` | reportVersionId, channel, destination, dispatchedAt, dispatchedBy, status, failureReason |
-| Operator | `operatorId` | username, displayName, role/capabilities, credential verifier reference, active |
-| AuditEvent | `auditId` | actorId, action, entityType, entityId, occurredAt, reason, correlationId, changeSet |
-| LabSettings | `settingKey` | value, updatedAt, updatedBy |
+Use REST when the caller needs an immediate answer to complete a user command, for example:
+- Gateway → Patient: patient search/details.
+- Gateway → Catalogue: active test and price lookup.
+- Gateway → Order: create/confirm order.
+- Gateway → Billing: issue invoice or record payment.
+- Gateway → Lab Operations: collection and sample queue.
+- Gateway → Results: save/submit/review result.
+- Gateway → Report: generate/get report.
+- Service → Identity: token validation is normally local JWT validation; introspection is not required on every request.
 
-### 4.2 Relationship rules
+Do not create long chains of synchronous service calls. Prefer events and local projections for read models and workflow progress.
 
-- Patient has many visits; each visit belongs to exactly one patient.
-- Each visit can have multiple orders. An order contains one or more order items.
-- Each order item snapshots the test version and price used at order time.
-- An invoice belongs to one order. An invoice has zero or more payments.
-- A sample may group compatible order items sharing a specimen/container collection. Each order item must be traceable to its resulting sample item(s).
-- A sample may have multiple result-set versions. Each result set contains parameter values.
-- A result set may have multiple validation events. The current state is derived from the latest valid decision and explicit reopen/correction events.
-- A report references the exact approved result-set version from which it was produced.
-- A report can have multiple immutable versions and dispatch attempts.
+### 3.2 Asynchronous events
 
-## 5. SQLite schema
+Use RabbitMQ for facts that have already committed. Events are published from an outbox table and consumed asynchronously. Example exchange: `medpath.domain.events` (topic exchange). Routing keys use `<domain>.<aggregate>.<event>.v1`, e.g. `order.order.confirmed.v1`.
 
-Use migration files named sequentially, e.g. `0001_initial.sql`, `0002_result_versions.sql`. The following is a logical starting schema; refine column lengths and indexes during implementation.
+### 3.3 Forbidden patterns
 
-```sql
-PRAGMA foreign_keys = ON;
+- Shared database/schema across services.
+- Cross-service SQL joins or foreign keys.
+- One service updating another service's tables.
+- Distributed two-phase commit.
+- Publishing a message before the owning database transaction commits.
+- Treating event delivery as exactly-once.
+- Putting business workflows in Angular or the API Gateway.
+- Using localStorage as the authoritative patient/clinical/financial store.
 
-CREATE TABLE patient (
-  patient_id TEXT PRIMARY KEY,
-  patient_code TEXT NOT NULL UNIQUE,
-  first_name TEXT NOT NULL,
-  last_name TEXT NOT NULL,
-  date_of_birth TEXT NOT NULL,
-  sex TEXT NOT NULL CHECK (sex IN ('male','female','other','unknown')),
-  mobile TEXT,
-  email TEXT,
-  address TEXT,
-  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1)),
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
+## 4. Service API contracts
 
-CREATE INDEX idx_patient_name ON patient(last_name, first_name);
-CREATE INDEX idx_patient_mobile ON patient(mobile);
+All endpoints are JSON over HTTPS (including localhost deployment). Use UUID identifiers. Use ISO-8601 UTC timestamps. Monetary values are integer paise. Every write request accepts an `Idempotency-Key` header where retries could duplicate a business operation.
 
-CREATE TABLE visit (
-  visit_id TEXT PRIMARY KEY,
-  patient_id TEXT NOT NULL REFERENCES patient(patient_id),
-  visit_number TEXT NOT NULL UNIQUE,
-  visit_date TEXT NOT NULL,
-  visit_type TEXT NOT NULL CHECK (visit_type IN ('walk-in','appointment','home-visit')),
-  ref_doctor TEXT,
-  clinical_notes TEXT,
-  fasting_status TEXT,
-  status TEXT NOT NULL CHECK (status IN ('open','in-progress','completed','cancelled')),
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-CREATE INDEX idx_visit_patient_date ON visit(patient_id, visit_date DESC);
+Common response envelope:
 
-CREATE TABLE test_definition (
-  test_id TEXT PRIMARY KEY,
-  test_code TEXT NOT NULL UNIQUE,
-  name TEXT NOT NULL,
-  category TEXT NOT NULL,
-  specimen_type TEXT NOT NULL,
-  container_type TEXT,
-  tat_minutes INTEGER NOT NULL DEFAULT 0 CHECK (tat_minutes >= 0),
-  method TEXT,
-  active INTEGER NOT NULL DEFAULT 1 CHECK (active IN (0,1))
-);
-
-CREATE TABLE test_version (
-  test_version_id TEXT PRIMARY KEY,
-  test_id TEXT NOT NULL REFERENCES test_definition(test_id),
-  version INTEGER NOT NULL,
-  price_paise INTEGER NOT NULL CHECK (price_paise >= 0),
-  effective_from TEXT NOT NULL,
-  effective_to TEXT,
-  UNIQUE(test_id, version)
-);
-
-CREATE TABLE lab_order (
-  order_id TEXT PRIMARY KEY,
-  visit_id TEXT NOT NULL REFERENCES visit(visit_id),
-  order_number TEXT NOT NULL UNIQUE,
-  priority TEXT NOT NULL CHECK (priority IN ('routine','urgent','stat')),
-  status TEXT NOT NULL CHECK (status IN ('draft','confirmed','in-progress','completed','cancelled')),
-  subtotal_paise INTEGER NOT NULL CHECK (subtotal_paise >= 0),
-  discount_paise INTEGER NOT NULL DEFAULT 0 CHECK (discount_paise >= 0),
-  total_paise INTEGER NOT NULL CHECK (total_paise >= 0),
-  created_at TEXT NOT NULL,
-  confirmed_at TEXT
-);
-CREATE INDEX idx_order_visit ON lab_order(visit_id, created_at DESC);
-
-CREATE TABLE order_item (
-  order_item_id TEXT PRIMARY KEY,
-  order_id TEXT NOT NULL REFERENCES lab_order(order_id),
-  test_id TEXT NOT NULL REFERENCES test_definition(test_id),
-  test_version_id TEXT NOT NULL REFERENCES test_version(test_version_id),
-  price_paise INTEGER NOT NULL CHECK (price_paise >= 0),
-  status TEXT NOT NULL CHECK (status IN ('ordered','collected','processing','completed','cancelled')),
-  UNIQUE(order_id, test_id)
-);
-
-CREATE TABLE invoice (
-  invoice_id TEXT PRIMARY KEY,
-  order_id TEXT NOT NULL UNIQUE REFERENCES lab_order(order_id),
-  invoice_number TEXT NOT NULL UNIQUE,
-  total_paise INTEGER NOT NULL CHECK (total_paise >= 0),
-  paid_paise INTEGER NOT NULL DEFAULT 0 CHECK (paid_paise >= 0),
-  balance_paise INTEGER NOT NULL CHECK (balance_paise >= 0),
-  status TEXT NOT NULL CHECK (status IN ('unpaid','partial','paid','void')),
-  issued_at TEXT NOT NULL,
-  CHECK (paid_paise + balance_paise = total_paise)
-);
-
-CREATE TABLE payment (
-  payment_id TEXT PRIMARY KEY,
-  invoice_id TEXT NOT NULL REFERENCES invoice(invoice_id),
-  amount_paise INTEGER NOT NULL CHECK (amount_paise > 0),
-  mode TEXT NOT NULL CHECK (mode IN ('cash','upi','card','credit')),
-  reference TEXT,
-  received_at TEXT NOT NULL,
-  received_by TEXT NOT NULL,
-  reversal_of_payment_id TEXT REFERENCES payment(payment_id)
-);
-CREATE INDEX idx_payment_invoice ON payment(invoice_id, received_at);
-
-CREATE TABLE sample (
-  sample_id TEXT PRIMARY KEY,
-  sample_number TEXT NOT NULL UNIQUE,
-  order_id TEXT NOT NULL REFERENCES lab_order(order_id),
-  patient_id TEXT NOT NULL REFERENCES patient(patient_id),
-  status TEXT NOT NULL CHECK (status IN ('collected','received','processing','results-entered','awaiting-validation','validated','rejected')),
-  priority TEXT NOT NULL CHECK (priority IN ('routine','urgent','stat')),
-  collected_at TEXT,
-  received_at TEXT,
-  collector_id TEXT,
-  notes TEXT,
-  created_at TEXT NOT NULL
-);
-CREATE INDEX idx_sample_queue ON sample(status, priority, collected_at);
-
-CREATE TABLE sample_item (
-  sample_item_id TEXT PRIMARY KEY,
-  sample_id TEXT NOT NULL REFERENCES sample(sample_id),
-  order_item_id TEXT NOT NULL REFERENCES order_item(order_item_id),
-  specimen_type TEXT NOT NULL,
-  container_type TEXT,
-  UNIQUE(sample_id, order_item_id)
-);
-
-CREATE TABLE sample_event (
-  event_id TEXT PRIMARY KEY,
-  sample_id TEXT NOT NULL REFERENCES sample(sample_id),
-  from_status TEXT,
-  to_status TEXT NOT NULL,
-  reason TEXT,
-  actor_id TEXT NOT NULL,
-  occurred_at TEXT NOT NULL
-);
-CREATE INDEX idx_sample_event_sample ON sample_event(sample_id, occurred_at);
-
-CREATE TABLE result_set (
-  result_set_id TEXT PRIMARY KEY,
-  sample_id TEXT NOT NULL REFERENCES sample(sample_id),
-  version INTEGER NOT NULL,
-  status TEXT NOT NULL CHECK (status IN ('draft','submitted','approved','returned','superseded')),
-  entered_by TEXT NOT NULL,
-  entered_at TEXT NOT NULL,
-  submitted_at TEXT,
-  UNIQUE(sample_id, version)
-);
-
-CREATE TABLE result_value (
-  result_value_id TEXT PRIMARY KEY,
-  result_set_id TEXT NOT NULL REFERENCES result_set(result_set_id),
-  order_item_id TEXT NOT NULL REFERENCES order_item(order_item_id),
-  parameter_code TEXT NOT NULL,
-  label_snapshot TEXT NOT NULL,
-  value_text TEXT NOT NULL,
-  numeric_value REAL,
-  unit_snapshot TEXT NOT NULL,
-  reference_snapshot TEXT NOT NULL,
-  flag TEXT NOT NULL CHECK (flag IN ('normal','high','low','critical','unavailable')),
-  comment TEXT,
-  UNIQUE(result_set_id, order_item_id, parameter_code)
-);
-
-CREATE TABLE validation_event (
-  validation_id TEXT PRIMARY KEY,
-  result_set_id TEXT NOT NULL REFERENCES result_set(result_set_id),
-  decision TEXT NOT NULL CHECK (decision IN ('approved','returned','reopened')),
-  reviewer_id TEXT NOT NULL,
-  note TEXT,
-  decided_at TEXT NOT NULL
-);
-CREATE INDEX idx_validation_result ON validation_event(result_set_id, decided_at);
-
-CREATE TABLE report (
-  report_id TEXT PRIMARY KEY,
-  sample_id TEXT NOT NULL REFERENCES sample(sample_id),
-  current_version INTEGER NOT NULL DEFAULT 0,
-  status TEXT NOT NULL CHECK (status IN ('generated','dispatched','void')),
-  created_at TEXT NOT NULL,
-  UNIQUE(sample_id)
-);
-
-CREATE TABLE report_version (
-  report_version_id TEXT PRIMARY KEY,
-  report_id TEXT NOT NULL REFERENCES report(report_id),
-  version INTEGER NOT NULL,
-  result_set_id TEXT NOT NULL REFERENCES result_set(result_set_id),
-  template_version TEXT NOT NULL,
-  content_hash TEXT NOT NULL,
-  generated_at TEXT NOT NULL,
-  generated_by TEXT NOT NULL,
-  supersedes_version_id TEXT REFERENCES report_version(report_version_id),
-  correction_reason TEXT,
-  UNIQUE(report_id, version)
-);
-
-CREATE TABLE report_dispatch (
-  dispatch_id TEXT PRIMARY KEY,
-  report_version_id TEXT NOT NULL REFERENCES report_version(report_version_id),
-  channel TEXT NOT NULL CHECK (channel IN ('print','pdf-export','email','portal','other')),
-  destination TEXT,
-  status TEXT NOT NULL CHECK (status IN ('queued','succeeded','failed')),
-  dispatched_at TEXT,
-  dispatched_by TEXT NOT NULL,
-  failure_reason TEXT
-);
-
-CREATE TABLE audit_event (
-  audit_id TEXT PRIMARY KEY,
-  actor_id TEXT NOT NULL,
-  action TEXT NOT NULL,
-  entity_type TEXT NOT NULL,
-  entity_id TEXT NOT NULL,
-  occurred_at TEXT NOT NULL,
-  reason TEXT,
-  correlation_id TEXT NOT NULL,
-  change_set_json TEXT
-);
-CREATE INDEX idx_audit_entity ON audit_event(entity_type, entity_id, occurred_at);
-CREATE INDEX idx_audit_time ON audit_event(occurred_at);
+```json
+{
+  "data": {},
+  "meta": {
+    "correlationId": "uuid",
+    "requestId": "uuid"
+  }
+}
 ```
 
-### 5.1 Schema implementation notes
+Common error envelope:
 
-- Add `reference_range`, `lab_operator`, `lab_settings`, `app_schema_version` and any print/template tables in subsequent migrations.
-- A production schema should preserve the full test-parameter definition and reference-range version used for every result. Do not calculate old report ranges from the current catalogue.
-- Use integer paise for all monetary arithmetic. Convert to rupees only at the UI boundary.
-- Use UUID/ULID-style IDs generated by a cryptographically secure generator, not `Math.random()`.
-- Avoid cascading deletes for clinical/financial records. Use restrictive foreign keys and explicit void/deactivate workflows.
-- Consider SQLite triggers or repository-level invariants to prevent mutation of approved result values and report versions.
-- SQLite `REAL` is shown only for a numeric clinical value; preserve the original text value and unit. Define decimal precision/rounding rules per analyte rather than assuming all analytes are integer-valued.
+```json
+{
+  "error": {
+    "code": "VALIDATION_ERROR",
+    "message": "The request could not be completed",
+    "fieldErrors": { "mobile": "Invalid mobile number" }
+  },
+  "meta": { "correlationId": "uuid" }
+}
+```
 
-## 6. State machines
+### 4.1 API Gateway routes
 
-### 6.1 Specimen lifecycle
+| External route | Internal owner | Operation |
+|---|---|---|
+| `/api/v1/auth/**` | Identity | Login, logout, refresh, session |
+| `/api/v1/patients/**` | Patient | Search, register, update, details |
+| `/api/v1/catalogue/**` | Catalogue | Tests, panels, prices, parameters |
+| `/api/v1/visits/**` | Order | Visit context |
+| `/api/v1/orders/**` | Order | Draft, confirm, cancel, details |
+| `/api/v1/billing/**` | Billing | Invoice, payment, refund, receipt |
+| `/api/v1/samples/**` | Lab Operations | Collection, receipt, processing, rejection, queue |
+| `/api/v1/results/**` | Results | Workspace, draft, submit, queue |
+| `/api/v1/validation/**` | Results | Review, approve, return, reopen |
+| `/api/v1/reports/**` | Report | Generate, preview, dispatch, history |
+| `/api/v1/history/**` | Gateway BFF/read projection | Patient timeline assembled from local projections |
+| `/api/v1/analytics/**` | Gateway BFF/read projection | Operational and financial summaries |
+
+### 4.2 Patient service
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/patients?query=&page=&size=` | Search and paginated results |
+| GET | `/patients/{patientId}` | Patient details |
+| POST | `/patients` | Register patient |
+| PATCH | `/patients/{patientId}` | Update demographics |
+| POST | `/patients/{patientId}/deactivate` | Controlled deactivation |
+| POST | `/patients/duplicate-check` | Return possible duplicate candidates |
+| POST | `/patients/merge` | Privileged, audited merge command |
+
+### 4.3 Catalogue service
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/catalogue/tests?query=&active=true` | Search tests |
+| GET | `/catalogue/tests/{testId}` | Test definition and current version |
+| GET | `/catalogue/tests/{testId}/versions/{versionId}` | Immutable test version |
+| GET | `/catalogue/panels` | Test panels/packages |
+| POST | `/catalogue/tests` | Create test definition |
+| POST | `/catalogue/tests/{testId}/versions` | Publish new version |
+| POST | `/catalogue/reference-ranges` | Create versioned range definition |
+
+### 4.4 Order service
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/visits` | Open visit |
+| GET | `/visits/{visitId}` | Visit context |
+| POST | `/orders` | Create draft order |
+| GET | `/orders/{orderId}` | Order details |
+| POST | `/orders/{orderId}/confirm` | Confirm order and publish event |
+| POST | `/orders/{orderId}/cancel` | Controlled cancellation |
+
+Order service obtains test details/pricing from Catalogue during command validation and stores immutable snapshots (test code/name/version/price/specimen metadata) on order items. It does not query Catalogue's database.
+
+### 4.5 Billing service
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/invoices` | Issue invoice for confirmed order |
+| GET | `/invoices/{invoiceId}` | Invoice details |
+| GET | `/invoices?orderId=` | Find invoice by order |
+| POST | `/invoices/{invoiceId}/payments` | Record payment |
+| POST | `/payments/{paymentId}/reverse` | Reverse/refund payment |
+| POST | `/invoices/{invoiceId}/void` | Controlled invoice void |
+
+Billing consumes `order.order.confirmed.v1` and may create an invoice automatically only if that workflow is explicitly selected. Otherwise the UI invokes invoice issue after confirmation. The invoice creation endpoint must be idempotent by order ID.
+
+### 4.6 Lab Operations service
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/samples/collections` | Collect and label specimens |
+| GET | `/samples/{sampleId}` | Sample details |
+| GET | `/samples/queue?status=&priority=&page=&size=` | Work queue |
+| POST | `/samples/{sampleId}/receive` | Receive sample |
+| POST | `/samples/{sampleId}/start-processing` | Start processing |
+| POST | `/samples/{sampleId}/reject` | Reject with reason |
+| POST | `/samples/{sampleId}/recollect` | Create linked replacement sample |
+| GET | `/samples/{sampleId}/events` | Specimen event history |
+
+### 4.7 Results & Validation service
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/results/workspaces/{sampleId}` | Result-entry workspace |
+| PUT | `/results/workspaces/{sampleId}/draft` | Save draft idempotently |
+| POST | `/results/{resultSetId}/submit` | Submit immutable version |
+| GET | `/validation/queue?status=&page=&size=` | Review queue |
+| POST | `/validation/{resultSetId}/approve` | Approve submitted result |
+| POST | `/validation/{resultSetId}/return` | Return with mandatory reason |
+| POST | `/validation/{resultSetId}/reopen` | Privileged correction workflow |
+
+The service owns both result values and validation decisions so approval can be atomic with result-state change. The reviewer capability is checked from signed identity claims and revalidated by the service policy.
+
+### 4.8 Report service
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | `/reports` | Generate from approved result-set ID |
+| GET | `/reports/{reportId}` | Report metadata/current version |
+| GET | `/reports/{reportId}/versions/{version}` | Version metadata |
+| GET | `/reports/{reportId}/versions/{version}/content` | Authorized PDF stream |
+| POST | `/reports/{reportId}/versions/{version}/dispatch` | Record print/export/dispatch attempt |
+| POST | `/reports/{reportId}/corrections` | Generate corrected version with reason |
+
+Report generation is idempotent for the same approved result-set version and template version unless an explicit regeneration/correction operation is requested.
+
+## 5. Domain model and service-owned persistence
+
+### 5.1 Data ownership map
+
+| Database | Tables/aggregates owned |
+|---|---|
+| `identity_db` | operator, role, capability, operator_role, refresh_session, login_attempt |
+| `patient_db` | patient, patient_identifier, patient_merge, patient_audit_reference |
+| `catalogue_db` | test_definition, test_version, test_parameter_version, reference_range_version, panel, panel_item |
+| `order_db` | visit, lab_order, order_item, order_item_snapshot, order_saga_state |
+| `billing_db` | invoice, invoice_line, payment, payment_reversal |
+| `labops_db` | sample, sample_item, sample_event, recollection_link |
+| `results_db` | result_set, result_value, validation_event, result_audit |
+| `report_db` | report, report_version, report_dispatch, report_template_version, report_file_reference |
+| `audit_db` | audit_event, audit_export_job |
+| Every service DB | outbox_event, inbox_processed_message, schema history |
+
+No database has foreign keys into another service database. Cross-service IDs are stored as opaque UUID references. A service validates external references through APIs/events and preserves relevant immutable snapshots.
+
+### 5.2 Core entity definitions
+
+| Entity | Owner | Important fields |
+|---|---|---|
+| Patient | Patient | patientId, patientCode, names, DOB, sex, mobile, email, address, active, timestamps |
+| Visit | Order | visitId, patientId, visitNumber, visitDate, visitType, referral, notes, status |
+| TestDefinition / Version | Catalogue | testId, code, name, version, pricePaise, specimen/container, method, effective dates |
+| TestParameterVersion | Catalogue | parameterCode, label, datatype, unit, method, version |
+| ReferenceRangeVersion | Catalogue | parameterCode, age/sex/profile bounds, low/high/text, unit, critical bounds, effective dates |
+| LabOrder | Order | orderId, visitId, patientId snapshot reference, orderNumber, priority, status, totals |
+| OrderItem | Order | orderItemId, testId, testVersionId, test snapshot, pricePaise, status |
+| Invoice | Billing | invoiceId, orderId, invoiceNumber, totalPaise, paidPaise, balancePaise, status |
+| Payment | Billing | paymentId, invoiceId, amountPaise, mode, reference, receivedAt, reversalOf |
+| Sample | Lab Operations | sampleId, sampleNumber, orderId, patientId, status, priority, collectedAt, receivedAt |
+| SampleItem | Lab Operations | sampleItemId, sampleId, orderItemId, specimenType, containerType |
+| ResultSet | Results | resultSetId, sampleId, version, status, enteredBy, submittedAt |
+| ResultValue | Results | parameterCode, label/value/unit/range snapshots, numericValue, flag, comment |
+| ValidationEvent | Results | resultSetId, decision, reviewerId, note, decidedAt |
+| ReportVersion | Report | reportId, version, resultSetId, templateVersion, contentHash, fileReference, correctionReason |
+| AuditEvent | Audit | actorId, action, entityType, entityId, occurredAt, reason, correlationId, redacted change set |
+
+### 5.3 Database conventions
+
+- PostgreSQL database per service; separate DB user/credentials and schema migrations per service.
+- Use UUID primary keys generated securely by the service.
+- Use `timestamptz` in UTC.
+- Use `BIGINT` integer paise for money.
+- Use explicit status constraints and optimistic locking (`version` column) for mutable aggregates.
+- Do not hard-delete clinical or financial records through normal APIs.
+- Use indexes for patient code/mobile/name, visit patient/date, order status/date, sample queue status/priority, result queue status/submitted time, invoice number/order ID and report patient/date.
+- Store report PDFs in managed local file storage; database stores an opaque file key, hash, size and media type.
+- Use Flyway per service; migrations are forward-only in production. Backup before applying a release migration.
+
+## 6. Event contracts and messaging
+
+### 6.1 Standard event envelope
+
+```json
+{
+  "eventId": "uuid",
+  "eventType": "order.order.confirmed",
+  "eventVersion": 1,
+  "occurredAt": "2026-11-29T10:15:30Z",
+  "producer": "order-service",
+  "aggregateType": "LabOrder",
+  "aggregateId": "uuid",
+  "aggregateVersion": 3,
+  "correlationId": "uuid",
+  "causationId": "uuid",
+  "actorId": "uuid",
+  "payload": {}
+}
+```
+
+Do not include unnecessary patient demographics, result values, credentials or full report content in event payloads. Use IDs plus the minimum immutable snapshot needed by consumers. Treat broker messages as at-least-once delivery.
+
+### 6.2 Initial event catalogue
+
+| Event | Producer | Consumers | Purpose |
+|---|---|---|---|
+| `patient.patient.registered.v1` | Patient | Order, Audit | Establish patient reference/projection |
+| `patient.patient.updated.v1` | Patient | Order, Audit, Report | Update permitted display projections |
+| `catalogue.test-version.published.v1` | Catalogue | Order, Audit | Notify new catalogue version |
+| `order.visit.opened.v1` | Order | Audit | Visit lifecycle |
+| `order.order.confirmed.v1` | Order | Billing, Lab Operations, Audit | Start downstream workflows |
+| `order.order.cancelled.v1` | Order | Billing, Lab Operations, Audit | Trigger cancellation checks |
+| `billing.invoice.issued.v1` | Billing | Order projection, Audit | Invoice status projection |
+| `billing.payment.recorded.v1` | Billing | Audit | Payment audit/projection |
+| `labops.sample.collected.v1` | Lab Operations | Results, Audit | Create result workspace eligibility |
+| `labops.sample.received.v1` | Lab Operations | Results, Audit | Update work queues |
+| `labops.sample.rejected.v1` | Lab Operations | Order, Audit | Rejection and recollection status |
+| `results.result.submitted.v1` | Results | Report (optional prefetch), Audit | Review lifecycle |
+| `results.result.approved.v1` | Results | Report, Audit | Permit report generation |
+| `results.result.returned.v1` | Results | Lab Operations/read projections, Audit | Correction queue |
+| `report.report.generated.v1` | Report | Patient history projection, Audit | Report availability |
+| `report.report.dispatched.v1` | Report | Patient history projection, Audit | Dispatch history |
+| `identity.session.security-event.v1` | Identity | Audit | Login/lock/security trail |
+
+### 6.3 Outbox and inbox implementation
+
+Each service that publishes events writes the business change and an `outbox_event` row in the same local database transaction. A background publisher claims pending rows, publishes to RabbitMQ with publisher confirms, then marks them published. A consumer inserts `eventId` into its `inbox_processed_message` table in the same transaction as its local projection/update. A unique constraint on `eventId` prevents duplicate processing.
+
+Required outbox fields: event_id, event_type, aggregate_type, aggregate_id, aggregate_version, payload_json, occurred_at, published_at, attempt_count, last_error. Required inbox fields: event_id, consumer_name, processed_at.
+
+Failed messages go to a dead-letter queue after bounded retries. Provide an operator-visible diagnostics view and a safe replay procedure; never silently discard a failed clinical workflow event.
+
+## 7. Cross-service workflows (sagas)
+
+A saga coordinates multiple local transactions. It does not make the workflow globally atomic. Every step must be retryable and have a defined failure/reconciliation path.
+
+### 7.1 Confirm order → invoice → specimen work queue
+
+1. UI submits order confirmation to Order service.
+2. Order validates visit and test snapshots, commits order status and outbox event.
+3. Billing consumes `order.order.confirmed.v1`; if auto-invoice is enabled, it creates one invoice using an idempotency key derived from order ID. Otherwise invoice is created through an explicit UI command.
+4. Lab Operations consumes the same event and creates an order-work projection for eligible order items.
+5. UI queries each service through Gateway or uses a composed read projection.
+6. If Billing is unavailable, order remains confirmed; a pending billing status is visible and the event retries. Do not roll back a confirmed order because a downstream service is temporarily offline.
+
+### 7.2 Sample → result workspace
+
+1. Lab Operations commits sample/items and `labops.sample.collected.v1`.
+2. Results consumes the event and creates/updates a result-workspace projection keyed by sample ID.
+3. Result entry API validates the sample eligibility against the local projection and current sample status snapshot.
+4. If the event is delayed, Results may synchronously verify sample status through Lab Operations before accepting first write.
+5. Duplicate event delivery is ignored through the inbox table.
+
+### 7.3 Result approval → report
+
+1. Results validates completeness and reviewer capability.
+2. Results commits immutable approved result-set version and validation event, then publishes `results.result.approved.v1`.
+3. Report consumes approval event and marks report generation eligible.
+4. UI or configured auto-generation policy calls Report service with the exact resultSetId and template version.
+5. Report fetches immutable result snapshot through a secured Results API, plus patient/order display snapshots through APIs/projections.
+6. Report stores immutable version metadata and PDF file; then publishes `report.report.generated.v1`.
+7. Dispatch is a separate command and event.
+
+If PDF rendering/storage fails, the result remains approved and the report remains not generated. Retry report generation safely using the same result-set/template version.
+
+### 7.4 Cancellation and compensation
+
+- Order cancellation is rejected once specimen processing or a financial/clinical irreversible step has occurred unless a privileged workflow explicitly handles it.
+- If an invoice exists, Billing must void/refund according to payment state; Order does not directly edit Billing.
+- If a sample has been collected, Lab Operations records cancellation/rejection disposition; it does not delete the sample.
+- Compensation is a new business action with audit history, not deletion of prior events.
+
+## 8. State machines and invariants
+
+### 8.1 Order
+
+```mermaid
+stateDiagram-v2
+  [*] --> draft
+  draft --> confirmed
+  draft --> cancelled
+  confirmed --> in_progress
+  confirmed --> cancelled
+  in_progress --> completed
+  in_progress --> cancelled: privileged disposition only
+```
+
+### 8.2 Specimen
 
 ```mermaid
 stateDiagram-v2
@@ -391,16 +462,12 @@ stateDiagram-v2
   collected --> rejected
   received --> rejected
   processing --> rejected
-  rejected --> collected: recollection (new sample ID)
-  validated --> [*]
+  rejected --> [*]
 ```
 
-Rules:
-- Recollection creates a new sample ID and links it to the rejected sample using a `recollection_of_sample_id` relationship; do not overwrite the rejected specimen history.
-- A sample cannot move backwards by direct status assignment. Only explicit correction/reopen use cases may create a permitted transition event.
-- Every transition writes both the current status and an immutable `sample_event` in one transaction.
+Recollection creates a new sample ID linked to the rejected sample. It never reuses the old sample ID.
 
-### 6.2 Result lifecycle
+### 8.3 Result set
 
 ```mermaid
 stateDiagram-v2
@@ -410,375 +477,224 @@ stateDiagram-v2
   submitted --> returned
   returned --> draft
   approved --> superseded: authorised correction
-  superseded --> [*]
 ```
 
-Rules:
-- Submitted values are frozen for review.
-- Return requires a reviewer identity and reason.
-- Approval requires a reviewer with the validation capability and a complete result set.
-- Correction after approval creates a new result-set version; the approved set remains immutable.
-- Critical-value notification/acknowledgement should be separately recorded if the lab adopts that workflow.
+Submitted values are frozen. Approval is immutable. A post-approval correction creates a new result-set version and requires a reason and privileged authorization.
 
-### 6.3 Invoice and payment lifecycle
+### 8.4 Invoice and report
 
-- Invoice: `unpaid → partial → paid`; void only under a controlled rule and with no irreversible downstream dependency.
-- Payment: append-only. A correction is a reversal/refund record referencing the original payment, not a destructive edit.
-- Invoice totals must satisfy `paid_paise + balance_paise = total_paise` at every committed state.
+- Invoice: unpaid → partial → paid; void/refund is a controlled, audited operation.
+- Payments are append-only. Reversal/refund references the original payment.
+- Report version is immutable and tied to the exact approved result-set version.
+- Dispatch attempts are append-only; a failed attempt does not invalidate the generated report.
 
-### 6.4 Report lifecycle
+## 9. Transaction boundaries and consistency
 
-- Report: `generated → dispatched`; a dispatch failure is represented by a failed dispatch attempt, not by deleting or reverting the report.
-- Report versions are immutable and reference the exact approved result set.
-- A correction creates a new version and records `supersedes_version_id` plus a mandatory correction reason.
+### 9.1 Local transactions
 
-## 7. Application use cases
-
-Use cases execute in the Electron main process (or a trusted application service invoked there) and own transaction boundaries.
-
-| Use case | Input | Transaction / side effects |
-|---|---|---|
-| RegisterPatient | demographics, duplicate-check context | Insert patient + audit |
-| OpenVisit | patientId, visit context | Insert visit + audit |
-| CreateOrder | visitId, testVersionIds, priority, discount | Validate active tests/prices; insert order/items + audit |
-| IssueInvoice | orderId, payment intent | Insert invoice; optionally insert payment; update balance; audit |
-| RecordPayment | invoiceId, amountPaise, mode, reference | Append payment; recompute invoice totals; audit |
-| CollectSample | order item IDs, container groups, collector, checklist | Insert sample/items/events; update order item states; audit |
-| ReceiveSample | sampleId, receiver | Validate transition; update sample and append event/audit |
-| StartProcessing | sampleId, operator | Validate transition; append event/audit |
-| SaveResultDraft | sampleId, result values, comments | Validate parameter definitions and ranges; insert/update draft; audit changes |
-| SubmitResults | sampleId/resultSetId | Validate completeness; freeze submitted version; append event |
-| ReviewResults | resultSetId, decision, note | Check reviewer capability; approve or return; insert validation event; audit |
-| GenerateReport | approved resultSetId, template version | Snapshot report data; insert report/version; hash rendered content; audit |
-| DispatchReport | reportVersionId, channel, destination | Create dispatch attempt; update report status on success; audit |
-| BackupDatabase | destination, options | Consistent SQLite backup; verify; audit |
-| RestoreDatabase | backup reference, confirmation | Pre-restore backup, integrity check, restore and audit |
-
-## 8. IPC contract
-
-Expose named methods through a narrow preload bridge. Do not expose `ipcRenderer`, `send(channel, payload)` or arbitrary filesystem APIs directly.
-
-Example shared interface:
-
-```ts
-type Result<T> =
-  | { ok: true; data: T; correlationId: string }
-  | { ok: false; error: { code: string; message: string; fieldErrors?: Record<string, string> }; correlationId: string };
-
-interface MedPathDesktopApi {
-  patients: {
-    search(query: string, limit?: number): Promise<Result<PatientSummary[]>>;
-    get(patientId: string): Promise<Result<PatientDetail>>;
-    register(input: RegisterPatientInput): Promise<Result<PatientDetail>>;
-  };
-  orders: {
-    create(input: CreateOrderInput): Promise<Result<OrderDetail>>;
-    get(orderId: string): Promise<Result<OrderDetail>>;
-  };
-  billing: {
-    issue(input: IssueInvoiceInput): Promise<Result<InvoiceDetail>>;
-    recordPayment(input: RecordPaymentInput): Promise<Result<InvoiceDetail>>;
-  };
-  specimens: {
-    collect(input: CollectSampleInput): Promise<Result<SampleDetail>>;
-    transition(input: SampleTransitionInput): Promise<Result<SampleDetail>>;
-    queue(filter: SampleQueueFilter): Promise<Result<Page<SampleQueueRow>>>;
-  };
-  results: {
-    getWorkspace(sampleId: string): Promise<Result<ResultWorkspace>>;
-    saveDraft(input: SaveResultDraftInput): Promise<Result<ResultSetDetail>>;
-    submit(sampleId: string): Promise<Result<ResultSetDetail>>;
-  };
-  validation: {
-    queue(filter: ValidationQueueFilter): Promise<Result<Page<ValidationQueueRow>>>;
-    review(input: ReviewResultInput): Promise<Result<ValidationDecision>>;
-  };
-  reports: {
-    generate(input: GenerateReportInput): Promise<Result<ReportVersionDetail>>;
-    dispatch(input: DispatchReportInput): Promise<Result<ReportDispatchDetail>>;
-    get(reportId: string): Promise<Result<ReportDetail>>;
-  };
-  system: {
-    backup(): Promise<Result<BackupReceipt>>;
-    getHealth(): Promise<Result<SystemHealth>>;
-  };
-}
-```
-
-All payloads are runtime-validated in the main process (e.g. Zod or an equivalent schema validator). Renderer-side TypeScript types improve developer experience but are not a security boundary.
-
-### 8.1 IPC security rules
-
-- Explicit allow-list of channel names.
-- Validate sender frame and expected application origin.
-- Validate every payload and cap string/array sizes.
-- Enforce capability checks inside each handler.
-- Never accept SQL, filesystem paths or executable content from the renderer.
-- Use a fixed, application-managed export directory or a main-process save dialog that returns a safe opaque file reference.
-- Return structured error codes; do not leak stack traces or SQL details to the UI.
-
-## 9. Angular integration design
-
-### 9.1 Keep components presentation-focused
-
-The existing feature components should keep responsibility for form state, display state, routing and interaction. Replace direct mock-store calls with feature data services that call the typed desktop API.
-
-Example:
-
-```ts
-@Injectable({ providedIn: 'root' })
-export class PatientDataService {
-  private readonly api = inject(DesktopApiService);
-
-  search(query: string) {
-    return from(this.api.patients.search(query));
-  }
-
-  register(input: RegisterPatientInput) {
-    return from(this.api.patients.register(input));
-  }
-}
-```
-
-The example assumes a small `DesktopApiService` wrapper around the preload API. Map the discriminated `Result<T>` into typed success/error UI state. Avoid exposing database row models to components.
-
-### 9.2 Migration mapping
-
-| Current code | Target replacement |
-|---|---|
-| `LabWorkflowMockService` | Feature repositories/use cases behind IPC |
-| `PatientFlowService` | UI draft state + server-authoritative order use cases |
-| `ResultEntryDataService` | Result application service and result repository |
-| `ResultValidationDataService` | Validation use-case adapter |
-| `ReportsDataService` | Report query/generation/dispatch adapters |
-| `PatientHistoryService` | Read-only patient timeline query service |
-| `UserSessionService` | Local auth/session service; no hardcoded demo password |
-| localStorage workflow records | SQLite transaction store |
-| localStorage session | OS-protected session/credential strategy |
-| Static test arrays | Versioned test catalogue tables |
-| Demo report constants | Explicit demo seed data only, disabled in production |
-
-Do not rewrite the screens all at once. Replace one service boundary at a time and keep the Playwright lifecycle test as a regression contract.
-
-## 10. Validation and business rules
-
-### 10.1 Patient
-
-- First and last name are required; trim whitespace and normalize for search.
-- Date of birth cannot be in the future. Age is derived from DOB for display; do not persist conflicting age and DOB as independent truth.
-- Mobile is normalized to E.164 where possible; allow missing mobile if lab policy permits.
-- Duplicate detection uses configurable matching signals (normalized mobile, name + DOB); do not silently merge patients.
-- Patient merge is an audited, privileged operation with reference reassignment and rollback plan.
-
-### 10.2 Test order
-
-- Every selected test must be active and effective on the order date.
-- Snapshot test version, unit price, specimen type and method at order time.
-- Discount cannot be negative or exceed configured policy/authorisation threshold.
-- Total is calculated server-side: `subtotal - discount`; UI totals are previews only.
-- Duplicate test items in the same order are rejected unless catalogue explicitly allows repeat panels.
-
-### 10.3 Billing
-
-- Amounts use integer paise.
-- Payment amount must be greater than zero and no greater than current balance.
-- Payment mode must be one of the configured modes.
-- Payment reversal requires reason, actor and reference to original payment.
-- Invoice cannot be deleted after a payment; use void/refund workflow.
-
-### 10.4 Specimen
-
-- Specimen/container requirements derive from the versioned catalogue.
-- Collection checklist must satisfy required items before marking collected.
-- Receipt requires a valid collected sample.
-- Rejection requires a reason and optional recollection instruction.
-- Recollection creates a new sample linked to the original rejected sample.
-
-### 10.5 Results and reference ranges
-
-- Every parameter has a stable code, display label, datatype, unit, method and versioned reference range definition.
-- Preserve the entered text and numeric interpretation separately where numeric parsing is valid.
-- Do not infer a missing unit or reference range. Show “not configured”/“unavailable” and prevent misleading report output.
-- Flag calculation must account for the correct age/sex/profile/method-specific range and explicit critical limits.
-- Critical thresholds must be configured and approved by the lab; never hardcode universal clinical thresholds in UI components.
-- Submitted result sets are immutable. Changes require return/reopen or a new version.
-
-### 10.6 Validation and report
-
-- Only a reviewer with the validation capability can approve.
-- Approval requires all required parameters to be present and all blocking flags/required comments resolved according to lab policy.
-- Report generation requires an approved result set.
-- Store the template version, content hash, result-set version and generator identity.
-- Printing or PDF export does not itself mean a report was dispatched to a patient/referrer.
-- Dispatch destination and outcome must be recorded. Email/portal dispatch remains optional and disabled until configured.
-
-## 11. Transaction boundaries
-
-Every use case below is one database transaction unless explicitly described otherwise.
-
-### 11.1 Confirm order and issue invoice
-
-1. Load visit and selected active test versions.
-2. Recalculate subtotal, discount and total in paise.
-3. Insert order and order items.
-4. Insert invoice.
-5. If payment was received, insert payment and update invoice balance/status.
-6. Append audit events.
-7. Commit; return persisted order and invoice IDs.
-
-If any insert or validation fails, rollback the complete operation.
-
-### 11.2 Collect sample
-
-1. Verify order and order-item eligibility.
-2. Validate specimen grouping and checklist.
-3. Insert sample and sample items.
-4. Update linked order-item states.
-5. Insert initial sample event.
-6. Append audit event.
+Each service owns ACID transactions only within its database. Example Result approval transaction:
+1. Load result set with optimistic lock.
+2. Verify state is submitted and required values are complete.
+3. Verify reviewer capability and required reason/policy.
+4. Insert validation event.
+5. Mark result set approved and immutable.
+6. Insert outbox event `results.result.approved.v1`.
 7. Commit.
 
-### 11.3 Submit and approve results
+### 9.2 Consistency strategy
 
-- Draft save persists a new or updated draft result set and its values.
-- Submit validates required parameters, changes status to submitted and records submission time in one transaction.
-- Review locks the result set, verifies reviewer capability, writes validation event and changes result status in one transaction.
-- A returned result is editable only through the returned workflow; an approved result is immutable.
+| Data/use case | Consistency |
+|---|---|
+| Patient registration/update | Strong within Patient DB |
+| Order creation and test/price snapshot | Strong within Order DB; Catalogue API validation before commit |
+| Invoice/payment arithmetic | Strong within Billing DB |
+| Sample transition/event | Strong within Lab Operations DB |
+| Result save/submit/approve | Strong within Results DB |
+| Report version and file reference | Strong within Report DB plus verified file operation |
+| Cross-service status/history | Eventual via projections |
+| Permission decision | Signed token claims + service-side capability policy |
 
-### 11.4 Generate report
+Do not promise cross-service atomicity. UI must represent pending, failed/retrying and completed downstream states distinctly.
 
-1. Load the approved result-set version and its snapshot values.
-2. Resolve patient, visit, order, test, method, unit and reference-range snapshots.
-3. Render deterministic report content from a versioned template.
-4. Store report version metadata and content hash.
-5. Persist generated PDF to an app-managed reports directory using a safe generated filename.
-6. Commit metadata and audit. If file writing fails, do not mark the report generated; clean up partial output.
-7. Provide print/export action separately.
+### 9.3 Idempotency and concurrency
 
-## 12. Repository interfaces
+- Require idempotency keys for create/confirm/payment/collection/report-generation commands.
+- Store key, request hash, response reference and expiry in the owning service DB.
+- Reusing a key with a different request body returns `IDEMPOTENCY_KEY_REUSE`.
+- Use aggregate version numbers and HTTP `ETag/If-Match` or explicit expectedVersion for concurrent updates.
+- Consumers must be idempotent by event ID and aggregate version.
 
-Keep interfaces small and use-case-oriented.
+## 10. Security and privacy
 
-```ts
-interface PatientRepository {
-  findById(id: string): Promise<Patient | null>;
-  search(query: string, limit: number): Promise<PatientSummary[]>;
-  insert(patient: Patient): Promise<void>;
-  update(patient: Patient): Promise<void>;
-}
+- Gateway terminates TLS; local deployment uses a locally trusted certificate or secure localhost binding. Do not expose service ports to the LAN by default.
+- All service endpoints require authenticated service/user identity. Internal service credentials are separate from user access tokens.
+- Use role/capability authorization at the service owning the operation; hiding a button is not authorization.
+- Suggested capabilities: PATIENT_READ/WRITE/MERGE, ORDER_CREATE/CONFIRM/CANCEL, BILLING_ISSUE/PAY/REFUND, SAMPLE_COLLECT/RECEIVE/REJECT, RESULT_ENTER/SUBMIT, RESULT_REVIEW/APPROVE/REOPEN, REPORT_GENERATE/DISPATCH, CATALOGUE_ADMIN, USER_ADMIN, BACKUP_RESTORE.
+- Keep access tokens short-lived; refresh sessions are revocable and stored securely.
+- Encrypt backups and protect database volumes and report directories with OS-level permissions. Decide on database-at-rest encryption based on deployment threat model.
+- Minimize PHI in logs, events, metrics and traces. Use patient IDs only where necessary; do not include names, phone numbers, result values or report bodies in telemetry.
+- Audit business actions in the owning service and publish a minimal audit event. Audit service stores append-only normalized records; it is not the only copy of source transaction history.
+- Apply retention, export and deletion policy only after lab-owner/legal review.
 
-interface OrderRepository {
-  findById(id: string): Promise<OrderAggregate | null>;
-  insert(order: OrderAggregate): Promise<void>;
-  updateStatus(id: string, status: OrderStatus): Promise<void>;
-}
+## 11. Angular integration and migration
 
-interface ResultRepository {
-  getCurrentForSample(sampleId: string): Promise<ResultSetAggregate | null>;
-  saveDraft(result: ResultSetAggregate): Promise<void>;
-  submit(resultSetId: string, submittedAt: string): Promise<void>;
-  approve(resultSetId: string, reviewerId: string, note: string): Promise<void>;
-  returnForCorrection(resultSetId: string, reviewerId: string, note: string): Promise<void>;
-}
+### 11.1 Frontend structure
 
-interface UnitOfWork {
-  transaction<T>(work: () => Promise<T>): Promise<T>;
-}
-```
+Keep Angular as a presentation client. Introduce a typed API client per capability:
+- `PatientApiService`
+- `CatalogueApiService`
+- `OrderApiService`
+- `BillingApiService`
+- `LabOperationsApiService`
+- `ResultsApiService`
+- `ReportApiService`
+- `IdentityApiService`
 
-Repository methods should not independently open/commit nested transactions. The use case owns the unit-of-work boundary.
+All clients use the Gateway base URL, attach access token and correlation ID, map the common response/error envelope, and handle 401/403/409/422 consistently. The Angular app must never connect directly to RabbitMQ or service databases.
 
-## 13. Error model
+### 11.2 Existing-to-target mapping
 
-| Code | Meaning | UI response |
-|---|---|---|
-| `VALIDATION_ERROR` | Field or business validation failed | Show field-level errors |
-| `NOT_FOUND` | Record does not exist | Refresh queue / show not found |
-| `CONFLICT` | State changed or duplicate unique key | Refresh current record and explain |
-| `INVALID_TRANSITION` | Requested workflow transition is not allowed | Keep current state and show reason |
-| `FORBIDDEN` | Operator lacks capability | Show permission message; log denial |
-| `STORAGE_UNAVAILABLE` | Database cannot be opened/written | Preserve form draft where safe; show recovery guidance |
-| `BACKUP_FAILED` | Backup could not be completed/verified | Do not report success; retain prior backup |
-| `REPORT_RENDER_FAILED` | PDF/report rendering failed | Keep result approved; report remains not generated |
-| `INTERNAL_ERROR` | Unexpected failure | Show correlation ID; log redacted details |
+| Current code | Target |
+|---|---|
+| `LabWorkflowMockService` | Remove as system of record; replace with capability API clients |
+| `PatientFlowService` | UI-only draft state plus Order API commands |
+| `ResultEntryDataService` | Results API client |
+| `ResultValidationDataService` | Results/Validation API client |
+| `ReportsDataService` | Report API client |
+| `PatientHistoryService` | Gateway BFF history projection |
+| `UserSessionService` | Identity API + token/session adapter |
+| localStorage workflow records | Service-owned PostgreSQL databases |
+| static test arrays | Catalogue service |
+| demo report constants | Explicit demo fixtures, disabled in production |
 
-## 14. Audit event catalogue
+Keep localStorage only for non-sensitive UI preferences (e.g. theme) where appropriate. Do not store access tokens or clinical records in it; use secure cookie strategy or in-memory token handling appropriate to deployment.
 
-Minimum auditable actions:
+## 12. Validation rules by capability
 
-- `PATIENT_CREATED`, `PATIENT_UPDATED`, `PATIENT_MERGED`, `PATIENT_DEACTIVATED`
-- `VISIT_OPENED`, `VISIT_CLOSED`
-- `ORDER_CREATED`, `ORDER_CONFIRMED`, `ORDER_CANCELLED`
-- `INVOICE_ISSUED`, `PAYMENT_RECORDED`, `PAYMENT_REVERSED`, `INVOICE_VOIDED`
-- `SAMPLE_COLLECTED`, `SAMPLE_RECEIVED`, `SAMPLE_PROCESSING_STARTED`, `SAMPLE_REJECTED`, `SAMPLE_RECOLLECTED`
-- `RESULT_DRAFT_SAVED`, `RESULT_SUBMITTED`, `RESULT_RETURNED`, `RESULT_APPROVED`, `RESULT_REOPENED`
-- `REPORT_GENERATED`, `REPORT_CORRECTED`, `REPORT_DISPATCH_ATTEMPTED`, `REPORT_DISPATCHED`
-- `CATALOGUE_CHANGED`, `REFERENCE_RANGE_CHANGED`, `SETTINGS_CHANGED`
-- `BACKUP_CREATED`, `BACKUP_RESTORED`, `LOGIN_SUCCEEDED`, `LOGIN_FAILED`, `SESSION_LOCKED`
+### Patient
+- Require first/last name and validate DOB is not in the future.
+- Normalize mobile numbers; duplicate check returns candidates and never silently merges.
+- Patient merge is privileged, reasoned and audited.
 
-Never store passwords, secret keys or full sensitive report contents in audit JSON.
+### Catalogue and orders
+- Only active/effective test versions can be ordered.
+- Order stores immutable test name/code/version, specimen requirements, method and price snapshots.
+- Discounts are server-calculated and authorization-controlled.
+- Duplicate test items are rejected unless the catalogue explicitly permits repeats.
+
+### Billing
+- Use integer paise.
+- Payment amount must be positive and not exceed balance unless explicit advance/credit policy is implemented.
+- Reversal requires reason, actor and original payment reference.
+- Invoice is never deleted after payment.
+
+### Specimen
+- Collection checklist and tube grouping must satisfy catalogue snapshots.
+- Receipt requires valid collected state.
+- Rejection requires reason.
+- Recollection creates a new sample ID and link.
+
+### Results and validation
+- Parameter datatype, unit, method and reference range are versioned and snapshotted.
+- Never infer missing unit/range; show unavailable and block misleading report output per lab policy.
+- Critical thresholds are configured and approved by lab authority; never hardcode universal clinical thresholds.
+- Submit requires completeness; approval requires reviewer capability.
+- Approved result sets are immutable.
+
+### Reports
+- Generate only from an approved result-set version.
+- Preserve template version, content hash, generator identity and source result version.
+- Print/export is not equivalent to patient dispatch.
+- Correction requires a new version and mandatory reason.
+
+## 13. Observability and operations
+
+- Propagate `traceparent`, `correlationId`, `causationId` and request ID across REST and event messages.
+- Emit structured logs with service name, version, severity, correlation ID and redacted error context.
+- Metrics: request latency/error rate, DB pool health, queue depth, oldest outbox age, consumer retry/DLQ count, report generation duration, backup result and disk free space.
+- Provide local health endpoints: liveness and readiness per service; Gateway aggregates readiness without making every downstream outage fatal to unrelated functions.
+- Add a local support bundle with redacted logs, service versions, migration versions and queue health. Never include report PDFs or patient demographics by default.
+- Monitor disk space and database backup age; surface actionable warnings in Settings.
+
+## 14. Offline deployment
+
+### 14.1 Initial topology
+
+Run services on one on-premise workstation or dedicated small lab server using Docker Compose:
+- Angular static web app served by Gateway or a local web server.
+- API Gateway.
+- Identity, Patient, Catalogue, Order, Billing, Lab Operations, Results, Report and Audit services.
+- RabbitMQ.
+- PostgreSQL instance with separate databases/users per service (or separate PostgreSQL instances if isolation requirements demand it).
+- Local report/backup volume.
+
+The stack must start and operate without internet. Container images, OS packages, database migrations and frontend assets are bundled/provisioned before deployment. No external identity provider, cloud telemetry or remote license check may be required for core workflow.
+
+### 14.2 Scale-out path
+
+If multiple lab workstations are required, keep backend services and databases on the on-premise server and allow authenticated LAN access through Gateway only. Do not expose PostgreSQL or RabbitMQ to client workstations. Kubernetes can be considered only when deployment scale/operations justify it.
+
+### 14.3 Backup and restore
+
+- Use PostgreSQL native backup tools with a coordinated service-level backup manifest; include database dumps, report files, configuration and encryption key recovery instructions.
+- Verify checksums and restore into an isolated test environment.
+- Ensure report file references resolve after restore.
+- A restore procedure must stop writes, restore all service DBs and files to a consistent backup point, run integrity checks, then restart services.
+- Define and test RPO/RTO with the lab owner; do not claim unmeasured guarantees.
 
 ## 15. Testing strategy
 
-### 15.1 Unit tests
+### Unit
+- Domain policies, state transitions, price/payment arithmetic, reference-range selection and report versioning.
+- Service use cases with repository fakes.
+- Event serialization/schema compatibility and idempotency handlers.
 
-- Domain state transition tests, discount/payment arithmetic, reference-range selection and flag calculation.
-- Use-case tests with in-memory/fake repositories.
-- Repository tests against a temporary SQLite database.
-- Migration tests from every supported schema version.
-- IPC payload validation and permission tests.
-- PDF content hash and report-version tests.
+### Service integration
+- Each service against its own PostgreSQL test container and Flyway migrations.
+- Outbox publishing, inbox deduplication, retry and dead-letter behavior.
+- Authorization and API contract tests.
+- File storage/report hash tests.
 
-### 15.2 Integration tests
+### Contract
+- OpenAPI compatibility tests between Angular/Gateway and services.
+- Event schema compatibility tests; additive evolution preferred.
+- Consumer-driven tests for every event producer/consumer pair.
 
-- Registration + visit + order in one transaction.
-- Order + invoice + partial payment + subsequent payment.
-- Sample grouping and rejection/recollection.
-- Result draft → submit → return → correction → resubmit → approve.
-- Report generation from the exact approved result version.
-- Failed PDF write does not leave a generated report record.
-- Backup and restore preserves records and foreign-key integrity.
-- App restart preserves workflow state.
+### End-to-end
+- Registration → visit → order → invoice/payment → sample collection/receipt → result entry → validation → report → dispatch → history.
+- Downstream service unavailable during order confirmation/payment/report generation.
+- Duplicate HTTP retries and duplicate broker messages.
+- Broker restart, delayed event and dead-letter replay.
+- App/server restart and offline network operation.
+- Backup/restore of all service databases and report files.
 
-### 15.3 End-to-end tests
-
-Keep the existing Playwright lifecycle as the acceptance baseline and run it against the desktop app or a test adapter backed by SQLite. Add:
-- network disconnected during the complete lifecycle;
-- crash/restart after each major committed transition;
-- duplicate patient and duplicate order attempts;
-- invalid state transition;
-- unapproved report generation attempt;
-- payment reversal and invoice void policy;
-- backup restore on a clean profile;
-- theme switch does not alter persisted domain values.
-
-### 15.4 Test data
-
-Use synthetic patient data only. Demo seeds must be explicitly marked and excluded from production installation by default. Never use real patient data in CI or screenshots.
+Use synthetic data only in CI and screenshots. Keep the existing Playwright lifecycle as a UI regression contract, then add backend integration/E2E suites.
 
 ## 16. Implementation sequence
 
-1. Add typed domain DTOs, error model and use-case contracts without changing the UI.
-2. Build Electron shell and secure preload bridge.
-3. Add SQLite connection, migration runner, transaction manager and health checks.
-4. Implement patient/visit/catalogue/order repositories and replace registration/order mock path.
-5. Implement invoice/payment transactions.
-6. Implement specimen collection/tracking.
-7. Implement result entry and versioned reference ranges.
-8. Implement validation permissions, immutable approval and audit events.
-9. Implement report versioning, PDF rendering and dispatch history.
-10. Replace patient-history and analytics mock joins with query/read services.
-11. Implement backup/restore, installer, offline acceptance and recovery drills.
-12. Remove demo localStorage persistence and demo credentials from production builds.
+1. **Architecture foundation:** confirm service boundaries, API/event schemas, local deployment model and security model.
+2. **Platform:** create repository build structure, shared contract conventions, Gateway, Identity, PostgreSQL, RabbitMQ, Flyway and local Docker Compose.
+3. **Patient + Catalogue:** implement registration/search and versioned test catalogue; replace those UI mock calls.
+4. **Order:** implement visits/order snapshots and order confirmation; add outbox/inbox.
+5. **Billing:** implement invoice/payment ledger, idempotency and reversal.
+6. **Lab Operations:** implement collection, sample lifecycle, events and queues.
+7. **Results & Validation:** implement result versioning, review permissions and immutable approval.
+8. **Report:** implement approved-result snapshot, PDF storage, versioning and dispatch.
+9. **Read projections:** implement patient history and analytics projections; reconcile event lag and rebuild projections.
+10. **Hardening:** audit, backup/restore, observability, offline installer, security review and recovery drills.
+11. **Cutover:** migrate synthetic/demo data only as appropriate; remove mock workflow persistence from production build.
+
+Do not start by splitting every screen into a service. Build one vertical slice at a time and keep each service independently testable/deployable.
 
 ## 17. Definition of done
 
-- No patient, clinical or billing record is stored in localStorage as the system of record.
-- Every write is validated and committed through a use case and transaction.
-- All important workflow state changes have audit events.
-- Approved result sets and generated report versions are immutable.
-- Test catalogue and reference ranges are versioned and snapshot into the order/result/report context.
-- The renderer has no direct database, filesystem or unrestricted Node access.
-- Core lifecycle and recovery tests pass with networking disabled.
-- Backup/restore has been demonstrated on a clean machine/profile.
-- Current Angular UI is retained unless a separately approved UX change is required.
+- Every service owns its database and migrations; no cross-service database access exists.
+- UI communicates only through Gateway/BFF.
+- Every cross-service event uses outbox/inbox and idempotent consumers.
+- No workflow relies on a distributed transaction.
+- Service APIs enforce validation and authorization at the owning boundary.
+- Result approval and report versions are immutable and auditable.
+- Core workflow works with internet disconnected.
+- Service failure/retry states are visible and recoverable.
+- Backup/restore includes every service database and report files and has passed a restore drill.
+- Existing Angular workflow is retained unless a separately approved UX change is required.
