@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
 import { ThemeService, Palette } from '../../core/services/theme.service';
 import { CursorPreferenceService } from '../../core/services/cursor-preference.service';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
+import { CardMotionPreferenceService } from '../../core/services/card-motion-preference.service';
 
 @Component({
   selector: 'app-settings',
@@ -56,6 +57,30 @@ import { PdfPreferencesService } from '../../core/services/pdf-preferences.servi
             <span class="switch-track" aria-hidden="true"><span class="switch-thumb"><i class="ti" [class.ti-moon]="theme.theme() === 'dark'" [class.ti-sun]="theme.theme() === 'light'"></i></span></span>
           </button>
           <span class="switch-state">{{ theme.theme() === 'dark' ? 'On' : 'Off' }}</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="settings-card motion-card" aria-labelledby="card-motion-heading">
+      <div class="settings-card-head">
+        <i class="ti ti-layers-intersect settings-card-icon" aria-hidden="true"></i>
+        <div>
+          <h2 id="card-motion-heading" class="settings-card-title">Card hover motion</h2>
+          <p class="settings-card-sub">Control the gentle lift and scale animation when hovering over dashboard cards. Magnetic pointer response and glass reflections remain independent.</p>
+        </div>
+      </div>
+      <div class="mode-row motion-preference-row">
+        <div class="mode-row-text">
+          <span class="theme-label">Enable card lift effect</span>
+          <span class="theme-desc">Cards gently rise and scale when you move the pointer over them.</span>
+        </div>
+        <div class="mode-switch-control">
+          <button type="button" class="mode-switch" role="switch" aria-label="Enable card lift effect"
+            [class.is-on]="cardMotion.enabled()" [attr.aria-checked]="cardMotion.enabled()"
+            (click)="cardMotion.toggle()">
+            <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+          </button>
+          <span class="switch-state">{{ cardMotion.enabled() ? 'On' : 'Off' }}</span>
         </div>
       </div>
     </section>
@@ -344,6 +369,7 @@ import { PdfPreferencesService } from '../../core/services/pdf-preferences.servi
   `]
 })
 export class SettingsComponent {
+  readonly cardMotion = inject(CardMotionPreferenceService);
   protected readonly theme = inject(ThemeService);
   protected readonly cursor = inject(CursorPreferenceService);
   protected readonly pdfPreferences = inject(PdfPreferencesService);
