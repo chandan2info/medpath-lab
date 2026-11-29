@@ -6,7 +6,7 @@
 
 ## 1. Purpose and architecture decision
 
-MedPath LIS is being designed as an offline-capable Laboratory Information System. The target backend uses **domain-oriented microservices**, with an Angular frontend, API Gateway/BFF, service-owned PostgreSQL databases and asynchronous domain events.
+MedPath LIS is being designed as an offline-capable Laboratory Information System. The target backend uses **domain-oriented microservices**, with an Angular frontend, API Gateway/BFF, service-owned PostgreSQL databases and asynchronous domain events. **Only the backend/API is decomposed into microservices. The UI remains a single Angular SPA/application; its pages and feature areas are not microservices and will not be split into separately deployed micro-frontends.**
 
 | Concern | Target decision |
 |---|---|
@@ -100,7 +100,14 @@ flowchart TB
 
 The shared database icon represents separate service-owned databases, not a shared database/schema. Each service has its own database user, migration stream and data ownership. The UI never connects directly to internal services, PostgreSQL or RabbitMQ.
 
-### 4.1 Service responsibilities
+### 4.1 Frontend/backend boundary
+
+- **Frontend:** one Angular application containing the existing registration, order, billing, collection, tracking, results, validation, reports, history, analytics and settings features. It is built and deployed as one UI.
+- **Backend:** independently buildable/deployable Spring Boot microservices behind the API Gateway.
+- Angular calls only Gateway APIs. It does not call RabbitMQ, PostgreSQL or internal service endpoints directly.
+- Keep shared UI components, theme tokens, routing and feature modules in the existing Angular codebase. No micro-frontend framework is required.
+
+### 4.2 Service responsibilities
 
 | Service | Responsibility | Owns |
 |---|---|---|
@@ -117,7 +124,7 @@ The shared database icon represents separate service-owned databases, not a shar
 
 Visits are grouped with Order for v1. Split a Visit service only if encounter/scheduling functionality becomes a meaningful independent capability.
 
-### 4.2 Communication rules
+### 4.3 Communication rules
 
 - REST/JSON for commands and queries requiring an immediate response.
 - RabbitMQ for committed domain facts and cross-service projections.
