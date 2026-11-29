@@ -288,7 +288,57 @@ The service owns both result values and validation decisions so approval can be 
 
 Report generation is idempotent for the same approved result-set version and template version unless an explicit regeneration/correction operation is requested.
 
+
+### 4.9 Additional UI-facing API contracts
+
+These are contract requirements for the future API design; they do not create or implement endpoints in this documentation-only change. All routes are exposed through Gateway. Owning capabilities enforce authorization, validation, audit and idempotency.
+
+| Method | Gateway endpoint | Owner | Contract / behavior |
+|---|---|---|---|
+| GET | /api/v1/patients/{patientId}/history?from=&to=&cursor=&limit= | History BFF | Cursor-paginated timeline with source IDs, event times and projection freshness |
+| GET | /api/v1/analytics/summary?from=&to=&groupBy= | Analytics read model | Permission-filtered operational/financial summaries with as-of timestamp |
+| GET | /api/v1/search?query=&types=&cursor=&limit= | Search BFF | Authorized cross-capability search; each hit identifies entity type, ID and source version |
+| GET | /api/v1/notifications?status=&cursor=&limit= | Notification read model | User-scoped critical/workflow notifications with minimum necessary display data |
+| POST | /api/v1/notifications/{notificationId}/acknowledgements | Notification capability | Idempotent acknowledgement; does not alter or suppress the underlying clinical alert |
+| GET | /api/v1/alerts?severity=&status=&cursor=&limit= | Results/Notification | Critical-result and operational alert queue; access audited |
+| POST | /api/v1/alerts/{alertId}/acknowledgements | Results/Notification | Actor, time and acknowledgement note; cannot suppress required escalation |
+| POST | /api/v1/samples/{sampleId}/labels/reprints | Lab Operations | Requires reason and idempotency key; records actor, time, count and label version |
+| GET | /api/v1/samples/{sampleId}/labels | Lab Operations | Current authorized label payload/version |
+| GET | /api/v1/results/{resultSetId}/critical-values | Results | Server-classified critical parameters and notification state |
+| GET | /api/v1/notifications/{notificationId} | Notification capability | Authorized detail view; opening PHI-bearing notifications is audited |
+
+History/search/analytics are projections, not alternate owners of source records. Responses should expose asOf, projectionLagSeconds where measurable, nextCursor and partial-source status. Stale/unavailable projections must be identified as such. Each operation requires a documented request/response schema, error model and authorization rule before backend implementation.
+
+
 ## 5. Domain model and service-owned persistence
+
+### 5.4 Migration design and scope (documentation only)
+
+This LLD defines the future migration ownership and conventions; it does **not** include executable SQL, Flyway files, database creation, or backend implementation. No migration is to be applied as part of this architecture-documentation task.
+
+When backend implementation is separately approved:
+- Each service owns its own Flyway migration directory and schema-history table; migration credentials are limited to that service's database.
+- Use ordered, immutable, forward-only versioned migrations (for example, V1__baseline.sql) and review each migration with the owning service.
+- Keep service-specific DDL and seed/reference data with that service; never create one shared-schema migration spanning multiple services.
+- Use BIGINT integer paise for monetary amounts, UUID identifiers and timestamptz UTC timestamps, consistent with this LLD.
+- Add constraints/indexes that enforce documented invariants; avoid cross-service foreign keys.
+- Test migrations against an empty database and the immediately preceding released schema. Back up before production migration and document rollback as restore/forward-fix rather than editing an applied migration.
+- Treat any earlier single-schema SQL draft or decimal-currency draft as non-authoritative; do not apply it. Reconcile its entities and types against service ownership and integer-paise rules before any future migration is authored.
+
+
+### 5.4 Migration design and scope (documentation only)
+
+This LLD defines the future migration ownership and conventions; it does **not** include executable SQL, Flyway files, database creation, or backend implementation. No migration is to be applied as part of this architecture-documentation task.
+
+When backend implementation is separately approved:
+- Each service owns its own Flyway migration directory and schema-history table; migration credentials are limited to that service's database.
+- Use ordered, immutable, forward-only versioned migrations (for example, V1__baseline.sql) and review each migration with the owning service.
+- Keep service-specific DDL and seed/reference data with that service; never create one shared-schema migration spanning multiple services.
+- Use BIGINT integer paise for monetary amounts, UUID identifiers and timestamptz UTC timestamps, consistent with this LLD.
+- Add constraints/indexes that enforce documented invariants; avoid cross-service foreign keys.
+- Test migrations against an empty database and the immediately preceding released schema. Back up before production migration and document rollback as restore/forward-fix rather than editing an applied migration.
+- Treat any earlier single-schema SQL draft or decimal-currency draft as non-authoritative; do not apply it. Reconcile its entities and types against service ownership and integer-paise rules before any future migration is authored.
+
 
 ### 5.1 Data ownership map
 
@@ -526,6 +576,21 @@ Do not promise cross-service atomicity. UI must represent pending, failed/retryi
 
 ## 10. Security and privacy
 
+### 10.1 Required audit coverage for sensitive reads and exports
+
+Audit at minimum: patient detail/history reads; patient searches (record query category/count rather than raw free text by default); report preview/content reads; report print/download/export; bulk history/analytics exports; critical-result views and acknowledgements; identity/key administration; and backup/restore. Audit search/export itself is privileged and audited.
+
+Each event records actor, capability, action, entity/version ID, timestamp, outcome, reason/purpose where required, correlation/request ID, source workstation and a redacted change summary. Never place credentials, full patient demographics, result values or report bodies in audit payloads. For protected reads/exports, audit persistence failure must follow a documented fail-closed or durable-queue policy; it must not silently bypass audit.
+
+### 10.2 Offline identity signing-key recovery
+
+- Keep the signing private key out of source control, container images, logs and ordinary application configuration. Protect the active key using OS-level secret storage and restrictive service-account permissions.
+- Maintain an encrypted offline recovery copy under dual control. A non-secret manifest records key ID, algorithm, lifecycle dates and public-key fingerprint only.
+- Document a recovery ceremony: suspend token issuance; verify two authorized custodians; restore key material to a clean host; verify fingerprint/key ID; restore verification configuration; rotate/revoke affected sessions as policy requires; test login and token validation; and record the operation in audit.
+- Support planned key rotation with an overlap period for public-key verification. If key material is lost or compromised, fail closed and use the documented recovery/rotation process; do not silently generate a replacement key.
+- Define recovery media custody, lost-key and compromised-key procedures, and administrator succession before go-live.
+
+
 - Gateway terminates TLS; local deployment uses a locally trusted certificate or secure localhost binding. Do not expose service ports to the LAN by default.
 - All service endpoints require authenticated service/user identity. Internal service credentials are separate from user access tokens.
 - Use role/capability authorization at the service owning the operation; hiding a button is not authorization.
@@ -599,6 +664,29 @@ Keep localStorage only for non-sensitive UI preferences (e.g. theme) where appro
 - Recollection creates a new sample ID and link.
 
 ### Results and validation
+
+### 12.1.1 Deterministic reference-interval selection and unsafe-value handling
+
+The Results service is the authoritative classifier. The Angular UI may preview but must not calculate or persist clinical flags.
+
+**Inputs required:** parameter code/datatype, locale-independent numeric input, unit, specimen, method, patient date of birth, the explicitly configured demographic profile used by the lab's range policy, collection timestamp, and the immutable catalogue parameter/range version captured by the order. Calculate age at collection time. Never infer a sex-specific profile from a name or other unrelated field.
+
+**Selection policy:**
+1. Reject malformed values, NaN/infinity, overflow, unsupported notation and values exceeding configured precision/scale. Preserve raw input for audit; never coerce invalid input to zero.
+2. Resolve parameter and expected unit from the order snapshot. Unit conversion is permitted only through an explicitly configured, dimensionally valid conversion; otherwise return UNIT_MISMATCH.
+3. Consider only range versions effective at collection time and matching parameter, specimen, method and configured profile. A missing required dimension is not a wildcard.
+4. Match age using explicit age units and a closed-open interval (lower inclusive, upper exclusive). Do not approximate age bands.
+5. Apply deterministic precedence: exact specimen + method + profile + narrowest age band; then exact specimen + method + explicitly profile-neutral + narrowest age band; then a broader fallback only when the lab has explicitly enabled it for that parameter. An equal-precedence tie or overlapping ambiguous configuration is an error, not first-row-wins.
+6. Apply configured inclusive/exclusive low/high boundaries. Evaluate critical thresholds independently from ordinary low/high limits. Persist the selected range version, unit, bounds, boundary policy and resulting classification with the result.
+7. If no unique applicable range exists, classify as UNAVAILABLE and return REFERENCE_RANGE_NOT_CONFIGURED. Do not mark Normal. Approval/report release is blocked when the parameter's lab-approved policy requires a range; otherwise the report must visibly state that no applicable range was configured.
+8. Invalid numeric values are rejected with field-level errors. Ambiguous range configuration fails closed with REFERENCE_RANGE_CONFIGURATION_ERROR.
+
+Allowed classifications: LOW, NORMAL, HIGH, CRITICAL_LOW, CRITICAL_HIGH, UNAVAILABLE and NOT_APPLICABLE. NOT_APPLICABLE is allowed only for a parameter explicitly configured as qualitative or interval-exempt. Critical notifications are generated from server-side classification and do not replace reviewer approval.
+
+Persist raw and normalized value, unit, parameter/test version, collection timestamp, profile inputs used, selected range version or unavailable reason, classification, actor/time and any override reason. An override creates a new result version and audit event; it never edits an approved result in place.
+
+Range changes require lab-authority approval, effective dates, method/specimen/unit scope and second-person review. Demo ranges must be marked non-clinical and cannot be promoted automatically. This design defines selection behavior, not universal clinical thresholds; the laboratory must validate its own method-specific ranges before use.
+
 - Parameter datatype, unit, method and reference range are versioned and snapshotted.
 - Never infer missing unit/range; show unavailable and block misleading report output per lab policy.
 - Critical thresholds are configured and approved by lab authority; never hardcode universal clinical thresholds.
@@ -612,6 +700,19 @@ Keep localStorage only for non-sensitive UI preferences (e.g. theme) where appro
 - Correction requires a new version and mandatory reason.
 
 ## 13. Observability and operations
+
+### 13.1 Provisional sizing and release measurements
+
+For a single lab handling approximately 10 patients/day, 4 vCPU, 8 GB RAM and 100 GB usable SSD may be used as a provisional planning hypothesis only; report and backup storage are additional and must be sized from retention and PDF volume. It is not a capacity guarantee. Benchmark the complete stack on minimum supported hardware with representative synthetic data. Record p50/p95/p99 latency, CPU/RAM, disk growth, queue lag and report-generation duration; agree acceptance thresholds with the lab owner before release.
+
+Monitor disk free space, database growth, backup age, oldest unpublished outbox event, queue/DLQ depth and failed backup jobs.
+
+### 13.2 Recovery objectives and drill evidence
+
+RPO/RTO require explicit lab-owner approval. Suggested planning values for discussion only are RPO ≤ 24 hours with verified daily backups and RTO ≤ 4 hours for a single-workstation restore. These are not guarantees until demonstrated.
+
+A restore drill must use an isolated environment and cover every service database, report files, configuration and identity-key recovery. Verify cross-record/file references and hashes. Retain drill date, host profile, backup manifest, elapsed recovery time, measured data loss, defects and owner sign-off. Repeat after material schema, storage, key-management or deployment changes.
+
 
 - Propagate `traceparent`, `correlationId`, `causationId` and request ID across REST and event messages.
 - Emit structured logs with service name, version, severity, correlation ID and redacted error context.
@@ -676,6 +777,9 @@ Use synthetic data only in CI and screenshots. Keep the existing Playwright life
 
 ## 16. Implementation sequence
 
+> This sequence describes future backend work only. It is not part of the current documentation change. No backend service, database, migration, API or deployment artifact is being implemented or created by this update.
+
+
 1. **Architecture foundation:** confirm service boundaries, API/event schemas, local deployment model and security model.
 2. **Platform:** create repository build structure, shared contract conventions, Gateway, Identity, PostgreSQL, RabbitMQ, Flyway and local Docker Compose.
 3. **Patient + Catalogue:** implement registration/search and versioned test catalogue; replace those UI mock calls.
@@ -691,6 +795,9 @@ Use synthetic data only in CI and screenshots. Keep the existing Playwright life
 Do not start by splitting every screen into a service. Build one vertical slice at a time and keep each service independently testable/deployable.
 
 ## 17. Definition of done
+
+> The following are future implementation acceptance criteria, not claims about the current repository state.
+
 
 - Every service owns its database and migrations; no cross-service database access exists.
 - UI communicates only through Gateway/BFF.

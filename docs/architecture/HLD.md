@@ -177,6 +177,11 @@ The workflow is not one distributed transaction. Each service commits its own st
 
 ## 7. Security, privacy and audit
 
+### 7.1 Audit scope for sensitive reads and exports
+
+Audit requirements include patient detail/history reads, report preview/content reads, print/download/export, bulk exports, critical-result views and acknowledgements, identity/key administration, and backup/restore. Record actor, capability, entity/version, time, outcome, purpose/reason where required, correlation ID and source workstation. Do not copy PHI or report/result content into audit payloads. Audit search/export is itself privileged and audited.
+
+
 - Gateway is the only exposed application entry point. Internal service, PostgreSQL and RabbitMQ ports are not exposed to client workstations.
 - Use Spring Security and signed access tokens; services enforce capability checks at their own boundaries.
 - Suggested capabilities include patient read/write/merge, order create/confirm/cancel, billing issue/pay/refund, sample collect/receive/reject, result enter/submit/review/approve/reopen, report generate/dispatch, catalogue admin and user admin.
@@ -187,6 +192,13 @@ The workflow is not one distributed transaction. Each service commits its own st
 - Define retention/export policies with the lab owner and applicable legal/privacy requirements.
 
 ## 8. Reliability, offline deployment and recovery
+
+### 8.4 Operational readiness decisions
+
+For a single lab handling approximately 10 patients/day, 4 vCPU, 8 GB RAM and 100 GB usable SSD may be used only as a provisional sizing hypothesis; report and backup storage must be sized separately. Benchmark the complete offline stack with representative synthetic data on minimum supported hardware before approving a production configuration.
+
+RPO/RTO must be agreed with the lab owner. Planning values for discussion only are RPO ≤ 24 hours with verified daily backups and RTO ≤ 4 hours for a single-workstation restore. These are not service guarantees until an isolated restore drill verifies every service database, report files, configuration and identity-key recovery, with integrity checks and recorded elapsed time/data loss.
+
 
 ### 8.1 Initial deployment
 Run the stack locally using Docker Compose:
@@ -221,6 +233,9 @@ Back up all service databases and report files to a consistent restore point. In
 Numeric latency, throughput, RPO and RTO targets must be agreed and measured on supported lab hardware before release.
 
 ## 10. Migration roadmap
+
+> This is a future implementation sequence, not authorization to build backend services, databases, migrations or deployment artifacts as part of this documentation update. The current task changes architecture documentation only.
+
 
 | Phase | Deliverable | Exit criteria |
 |---|---|---|
