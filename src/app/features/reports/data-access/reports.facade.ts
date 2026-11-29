@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { LabWorkflowMockService } from '../../core/services/lab-workflow-mock.service';
-import { PatientFlowService } from '../../core/services/patient-flow.service';
-import { createDemoTests, flagFromValue } from '../../core/services/result-entry-data.service';
+import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { PatientFlowFacade } from '../../test-order/data-access/patient-flow.facade';
+import { createDemoTests, flagFromValue } from '../../results/data-access/result-entry.facade';
 
 export type ReportStatus = 'pending' | 'generated' | 'dispatched';
 export type ResultFlag = 'high' | 'low' | 'critical' | 'normal' | 'unavailable';
@@ -157,16 +157,16 @@ const REPORT_DETAILS: Record<string, ReportDetail> = {
  * calls while keeping the component contract stable.
  */
 @Injectable({ providedIn: 'root' })
-export class ReportsDataService {
-  private readonly workflowStore = inject(LabWorkflowMockService);
-  private readonly patientFlow = inject(PatientFlowService);
+export class ReportsFacade {
+  private readonly workflowStore = inject(LabWorkflowFacade);
+  private readonly patientFlow = inject(PatientFlowFacade);
   private readonly illustrativeReports = signal<ReportRow[]>(REPORTS.map(report => ({ ...report })));
 
   readonly reports = computed(() => {
     const illustrative = this.illustrativeReports();
     const workflowReports = this.workflowStore.reports()
       .map(report => this.joinWorkflowReport(report.id))
-      .filter((joined): joined is NonNullable<ReturnType<ReportsDataService['joinWorkflowReport']>> => !!joined)
+      .filter((joined): joined is NonNullable<ReturnType<ReportsFacade['joinWorkflowReport']>> => !!joined)
       .map(joined => this.workflowRow(joined));
     const workflowIds = new Set(workflowReports.map(report => report.id));
     // Keep newly generated, live workflow reports visible ahead of the seeded
@@ -201,7 +201,7 @@ export class ReportsDataService {
     return sample && result && visit && order ? { report, sample, result, visit, order } : null;
   }
 
-  private workflowRow(joined: NonNullable<ReturnType<ReportsDataService['joinWorkflowReport']>>): ReportRow {
+  private workflowRow(joined: NonNullable<ReturnType<ReportsFacade['joinWorkflowReport']>>): ReportRow {
     const testNames = joined.order.testIds.map(id => this.patientFlow.allTests.find(test => test.id === id)?.name ?? id);
     return {
       id: joined.report.id,
@@ -213,7 +213,7 @@ export class ReportsDataService {
     };
   }
 
-  private workflowDetail(joined: NonNullable<ReturnType<ReportsDataService['joinWorkflowReport']>>): ReportDetail {
+  private workflowDetail(joined: NonNullable<ReturnType<ReportsFacade['joinWorkflowReport']>>): ReportDetail {
     const testDetails = joined.order.testIds.map(id => this.patientFlow.allTests.find(test => test.id === id));
     const recordedAge = Number.parseInt(joined.visit.ageYears ?? '', 10);
     const profileTests = createDemoTests(

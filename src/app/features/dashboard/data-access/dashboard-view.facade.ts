@@ -107,7 +107,7 @@ const TICKERS: CryptoTicker[] = [
 ];
 
 @Injectable({ providedIn: 'root' })
-export class DashboardService {
+export class DashboardViewFacade {
   private readonly _state = signal<DashboardState>({
     statCards: STAT_CARDS,
     socialCards: SOCIAL_CARDS,

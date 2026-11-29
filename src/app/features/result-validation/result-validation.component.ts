@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { DatePipe, UpperCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { MockResultRecord, MockLabSample, MockVisit, MockLabOrder } from '../../core/services/lab-workflow-mock.service';
-import { ResultValidationDataService } from './result-validation-data.service';
-import { SampleTrackingService } from '../../core/services/sample-tracking.service';
+import { MockResultRecord, MockLabSample, MockVisit, MockLabOrder } from '../../features/workflow/data-access/lab-workflow.facade';
+import { ResultValidationFacade } from '../results/data-access/result-validation.facade';
+import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
 
 type ValidationTab = 'pending' | 'validated' | 'returned';
 interface ValidationItem {
@@ -22,8 +22,8 @@ interface ValidationItem {
   styleUrl: './result-validation.component.css'
 })
 export class ResultValidationComponent {
-  private readonly data = inject(ResultValidationDataService);
-  private readonly sampleTracking = inject(SampleTrackingService);
+  private readonly data = inject(ResultValidationFacade);
+  private readonly sampleTracking = inject(SampleTrackingFacade);
   readonly activeTab = signal<ValidationTab>('pending');
   readonly searchTerm = signal('');
   readonly priorityFilter = signal('all');

@@ -10,7 +10,7 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, NgClass } from '@angular/common';
-import { PatientFlowService, RegisteredPatient, KnownPatientRecord } from '../../core/services/patient-flow.service';
+import { PatientFlowFacade, RegisteredPatient, KnownPatientRecord } from '../test-order/data-access/patient-flow.facade';
 import { DobDatePickerComponent } from '../../shared/components/dob-date-picker/dob-date-picker.component';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
@@ -29,7 +29,7 @@ export class PatientRegistrationComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route  = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly flow = inject(PatientFlowService);
+  protected readonly flow = inject(PatientFlowFacade);
 
   protected readonly bloodGroups = [
     'A+', 'A−', 'B+', 'B−', 'O+', 'O−', 'AB+', 'AB−', 'Unknown'

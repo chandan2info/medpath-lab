@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { DatePipe, TitleCasePipe } from '@angular/common';
-import { RegisteredPatient, KnownPatientRecord } from '../../../core/services/patient-flow.service';
+import { RegisteredPatient, KnownPatientRecord } from '../../../features/test-order/data-access/patient-flow.facade';
 
 @Component({
   selector: 'lis-patient-card',

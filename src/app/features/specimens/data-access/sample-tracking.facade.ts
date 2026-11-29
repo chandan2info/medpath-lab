@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────
-//  SampleTrackingService
+//  SampleTrackingFacade
 //  Single source of truth for the lab-wide sample
 //  queue. Sample Tracking lists/filters/sorts these;
 //  Result Entry looks one up by id (via the
@@ -7,8 +7,8 @@
 //  bar always matches the row the user actually clicked.
 // ─────────────────────────────────────────────
 import { Injectable, signal } from '@angular/core';
-import { Sample } from '../../shared/models/lis.models';
-import { LabWorkflowMockService } from './lab-workflow-mock.service';
+import { Sample } from '../../../shared/models/lis.models';
+import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
 
 const SAMPLES: Sample[] = [
   { id:'SMP-2406-087', patientId:'PAT-0316', patientName:'Arun Pillai',   dob:'1965-03-12', gender:'male',   refDoctor:'Dr. Rajesh Iyer', mobile:'9876543210', visitType:'walk-in', fastingStatus:'unknown', tests:['KFT','Urine R/M'],  priority:'stat',    status:'critical',   collectedAt:'9:20 AM',  etaLabel:'Now',   tubes:[{id:'087-A',color:'#E24B4A',label:'Red top (SST)',   tests:['KFT']},{id:'087-B',color:'#C9A227',label:'Yellow (Urine)',tests:['Urine R/M']}] },
@@ -20,8 +20,8 @@ const SAMPLES: Sample[] = [
 ];
 
 @Injectable({ providedIn: 'root' })
-export class SampleTrackingService {
-  constructor(private readonly workflowStore: LabWorkflowMockService) {}
+export class SampleTrackingFacade {
+  constructor(private readonly workflowStore: LabWorkflowFacade) {}
 
   private readonly storageKey = 'medpath.samples.v1';
   private readonly _samples = signal<Sample[]>(this.readSamples());

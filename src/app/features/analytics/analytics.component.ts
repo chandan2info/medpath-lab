@@ -15,7 +15,7 @@ import {
   ApexNonAxisChartSeries,
   ApexPlotOptions,
 } from 'ng-apexcharts';
-import { AnalyticsDataService } from './services/analytics-data.service';
+import { AnalyticsFacade } from './data-access/analytics.facade';
 import { DateRange, TopTest, ReferringDoctor } from './models/analytics.models';
 import { TableSort } from '../../shared/utils/table-sort';
 
@@ -43,7 +43,7 @@ const RANGE_OPTIONS: RangeOption[] = [
   styleUrl: './analytics.component.css',
 })
 export class AnalyticsComponent {
-  protected readonly data = inject(AnalyticsDataService);
+  protected readonly data = inject(AnalyticsFacade);
   protected readonly rangeOptions = RANGE_OPTIONS;
   protected readonly Math = Math;
 

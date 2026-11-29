@@ -10,12 +10,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
 import { map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { PatientFlowService } from '../../core/services/patient-flow.service';
-import { SampleTrackingService } from '../../core/services/sample-tracking.service';
+import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
+import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
 import { ResultFlag, Sample } from '../../shared/models/lis.models';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
-import { LabWorkflowMockService } from '../../core/services/lab-workflow-mock.service';
-import { ResultEntryDataService, MockOrderedTest, MockParameter, NoteDraft, NotificationDraft, TestFilter, TestStatus, flagFromValue } from '../../core/services/result-entry-data.service';
+import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
+import { ResultEntryFacade, MockOrderedTest, MockParameter, NoteDraft, NotificationDraft, TestFilter, TestStatus, flagFromValue } from '../results/data-access/result-entry.facade';
 
 const EMPTY_ORDERED_TEST: MockOrderedTest = {
   id: '', code: '', name: 'Loading results', shortName: 'Loading results…',
@@ -33,10 +33,10 @@ const EMPTY_ORDERED_TEST: MockOrderedTest = {
 export class ResultEntryComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  protected readonly flow = inject(PatientFlowService);
-  private readonly sampleSvc = inject(SampleTrackingService);
-  private readonly resultData = inject(ResultEntryDataService);
-  private readonly workflowStore = inject(LabWorkflowMockService);
+  protected readonly flow = inject(PatientFlowFacade);
+  private readonly sampleSvc = inject(SampleTrackingFacade);
+  private readonly resultData = inject(ResultEntryFacade);
+  private readonly workflowStore = inject(LabWorkflowFacade);
 
   readonly isQueueView = computed(() => !this.sampleId());
   readonly queueSearch = signal('');

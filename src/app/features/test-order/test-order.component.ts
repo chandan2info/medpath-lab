@@ -4,7 +4,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { PatientFlowService } from '../../core/services/patient-flow.service';
+import { PatientFlowFacade } from './data-access/patient-flow.facade';
 import { LabTest, TestPackage } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
@@ -20,7 +20,7 @@ type CatalogueView = 'catalogue' | 'packages' | 'recent' | 'favorites';
   styleUrl: './test-order.component.css'
 })
 export class TestOrderComponent implements OnInit {
-  protected readonly flow = inject(PatientFlowService);
+  protected readonly flow = inject(PatientFlowFacade);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   @ViewChild('searchInput') searchInputRef?: ElementRef<HTMLInputElement>;

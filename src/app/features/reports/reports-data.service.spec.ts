@@ -1,9 +1,9 @@
 import { TestBed } from '@angular/core/testing';
-import { LabWorkflowMockService } from '../../core/services/lab-workflow-mock.service';
-import { PatientFlowService } from '../../core/services/patient-flow.service';
-import { PatientHistoryService } from '../patient-history/services/patient-history.service';
-import { ReportsDataService } from './reports-data.service';
-import { createDemoTests } from '../../core/services/result-entry-data.service';
+import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
+import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
+import { PatientHistoryFacade } from '../patient-history/data-access/patient-history.facade';
+import { ReportsFacade } from './data-access/reports.facade';
+import { createDemoTests } from '../results/data-access/result-entry.facade';
 
 describe('CBC demo result profile', () => {
   it('provides a value and usable metadata for every CBC parameter with sex-specific ranges', () => {
@@ -31,10 +31,10 @@ describe('CBC demo result profile', () => {
   });
 });
 
-describe('ReportsDataService workflow integration', () => {
-  let store: LabWorkflowMockService;
-  let reports: ReportsDataService;
-  let history: PatientHistoryService;
+describe('ReportsFacade workflow integration', () => {
+  let store: LabWorkflowFacade;
+  let reports: ReportsFacade;
+  let history: PatientHistoryFacade;
   const patientId = 'PAT-QA-REPORT-001';
   const sampleId = 'SMP-QA-REPORT-001';
   let orderId: string;
@@ -72,9 +72,9 @@ describe('ReportsDataService workflow integration', () => {
     spyOn(Storage.prototype, 'getItem').and.returnValue(null);
     spyOn(Storage.prototype, 'setItem').and.stub();
     TestBed.configureTestingModule({});
-    store = TestBed.inject(LabWorkflowMockService);
-    reports = TestBed.inject(ReportsDataService);
-    history = TestBed.inject(PatientHistoryService);
+    store = TestBed.inject(LabWorkflowFacade);
+    reports = TestBed.inject(ReportsFacade);
+    history = TestBed.inject(PatientHistoryFacade);
   });
 
   afterEach(() => TestBed.resetTestingModule());
