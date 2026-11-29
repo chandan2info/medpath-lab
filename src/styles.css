@@ -7295,3 +7295,31 @@ html[data-effect-progress-animations="off"] .stat-progress-fill {
 html[data-effect-progress-animations="off"] .stat-progress-fill::after {
   display: none !important;
 }
+
+
+/* Arctic palette compatibility aliases for legacy/shared component tokens. */
+[data-palette="arctic"] {
+  --theme-accent: #087E83;
+  --theme-accent-soft: rgba(12,153,151,0.12);
+  --surface-overlay-hover: rgba(12,153,151,0.08);
+  --color-accent-soft: rgba(12,153,151,0.12);
+  --color-ai: #087E83;
+  --color-ai-soft: rgba(12,153,151,0.09);
+  --color-ai-header-bg: rgba(12,153,151,0.04);
+  --color-ai-soft-overlay: rgba(12,153,151,0.18);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.26);
+  --block-hover-bg: rgba(12,153,151,0.045);
+}
+
+[data-theme="dark"][data-palette="arctic"] {
+  --theme-accent: #0C9997;
+  --theme-accent-soft: rgba(12,153,151,0.14);
+  --surface-overlay-hover: rgba(12,153,151,0.10);
+  --color-accent-soft: rgba(12,153,151,0.14);
+  --color-ai: #0C9997;
+  --color-ai-soft: rgba(12,153,151,0.10);
+  --color-ai-header-bg: rgba(12,153,151,0.05);
+  --color-ai-soft-overlay: rgba(12,153,151,0.18);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.26);
+  --block-hover-bg: rgba(12,153,151,0.05);
+}
