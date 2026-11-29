@@ -1,12 +1,12 @@
 import {Component,ChangeDetectionStrategy,computed,inject,OnInit,signal,ElementRef,HostListener} from '@angular/core';
 import {Router,RouterLink} from '@angular/router';
 import {DatePipe,TitleCasePipe} from '@angular/common';
-import {PatientFlowService} from '../../core/services/patient-flow.service';
+import {PatientFlowFacade} from '../test-order/data-access/patient-flow.facade';
 import {WorkflowStepperComponent,WorkflowStep} from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
 @Component({selector:'app-review-order',standalone:true,imports:[RouterLink,TitleCasePipe,DatePipe,WorkflowStepperComponent,PatientCardComponent],changeDetection:ChangeDetectionStrategy.OnPush,templateUrl:'./review-order.component.html',styleUrl:'./review-order.component.css'})
 export class ReviewOrderComponent implements OnInit{
- protected readonly flow=inject(PatientFlowService);private readonly router=inject(Router);private readonly elementRef=inject(ElementRef<HTMLElement>);saving=signal(false);
+ protected readonly flow=inject(PatientFlowFacade);private readonly router=inject(Router);private readonly elementRef=inject(ElementRef<HTMLElement>);saving=signal(false);
  alertsOpen=signal(false);
  alertFilter=signal<'all'|'action'|'warning'|'info'>('all');
  alertItems=computed(()=>{const items:{id:string,title:string,message:string,severity:'action'|'warning'|'info',icon:string}[]=[];if(this.hasFastingRequirement())items.push({id:'fasting-confirmation',title:'Fasting confirmation required',message:'Confirm whether the patient has fasted for 8–10 hours before collection.',severity:'action',icon:'ti-alert-triangle'});for(const [index,note] of this.preparationNotes().filter(n=>!/fasting/i.test(n)).entries())items.push({id:'prep-'+index,title:'Preparation instruction',message:note,severity:'warning',icon:'ti-alert-triangle'});if(this.flow.priority()==='stat')items.push({id:'stat-processing',title:'STAT processing selected',message:'Process this order immediately and notify the responsible team.',severity:'action',icon:'ti-bolt'});return items;});

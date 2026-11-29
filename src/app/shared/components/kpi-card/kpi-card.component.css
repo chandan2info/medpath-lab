@@ -23,7 +23,7 @@
       font-size: 11px;
       margin-top: 4px;
     }
-    .kpi-delta--up      { color: #0F6E56; }
+    .kpi-delta--up      { color: var(--color-success, var(--lis-primary)); }
     .kpi-delta--neutral { color: var(--text-secondary); }
     .kpi-bar {
       height: 3px;

@@ -1,6 +1,6 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 import { NgClass } from '@angular/common';
-import { DashboardService } from './services/dashboard.service';
+import { DashboardViewFacade } from './data-access/dashboard-view.facade';
 import { StatCardComponent } from './components/stat-card/stat-card.component';
 import { SocialCardComponent } from './components/social-card/social-card.component';
 import { CryptoTicker } from './models/dashboard.models';
@@ -14,6 +14,6 @@ import { CryptoTicker } from './models/dashboard.models';
     styleUrl: './dashboard.component.css',
 })
 export class DashboardComponent {
-  protected readonly ds = inject(DashboardService);
+  protected readonly ds = inject(DashboardViewFacade);
   protected Math = Math;
 }

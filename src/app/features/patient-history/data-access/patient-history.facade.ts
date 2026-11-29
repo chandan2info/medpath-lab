@@ -1,6 +1,6 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { LabWorkflowMockService } from '../../../core/services/lab-workflow-mock.service';
-import { PatientFlowService } from '../../../core/services/patient-flow.service';
+import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { PatientFlowFacade } from '../../test-order/data-access/patient-flow.facade';
 
 export interface HistoryVisitRecord {
   date: string; time: string; dateValue: string; invoiceId: string; tests: string[];
@@ -16,9 +16,9 @@ export interface HistoryPatientRecord {
 }
 
 @Injectable({ providedIn: 'root' })
-export class PatientHistoryService {
-  private readonly store = inject(LabWorkflowMockService);
-  private readonly flow = inject(PatientFlowService);
+export class PatientHistoryFacade {
+  private readonly store = inject(LabWorkflowFacade);
+  private readonly flow = inject(PatientFlowFacade);
 
   readonly patients = computed<HistoryPatientRecord[]>(() => {
     const visits = this.store.visits();

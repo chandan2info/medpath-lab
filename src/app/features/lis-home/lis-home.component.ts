@@ -2,7 +2,7 @@ import { Component, inject, ChangeDetectionStrategy, signal, computed } from '@a
 import { RouterLink } from '@angular/router';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { StatusPillComponent } from '../../shared/components/status-pill/status-pill.component';
-import { DashboardDataService } from '../../core/services/dashboard-data.service';
+import { DashboardFacade } from '../dashboard/data-access/dashboard.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
 
 @Component({
@@ -14,7 +14,7 @@ import { UserSessionService } from '../../core/services/user-session.service';
   styleUrl: './lis-home.component.css',
 })
 export class LisHomeComponent {
-  protected readonly dash = inject(DashboardDataService);
+  protected readonly dash = inject(DashboardFacade);
   protected readonly session = inject(UserSessionService);
 
   protected today = signal(

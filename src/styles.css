@@ -6807,3 +6807,580 @@ button:disabled.is-loading {
   background: #8C75CF !important;
   box-shadow: 0 0 8px rgba(140,117,207,0.24) !important;
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   ARCTIC SEA GLASS + DEEP TEAL
+   Palette tokens are intentionally limited to the approved colors.
+   Interaction effects below are a separate, theme-independent layer.
+   ═══════════════════════════════════════════════════════════════ */
+[data-palette="arctic"] {
+  --primary:           #087E83;
+  --primary-dark:      #064E55;
+  --primary-deeper:    #064E55;
+  --primary-light:     #0C9997;
+  --primary-xlight:    rgba(12,153,151,0.12);
+
+  --secondary:         #0C9997;
+  --secondary-dark:    #087E83;
+  --secondary-light:   rgba(12,153,151,0.15);
+  --secondary-xlight:  rgba(12,153,151,0.08);
+
+  --accent:            #0C9997;
+  --accent-dark:       #087E83;
+  --accent-light:      rgba(12,153,151,0.16);
+
+  --bg-page:           #F3F9F8;
+  --bg-surface:        #FFFFFF;
+  --bg-surface-alt:    #EDF6F4;
+  --bg-overlay:        rgba(243,249,248,0.96);
+
+  --text-base:         #17383B;
+  --text-muted:        #62777A;
+  --text-subtle:       #82999A;
+  --text-on-primary:   #FFFFFF;
+
+  --border:            #E2ECE9;
+  --border-strong:     #C9DEDA;
+
+  --shadow-sm:         0 1px 4px rgba(6,78,85,0.08);
+  --shadow-card:       0 3px 16px rgba(6,78,85,0.08);
+  --shadow-card-hover: 0 16px 38px rgba(6,78,85,0.15);
+  --shadow-editor:     0 24px 64px rgba(6,78,85,0.14);
+  --shadow-btn:        0 3px 12px rgba(8,126,131,0.22);
+  --shadow-btn-hover:  0 7px 20px rgba(8,126,131,0.28);
+  --shadow-nav:        0 2px 14px rgba(6,78,85,0.12);
+
+  --scrollbar-track:   #EDF6F4;
+  --scrollbar-thumb:   #0C9997;
+  --theme-icon-color:  #087E83;
+
+  --color-accent:      #064E55;
+  --color-accent-soft: rgba(12,153,151,0.12);
+  --color-ai:          #087E83;
+  --color-ai-soft:     rgba(12,153,151,0.08);
+  --color-ai-header-bg:rgba(12,153,151,0.04);
+  --color-ai-soft-overlay: rgba(12,153,151,0.14);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.22);
+  --color-success:     #087E83;
+  --block-hover-bg:    rgba(12,153,151,0.045);
+
+  --lis-primary:       #087E83;
+  --lis-primary-mid:   #0C9997;
+  --lis-primary-light: rgba(12,153,151,0.16);
+  --lis-primary-xlight:rgba(12,153,151,0.12);
+  --lis-primary-deep:  #064E55;
+  --lis-sidebar-bg:    #064E55;
+  --lis-sidebar-text:  rgba(255,255,255,0.94);
+  --lis-sidebar-muted: rgba(255,255,255,0.66);
+  --lis-sidebar-hover: rgba(255,255,255,0.12);
+  --lis-sidebar-sep:   rgba(255,255,255,0.14);
+
+  --card-bg:           #FFFFFF;
+  --body-bg:           #F3F9F8;
+  --border-color:      #E2ECE9;
+  --text-primary:      #17383B;
+  --text-secondary:    #62777A;
+  --topbar-bg:         #FFFFFF;
+
+  --lis-warning:       #B7791F;
+  --lis-danger:        #C65353;
+  --lis-danger-xlight: rgba(198,83,83,0.10);
+  --pill-pending-bg:   rgba(183,121,31,0.12);
+  --pill-pending-color:#80551B;
+  --pill-process-bg:   rgba(12,153,151,0.12);
+  --pill-process-color:#064E55;
+  --pill-ready-bg:     rgba(8,126,131,0.12);
+  --pill-ready-color: #064E55;
+  --pill-critical-bg:  rgba(198,83,83,0.10);
+  --pill-critical-color:#A33D3D;
+
+  --lis-sb-bg:              #064E55;
+  --lis-sb-bg-brand:        #043F45;
+  --lis-sb-search-bg:       rgba(255,255,255,0.12);
+  --lis-sb-sep:              rgba(255,255,255,0.14);
+  --lis-sb-text:             rgba(255,255,255,0.78);
+  --lis-sb-text-hover:       #FFFFFF;
+  --lis-sb-text-active:      #064E55;
+  --lis-sb-caption:          rgba(255,255,255,0.58);
+  --lis-sb-hover-bg:         rgba(12,153,151,0.18);
+  --lis-sb-hover-border:     rgba(12,153,151,0.62);
+  --lis-sb-active-bg:        #FFFFFF;
+  --lis-sb-active-border:    #0C9997;
+  --lis-sb-active-glow:      rgba(12,153,151,0.24);
+  --lis-sb-icon-idle:        rgba(255,255,255,0.70);
+  --lis-sb-icon-hover:       #FFFFFF;
+  --lis-sb-icon-active:      #087E83;
+  --lis-sb-col-icon-bg:      rgba(255,255,255,0.08);
+  --lis-sb-col-icon-hover:   rgba(12,153,151,0.18);
+  --lis-sb-col-icon-active:  rgba(12,153,151,0.24);
+
+  /* Compatibility aliases used by shared dashboard and report components. */
+  --theme-accent:             #087E83;
+  --theme-accent-soft:        rgba(12,153,151,0.12);
+  --theme-primary:            #087E83;
+  --surface-overlay-hover:    rgba(12,153,151,0.07);
+  --color-accent:             #064E55;
+  --color-accent-soft:        rgba(12,153,151,0.12);
+  --color-ai:                 #087E83;
+  --color-ai-soft:            rgba(12,153,151,0.08);
+  --color-ai-header-bg:       rgba(12,153,151,0.04);
+  --color-ai-soft-overlay:    rgba(12,153,151,0.14);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.22);
+  --block-hover-bg:           rgba(12,153,151,0.045);
+  --lis-card-radius:          14px;
+}
+
+[data-theme="dark"][data-palette="arctic"] {
+  --primary:           #0C9997;
+  --primary-dark:      #087E83;
+  --primary-deeper:    #0C9997;
+  --primary-light:     rgba(12,153,151,0.24);
+  --primary-xlight:    rgba(12,153,151,0.14);
+  --secondary:         #0C9997;
+  --secondary-dark:    #087E83;
+  --secondary-light:   rgba(12,153,151,0.18);
+  --secondary-xlight:  rgba(12,153,151,0.10);
+  --accent:            #0C9997;
+  --accent-dark:       #087E83;
+  --accent-light:      rgba(12,153,151,0.18);
+
+  --bg-page:           #10292C;
+  --bg-surface:        #17383B;
+  --bg-surface-alt:    #1D4649;
+  --bg-overlay:        rgba(16,41,44,0.97);
+  --text-base:         #EAF5F3;
+  --text-muted:        #B3CCCA;
+  --text-subtle:       #88A8A6;
+  --text-on-primary:   #FFFFFF;
+  --border:            #2C5052;
+  --border-strong:     #3B6869;
+
+  --shadow-sm:         0 1px 4px rgba(0,0,0,0.24);
+  --shadow-card:       0 4px 16px rgba(0,0,0,0.22);
+  --shadow-card-hover: 0 16px 38px rgba(0,0,0,0.34);
+  --shadow-editor:     0 24px 64px rgba(0,0,0,0.42);
+  --shadow-btn:        0 3px 12px rgba(12,153,151,0.20);
+  --shadow-btn-hover:  0 7px 20px rgba(12,153,151,0.28);
+  --shadow-nav:        0 3px 16px rgba(0,0,0,0.28);
+
+  --lis-primary:       #0C9997;
+  --lis-primary-mid:   #0C9997;
+  --lis-primary-light: rgba(12,153,151,0.18);
+  --lis-primary-xlight:rgba(12,153,151,0.14);
+  --lis-primary-deep:  #D9EFEC;
+  --lis-sidebar-bg:    #10292C;
+  --lis-sidebar-text:  rgba(234,245,243,0.92);
+  --lis-sidebar-muted: rgba(234,245,243,0.56);
+  --lis-sidebar-hover: rgba(12,153,151,0.14);
+  --lis-sidebar-sep:   rgba(234,245,243,0.09);
+
+  --card-bg:           #17383B;
+  --body-bg:           #10292C;
+  --border-color:      #2C5052;
+  --text-primary:      #EAF5F3;
+  --text-secondary:    #B3CCCA;
+  --topbar-bg:         #17383B;
+
+  --lis-sb-bg:              #10292C;
+  --lis-sb-bg-brand:        #0B2023;
+  --lis-sb-search-bg:       #1D4649;
+  --lis-sb-sep:             rgba(234,245,243,0.09);
+  --lis-sb-text:            rgba(234,245,243,0.76);
+  --lis-sb-text-hover:      #FFFFFF;
+  --lis-sb-text-active:     #EAF5F3;
+  --lis-sb-caption:         rgba(179,204,202,0.52);
+  --lis-sb-hover-bg:        rgba(12,153,151,0.14);
+  --lis-sb-hover-border:    #0C9997;
+  --lis-sb-active-bg:       rgba(12,153,151,0.18);
+  --lis-sb-active-border:   #0C9997;
+  --lis-sb-active-glow:     rgba(12,153,151,0.20);
+  --lis-sb-icon-idle:       rgba(234,245,243,0.62);
+  --lis-sb-icon-hover:      #FFFFFF;
+  --lis-sb-icon-active:     #7AD2CE;
+  --lis-sb-col-icon-bg:     rgba(12,153,151,0.08);
+  --lis-sb-col-icon-hover:  rgba(12,153,151,0.16);
+  --lis-sb-col-icon-active: rgba(12,153,151,0.18);
+
+  /* Dark-mode compatibility aliases for shared dashboard and report components. */
+  --theme-accent:             #0C9997;
+  --theme-accent-soft:        rgba(12,153,151,0.16);
+  --theme-primary:            #0C9997;
+  --surface-overlay-hover:    rgba(12,153,151,0.10);
+  --color-accent:             #D9EFEC;
+  --color-accent-soft:        rgba(12,153,151,0.14);
+  --color-ai:                 #0C9997;
+  --color-ai-soft:            rgba(12,153,151,0.10);
+  --color-ai-header-bg:       rgba(12,153,151,0.05);
+  --color-ai-soft-overlay:    rgba(12,153,151,0.18);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.26);
+  --block-hover-bg:           rgba(12,153,151,0.06);
+  --lis-card-radius:          14px;
+}
+
+/* Report preview semantic tokens follow whichever palette is selected.
+   Keep the report document's structure, but derive its accents/surfaces from
+   the active theme instead of retaining the default green brand colors. */
+[data-palette]:not([data-palette="pastel"]) {
+  --rpt-band-bg:          var(--lis-primary-deep, var(--primary-dark));
+  --rpt-band-bg-2:        var(--lis-primary, var(--primary));
+  --rpt-band-text:        #FFFFFF;
+  --rpt-band-text-sub:    color-mix(in srgb, #FFFFFF 78%, var(--lis-primary));
+  --rpt-tint-bg:          color-mix(in srgb, var(--card-bg) 88%, var(--lis-primary) 12%);
+  --rpt-tint-border:      var(--lis-primary);
+  --rpt-tint-label:       color-mix(in srgb, var(--text-primary) 28%, var(--lis-primary) 72%);
+  --rpt-tint-strong:      var(--text-primary);
+  --rpt-note-bg:          color-mix(in srgb, var(--card-bg) 86%, var(--lis-warning) 14%);
+  --rpt-note-border:      var(--lis-warning);
+  --rpt-note-text:        var(--text-primary);
+  --rpt-crit-bg:          color-mix(in srgb, var(--card-bg) 86%, var(--lis-danger) 14%);
+  --rpt-flag-danger:      var(--lis-danger);
+  --rpt-ref-text:         var(--text-secondary);
+}
+
+/* Selected-palette report surfaces stay legible in dark mode as well. */
+[data-theme="dark"][data-palette]:not([data-palette="pastel"]) {
+  --rpt-band-text-sub:    color-mix(in srgb, #FFFFFF 82%, var(--lis-primary));
+  --rpt-tint-bg:          color-mix(in srgb, var(--card-bg) 84%, var(--lis-primary) 16%);
+  --rpt-tint-label:       color-mix(in srgb, var(--text-primary) 58%, var(--lis-primary) 42%);
+  --rpt-note-bg:          color-mix(in srgb, var(--card-bg) 88%, var(--lis-warning) 12%);
+  --rpt-note-text:        var(--text-primary);
+  --rpt-crit-bg:          color-mix(in srgb, var(--card-bg) 88%, var(--lis-danger) 12%);
+  --rpt-ref-text:         var(--text-secondary);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   LIQUID CRYSTAL INTERACTION SYSTEM
+   Palette-independent motion and reflection; no color-token changes.
+   ═══════════════════════════════════════════════════════════════ */
+:root {
+  --motion-spring: cubic-bezier(.2,.8,.2,1);
+  --motion-soft: cubic-bezier(.22,1,.36,1);
+  --motion-fast: 180ms;
+  --motion-medium: 360ms;
+  --glass-reflection: rgba(255,255,255,0.48);
+}
+
+/* Cards: magnetic lift, layered elevation and a soft reflection sweep. */
+@media (hover: hover) and (pointer: fine) {
+  .pc-page-content .card,
+  .pc-page-content .lis-card,
+  .pc-page-content app-stat-card .stat-card,
+  .pc-page-content .settings-card {
+    position: relative;
+    isolation: isolate;
+    transition:
+      transform 420ms var(--motion-spring),
+      box-shadow 420ms var(--motion-spring),
+      border-color 260ms ease !important;
+  }
+
+  .pc-page-content .card:hover,
+  .pc-page-content .lis-card:hover,
+  .pc-page-content app-stat-card .stat-card:hover,
+  .pc-page-content .settings-card:hover {
+    transform: translate3d(var(--magnet-x,0px),calc(-5px + var(--magnet-y,0px)),0) scale(1.006);
+    box-shadow:
+      0 18px 42px rgba(6,78,85,0.12),
+      0 5px 14px rgba(6,78,85,0.07),
+      inset 0 1px 0 rgba(255,255,255,0.76) !important;
+    border-color: color-mix(in srgb,var(--primary) 22%,var(--border)) !important;
+  }
+
+  .pc-page-content .card::after,
+  .pc-page-content .lis-card::after,
+  .pc-page-content app-stat-card .stat-card::after,
+  .pc-page-content .settings-card::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(-115%);
+    background: linear-gradient(
+      108deg,
+      transparent 28%,
+      rgba(255,255,255,0.02) 38%,
+      var(--glass-reflection) 48%,
+      rgba(255,255,255,0.06) 56%,
+      transparent 68%
+    );
+    transition:
+      transform 760ms cubic-bezier(.18,.72,.2,1),
+      opacity 240ms ease;
+  }
+
+  .pc-page-content .card:hover::after,
+  .pc-page-content .lis-card:hover::after,
+  .pc-page-content app-stat-card .stat-card:hover::after,
+  .pc-page-content .settings-card:hover::after {
+    opacity: .62;
+    transform: translateX(115%);
+  }
+}
+
+/* Navigation: a fluid active rail and precise icon/label response. */
+.pc-sidebar.lis-sidebar .nav-item a::before {
+  width: 4px;
+  top: 12%;
+  bottom: 12%;
+  border-radius: 0 6px 6px 0;
+  transform: scaleY(.45);
+  transition:
+    opacity 260ms ease,
+    transform 420ms var(--motion-spring),
+    width 260ms ease,
+    box-shadow 260ms ease !important;
+}
+.pc-sidebar.lis-sidebar .nav-item a.active::before {
+  opacity: 1;
+  transform: scaleY(1);
+  box-shadow: 0 0 12px color-mix(in srgb,var(--primary-light) 54%,transparent);
+}
+.pc-sidebar.lis-sidebar .nav-item a .nav-icon {
+  transition:
+    color 220ms ease,
+    filter 260ms ease,
+    transform 360ms var(--motion-spring) !important;
+}
+.pc-sidebar.lis-sidebar .nav-item a .nav-label {
+  transition: transform 360ms var(--motion-spring),color 220ms ease !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pc-sidebar.lis-sidebar .nav-item a:hover .nav-icon {
+    transform: translate3d(2px,0,0) scale(1.1) rotate(-3deg) !important;
+    filter: drop-shadow(0 2px 5px rgba(0,0,0,0.12));
+  }
+  .pc-sidebar.lis-sidebar .nav-item a:hover .nav-label {
+    transform: translate3d(2px,0,0) !important;
+  }
+  .pc-sidebar.lis-sidebar .nav-item a.active .nav-icon {
+    transform: scale(1.04) !important;
+  }
+}
+
+/* Tactile controls with a short, responsive press-in state. */
+.pc-page-content button:not(:disabled),
+.pc-page-content .lis-btn:not(:disabled),
+.pc-page-content [role="button"]:not([aria-disabled="true"]) {
+  transition:
+    transform 180ms var(--motion-spring),
+    box-shadow 220ms ease,
+    filter 220ms ease,
+    background-color 220ms ease,
+    border-color 220ms ease !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .pc-page-content button:not(:disabled):hover,
+  .pc-page-content .lis-btn:not(:disabled):hover,
+  .pc-page-content [role="button"]:not([aria-disabled="true"]):hover {
+    transform: translateY(-1px);
+  }
+}
+.pc-page-content button:not(:disabled):active,
+.pc-page-content .lis-btn:not(:disabled):active,
+.pc-page-content [role="button"]:not([aria-disabled="true"]):active {
+  transform: translateY(1px) scale(.985) !important;
+  box-shadow: inset 0 2px 5px rgba(6,78,85,0.12) !important;
+}
+.pc-page-content :is(button,a,[role="button"]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
+}
+
+/* Route/page entrance and small stagger across the page's main regions. */
+app-root > router-outlet + * {
+  animation: lis-page-enter 460ms var(--motion-soft) both;
+}
+.pc-page-content > * {
+  animation: lis-content-enter 520ms var(--motion-soft) both;
+}
+.pc-page-content > *:nth-child(2) { animation-delay: 45ms; }
+.pc-page-content > *:nth-child(3) { animation-delay: 90ms; }
+.pc-page-content > *:nth-child(4) { animation-delay: 135ms; }
+.pc-page-content > *:nth-child(5) { animation-delay: 180ms; }
+.dashboard-section > * {
+  animation: lis-content-enter 560ms var(--motion-soft) both;
+}
+.dashboard-section:nth-of-type(2) > * { animation-delay: 70ms; }
+.dashboard-section:nth-of-type(3) > * { animation-delay: 120ms; }
+
+/* Chart lines and progress fills reveal smoothly without changing their data. */
+.chart-area-placeholder svg path[stroke="var(--primary)"],
+.chart-area-placeholder svg path[stroke="var(--secondary)"] {
+  stroke-dasharray: 1100;
+  stroke-dashoffset: 1100;
+  animation: lis-chart-draw 1450ms var(--motion-soft) 180ms forwards;
+}
+.stat-progress-fill {
+  transform: scaleX(0);
+  transform-origin: left center;
+  animation: lis-progress-fill 900ms var(--motion-soft) 160ms forwards;
+}
+.stat-progress-fill::after {
+  content: "";
+  display: block;
+  width: 34%;
+  height: 100%;
+  margin-left: auto;
+  background: linear-gradient(90deg,transparent,rgba(255,255,255,0.42),transparent);
+  transform: translateX(-130%);
+  animation: lis-progress-glint 1800ms ease-in-out 700ms infinite;
+}
+
+@keyframes lis-page-enter {
+  from { opacity: 0; transform: translate3d(0,8px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes lis-content-enter {
+  from { opacity: 0; transform: translate3d(0,12px,0); }
+  to { opacity: 1; transform: translate3d(0,0,0); }
+}
+@keyframes lis-chart-draw {
+  to { stroke-dashoffset: 0; }
+}
+@keyframes lis-progress-fill {
+  to { transform: scaleX(1); }
+}
+@keyframes lis-progress-glint {
+  0%,65% { transform: translateX(-130%); opacity: 0; }
+  78% { opacity: .9; }
+  100% { transform: translateX(130%); opacity: 0; }
+}
+
+/* Motion preferences always win, including component-local transitions. */
+@media (prefers-reduced-motion: reduce) {
+  app-root > router-outlet + *,
+  .pc-page-content > *,
+  .dashboard-section > * {
+    animation: none !important;
+  }
+  .pc-page-content *,
+  .pc-sidebar.lis-sidebar,
+  .pc-sidebar.lis-sidebar *,
+  .pc-topbar .sidebar-toggle-btn {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .pc-page-content .card:hover,
+  .pc-page-content .lis-card:hover,
+  .pc-page-content app-stat-card .stat-card:hover,
+  .pc-page-content .settings-card:hover,
+  .pc-page-content button:not(:disabled):active {
+    transform: none !important;
+  }
+  .pc-page-content .card::after,
+  .pc-page-content .lis-card::after,
+  .pc-page-content app-stat-card .stat-card::after,
+  .pc-page-content .settings-card::after,
+  .stat-progress-fill::after {
+    display: none !important;
+  }
+}
+
+
+/* Independent effect switches. Each attribute disables only its named effect. */
+@media (hover: hover) and (pointer: fine) {
+  html[data-effect-card-lift="off"] .pc-page-content .card:hover,
+  html[data-effect-card-lift="off"] .pc-page-content .lis-card:hover,
+  html[data-effect-card-lift="off"] .pc-page-content app-stat-card .stat-card:hover,
+  html[data-effect-card-lift="off"] .pc-page-content .settings-card:hover {
+    transform: translate3d(var(--magnet-x,0px),var(--magnet-y,0px),0) !important;
+  }
+  html[data-effect-magnetic-pointer="off"] .pc-page-content .card:hover,
+  html[data-effect-magnetic-pointer="off"] .pc-page-content .lis-card:hover,
+  html[data-effect-magnetic-pointer="off"] .pc-page-content app-stat-card .stat-card:hover,
+  html[data-effect-magnetic-pointer="off"] .pc-page-content .settings-card:hover {
+    --magnet-x: 0px !important;
+    --magnet-y: 0px !important;
+  }
+  html[data-effect-layered-elevation="off"] .pc-page-content .card:hover,
+  html[data-effect-layered-elevation="off"] .pc-page-content .lis-card:hover,
+  html[data-effect-layered-elevation="off"] .pc-page-content app-stat-card .stat-card:hover,
+  html[data-effect-layered-elevation="off"] .pc-page-content .settings-card:hover {
+    box-shadow: var(--shadow-card) !important;
+    border-color: var(--border) !important;
+  }
+  html[data-effect-glass-reflection="off"] .pc-page-content .card::after,
+  html[data-effect-glass-reflection="off"] .pc-page-content .lis-card::after,
+  html[data-effect-glass-reflection="off"] .pc-page-content app-stat-card .stat-card::after,
+  html[data-effect-glass-reflection="off"] .pc-page-content .settings-card::after {
+    display: none !important;
+  }
+}
+html[data-effect-sidebar-indicator="off"] .pc-sidebar.lis-sidebar .nav-item a::before {
+  opacity: 0 !important;
+  transform: scaleY(0) !important;
+  box-shadow: none !important;
+}
+html[data-effect-icon-movement="off"] .pc-sidebar.lis-sidebar .nav-item a .nav-icon,
+html[data-effect-icon-movement="off"] .pc-sidebar.lis-sidebar .nav-item a .nav-label {
+  transform: none !important;
+  filter: none !important;
+}
+html[data-effect-button-feedback="off"] .pc-page-content button:not(:disabled),
+html[data-effect-button-feedback="off"] .pc-page-content .lis-btn:not(:disabled),
+html[data-effect-button-feedback="off"] .pc-page-content [role="button"]:not([aria-disabled="true"]) {
+  transition: none !important;
+}
+html[data-effect-button-feedback="off"] .pc-page-content button:not(:disabled):hover,
+html[data-effect-button-feedback="off"] .pc-page-content .lis-btn:not(:disabled):hover,
+html[data-effect-button-feedback="off"] .pc-page-content [role="button"]:not([aria-disabled="true"]):hover,
+html[data-effect-button-feedback="off"] .pc-page-content button:not(:disabled):active,
+html[data-effect-button-feedback="off"] .pc-page-content .lis-btn:not(:disabled):active,
+html[data-effect-button-feedback="off"] .pc-page-content [role="button"]:not([aria-disabled="true"]):active {
+  transform: none !important;
+  box-shadow: none !important;
+}
+html[data-effect-page-transitions="off"] app-root > router-outlet + * {
+  animation: none !important;
+}
+html[data-effect-staggered-entrance="off"] .pc-page-content > *,
+html[data-effect-staggered-entrance="off"] .dashboard-section > * {
+  animation: none !important;
+}
+html[data-effect-chart-animations="off"] .chart-area-placeholder svg path[stroke="var(--primary)"],
+html[data-effect-chart-animations="off"] .chart-area-placeholder svg path[stroke="var(--secondary)"] {
+  animation: none !important;
+  stroke-dasharray: none !important;
+  stroke-dashoffset: 0 !important;
+}
+html[data-effect-progress-animations="off"] .stat-progress-fill {
+  animation: none !important;
+  transform: none !important;
+}
+html[data-effect-progress-animations="off"] .stat-progress-fill::after {
+  display: none !important;
+}
+
+
+/* Arctic palette compatibility aliases for legacy/shared component tokens. */
+[data-palette="arctic"] {
+  --theme-accent: #087E83;
+  --theme-accent-soft: rgba(12,153,151,0.12);
+  --surface-overlay-hover: rgba(12,153,151,0.08);
+  --color-accent-soft: rgba(12,153,151,0.12);
+  --color-ai: #087E83;
+  --color-ai-soft: rgba(12,153,151,0.09);
+  --color-ai-header-bg: rgba(12,153,151,0.04);
+  --color-ai-soft-overlay: rgba(12,153,151,0.18);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.26);
+  --block-hover-bg: rgba(12,153,151,0.045);
+}
+
+[data-theme="dark"][data-palette="arctic"] {
+  --theme-accent: #0C9997;
+  --theme-accent-soft: rgba(12,153,151,0.14);
+  --surface-overlay-hover: rgba(12,153,151,0.10);
+  --color-accent-soft: rgba(12,153,151,0.14);
+  --color-ai: #0C9997;
+  --color-ai-soft: rgba(12,153,151,0.10);
+  --color-ai-header-bg: rgba(12,153,151,0.05);
+  --color-ai-soft-overlay: rgba(12,153,151,0.18);
+  --color-ai-soft-overlay-hover: rgba(12,153,151,0.26);
+  --block-hover-bg: rgba(12,153,151,0.05);
+}

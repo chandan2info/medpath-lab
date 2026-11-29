@@ -3,7 +3,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { NgClass } from '@angular/common';
-import { ReportPreviewService, ReportPreviewData } from '../../core/services/report-preview.service';
+import { ReportPreviewFacade, ReportPreviewData } from '../reports/data-access/report-preview.facade';
 import { ResultFlag } from '../../shared/models/lis.models';
 
 type Template = ReportPreviewData['template'];
@@ -19,7 +19,7 @@ type Orientation = ReportPreviewData['orientation'];
   styleUrl: './report-preview.component.css',
 })
 export class ReportPreviewComponent implements AfterViewInit {
-  private readonly previewSvc = inject(ReportPreviewService);
+  private readonly previewSvc = inject(ReportPreviewFacade);
   private readonly router      = inject(Router);
 
   protected readonly data = this.previewSvc.data;

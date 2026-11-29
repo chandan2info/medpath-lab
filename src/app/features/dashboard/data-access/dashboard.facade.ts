@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { KpiCard, Sample } from '../../shared/models/lis.models';
+import { KpiCard, Sample } from '../../../shared/models/lis.models';
 
 export interface DashboardAlert {
   id: string;
@@ -11,7 +11,7 @@ export interface DashboardAlert {
 }
 
 @Injectable({ providedIn: 'root' })
-export class DashboardDataService {
+export class DashboardFacade {
   /** Demo snapshot; replace with API-backed values when dashboard endpoints are connected. */
   private readonly _kpis = signal<KpiCard[]>([
     { id: 'patients', label: 'Patients today', value: 38, delta: '↑ 12% vs yesterday', deltaUp: true, icon: 'users', barPct: 76, barColor: 'teal' },

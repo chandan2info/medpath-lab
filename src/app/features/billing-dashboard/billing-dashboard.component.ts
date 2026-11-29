@@ -2,8 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { LabWorkflowMockService, MockInvoice } from '../../core/services/lab-workflow-mock.service';
-import { PatientFlowService } from '../../core/services/patient-flow.service';
+import { LabWorkflowFacade, MockInvoice } from '../../features/workflow/data-access/lab-workflow.facade';
+import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 
 type BillingView = 'overview' | 'outstanding' | 'invoices';
 type PaymentMode = 'cash' | 'upi' | 'card' | 'credit';
@@ -31,8 +31,8 @@ interface BillingRow {
   styleUrl: './billing-dashboard.component.css'
 })
 export class BillingDashboardComponent {
-  private readonly store = inject(LabWorkflowMockService);
-  private readonly flow = inject(PatientFlowService);
+  private readonly store = inject(LabWorkflowFacade);
+  private readonly flow = inject(PatientFlowFacade);
   readonly activeView = signal<BillingView>('overview');
   readonly query = signal('');
   readonly paymentFilter = signal<PaymentFilter>('all');

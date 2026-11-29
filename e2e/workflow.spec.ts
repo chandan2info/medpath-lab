@@ -10,6 +10,29 @@ async function signIn(page: import('@playwright/test').Page) {
   await expect(page).toHaveURL(/dashboard\/home/);
 }
 
+test('patient-scoped pages do not restore stale patient details after sign-in', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('medpath.active-patient-flow.v1', JSON.stringify({
+      patient: {
+        id: 'PAT-STALE-001', firstName: 'Stale', lastName: 'Patient', dob: '1980-01-01',
+        ageYears: '46 Years', gender: 'Male', bloodGroup: '', mobile: '9000000000', email: '',
+        address: '', refDoctor: 'Demo Doctor', visitType: 'walk-in', fasting: 'unknown',
+        collection: 'Lab collection', clinicalNotes: '', medications: '',
+      },
+      visitId: 'VIS-STALE-001', orderId: 'ORD-STALE-001', testIds: ['CBC'], priority: 'routine',
+    }));
+  });
+  await signIn(page);
+
+  for (const path of ['/dashboard/test-order', '/dashboard/review-order', '/dashboard/billing/new', '/dashboard/collection']) {
+    await page.goto(path);
+    await expect(page).toHaveURL(/dashboard\/registration/);
+    await expect(page.locator('.patient-card')).toHaveCount(0);
+    await expect(page.getByText('PAT-STALE-001')).toHaveCount(0);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('medpath.active-patient-flow.v1'))).toBeNull();
+  }
+});
+
 test('synthetic patient lifecycle flows from registration through history and reports', async ({ page }) => {
   test.setTimeout(90_000);
   await signIn(page);
@@ -23,9 +46,11 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.locator('#firstName').fill(firstName);
   await page.locator('#lastName').fill(lastName);
   await page.locator('#dob').click();
-  const now = new Date();
-  const isoToday = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-  await page.locator(`[data-day-iso="${isoToday}"]`).click();
+  await page.getByRole('button', { name: 'November 2026' }).click();
+  await page.getByRole('button', { name: 'Previous decade' }).click();
+  await page.getByRole('button', { name: 'Previous decade' }).click();
+  await page.getByRole('button', { name: '1999', exact: true }).click();
+  await page.getByRole('gridcell', { name: '15', exact: true }).click();
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.locator('#mobile').fill(String(6000000000 + (Date.now() % 999999999)).slice(0, 10));
   await page.getByRole('button', { name: /Continue to Clinical/ }).click();
@@ -34,17 +59,26 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page).toHaveURL(/dashboard\/test-order/);
 
   await expect(page.getByRole('heading', { name: 'Test Order' })).toBeVisible();
+  await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
   await page.getByRole('button', { name: /CBC — Complete blood count/ }).click();
+  await expect(page.getByText('1 tests selected')).toBeVisible();
+  await expect(page.getByText('Subtotal · ₹200')).toBeVisible();
   await page.getByRole('button', { name: /Review Order/ }).click();
   await expect(page.getByRole('heading', { name: 'Review Order' })).toBeVisible();
+  await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
+  await expect(page.getByRole('list', { name: 'Selected tests' })).toContainText('CBC — Complete blood count');
+  await expect(page.locator('.grand-total')).toContainText('₹200');
   await page.getByRole('button', { name: /Save Order & Continue to Billing/ }).click();
   await expect(page).toHaveURL(/dashboard\/billing\/new/);
   await expect(page.getByRole('heading', { name: 'Billing', exact: true })).toBeVisible();
+  await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
+  await expect(page.locator('.invoice-panel')).toContainText('₹200');
   await page.getByRole('button', { name: /Confirm & Print Receipt/ }).click();
   await expect(page.getByRole('heading', { name: /Payment Recorded|Invoice Created/ })).toBeVisible();
   await page.getByRole('button', { name: /Open Sample Collection/ }).click();
   await expect(page).toHaveURL(/dashboard\/collection/);
   await expect(page.getByRole('heading', { name: 'Sample Collection' })).toBeVisible();
+  await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
   await expect(page.getByText(`${firstName} ${lastName}`)).toBeVisible();
 
   for (const item of await page.locator('.checklist-item').all()) await item.click();
@@ -103,10 +137,10 @@ test('synthetic patient lifecycle flows from registration through history and re
   expect(reportId).toBeTruthy();
   const resultRow = page.locator('.rpt-tbl tbody tr').first();
   await expect(resultRow.locator('td').nth(0)).toContainText('Haemoglobin');
-  await expect(resultRow.locator('td').nth(1)).toHaveText('70');
+  await expect(resultRow.locator('td').nth(1)).toContainText('70');
   await expect(resultRow.locator('td').nth(2)).toHaveText('g/dL');
-  await expect(resultRow.locator('td').nth(3)).toHaveText('Age-specific interval not configured');
-  await expect(resultRow.locator('td').nth(4)).toHaveText('Unavailable');
+  await expect(resultRow.locator('td').nth(3)).toHaveText('13.0 – 17.0');
+  await expect(resultRow.locator('td').nth(4)).toHaveText('High');
   await page.getByRole('button', { name: 'Mark dispatched' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Mark as dispatched' }).click();
   await expect(reportRow.getByText('Dispatched')).toBeVisible();
@@ -124,6 +158,14 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('tab', { name: 'Reports' }).click();
   await expect(page.getByText(`Report ID: ${reportId}`)).toBeVisible();
   await expect(page.getByText('Dispatched', { exact: true }).last()).toBeVisible();
+  await page.getByRole('button', { name: /Preview/ }).click();
+  await expect(page).toHaveURL(/dashboard\/report-preview/);
+  const historyPreviewRow = page.locator('.rpt-tbl tbody tr').first();
+  await expect(historyPreviewRow.locator('td').nth(0)).toContainText('Haemoglobin');
+  await expect(historyPreviewRow.locator('td').nth(1)).toContainText('70');
+  await expect(historyPreviewRow.locator('td').nth(2)).toHaveText('g/dL');
+  await expect(historyPreviewRow.locator('td').nth(3)).toHaveText('13.0 – 17.0');
+  await expect(historyPreviewRow.locator('td').nth(4)).toHaveText('High');
 });
 
 test('protected workflow redirects unauthenticated users to sign in', async ({ page }) => {

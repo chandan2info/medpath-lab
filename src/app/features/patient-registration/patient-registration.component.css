@@ -29,7 +29,7 @@
   align-items: center;
   justify-content: center;
   background: var(--lis-primary-xlight, #E1F5EE);
-  box-shadow: inset 0 0 0 1px rgba(29,158,117,0.14);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--lis-primary) 14%,transparent);
   font-size: 14px !important;
 }
 
@@ -55,8 +55,8 @@
    field has been touched/dirtied (see isInvalid()), so a blank
    untouched field never appears alarming. */
 .input-error {
-  border-color: #E8A5A4 !important;
-  box-shadow: 0 0 0 1px rgba(226,75,74,0.12);
+  border-color: var(--lis-danger) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--lis-danger) 12%,transparent);
 }
 .err-msg {
   font-size: 11px;
@@ -107,7 +107,7 @@
   box-shadow: 0 0 0 3px var(--lis-primary-xlight, #E1F5EE);
 }
 .reg-card .lis-field input.input-error:focus {
-  box-shadow: 0 0 0 3px rgba(226,75,74,0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--lis-danger) 14%,transparent);
 }
 
 /* Required indicator — a plain asterisk instead of a red dot,
@@ -209,7 +209,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    box-shadow: inset 0 0 0 1px rgba(29,158,117,0.14);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb,var(--lis-primary) 14%,transparent);
   }
 }
 /* Slightly tighter rows within a group, more air between groups
@@ -258,7 +258,7 @@
   background: var(--lis-primary-xlight, #E1F5EE);
   color: var(--lis-primary-deep, #085041);
 }
-.reg-card .lis-seg__opt--active { box-shadow: inset 0 0 0 1px var(--lis-primary-mid, #5DCAA5), 0 1px 3px rgba(29,158,117,0.16); }
+.reg-card .lis-seg__opt--active { box-shadow: inset 0 0 0 1px var(--lis-primary-mid, #5DCAA5), 0 1px 3px color-mix(in srgb,var(--lis-primary) 16%,transparent); }
 
 /* Date of Birth is now rendered by <app-dob-date-picker> (see
    /shared/components/dob-date-picker) — its own stylesheet
@@ -364,9 +364,9 @@
 /* Years stays the strongest / most saturated colour since it's
    the primary read; months is a visibly softer purple so the
    eye doesn't bounce equally between all three. */
-.age-card__value--years   { color: #4F9DFF; }
-.age-card__value--months  { color: #A78BFA; }
-.age-card__value--days    { color: #FBBF24; }
+.age-card__value--years   { color: var(--primary); }
+.age-card__value--months  { color: var(--accent); }
+.age-card__value--days    { color: var(--lis-warning); }
 .age-card__value--placeholder { color: var(--text-secondary); font-weight: 600; }
 
 .age-card__unit {
@@ -638,12 +638,12 @@
   box-shadow: 0 0 0 3px var(--lis-primary-xlight, #E1F5EE);
 }
 .ref-select-wrap--error {
-  border-color: #E8A5A4;
-  box-shadow: 0 0 0 1px rgba(226,75,74,0.12);
+  border-color: var(--lis-danger);
+  box-shadow: 0 0 0 1px color-mix(in srgb,var(--lis-danger) 12%,transparent);
 }
 .ref-select-wrap--error:focus-within {
   border-color: var(--lis-danger, #E24B4A);
-  box-shadow: 0 0 0 3px rgba(226,75,74,0.14);
+  box-shadow: 0 0 0 3px color-mix(in srgb,var(--lis-danger) 14%,transparent);
 }
 .ref-select-wrap__icon { font-size: 15px; color: var(--lis-primary, #1D9E75); flex-shrink: 0; }
 .ref-select-wrap--error .ref-select-wrap__icon { color: var(--lis-danger, #E24B4A); }

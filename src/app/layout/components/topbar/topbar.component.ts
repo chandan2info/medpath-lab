@@ -3,9 +3,9 @@ import { NgClass } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { SidebarService }    from '../../../core/services/sidebar.service';
 import { ThemeService }      from '../../../core/services/theme.service';
-import { DashboardDataService } from '../../../core/services/dashboard-data.service';
-import { PatientFlowService } from '../../../core/services/patient-flow.service';
-import { SampleTrackingService } from '../../../core/services/sample-tracking.service';
+import { DashboardFacade } from '../../../features/dashboard/data-access/dashboard.facade';
+import { PatientFlowFacade } from '../../../features/test-order/data-access/patient-flow.facade';
+import { SampleTrackingFacade } from '../../../features/specimens/data-access/sample-tracking.facade';
 import { UserChipComponent } from '../../../shared/components/user-chip/user-chip.component';
 
 interface SearchResult {
@@ -28,9 +28,9 @@ export class TopbarComponent {
   protected readonly sidebar = inject(SidebarService);
   protected readonly theme   = inject(ThemeService);
   private readonly router = inject(Router);
-  private readonly dashboard = inject(DashboardDataService);
-  private readonly flow = inject(PatientFlowService);
-  private readonly sampleTracking = inject(SampleTrackingService);
+  private readonly dashboard = inject(DashboardFacade);
+  private readonly flow = inject(PatientFlowFacade);
+  private readonly sampleTracking = inject(SampleTrackingFacade);
   readonly searchQuery = signal('');
   readonly searchOpen = signal(false);
   readonly highlightedSearchIndex = signal(0);

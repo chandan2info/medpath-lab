@@ -13,6 +13,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   private observer?: MutationObserver;
   private activeDialog: HTMLElement | null = null;
   private returnFocus: HTMLElement | null = null;
+  private magneticCard: HTMLElement | null = null;
 
   // ElementRef.nativeElement is typed as any; keep DOM queries strongly typed.
   private get root(): HTMLElement {
@@ -52,6 +53,46 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     const first = this.focusables(dialog)[0];
     if (first) first.focus();
     else { if (!dialog.hasAttribute('tabindex')) dialog.setAttribute('tabindex', '-1'); dialog.focus(); }
+  }
+
+  @HostListener('document:pointermove', ['$event'])
+  onDocumentPointerMove(event: PointerEvent): void {
+    if (event.pointerType !== 'mouse' || window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.getAttribute('data-effect-magnetic-pointer') === 'off') {
+      this.resetMagneticCard();
+      return;
+    }
+
+    const target = event.target;
+    const card = target instanceof Element
+      ? target.closest<HTMLElement>(
+          '.pc-page-content .card, .pc-page-content .lis-card, .pc-page-content app-stat-card .stat-card, .pc-page-content .settings-card'
+        )
+      : null;
+
+    if (!card) {
+      this.resetMagneticCard();
+      return;
+    }
+
+    if (this.magneticCard && this.magneticCard !== card) this.resetMagneticCard();
+    this.magneticCard = card;
+
+    const bounds = card.getBoundingClientRect();
+    const offsetX = (event.clientX - (bounds.left + bounds.width / 2)) / Math.max(bounds.width / 2, 1);
+    const offsetY = (event.clientY - (bounds.top + bounds.height / 2)) / Math.max(bounds.height / 2, 1);
+    card.style.setProperty('--magnet-x', `${Math.max(-1, Math.min(1, offsetX)) * 2.4}px`);
+    card.style.setProperty('--magnet-y', `${Math.max(-1, Math.min(1, offsetY)) * 1.8}px`);
+  }
+
+  @HostListener('document:pointerleave')
+  onDocumentPointerLeave(): void {
+    this.resetMagneticCard();
+  }
+
+  private resetMagneticCard(): void {
+    this.magneticCard?.style.removeProperty('--magnet-x');
+    this.magneticCard?.style.removeProperty('--magnet-y');
+    this.magneticCard = null;
   }
 
   @HostListener('document:keydown', ['$event'])
