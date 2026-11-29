@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
 import { ThemeService, Palette } from '../../core/services/theme.service';
 import { CursorPreferenceService } from '../../core/services/cursor-preference.service';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
@@ -62,14 +62,22 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </section>
 
     <section class="settings-card motion-card" aria-labelledby="interaction-heading">
-<div class="settings-card-head">
+<div class="settings-card-head interaction-card-head">
         <i class="ti ti-sparkles settings-card-icon" aria-hidden="true"></i>
-        <div>
+        <div class="interaction-card-copy">
           <h2 id="interaction-heading" class="settings-card-title">Interaction effects</h2>
           <p class="settings-card-sub">Independently enable or disable each visual transition and hover effect. Your choices apply instantly and are saved on this device.</p>
         </div>
+        <button type="button" class="interaction-expand-toggle"
+          [attr.aria-expanded]="interactionEffectsExpanded()"
+          aria-controls="interaction-preference-list"
+          (click)="interactionEffectsExpanded.update(expanded => !expanded)">
+          <span>{{ interactionEffectsExpanded() ? 'Hide effects' : 'Show effects' }}</span>
+          <i class="ti" [class.ti-chevron-down]="!interactionEffectsExpanded()" [class.ti-chevron-up]="interactionEffectsExpanded()" aria-hidden="true"></i>
+        </button>
       </div>
-      <div class="interaction-preference-list">
+      @if (interactionEffectsExpanded()) {
+      <div class="interaction-preference-list" id="interaction-preference-list">
         @for (effect of interactionEffects; track effect.id) {
           <div class="mode-row interaction-preference-row">
             <div class="mode-row-text">
@@ -89,6 +97,7 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
           </div>
         }
       </div>
+      }
     </section>
 
     <section class="settings-card cursor-card" aria-labelledby="cursor-heading">
@@ -291,7 +300,21 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
       display:flex; align-items:center; justify-content:space-between; gap:var(--space-4);
       margin-top:var(--space-5); padding-top:var(--space-5); border-top:1px solid var(--border);
     }
-        .interaction-preference-list {
+        .interaction-card-head { align-items:center; margin-bottom:0; }
+    .interaction-card-copy { flex:1 1 auto; min-width:0; }
+    .interaction-expand-toggle {
+      display:inline-flex; align-items:center; justify-content:center; gap:8px;
+      flex:0 0 auto; min-height:36px; padding:0 12px;
+      border:1px solid var(--border); border-radius:10px;
+      background:var(--bg-surface-alt); color:var(--primary-deeper);
+      font:inherit; font-size:12px; font-weight:600; cursor:pointer;
+      transition:background .2s ease,border-color .2s ease,transform .2s ease;
+    }
+    .interaction-expand-toggle:hover { background:var(--primary-xlight); border-color:var(--primary-light); }
+    .interaction-expand-toggle:active { transform:scale(.97); }
+    .interaction-expand-toggle:focus-visible { outline:2px solid var(--primary-deeper); outline-offset:3px; }
+    .interaction-expand-toggle i { font-size:14px; }
+    .interaction-preference-list {
       display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px;
     }
     .interaction-preference-row {
@@ -396,6 +419,9 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     @media(max-width:560px) {
       .interaction-preference-list { grid-template-columns:minmax(0,1fr); }
       .interaction-preference-row { min-height:66px; }
+      .interaction-card-head { align-items:flex-start; flex-wrap:wrap; }
+      .interaction-card-copy { flex:1 1 calc(100% - 42px); }
+      .interaction-expand-toggle { margin-left:34px; }
       .settings-card { padding:16px; }
       .theme-grid { grid-template-columns:minmax(0,1fr); }
       .cursor-enable-row,.cursor-color-row,.cursor-shape-row { align-items:flex-start; flex-direction:column; }
@@ -404,6 +430,7 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
   `]
 })
 export class SettingsComponent {
+  readonly interactionEffectsExpanded = signal(false);
   readonly interactions = inject(InteractionPreferencesService);
   readonly interactionEffects = INTERACTION_EFFECTS;
   protected readonly theme = inject(ThemeService);
