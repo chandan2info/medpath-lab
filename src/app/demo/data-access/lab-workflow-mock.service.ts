@@ -159,8 +159,12 @@ export class LabWorkflowMockService {
 
   createSample(input: Omit<MockLabSample,'id'|'status'> & { id?: string }): MockLabSample {
     const current = this.state();
-    if (current.samples.some(s => s.orderId === input.orderId)) {
-      return current.samples.find(s => s.orderId === input.orderId)!;
+    // An order may require more than one specimen over time (for example,
+    // recollection or a separately accessioned specimen). Only an explicit
+    // sample ID is an idempotency key; orderId is a parent relationship.
+    if (input.id) {
+      const existing = current.samples.find(sample => sample.id === input.id);
+      if (existing) return existing;
     }
     const sample: MockLabSample = { ...input, id: input.id ?? this.id('SMP'), status: 'collected' };
     this.persist({
