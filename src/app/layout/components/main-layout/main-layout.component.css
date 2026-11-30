@@ -1,41 +1,20 @@
 /* LIS page content area */
-    .lis-page-content {
-      padding: 12px 14px;
-      min-height: calc(100vh - var(--lis-topbar-height, 52px));
-      overflow-y: auto;
-    }
+.lis-page-content { padding: 12px 14px; min-height: calc(100vh - var(--lis-topbar-height, 52px)); overflow-y: auto; }
+@media (max-width: 768px) { .lis-page-content { padding: 16px; } }
 
-    @media (max-width: 768px) {
-      .lis-page-content { padding: 16px; }
-    }
-
-    /* Skip-to-content link for a11y */
-    .skip-link {
-      position: absolute;
-      top: -40px;
-      left: 0;
-      background: var(--lis-primary, #1D9E75);
-      color: #fff;
-      padding: 8px 16px;
-      border-radius: 0 0 8px 0;
-      text-decoration: none;
-      font-size: 13px;
-      z-index: 9999;
-      transition: top 0.1s;
-
-      &:focus { top: 0; }
-    }
+/* Skip-to-content link for a11y */
+.skip-link { position: absolute; top: -40px; left: 0; background: var(--lis-primary, #1D9E75); color: #fff; padding: 8px 16px; border-radius: 0 0 8px 0; text-decoration: none; font-size: 13px; z-index: 9999; transition: top 0.1s; }
+.skip-link:focus { top: 0; }
 
 @media (max-width: 768px) {
-  .lis-page-content {
-    padding: 12px;
-    min-width: 0;
-    box-sizing: border-box;
-  }
+  .lis-page-content { padding: 12px; min-width: 0; box-sizing: border-box; }
 }
+@media (max-width: 480px) { .lis-page-content { padding: 10px; } }
 
-@media (max-width: 480px) {
+/* Keep page content clear of the fixed mobile tabs and home-indicator area. */
+@media (max-width: 767px) {
   .lis-page-content {
-    padding: 10px;
+    min-height: calc(100dvh - var(--lis-topbar-height, 52px) - 72px);
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
   }
 }
