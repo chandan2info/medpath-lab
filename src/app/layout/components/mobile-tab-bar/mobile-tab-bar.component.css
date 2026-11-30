@@ -1,0 +1,80 @@
+:host { display: none; }
+
+.mobile-tab-bar {
+  position: fixed;
+  z-index: 80;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  min-height: 66px;
+  padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--border-color, #e5eaf0);
+  background: var(--bg-surface, #fff);
+  box-shadow: 0 -8px 24px rgba(15, 35, 55, .08);
+}
+
+.mobile-tab {
+  display: flex;
+  min-width: 0;
+  min-height: 52px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: 13px;
+  padding: 4px 2px;
+  color: var(--text-secondary, #68788a);
+  background: transparent;
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
+}
+.mobile-tab i { font-size: 21px; line-height: 1; }
+.mobile-tab span { overflow: hidden; max-width: 100%; font-size: 10px; font-weight: 600; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.mobile-tab.active { color: var(--primary, #159b88); background: color-mix(in srgb, var(--primary, #159b88) 11%, var(--bg-surface, #fff)); }
+.mobile-tab.active i { font-weight: 700; }
+.mobile-tab:focus-visible, .mobile-more-close:focus-visible, .mobile-more-links a:focus-visible { outline: 2px solid var(--primary, #159b88); outline-offset: 2px; }
+.mobile-tab:active { transform: scale(.96); }
+
+.mobile-more-layer { position: fixed; z-index: 100; inset: 0; }
+.mobile-more-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(7, 17, 29, .48); backdrop-filter: blur(3px); }
+.mobile-more-sheet {
+  position: absolute;
+  right: 0;
+  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  left: 0;
+  max-height: min(72dvh, 620px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 10px 18px 20px;
+  border: 1px solid var(--border-color, #e5eaf0);
+  border-bottom: 0;
+  border-radius: 22px 22px 0 0;
+  color: var(--text-primary, #172536);
+  background: var(--bg-surface, #fff);
+  box-shadow: 0 -12px 36px rgba(10, 25, 40, .18);
+  animation: mobile-sheet-in 190ms ease-out;
+}
+.mobile-more-handle { width: 38px; height: 4px; margin: 0 auto 16px; border-radius: 99px; background: var(--border-color, #dce3e9); }
+.mobile-more-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.mobile-more-heading h2 { margin: 0; color: var(--text-primary, #172536); font-size: 18px; font-weight: 700; }
+.mobile-more-heading p { margin: 4px 0 0; color: var(--text-secondary, #68788a); font-size: 12px; }
+.mobile-more-close { display: grid; width: 36px; height: 36px; flex: 0 0 36px; place-items: center; border: 1px solid var(--border-color, #e5eaf0); border-radius: 11px; color: var(--text-secondary, #68788a); background: var(--bg-surface, #fff); font-size: 18px; }
+.mobile-more-group { margin-top: 16px; }
+.mobile-more-group h3 { margin: 0 0 8px 2px; color: var(--text-secondary, #68788a); font-size: 10px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+.mobile-more-links { overflow: hidden; border: 1px solid var(--border-color, #e5eaf0); border-radius: 13px; }
+.mobile-more-links a { display: flex; min-height: 48px; align-items: center; gap: 12px; padding: 0 13px; border-bottom: 1px solid var(--border-color, #e5eaf0); color: var(--text-primary, #172536); font-size: 13px; font-weight: 600; text-decoration: none; }
+.mobile-more-links a:last-child { border-bottom: 0; }
+.mobile-more-links a:active { background: color-mix(in srgb, var(--primary, #159b88) 8%, var(--bg-surface, #fff)); }
+.mobile-more-icon { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 9px; color: var(--primary, #159b88); background: color-mix(in srgb, var(--primary, #159b88) 10%, var(--bg-surface, #fff)); font-size: 16px; }
+.mobile-more-chevron { margin-left: auto; color: var(--text-secondary, #68788a); font-size: 16px; }
+
+@keyframes mobile-sheet-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@media (max-width: 767px) { :host { display: block; } }
+@media (prefers-reduced-motion: reduce) { .mobile-tab, .mobile-more-sheet { animation: none; transition: none; } }
