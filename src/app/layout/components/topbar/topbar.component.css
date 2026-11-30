@@ -347,3 +347,8 @@
 .lis-topbar .topbar-search.lis-search-control:focus-within {
   background: var(--bg-surface) !important;
 }
+
+/* Phone navigation uses the persistent bottom tabs, not the sidebar toggle. */
+@media (max-width: 767px) {
+  .lis-topbar .sidebar-toggle-btn { display: none !important; }
+}
