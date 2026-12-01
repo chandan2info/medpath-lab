@@ -119,13 +119,31 @@ export class ResultValidationComponent {
   approve(): void {
     const item = this.selectedItem();
     if (!item) return;
+
+    // Approval is the clinical decision. Persist it first and never roll it
+    // back just because the downstream report-generation step fails.
     try {
       this.data.approve(item.sample.id, 'Demo Pathologist', this.reviewNote().trim());
       this.sampleTracking.updateStatus(item.sample.id, 'ready');
-      this.showNotice('Results approved. This sample is now eligible for report generation.', 'success');
-      this.closeReview();
     } catch (error) {
       this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error');
+      return;
+    }
+
+    this.closeReview();
+
+    // Generate the report immediately after successful validation. The
+    // repository operation is idempotent, so retries cannot create duplicates.
+    try {
+      const report = this.data.generateReport(item.sample.id);
+      this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success');
+    } catch (error) {
+      this.showNotice(
+        error instanceof Error
+          ? `Results were validated, but report generation failed: ${error.message} Use Generate report in the Validated queue to retry.`
+          : 'Results were validated, but report generation failed. Use Generate report in the Validated queue to retry.',
+        'error'
+      );
     }
   }
 
