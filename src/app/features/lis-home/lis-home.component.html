@@ -24,75 +24,59 @@
   </div>
   <div class="home-hero__search">
     <section class="home-patient-lookup lis-card" aria-labelledby="home-patient-lookup-title">
-  <div class="home-patient-lookup__intro">
-    <span class="home-patient-lookup__icon"><i class="ti ti-users" aria-hidden="true"></i></span>
-    <div class="home-patient-lookup__copy">
-      <h2 id="home-patient-lookup-title">Find Patient</h2>
-      <p>Search an existing patient to continue with test order, billing or reports.</p>
-    </div>
-  </div>
-  <div class="home-patient-lookup__search">
-    <label class="lis-search-control" for="homePatientSearch">
-      <i class="ti ti-search" aria-hidden="true"></i>
-      <input id="homePatientSearch" type="search" [value]="patientSearchQuery()"
-        (input)="searchPatients($any($event.target).value)"
-        placeholder="Search by Patient ID, mobile number or patient name"
-        aria-label="Search by patient ID, mobile number or patient name" />
-      @if (patientSearchQuery()) {
-        <button type="button" class="home-patient-lookup__clear" (click)="clearPatientSearch()" aria-label="Clear patient search">
-          <i class="ti ti-x" aria-hidden="true"></i>
-        </button>
+      <div class="home-patient-lookup__intro">
+        <span class="home-patient-lookup__icon"><i class="ti ti-users" aria-hidden="true"></i></span>
+        <div class="home-patient-lookup__copy">
+          <h2 id="home-patient-lookup-title">Find Patient</h2>
+          <p>Search an existing patient to continue with test order, billing or reports.</p>
+        </div>
+      </div>
+      <div class="home-patient-lookup__search">
+        <label class="lis-search-control" for="homePatientSearch">
+          <i class="ti ti-search" aria-hidden="true"></i>
+          <input id="homePatientSearch" type="search" [value]="patientSearchQuery()"
+            (input)="searchPatients($any($event.target).value)"
+            placeholder="Search by Patient ID, mobile number or patient name"
+            aria-label="Search by patient ID, mobile number or patient name" />
+          @if (patientSearchQuery()) {
+            <button type="button" class="home-patient-lookup__clear" (click)="clearPatientSearch()" aria-label="Clear patient search">
+              <i class="ti ti-x" aria-hidden="true"></i>
+            </button>
+          }
+        </label>
+      </div>
+      @if (patientSearchResults().length > 0) {
+        <div class="home-patient-lookup__results">
+          <div class="home-patient-lookup__results-head" role="status" aria-live="polite">
+            <strong>{{ patientSearchResults().length }} matching patient{{ patientSearchResults().length === 1 ? '' : 's' }}</strong>
+            <span>View details or select a patient to continue.</span>
+          </div>
+          <div class="home-patient-lookup__list">
+            @for (patient of patientSearchResults(); track patient.id) {
+              <article class="home-patient-row">
+                <span class="home-patient-row__avatar"><i class="ti ti-user" aria-hidden="true"></i></span>
+                <span class="home-patient-row__identity"><strong>{{ patient.name }}</strong><small>{{ patient.id }}</small></span>
+                <span class="home-patient-row__meta">{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
+                <span class="home-patient-row__meta">{{ patient.gender || 'Gender not recorded' }}</span>
+                <span class="home-patient-row__meta">{{ patient.mobile ? '+91 ' + patient.mobile : 'Mobile not recorded' }}</span>
+                <span class="home-patient-row__actions">
+                  <button type="button" class="home-patient-row__view" (click)="viewPatientDetails(patient)" [attr.aria-label]="'View read-only details for ' + patient.name" title="View patient details"><i class="ti ti-eye" aria-hidden="true"></i></button>
+                  <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectPatient(patient)">Select <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+                </span>
+              </article>
+            }
+          </div>
+        </div>
+      } @else if (searchAttempted() && patientSearchQuery().trim().length >= 2) {
+        <div class="home-patient-lookup__empty" role="status">
+          <span class="home-patient-lookup__empty-icon"><i class="ti ti-user-search" aria-hidden="true"></i></span>
+          <span class="home-patient-lookup__empty-copy"><strong>No patient found for “{{ patientSearchQuery() }}”</strong><small>Check the spelling or patient ID. If this is a new patient, create a profile to continue.</small></span>
+          <button type="button" class="lis-btn lis-btn--primary" routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }"><i class="ti ti-user-plus" aria-hidden="true"></i> Register New Patient</button>
+        </div>
+      } @else {
+        <p class="home-patient-lookup__hint"><i class="ti ti-info-circle" aria-hidden="true"></i> Start typing at least 2 characters to search the patient directory.</p>
       }
-    </label>
-  </div>
-
-  @if (patientSearchResults().length > 0) {
-    <div class="home-patient-lookup__results">
-      <div class="home-patient-lookup__results-head" role="status" aria-live="polite">
-        <strong>{{ patientSearchResults().length }} matching patient{{ patientSearchResults().length === 1 ? '' : 's' }}</strong>
-        <span>View details or select a patient to continue.</span>
-      </div>
-      <div class="home-patient-lookup__list">
-        @for (patient of patientSearchResults(); track patient.id) {
-          <article class="home-patient-row">
-            <span class="home-patient-row__avatar"><i class="ti ti-user" aria-hidden="true"></i></span>
-            <span class="home-patient-row__identity">
-              <strong>{{ patient.name }}</strong>
-              <small>{{ patient.id }}</small>
-            </span>
-            <span class="home-patient-row__meta">{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
-            <span class="home-patient-row__meta">{{ patient.gender || 'Gender not recorded' }}</span>
-            <span class="home-patient-row__meta">{{ patient.mobile ? '+91 ' + patient.mobile : 'Mobile not recorded' }}</span>
-            <span class="home-patient-row__actions">
-              <button type="button" class="home-patient-row__view" (click)="viewPatientDetails(patient)"
-                [attr.aria-label]="'View read-only details for ' + patient.name" title="View patient details">
-                <i class="ti ti-eye" aria-hidden="true"></i>
-              </button>
-              <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectPatient(patient)">
-                Select <i class="ti ti-arrow-right" aria-hidden="true"></i>
-              </button>
-            </span>
-          </article>
-        }
-      </div>
-    </div>
-  } @else if (searchAttempted() && patientSearchQuery().trim().length >= 2) {
-    <div class="home-patient-lookup__empty" role="status">
-      <span class="home-patient-lookup__empty-icon"><i class="ti ti-user-search" aria-hidden="true"></i></span>
-      <span class="home-patient-lookup__empty-copy">
-        <strong>No patient found for “{{ patientSearchQuery() }}”</strong>
-        <small>Check the spelling or patient ID. If this is a new patient, create a profile to continue.</small>
-      </span>
-      <button type="button" class="lis-btn lis-btn--primary" routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }">
-        <i class="ti ti-user-plus" aria-hidden="true"></i> Register New Patient
-      </button>
-    </div>
-  } @else {
-    <p class="home-patient-lookup__hint"><i class="ti ti-info-circle" aria-hidden="true"></i> Start typing at least 2 characters to search the patient directory.</p>
-  }
-</section>
-
-
+    </section>
   </div>
 </section>
 
@@ -126,29 +110,20 @@
     @if (dash.worklist().length === 0) {
       <div class="empty-state" role="status"><i class="ti ti-check-circle" aria-hidden="true"></i> No urgent samples — all clear.</div>
     } @else {
-      <div class="worklist">
-        @for (s of dash.worklist(); track s.id) {
-          <article class="wl-item" [class.wl-item--stat]="s.priority === 'stat' || s.status === 'critical'">
-            <span class="wl-dot" [class]="'wl-dot--' + s.status" aria-hidden="true"></span>
-            <div class="wl-info">
-              <div class="wl-name-row">
-                <span class="wl-name">{{ s.patientName }}</span>
-                <lis-status-pill [status]="s.status === 'critical' ? 'critical' : s.priority === 'stat' ? 'stat' : s.status" />
-              </div>
-              <div class="wl-tests">{{ s.tests.join(' · ') }}</div>
-              <div class="wl-context">
-                <span class="wl-sid lis-mono">{{ s.id }}</span>
-                <span class="wl-context-sep" aria-hidden="true">·</span>
-                <span class="wl-sid">{{ s.patientId }}</span>
-                <span class="wl-context-sep" aria-hidden="true">·</span>
-                <span class="wl-sid">Collected {{ s.collectedAt | date:'shortTime' }}</span>
-              </div>
-            </div>
-            <div class="wl-eta" [class.wl-eta--urgent]="s.etaLabel === 'Now' || s.status === 'critical'">
-              {{ s.status === 'critical' ? 'Action required' : s.etaLabel }}
-            </div>
-          </article>
-        }
+      <div class="worklist-table-wrap">
+        <table class="worklist-table">
+          <thead><tr><th>Sample / Test</th><th>Patient</th><th>Status</th><th>Collected</th></tr></thead>
+          <tbody>
+            @for (s of dash.worklist(); track s.id) {
+              <tr [class.wl-row--urgent]="s.priority === 'stat' || s.status === 'critical'">
+                <td><strong>{{ s.id }}</strong><small>{{ s.tests.join(' · ') }}</small></td>
+                <td><strong>{{ s.patientName }}</strong><small>{{ s.patientId }}</small></td>
+                <td><lis-status-pill [status]="s.status === 'critical' ? 'critical' : s.priority === 'stat' ? 'stat' : s.status" /></td>
+                <td><span class="wl-collected">{{ s.collectedAt | date:'shortTime' }}</span><small>{{ s.status === 'critical' ? 'Action required' : s.etaLabel }}</small></td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
     }
   </section>
@@ -186,6 +161,27 @@
     <p class="alert-footnote">
       Critical-value communication must be acknowledged, time-stamped and auditable. This dashboard shortcut does not replace that workflow.
     </p>
+  </section>
+  <section class="lis-card activity-card" aria-labelledby="activity-title">
+    <div class="lis-card__header">
+      <i class="ti ti-chart-bar lis-card-icon" aria-hidden="true"></i>
+      <h2 class="lis-card__title" id="activity-title">Today's activity</h2>
+      <span class="activity-caption">Last 7 days · current worklist</span>
+    </div>
+    <div class="activity-content">
+      <div class="activity-chart" role="img" aria-label="Sample counts by day for the last seven days">
+        @for (day of weeklyActivity(); track day.label) {
+          <div class="activity-day">
+            <div class="activity-bar-track"><span class="activity-bar" [style.height.%]="day.height"></span></div>
+            <strong>{{ day.count }}</strong><small>{{ day.label }}</small>
+          </div>
+        }
+      </div>
+      <div class="activity-summary">
+        <div><span class="activity-summary-icon"><i class="ti ti-test-pipe"></i></span><span><strong>{{ dash.stats().samples }}</strong><small>Samples logged</small></span></div>
+        <div><span class="activity-summary-icon"><i class="ti ti-currency-rupee"></i></span><span><strong>{{ dash.stats().revenue }}</strong><small>Revenue today</small></span></div>
+      </div>
+    </div>
   </section>
 </div>
 
