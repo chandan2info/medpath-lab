@@ -7481,3 +7481,67 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Mobile table scrolling: horizontal pan stays with the table, while vertical
+   movement always belongs to the page. This prevents nested table panes from
+   trapping a swipe at their top/bottom edge across all feature pages. */
+@media (max-width: 767px) {
+  :where(
+    .an-table-wrap,
+    .ph-table-scroll,
+    .ph-comparison-table,
+    .sample-table-wrap,
+    .collection-queue-table-wrap,
+    .worklist-table-wrap,
+    .queue-table-wrap,
+    .result-queue-table-wrap,
+    .result-values-wrap,
+    .table-wrap,
+    .table-scroll,
+    .table-scroll-wrap,
+    .table-scroll-container,
+    .table-container,
+    .table-responsive,
+    .table-wrapper,
+    [class*="table-wrap"],
+    [class*="table-scroll"],
+    [class*="table-container"],
+    [class*="table-responsive"],
+    [class*="table-wrapper"]
+  ) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: auto !important;
+    min-height: 0;
+    max-height: none !important;
+    overflow-x: auto !important;
+    overflow-y: clip !important;
+    overscroll-behavior-x: contain;
+    overscroll-behavior-y: auto !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-x pan-y;
+  }
+
+  :where(
+    .an-table,
+    .ph-patient-table,
+    .sample-tbl,
+    .collection-queue-table,
+    .table-wrap table,
+    .table-scroll table,
+    .table-scroll-wrap table,
+    .table-scroll-container table,
+    .table-container table,
+    .table-responsive table,
+    .table-wrapper table,
+    [class*="table-wrap"] table,
+    [class*="table-scroll"] table,
+    [class*="table-container"] table,
+    [class*="table-responsive"] table,
+    [class*="table-wrapper"] table
+  ) {
+    max-width: none;
+  }
+}
+
