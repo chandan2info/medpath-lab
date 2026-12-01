@@ -35,7 +35,8 @@ export class SampleTrackingComponent {
  getStageDuration(s:Sample):string{const v=(s as Sample&{statusChangedAt?:string}).statusChangedAt;if(!v)return '—';const t=new Date(v).getTime();if(!Number.isFinite(t))return '—';const n=Math.max(0,Math.floor((Date.now()-t)/60000));return n<60?n+' min':Math.floor(n/60)+'h '+n%60+'m';}
  getStageLabel(s:Sample):string{return COMPLETED.includes(s.status)?'Completed':'Since status update';}
  statusLabel(s:SampleStatus):string{return STATUS_LABEL[s];}
- tubeLabelSummary(s:Sample):string{return s.tubes.map(t=>t.label+' ('+t.id+')').join(', ');}\n formatCollectedAt(v:string):string{const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(d);}
+ tubeLabelSummary(s:Sample):string{return s.tubes.map(t=>t.label+' ('+t.id+')').join(', ');}
+ formatCollectedAt(v:string):string{const d=new Date(v);return Number.isNaN(d.getTime())?v:new Intl.DateTimeFormat('en-IN',{day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}).format(d);}
  private syncSelection():void{const rows=this.sortedSamples(),id=this.selectedSample()?.id;if(id&&rows.some(s=>s.id===id))return;this.selectedSample.set(rows[0]??null);this.actionError.set('');}
  updateSearch(v:string):void{this.searchQ.set(v);this.pageIndex.set(0);this.syncSelection();}
  setTab(v:QueueTab):void{this.activeTab.set(v);this.pageIndex.set(0);this.syncSelection();}
