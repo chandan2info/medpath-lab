@@ -69,7 +69,7 @@ export class SampleTrackingFacade {
       id:sample.id, patientId:sample.patientId, patientName:sample.patientName, dob:sample.dob,
       gender:sample.gender, refDoctor:visit?.refDoctor, mobile:visit?.mobile,
       visitType:'walk-in', fastingStatus:sample.fastingStatus, tests:[...sample.testIds],
-      priority:sample.priority, status, collectedAt:sample.collectedAt,
+      priority:sample.priority, status, collectedAt:sample.collectedAt, statusChangedAt:sample.statusChangedAt,
       etaLabel:status === 'dispatched' ? 'Done' : status === 'report-ready' ? 'Report ready' : status === 'validated' ? 'Validated' : status === 'awaiting-validation' || status === 'critical' ? 'Review' : status === 'ready' ? 'Ready for entry' : 'In progress',
       tubes:sample.specimenGroups.map((group, index) => ({
         id:`${sample.id}-${index + 1}`, color:group.tubeType.includes('Purple') ? '#9F4BA8' : group.tubeType.includes('Grey') ? '#687076' : '#D69B25',
