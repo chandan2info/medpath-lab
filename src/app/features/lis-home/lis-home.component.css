@@ -236,3 +236,72 @@ section.lis-card[aria-labelledby="quick-actions-title"] {
 .welcome-band .wb-divider {
   background: color-mix(in srgb, var(--text-muted) 38%, transparent) !important;
 }
+
+
+/* Fixed dashboard viewport: long worklists scroll inside their own cards. */
+:host {
+  min-height: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.page-header,
+.welcome-band,
+.kpi-grid,
+.dashboard-metric-note,
+section.lis-card[aria-labelledby="quick-actions-title"] {
+  flex: 0 0 auto;
+}
+.home-row2 {
+  flex: 1 1 auto;
+  min-height: 220px;
+  overflow: hidden;
+  align-items: stretch;
+}
+.home-row2 > .lis-card {
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.home-row2 > .lis-card > .lis-card__header {
+  flex: 0 0 auto;
+}
+.home-row2 .worklist,
+.home-row2 .alert-list {
+  min-height: 0;
+  max-height: min(34vh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) transparent;
+}
+.home-row2 .worklist::-webkit-scrollbar,
+.home-row2 .alert-list::-webkit-scrollbar { width: 6px; }
+.home-row2 .worklist::-webkit-scrollbar-thumb,
+.home-row2 .alert-list::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 8px;
+}
+.home-row2 .alert-footnote { flex: 0 0 auto; }
+section.lis-card[aria-labelledby="quick-actions-title"] {
+  min-height: 0;
+}
+@media (max-height: 760px) and (min-width: 801px) {
+  .page-header { margin-bottom: 10px; }
+  .welcome-band { padding: 12px 18px; margin-bottom: 10px; }
+  .kpi-grid { gap: 8px; }
+  .dashboard-metric-note { margin-bottom: 10px; }
+  .home-row2 { min-height: 180px; }
+  .qa-grid { padding: 8px 12px; }
+}
+@media (max-width: 800px) {
+  :host { height: auto; min-height: 100%; overflow: visible; }
+  .home-row2 { flex: 0 0 auto; min-height: 0; overflow: visible; }
+  .home-row2 > .lis-card { overflow: visible; }
+  .home-row2 .worklist,
+  .home-row2 .alert-list { max-height: 280px; }
+}
