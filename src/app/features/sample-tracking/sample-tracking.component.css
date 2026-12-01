@@ -638,3 +638,29 @@
   .table-hint{display:none}
   .sample-table-wrap{max-height:55dvh;min-height:220px}
 }
+
+
+/* Table pagination: keep long queues within the left card without
+   changing the existing queue + details two-card workspace. */
+.sample-pagination{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:11px 2px 1px;color:var(--text-secondary);font-size:11px;
+}
+.pagination-controls{display:flex;align-items:center;gap:7px}
+.page-size-control{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.page-size-control select{
+  height:30px;min-width:56px;padding:0 7px;border:1px solid var(--border-color);
+  border-radius:7px;background:var(--card-bg);color:var(--text-primary);font-size:11px;
+}
+.page-btn{
+  display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;
+  border:1px solid var(--border-color);border-radius:7px;background:var(--card-bg);
+  color:var(--text-primary);cursor:pointer;
+}
+.page-btn:hover:not(:disabled){border-color:var(--lis-primary);color:var(--lis-primary)}
+.page-btn:disabled{opacity:.4;cursor:not-allowed}
+.page-indicator{min-width:75px;text-align:center;white-space:nowrap}
+@media(max-width:560px){
+  .sample-pagination{align-items:flex-start;flex-direction:column}
+  .pagination-controls{width:100%;justify-content:space-between;flex-wrap:wrap}
+}
