@@ -461,3 +461,45 @@ section.lis-card[aria-labelledby="quick-actions-title"] {
   .patient-details-grid > div { padding: 10px; }
   .patient-details-footer { margin: 0 16px 16px; }
 }
+
+
+/* Keep the Home patient lookup at its natural height.
+   The fixed-height dashboard host previously allowed this new section to shrink
+   to almost zero because it was not included in the non-shrinking flex items. */
+.home-patient-lookup {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+/* Let the Home workspace scroll as a page when all sections cannot fit.
+   Worklist and alert lists retain their own bounded inner scrolling. */
+:host {
+  min-height: 0;
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) transparent;
+}
+:host::-webkit-scrollbar { width: 7px; }
+:host::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: 8px;
+}
+.home-row2 {
+  flex: 1 0 auto;
+  min-height: 220px;
+}
+section.lis-card[aria-labelledby="quick-actions-title"] {
+  flex: 0 0 auto;
+  margin-bottom: 2px;
+}
+@media (max-width: 800px) {
+  :host {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+  .home-row2 { flex: 0 0 auto; }
+}
