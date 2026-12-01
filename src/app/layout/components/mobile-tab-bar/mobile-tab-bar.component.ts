@@ -31,12 +31,12 @@ export class MobileTabBarComponent {
   readonly primaryItems: MobileNavItem[] = [
     { label: 'Home', icon: 'ti-home', route: '/dashboard/home', group: 'Workspace' },
     { label: 'Register', icon: 'ti-user-plus', route: '/dashboard/registration', group: 'Patient workflow' },
+    { label: 'Collect', icon: 'ti-droplet', route: '/dashboard/collection', group: 'Lab workflow' },
     { label: 'Tracking', icon: 'ti-timeline', route: '/dashboard/tracking', group: 'Lab workflow' },
     { label: 'Report', icon: 'ti-file-text', route: '/dashboard/reports', group: 'Lab workflow' },
   ];
 
   readonly moreItems: MobileNavItem[] = [
-    { label: 'Sample Collection', icon: 'ti-droplet', route: '/dashboard/collection', group: 'Lab workflow' },
     { label: 'Test Order', icon: 'ti-test-pipe', route: '/dashboard/test-order', group: 'Patient workflow' },
     { label: 'Review Order', icon: 'ti-clipboard-check', route: '/dashboard/review-order', group: 'Patient workflow' },
     { label: 'Billing', icon: 'ti-receipt', route: '/dashboard/billing', group: 'Patient workflow' },
