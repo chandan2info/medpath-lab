@@ -34,7 +34,7 @@ export class SampleCollectionQueueComponent {
       const order = orders.find(item => item.visitId === visit.id);
       if (!order) return [];
       const invoice = invoices.find(item => item.orderId === order.id);
-      if (!invoice || invoice.amountReceived < 100) return [];
+      if (!invoice || invoice.amountReceived < Math.min(100, invoice.total)) return [];
       const draft = drafts.find(item => item.patientId === visit.patientId &&
         item.testIds.length > 0 && item.testIds.every(id => order.testIds.includes(id)));
       if (!draft) return [];
