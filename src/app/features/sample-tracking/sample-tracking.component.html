@@ -1,4 +1,5 @@
 <div class="page-header"><div><h1 class="page-title">Sample Tracking</h1><nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a routerLink="/dashboard/home">Home</a></li><li aria-current="page">Sample Tracking</li></ol></nav><p class="page-subtitle">Monitor sample movement from collection through report completion</p></div><div class="header-actions"><button class="lis-btn lis-btn--secondary lis-btn--sm" (click)="printLabels()"><i class="ti ti-printer"></i> Print labels ({{sortedSamples().length}})</button><a routerLink="/dashboard/registration" class="lis-btn lis-btn--primary lis-btn--sm"><i class="ti ti-plus"></i> Add sample</a></div></div>
+<div class="tracking-body">
 <section class="queue-card" aria-label="Sample queue">
  <div class="queue-toolbar"><div class="ts-search lis-search-control" role="search"><i class="ti ti-search"></i><input type="search" placeholder="Search sample ID, patient name or patient ID…" [value]="searchQ()" (input)="updateSearch($any($event.target).value)" aria-label="Search samples"/>@if(searchQ()){<button type="button" class="ts-clear" (click)="clearSearch()" aria-label="Clear search"><i class="ti ti-x"></i></button>}</div><button type="button" class="filter-toggle" (click)="advancedOpen.set(!advancedOpen())" [attr.aria-expanded]="advancedOpen()"><i class="ti ti-adjustments-horizontal"></i> Filters</button><button type="button" class="clear-all" (click)="clearFilters()">Clear all</button></div>
  <div class="queue-tabs" role="group" aria-label="Workflow filters">
@@ -93,3 +94,4 @@
       </div>
     </aside>
   }
+</div>
