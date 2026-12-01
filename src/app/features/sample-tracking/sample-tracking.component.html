@@ -109,7 +109,7 @@
         <div class="print-label-meta">Collected: {{ formatCollectedAt(s.collectedAt) }}</div>
         <div class="print-label-tests">{{ s.tests.join(' · ') }}</div>
         @if (s.tubes.length) {
-          <div class="print-label-meta">Tubes: {{ s.tubes.map(t => t.label + ' (' + t.id + ')').join(', ') }}</div>
+          <div class="print-label-meta">Tubes: {{ tubeLabelSummary(s) }}</div>
         }
       </article>
     }
