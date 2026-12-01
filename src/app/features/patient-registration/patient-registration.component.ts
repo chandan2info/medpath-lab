@@ -121,6 +121,12 @@ export class PatientRegistrationComponent implements OnInit {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const search = params.get('search');
+      const startNew = params.get('new') === 'true';
+      if (startNew) {
+        this.currentStep.set(1);
+        this.startNewPatientRegistration();
+        return;
+      }
       if (!search) return;
       this.currentStep.set(1);
       this.showNewPatientForm.set(false);
