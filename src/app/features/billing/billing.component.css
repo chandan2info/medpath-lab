@@ -3246,3 +3246,63 @@ select.settlement-input {
     padding: 10px 12px;
   }
 }
+
+
+/* Final mobile receipt modal correction:
+   cover the fixed bottom navigation with the modal layer and constrain the
+   receipt card to the real viewport. Long receipt content scrolls inside the
+   card, keeping both action buttons reachable instead of underneath the tabs. */
+@media (max-width: 767px) {
+  .receipt-overlay {
+    position: fixed !important;
+    inset: 0 !important;
+    z-index: 2147483000 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: max(12px, env(safe-area-inset-top, 0px))
+      12px
+      max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    box-sizing: border-box;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .receipt-card {
+    position: relative;
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    width: min(100%, 440px);
+    max-width: 440px;
+    height: auto;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    min-height: 0;
+    margin: auto 0;
+    padding: 16px 14px;
+    box-sizing: border-box;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .receipt-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex: 0 0 auto;
+    padding: 10px 0 max(4px, env(safe-area-inset-bottom, 0px));
+    background: var(--card-bg);
+  }
+
+  .receipt-btn {
+    flex: 0 0 auto;
+    min-height: 44px;
+  }
+}
