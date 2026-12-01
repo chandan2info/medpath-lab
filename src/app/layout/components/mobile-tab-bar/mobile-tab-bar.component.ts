@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -20,7 +20,9 @@ interface MobileNavItem {
   styleUrl: './mobile-tab-bar.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class MobileTabBarComponent {
+export class MobileTabBarComponent implements AfterViewInit {
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private resizeObserver?: ResizeObserver;
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -47,6 +49,25 @@ export class MobileTabBarComponent {
     { label: 'Analytics', icon: 'ti-chart-bar', route: '/dashboard/analytics', group: 'Records' },
     { label: 'Settings', icon: 'ti-settings', route: '/dashboard/settings', group: 'Records' },
   ];
+
+  ngAfterViewInit(): void {
+    const navigation = this.host.nativeElement.querySelector<HTMLElement>('.mobile-tab-bar');
+    if (!navigation || typeof ResizeObserver === 'undefined') return;
+
+    const updateNavigationSize = (): void => {
+      const height = navigation.getBoundingClientRect().height;
+      document.documentElement.style.setProperty('--mobile-tab-bar-height', `${height}px`);
+    };
+
+    this.resizeObserver = new ResizeObserver(updateNavigationSize);
+    this.resizeObserver.observe(navigation);
+    updateNavigationSize();
+
+    this.destroyRef.onDestroy(() => {
+      this.resizeObserver?.disconnect();
+      document.documentElement.style.removeProperty('--mobile-tab-bar-height');
+    });
+  }
 
   isActive(route: string): boolean {
     const url = this.currentUrl().split('?')[0].split('#')[0];
