@@ -5631,6 +5631,47 @@
   box-sizing: border-box;
 }
 
+/* A page-level dialog must cover the responsive navigation drawer. The
+   drawer host creates its own stacking context, so the dialog's high z-index
+   inside the page cannot otherwise rise above it. */
+.pc-container.lis-app-shell:has(.pdf-preview-overlay) > app-sidebar {
+  z-index: 0 !important;
+}
+.pc-container.lis-app-shell:has(.pdf-preview-overlay) .pc-sidebar.lis-sidebar {
+  z-index: 0 !important;
+}
+.pc-container.lis-app-shell .pc-page-content:has(.pdf-preview-overlay) > app-reports {
+  position: relative;
+  z-index: 1;
+}
+.pc-container.lis-app-shell:has(.pdf-preview-overlay) > app-mobile-tab-bar .mobile-tab-bar,
+.pc-container.lis-app-shell:has(.pdf-preview-overlay) > app-mobile-tab-bar .mobile-more-layer {
+  z-index: 0 !important;
+}
+
+/* Result review dialogs also need to win against the mobile tab bar. The
+   routed page's entry animation gives it a stacking context of its own. */
+.pc-container.lis-app-shell:has(.review-backdrop) > app-sidebar,
+.pc-container.lis-app-shell:has(.review-backdrop) .pc-sidebar.lis-sidebar {
+  z-index: 0 !important;
+}
+.pc-container.lis-app-shell .pc-page-content:has(.review-backdrop) > app-result-validation {
+  position: relative;
+  z-index: 1;
+}
+.pc-container.lis-app-shell:has(.review-backdrop) > app-mobile-tab-bar .mobile-tab-bar,
+.pc-container.lis-app-shell:has(.review-backdrop) > app-mobile-tab-bar .mobile-more-layer {
+  z-index: 0 !important;
+}
+
+/* The page scroll container clips fixed dialogs to the sidebar-adjusted
+   content column on desktop. While the PDF preview is open, let it escape to
+   the viewport edges so it can cover the full application shell. */
+.pc-container.lis-app-shell .pc-page-content:has(.pdf-preview-overlay),
+.pc-container.lis-app-shell .pc-page-content:has(.review-backdrop) {
+  overflow: visible !important;
+}
+
 .pc-container.lis-app-shell > .pc-main-content {
   display: flex;
   flex: 1 1 auto;

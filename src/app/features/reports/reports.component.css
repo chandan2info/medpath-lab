@@ -1787,8 +1787,11 @@ button.report-row:focus-visible {
 /* ── Branded in-app PDF preview ─────────────────────────── */
 .pdf-preview-overlay {
   position: fixed;
-  inset: 0;
-  z-index: 1300;
+  /* The app page clips fixed descendants at the sticky header. Keep the
+     dialog in the visible content area instead of letting the header cover
+     its title and close control. */
+  inset: var(--header-height, 56px) 0 0;
+  z-index: 2500;
   display: grid;
   place-items: center;
   padding: 22px;
@@ -1801,7 +1804,7 @@ button.report-row:focus-visible {
   display: flex;
   flex-direction: column;
   width: min(1480px, 100%);
-  height: min(94dvh, 980px);
+  height: min(94dvh, calc(100dvh - var(--header-height, 56px) - 24px));
   min-height: 480px;
   overflow: hidden;
   color: var(--text-primary);
@@ -1881,25 +1884,32 @@ button.report-row:focus-visible {
   justify-content: center;
   align-items: flex-start;
   min-height: 0;
+  box-sizing: border-box;
+  container-type: size;
   overflow: auto;
   padding: 8px;
   scrollbar-gutter: stable;
 }
 
-.pdf-preview-paper {
-  width: min(100%, 794px);
-  box-sizing: border-box;
-  min-height: 0;
+.pdf-page-frame {
+  position: relative;
   flex: 0 0 auto;
-  aspect-ratio: 794 / 1123;
+  overflow: visible;
+}
+
+.pdf-preview-paper {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  box-sizing: border-box;
+  height: 100%;
   padding: 12mm;
   overflow: hidden;
   background: #fff;
   color: #172033;
   box-shadow: 0 8px 30px rgb(0 0 0 / 24%);
-  transform: scale(var(--pdf-zoom, .85));
+  transform: translateX(-50%) scale(calc(var(--pdf-fit-scale, 1) * var(--pdf-zoom, 1)));
   transform-origin: top center;
-  margin-bottom: calc((var(--pdf-zoom, .85) - 1) * 100%);
 }
 
 .pdf-preview-paper .report-sheet {
@@ -1943,6 +1953,13 @@ button.report-row:focus-visible {
   border-radius: 8px;
   cursor: pointer;
 }
+.pdf-zoom-controls .pdf-zoom-fit {
+  width: auto;
+  min-width: 38px;
+  padding: 0 7px;
+  font-size: 11px;
+  font-weight: 650;
+}
 .pdf-zoom-controls button:hover:not(:disabled) { color: var(--lis-primary); border-color: var(--lis-primary); }
 .pdf-zoom-controls button:disabled { opacity: .4; cursor: not-allowed; }
 
@@ -1950,8 +1967,18 @@ button.report-row:focus-visible {
   display: flex;
   flex-direction: column;
   min-width: 0;
+  min-height: 0;
+  overflow: hidden;
   padding: 24px;
   background: var(--card-bg);
+}
+.pdf-preview-settings-content {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .pdf-settings-title {
@@ -1975,11 +2002,14 @@ button.report-row:focus-visible {
 .pdf-setting-row > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .pdf-setting-row > div span { color: var(--text-secondary); font-size: 12px; }
 .pdf-setting-row strong { color: var(--text-primary); font-size: 13px; font-weight: 550; }
+.pdf-setting-row .pdf-output-hint { color: var(--text-secondary); font-size: 11px; line-height: 1.45; }
 
 .pdf-preview-tip {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  column-gap: 10px;
+  row-gap: 5px;
   margin-top: 20px;
   padding: 13px;
   color: var(--text-secondary);
@@ -1989,34 +2019,47 @@ button.report-row:focus-visible {
   font-size: 12px;
   line-height: 1.55;
 }
-.pdf-preview-tip > i { flex: 0 0 auto; margin-top: 1px; color: var(--lis-primary); font-size: 17px; }
+.pdf-preview-tip > i { grid-column: 1; grid-row: 1 / span 2; margin-top: 1px; color: var(--lis-primary); font-size: 17px; }
 .pdf-preview-tip strong { color: var(--text-primary); }
+.pdf-settings-link {
+  grid-column: 2;
+  justify-self: start;
+  margin-top: 3px;
+  color: var(--lis-primary);
+  font-weight: 650;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.pdf-settings-link:hover { text-decoration: underline; }
 
 .pdf-preview-actions {
   display: flex;
   justify-content: flex-end;
   flex-wrap: wrap;
+  flex: 0 0 auto;
   gap: 10px;
   margin-top: auto;
   padding-top: 22px;
 }
 .pdf-preview-actions .lis-btn { min-height: 42px; }
 
-@media (max-width: 900px) {
-  .pdf-preview-dialog { height: min(96dvh, 980px); }
-  .pdf-preview-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(280px, 1fr) auto; }
+@media (max-width: 720px) {
+  .pdf-preview-dialog { height: min(96dvh, calc(100dvh - var(--header-height, 56px) - 16px)); }
+  .pdf-preview-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(250px, 1fr) minmax(0, .85fr); }
   .pdf-preview-stage { border-right: 0; border-bottom: 1px solid var(--border-color); }
-  .pdf-preview-settings { padding: 16px 20px; }
+  .pdf-preview-settings { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; padding: 16px 20px; }
+  .pdf-preview-settings-content { min-height: 0; }
   .pdf-preview-settings .pdf-setting-row { padding: 10px 0; }
   .pdf-preview-settings .pdf-settings-title { padding-bottom: 12px; }
   .pdf-preview-tip { margin-top: 12px; }
-  .pdf-preview-actions { padding-top: 14px; }
+  .pdf-preview-actions { margin-top: 0; padding-top: 14px; padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 
 @media (max-width: 560px) {
   .pdf-preview-overlay { padding: 8px; }
-  .pdf-preview-dialog { height: 98dvh; min-height: 0; border-radius: 14px; }
+  .pdf-preview-dialog { height: calc(100dvh - var(--header-height, 56px) - 16px); min-height: 0; border-radius: 14px; }
   .pdf-preview-header { padding: 12px 14px; }
+  .pdf-preview-body { grid-template-rows: minmax(180px, .7fr) minmax(0, 1fr); }
   .pdf-preview-stage { padding: 8px; }
   .pdf-preview-paper { padding: 10px; }
   .pdf-preview-settings { padding: 12px 14px; }

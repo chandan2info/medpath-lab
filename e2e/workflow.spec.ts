@@ -25,7 +25,7 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
   });
   await signIn(page);
 
-  for (const path of ['/dashboard/test-order', '/dashboard/review-order', '/dashboard/billing/new', '/dashboard/collection']) {
+  for (const path of ['/dashboard/test-order', '/dashboard/review-order', '/dashboard/billing/new']) {
     await page.goto(`/#${path}`);
     await expect(page).toHaveURL(/dashboard\/registration/);
     await expect(page.locator('.patient-card')).toHaveCount(0);
@@ -47,7 +47,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.locator('#firstName').fill(firstName);
   await page.locator('#lastName').fill(lastName);
   await page.locator('#dob').click();
-  await page.getByRole('button', { name: 'November 2026' }).click();
+  await page.getByRole('button', { name: /\b20\d{2}\b/ }).click();
   await page.getByRole('button', { name: 'Previous decade' }).click();
   await page.getByRole('button', { name: 'Previous decade' }).click();
   await page.getByRole('button', { name: '1999', exact: true }).click();
@@ -110,23 +110,35 @@ test('synthetic patient lifecycle flows from registration through history and re
   expect(pdfPageCount, 'receipt should print as one page for a single-test order').toBe(1);
   await writeFile(testInfo.outputPath('invoice-receipt.pdf'), receiptPdf);
   await printPreview.close();
-  await page.getByRole('button', { name: /Open Sample Collection/ }).click();
+
+  // Collection starts after the invoice reaches the visit's minimum payment.
+  await page.goto('/#/dashboard/billing');
+  await page.getByRole('searchbox', { name: 'Search billing records' }).fill(marker);
+  const invoiceRow = page.getByRole('row').filter({ hasText: marker });
+  await invoiceRow.getByRole('button', { name: /Collect payment for invoice/ }).click();
+  await page.getByRole('button', { name: 'Confirm payment' }).click();
+  await expect(page.getByRole('status').filter({ hasText: 'Payment recorded successfully' })).toBeVisible();
+
+  await page.goto('/#/dashboard/collection');
   await expect(page).toHaveURL(/dashboard\/collection/);
   await expect(page.getByRole('heading', { name: 'Sample Collection' })).toBeVisible();
+  const collectionRow = page.getByRole('row').filter({ hasText: marker });
+  await expect(collectionRow).toContainText(`${firstName} ${lastName}`);
+  await collectionRow.getByRole('button', { name: 'Collect' }).click();
+  await expect(page).toHaveURL(/dashboard\/collection\//);
   await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
-  await expect(page.getByText(`${firstName} ${lastName}`)).toBeVisible();
 
   for (const item of await page.locator('.checklist-item').all()) await item.click();
   await page.getByRole('button', { name: /Mark as Collected/ }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Sample Collected' })).toBeVisible();
 
   await page.goto('/#/dashboard/tracking');
-  await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill(marker);
   await page.getByRole('row').filter({ hasText: marker }).click();
-  await page.getByRole('textbox', { name: 'Search samples' }).fill('No matching synthetic patient');
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill('No matching synthetic patient');
   await expect(page.getByRole('row').filter({ hasText: 'No samples match' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Receive sample' })).toHaveCount(0);
-  await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill(marker);
   await expect(page.locator('.det-name')).toContainText(`${firstName} ${lastName}`);
   await page.getByRole('button', { name: 'Receive sample' }).click();
   await page.getByRole('button', { name: 'Start processing' }).click();
@@ -163,7 +175,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.getByRole('status').filter({ hasText: 'Results returned to Result Entry' })).toBeVisible();
 
   await page.goto('/#/dashboard/tracking');
-  await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill(marker);
   await expect(page.getByRole('row').filter({ hasText: marker })).toContainText('Correction required');
   await expect(page.getByRole('link', { name: 'Enter results' })).toBeVisible();
 
@@ -185,24 +197,23 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('button', { name: 'Approve results' }).click();
   await expect(page.getByRole('status').filter({ hasText: /approved|validated/i })).toBeVisible();
   await page.goto('/#/dashboard/tracking');
-  await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill(marker);
   const validatedSampleRow = page.getByRole('row').filter({ hasText: marker });
-  await expect(validatedSampleRow).toContainText('Validated');
+  await expect(validatedSampleRow).toContainText('Report ready');
 
   await page.goto('/#/dashboard/results');
   await page.getByRole('button', { name: /^All/ }).click();
   await page.getByRole('searchbox', { name: /Search result entry queue/ }).fill(marker);
   const validatedResultRow = page.getByRole('row').filter({ hasText: marker });
-  await expect(validatedResultRow).toContainText('Validated');
-  await expect(validatedResultRow.getByRole('button', { name: 'Validated' })).toBeDisabled();
+  await expect(validatedResultRow).toContainText('Report ready');
+  await expect(validatedResultRow.getByRole('button', { name: 'Report ready' })).toBeDisabled();
 
   await page.goto('/#/dashboard/validation');
   await page.getByRole('tab', { name: /Validated/ }).click();
   await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
-  await page.getByRole('button', { name: 'Generate report' }).click();
-  await expect(page.getByRole('status').filter({ hasText: /Report RPT-.* generated successfully/ })).toBeVisible();
+  await expect(page.getByText('Report created')).toBeVisible();
   await page.goto('/#/dashboard/tracking');
-  await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
+  await page.getByRole('searchbox', { name: 'Search samples' }).fill(marker);
   await expect(page.getByRole('row').filter({ hasText: marker })).toContainText('Report ready');
   await page.goto('/#/dashboard/results');
   await page.getByRole('button', { name: /^All/ }).click();

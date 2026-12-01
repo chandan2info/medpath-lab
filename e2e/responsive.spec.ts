@@ -43,7 +43,6 @@ test('dashboard routes fit and survive reload across mobile, tablet, and desktop
     '/dashboard/test-order',
     '/dashboard/review-order',
     '/dashboard/billing/new',
-    '/dashboard/collection',
   ]);
 
   for (const viewport of viewports) {
@@ -92,4 +91,53 @@ test('dashboard routes fit and survive reload across mobile, tablet, and desktop
       ).toBeLessThanOrEqual(dimensions.viewport + 1);
     }
   }
+});
+
+test('report PDF preview and actions stay inside phone, tablet, and desktop viewports', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/dashboard/reports');
+  await page.getByRole('button', { name: 'Save as PDF' }).click();
+
+  for (const viewport of [
+    { width: 320, height: 740, label: 'small mobile' },
+    { width: 390, height: 844, label: 'mobile' },
+    { width: 768, height: 1024, label: 'tablet' },
+    { width: 1024, height: 768, label: 'tablet landscape' },
+    { width: 1440, height: 900, label: 'desktop' },
+  ]) {
+    await page.setViewportSize({ width: viewport.width, height: viewport.height });
+    const dialog = page.locator('.pdf-preview-dialog');
+    const saveButton = dialog.locator('.pdf-preview-actions .lis-btn--primary');
+    const bounds = await dialog.evaluate(element => {
+      const rect = element.getBoundingClientRect();
+      return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+        viewportWidth: document.documentElement.clientWidth, viewportHeight: document.documentElement.clientHeight };
+    });
+    expect(bounds.left, `preview should fit horizontally at ${viewport.label}`).toBeGreaterThanOrEqual(0);
+    expect(bounds.right, `preview should fit horizontally at ${viewport.label}`).toBeLessThanOrEqual(bounds.viewportWidth + 1);
+    expect(bounds.top, `preview should fit vertically at ${viewport.label}`).toBeGreaterThanOrEqual(0);
+    expect(bounds.bottom, `preview should fit vertically at ${viewport.label}`).toBeLessThanOrEqual(bounds.viewportHeight + 1);
+    await expect(saveButton, `Save as PDF should remain visible at ${viewport.label}`).toBeInViewport();
+  }
+});
+
+test('PDF preview keeps standard defaults unless custom settings are enabled from Settings', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/dashboard/reports');
+  await page.getByRole('button', { name: 'Save as PDF' }).click();
+  await expect(page.locator('.pdf-page-count')).toContainText('A4 · Portrait');
+  await expect(page.locator('#pdf-paper-size')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Open Settings' })).toBeVisible();
+
+  await page.goto('/#/dashboard/settings');
+  const customSettingsSwitch = page.getByRole('switch', { name: 'Enable custom PDF settings' });
+  await expect(customSettingsSwitch).toHaveAttribute('aria-checked', 'false');
+  await customSettingsSwitch.click();
+  await expect(customSettingsSwitch).toHaveAttribute('aria-checked', 'true');
+
+  await page.goto('/#/dashboard/reports');
+  await page.getByRole('button', { name: 'Save as PDF' }).click();
+  await expect(page.locator('#pdf-paper-size')).toBeEnabled();
+  await page.locator('#pdf-orientation').selectOption('landscape');
+  await expect(page.locator('.pdf-page-count')).toContainText('Landscape preview');
 });

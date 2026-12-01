@@ -305,8 +305,10 @@
       <div class="pdf-preview-body">
         <div class="pdf-preview-stage">
           <div class="pdf-preview-scroll">
-            <div class="pdf-preview-paper" [class.pdf-preview-paper--landscape]="customPdfSettings() && pdfOrientation() === 'landscape'" [style.--pdf-zoom]="pdfZoom() / 100" [style.width]="pdfPageWidth()" [style.aspect-ratio]="pdfPageAspectRatio()" [style.padding]="pdfPagePadding()">
-              <ng-container *ngTemplateOutlet="reportSheet"></ng-container>
+            <div class="pdf-page-frame" [style.width]="pdfPageFrameWidth()" [style.aspect-ratio]="pdfPageAspectRatio()" [style.--pdf-fit-scale]="pdfPageFitScale()" [style.--pdf-zoom]="pdfZoom() / 100">
+              <div class="pdf-preview-paper" [class.pdf-preview-paper--landscape]="customPdfSettings() && pdfOrientation() === 'landscape'" [style.width]="pdfPageWidth()" [style.height]="pdfPageHeight()" [style.padding]="pdfPagePadding()">
+                <ng-container *ngTemplateOutlet="reportSheet"></ng-container>
+              </div>
             </div>
           </div>
           <footer class="pdf-preview-toolbar">
@@ -315,8 +317,8 @@
               <button type="button" aria-label="Zoom out" [disabled]="pdfZoom() <= 60" (click)="changePdfZoom(-10)">
                 <i class="ti ti-zoom-out" aria-hidden="true"></i>
               </button>
-              <span>{{ pdfZoom() }}%</span>
-              <button type="button" aria-label="Zoom in" [disabled]="pdfZoom() >= 120" (click)="changePdfZoom(10)">
+              <button type="button" class="pdf-zoom-fit" aria-label="Fit page" title="Fit page" (click)="fitPdfPage()">{{ pdfZoom() === 100 ? 'Fit' : pdfZoom() + '%' }}</button>
+              <button type="button" aria-label="Zoom in" [disabled]="pdfZoom() >= 180" (click)="changePdfZoom(10)">
                 <i class="ti ti-zoom-in" aria-hidden="true"></i>
               </button>
             </div>
@@ -324,11 +326,13 @@
         </div>
 
         <aside class="pdf-preview-settings">
+          <div class="pdf-preview-settings-content">
           <div class="pdf-settings-title"><i class="ti ti-settings" aria-hidden="true"></i><h3>PDF settings</h3></div>
           @if (!customPdfSettings()) {
             <div class="pdf-preview-tip">
-              <i class="ti ti-lock" aria-hidden="true"></i>
-              <span>Standard A4 portrait settings are active. Enable custom PDF settings from <strong>Settings</strong> to edit paper size, orientation and margins.</span>
+              <i class="ti ti-file-type-pdf" aria-hidden="true"></i>
+              <span>Using standard A4 portrait settings. Enable custom PDF settings to change paper size, orientation, or margins.</span>
+              <a routerLink="/dashboard/settings" class="pdf-settings-link">Open Settings</a>
             </div>
           }
 
@@ -370,11 +374,12 @@
           }
           <div class="pdf-setting-row">
             <span class="pdf-setting-icon"><i class="ti ti-printer" aria-hidden="true"></i></span>
-            <div><span>Output</span><strong>Browser PDF / Print</strong></div>
+            <div>
+              <span>Output</span>
+              <strong>Browser PDF / Print</strong>
+              <small class="pdf-output-hint">{{ customPdfSettings() ? 'Custom page settings apply in the print window.' : 'A4 portrait defaults are active.' }} Choose “Save as PDF” in the browser print window.</small>
+            </div>
           </div>
-          <div class="pdf-preview-tip">
-            <i class="ti ti-info-circle" aria-hidden="true"></i>
-            <span>{{ customPdfSettings() ? 'Your custom paper, orientation and margin choices will be applied when the print window opens.' : 'Standard A4 portrait defaults are active. Turn on custom PDF settings to reveal additional options.' }} Choose <strong>Save as PDF</strong> as the destination in the browser print window.</span>
           </div>
           <div class="pdf-preview-actions">
             <button type="button" class="lis-btn lis-btn--secondary" (click)="closePdfPreview()">Cancel</button>

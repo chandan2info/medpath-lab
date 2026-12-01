@@ -27,7 +27,7 @@ export class ReportsComponent {
   testListExpanded = signal(false);
   showDispatchConfirm = signal(false);
   showPdfPreview = signal(false);
-  pdfZoom = signal(85);
+  pdfZoom = signal(100);
   pdfPaperSize = signal<'A4' | 'A3' | 'Letter' | 'Legal'>('A4');
   pdfOrientation = signal<'portrait' | 'landscape'>('portrait');
   pdfMargins = signal<'default' | 'narrow' | 'moderate' | 'wide'>('default');
@@ -170,8 +170,10 @@ export class ReportsComponent {
   }
 
   changePdfZoom(delta: number): void {
-    this.pdfZoom.update(value => Math.min(120, Math.max(60, value + delta)));
+    this.pdfZoom.update(value => Math.min(180, Math.max(60, value + delta)));
   }
+
+  fitPdfPage(): void { this.pdfZoom.set(100); }
 
   setPdfPaperSize(value: string): void {
     if (['A4', 'A3', 'Letter', 'Legal'].includes(value)) {
@@ -190,22 +192,36 @@ export class ReportsComponent {
   }
 
   pdfPageWidth(): string {
-    const sizes: Record<string, [number, number]> = {
-      A4: [794, 1123], A3: [1123, 1587], Letter: [816, 1056], Legal: [816, 1344],
-    };
-    const [portraitWidth, portraitHeight] = sizes[this.customPdfSettings() ? this.pdfPaperSize() : 'A4'];
-    const width = this.customPdfSettings() && this.pdfOrientation() === 'landscape' ? portraitHeight : portraitWidth;
-    return `min(100%, ${width}px)`;
+    return `${this.pdfPageDimensions()[0]}px`;
   }
 
-  pdfPageAspectRatio(): string {
+  pdfPageHeight(): string {
+    return `${this.pdfPageDimensions()[1]}px`;
+  }
+
+  pdfPageFrameWidth(): string {
+    const [width] = this.pdfPageDimensions();
+    return `calc(${width}px * var(--pdf-fit-scale) * var(--pdf-zoom))`;
+  }
+
+  pdfPageFitScale(): string {
+    const [width, height] = this.pdfPageDimensions();
+    return `min(1, calc(100cqh / ${height}px), calc(100cqw / ${width}px))`;
+  }
+
+  private pdfPageDimensions(): [number, number] {
     const sizes: Record<string, [number, number]> = {
       A4: [794, 1123], A3: [1123, 1587], Letter: [816, 1056], Legal: [816, 1344],
     };
     const [portraitWidth, portraitHeight] = sizes[this.customPdfSettings() ? this.pdfPaperSize() : 'A4'];
     return this.customPdfSettings() && this.pdfOrientation() === 'landscape'
-      ? `${portraitHeight} / ${portraitWidth}`
-      : `${portraitWidth} / ${portraitHeight}`;
+      ? [portraitHeight, portraitWidth]
+      : [portraitWidth, portraitHeight];
+  }
+
+  pdfPageAspectRatio(): string {
+    const [width, height] = this.pdfPageDimensions();
+    return `${width} / ${height}`;
   }
 
   pdfPagePadding(): string {
