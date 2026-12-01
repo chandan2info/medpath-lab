@@ -47,7 +47,7 @@
   <button
     type="button"
     class="mobile-tab mobile-tab-more"
-    [class.active]="moreOpen() || moreItems.some(item => isActive(item.route))"
+    [class.active]="moreOpen() || isMoreActive()"
     [attr.aria-expanded]="moreOpen()"
     aria-haspopup="dialog"
     (click)="moreOpen() ? closeMore() : openMore()"
