@@ -152,7 +152,7 @@
                 @if (s.priority === 'stat') {
                   <lis-status-pill status="stat" />
                 } @else {
-                  <span class="prio-label">Routine</span>
+                  <span class="prio-label" [class.prio-label--urgent]="s.priority === 'urgent'">{{ s.priority === 'urgent' ? 'Urgent' : 'Routine' }}</span>
                 }
               </td>
               <td><lis-status-pill [status]="s.status" /></td>
@@ -187,8 +187,8 @@
         </div>
         <div class="det-cell">
           <span class="det-cell-lbl">Priority</span>
-          <span class="det-cell-val" [class.det-val--urgent]="selectedSample()!.priority === 'stat'">
-            {{ selectedSample()!.priority === 'stat' ? 'STAT' : 'Routine' }}
+          <span class="det-cell-val" [class.det-val--urgent]="selectedSample()!.priority !== 'routine'">
+            {{ selectedSample()!.priority === 'stat' ? 'STAT' : selectedSample()!.priority === 'urgent' ? 'Urgent' : 'Routine' }}
           </span>
         </div>
         <div class="det-cell">
@@ -233,7 +233,7 @@
             <i class="ti ti-refresh" aria-hidden="true"></i> Request recollection
           </button>
         }
-        @if (selectedSample()!.status !== 'ready' && selectedSample()!.status !== 'rejected' && selectedSample()!.status !== 'dispatched') {
+        @if (canRejectSample()) {
           <button type="button" class="lis-btn lis-btn--secondary lis-btn--full" (click)="rejectSample()">
             <i class="ti ti-alert-triangle" aria-hidden="true"></i> Reject sample
           </button>

@@ -124,12 +124,9 @@ export interface KnownPatientRecord {
   registeredLabel: string;
 }
 
-const KNOWN_PATIENTS: KnownPatientRecord[] = [
-  { id:'PAT-2608-0101', name:'Chandan Kumar', firstName:'Chandan', lastName:'Kumar', mobile:'9876543210', dob:'1991-05-14', gender:'Male', bloodGroup:'B+', email:'', address:'', registeredLabel:'Registered 3 months ago' },
-  { id:'PAT-2611-0102', name:'Priya Sharma', firstName:'Priya', lastName:'Sharma', mobile:'9845123456', dob:'1994-02-21', gender:'Female', bloodGroup:'O+', email:'priya@example.com', address:'Indiranagar, Bengaluru', registeredLabel:'Registered 2 weeks ago' },
-];
+const KNOWN_PATIENTS: KnownPatientRecord[] = [];
 
-const PATIENT_DIRECTORY_KEY = 'medpath.patient-directory.v1';
+const PATIENT_DIRECTORY_KEY = 'medpath.patient-directory.demo.v2';
 const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
 
 interface PersistedActiveFlow {
@@ -387,6 +384,7 @@ export class PatientFlowFacade {
 
   private readPatientDirectory(): KnownPatientRecord[] {
     try {
+      localStorage.removeItem('medpath.patient-directory.v1');
       const raw = localStorage.getItem(PATIENT_DIRECTORY_KEY);
       const saved = raw ? JSON.parse(raw) as KnownPatientRecord[] : [];
       const byId = new Map<string, KnownPatientRecord>();

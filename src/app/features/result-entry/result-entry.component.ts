@@ -21,7 +21,7 @@ const EMPTY_ORDERED_TEST: MockOrderedTest = {
   id: '', code: '', name: 'Loading results', shortName: 'Loading results…',
   status: 'PENDING', parameters: [],
 };
-type ResultQueueState = 'READY' | 'DRAFT' | 'VALIDATION' | 'RETURNED' | 'NOT_READY';
+type ResultQueueState = 'READY' | 'DRAFT' | 'VALIDATION' | 'RETURNED' | 'VALIDATED' | 'REPORT_READY' | 'DISPATCHED' | 'NOT_READY';
 
 @Component({
   selector: 'app-result-entry',
@@ -61,13 +61,16 @@ export class ResultEntryComponent implements OnInit {
       const saved = this.resultData.getSavedRecord(sample.id);
       return this.queueState(sample, saved?.workflowStatus);
     });
-    return { all: rows.length, ready: rows.filter(s => s === 'READY').length, draft: rows.filter(s => s === 'DRAFT').length, validation: rows.filter(s => s === 'VALIDATION').length, returned: rows.filter(s => s === 'RETURNED').length, notReady: rows.filter(s => s === 'NOT_READY').length };
+    return { all: rows.length, ready: rows.filter(s => s === 'READY').length, draft: rows.filter(s => s === 'DRAFT').length, validation: rows.filter(s => s === 'VALIDATION').length, returned: rows.filter(s => s === 'RETURNED').length, validated: rows.filter(s => s === 'VALIDATED').length, reportReady: rows.filter(s => s === 'REPORT_READY').length, dispatched: rows.filter(s => s === 'DISPATCHED').length, notReady: rows.filter(s => s === 'NOT_READY').length };
   });
 
   private queueState(sample: Sample, workflowStatus?: string): ResultQueueState {
     const resultStatus = this.workflowStore.results().find(result => result.sampleId === sample.id)?.status;
+    const reportStatus = this.workflowStore.reports().find(report => report.sampleId === sample.id)?.status;
     if (resultStatus === 'rejected') return 'RETURNED';
-    if (resultStatus === 'awaiting-validation' || workflowStatus === 'SUBMITTED_FOR_VALIDATION') return 'VALIDATION';
+    if (resultStatus === 'awaiting-validation') return 'VALIDATION';
+    if (resultStatus === 'validated') return reportStatus === 'dispatched' ? 'DISPATCHED' : reportStatus === 'generated' ? 'REPORT_READY' : 'VALIDATED';
+    if (workflowStatus === 'SUBMITTED_FOR_VALIDATION') return 'VALIDATION';
     if (workflowStatus === 'DRAFT') return 'DRAFT';
     return sample.status === 'ready' || sample.status === 'critical' ? 'READY' : 'NOT_READY';
   }
@@ -249,7 +252,8 @@ export class ResultEntryComponent implements OnInit {
     if(!routeSampleId) return;
     const sample=this.sample();
     if(!sample){this.router.navigate(['/dashboard/tracking']);return;}
-    if(sample.status !== 'ready' && sample.status !== 'critical'){
+    const returnedForCorrection = this.workflowStore.results().some(result => result.sampleId === sample.id && result.status === 'rejected');
+    if(sample.status !== 'ready' && sample.status !== 'critical' && !returnedForCorrection){
       this.router.navigate(['/dashboard/tracking']);
       return;
     }
@@ -336,7 +340,8 @@ export class ResultEntryComponent implements OnInit {
   }
 
   openQueueSample(sample: Sample): void {
-    if (sample.status !== 'ready' && sample.status !== 'critical') return;
+    const returnedForCorrection = this.workflowStore.results().some(result => result.sampleId === sample.id && result.status === 'rejected');
+    if (sample.status !== 'ready' && sample.status !== 'critical' && !returnedForCorrection) return;
     this.router.navigate(['/dashboard/results', sample.id]);
   }
 

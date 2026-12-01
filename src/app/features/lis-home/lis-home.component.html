@@ -83,7 +83,7 @@
                 <span class="wl-context-sep" aria-hidden="true">·</span>
                 <span class="wl-sid">{{ s.patientId }}</span>
                 <span class="wl-context-sep" aria-hidden="true">·</span>
-                <span class="wl-sid">Collected {{ s.collectedAt }}</span>
+                <span class="wl-sid">Collected {{ s.collectedAt | date:'shortTime' }}</span>
               </div>
             </div>
             <div class="wl-eta" [class.wl-eta--urgent]="s.etaLabel === 'Now' || s.status === 'critical'">

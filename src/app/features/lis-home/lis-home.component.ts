@@ -1,4 +1,5 @@
 import { Component, inject, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { StatusPillComponent } from '../../shared/components/status-pill/status-pill.component';
@@ -8,7 +9,7 @@ import { UserSessionService } from '../../core/services/user-session.service';
 @Component({
   selector: 'app-lis-home',
   standalone: true,
-  imports: [RouterLink, KpiCardComponent, StatusPillComponent],
+  imports: [RouterLink, DatePipe, KpiCardComponent, StatusPillComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './lis-home.component.html',
   styleUrl: './lis-home.component.css',

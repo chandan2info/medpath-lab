@@ -50,7 +50,7 @@ interface StoreState {
  */
 @Injectable({ providedIn: 'root' })
 export class LabWorkflowMockService {
-  private readonly storageKey = 'medpath.workflow.mock.v1';
+  private readonly storageKey = 'medpath.workflow.demo.v2';
   private readonly state = signal<StoreState>(this.readState());
   readonly visits = computed(() => this.state().visits);
   readonly orders = computed(() => this.state().orders);
@@ -63,11 +63,46 @@ export class LabWorkflowMockService {
     const empty: StoreState = { visits: [], orders: [], invoices: [], samples: [], results: [], reports: [] };
     try {
       if (typeof localStorage === 'undefined') return empty;
+      // The previous static fixtures had unrelated identities and stale dates.
+      // Keep their browser snapshot out of the current demo workspace.
+      localStorage.removeItem('medpath.workflow.mock.v1');
+      localStorage.removeItem('medpath.samples.v1');
       const raw = localStorage.getItem(this.storageKey);
-      if (!raw) return empty;
+      if (!raw) return this.createSampleWorkspace();
       const parsed = JSON.parse(raw) as Partial<StoreState>;
       return { ...empty, ...parsed };
-    } catch { return empty; }
+    } catch { return this.createSampleWorkspace(); }
+  }
+
+  private createSampleWorkspace(): StoreState {
+    const now = new Date();
+    const at = (minutesAgo: number) => new Date(now.getTime() - minutesAgo * 60_000).toISOString();
+    const visits: MockVisit[] = [
+      { id:'VIS-DEMO-001', patientId:'PAT-DEMO-001', patientName:'Asha Nair', createdAt:at(95), status:'in-lab', ageYears:'34 Years', gender:'Female', mobile:'9000000101', refDoctor:'Dr. Demo Rao' },
+      { id:'VIS-DEMO-002', patientId:'PAT-DEMO-002', patientName:'Kabir Shah', createdAt:at(130), status:'in-lab', ageYears:'51 Years', gender:'Male', mobile:'9000000102', refDoctor:'Dr. Demo Iyer' },
+      { id:'VIS-DEMO-003', patientId:'PAT-DEMO-003', patientName:'Mira Das', createdAt:at(240), status:'completed', ageYears:'42 Years', gender:'Female', mobile:'9000000103', refDoctor:'Self / Walk-in' },
+    ];
+    const orders: MockLabOrder[] = [
+      { id:'ORD-DEMO-001', visitId:visits[0].id, patientId:visits[0].patientId, testIds:['CBC'], priority:'routine', subtotal:200, discount:0, total:200, createdAt:at(90) },
+      { id:'ORD-DEMO-002', visitId:visits[1].id, patientId:visits[1].patientId, testIds:['KFT'], priority:'urgent', subtotal:500, discount:0, total:500, createdAt:at(125) },
+      { id:'ORD-DEMO-003', visitId:visits[2].id, patientId:visits[2].patientId, testIds:['HBA'], priority:'routine', subtotal:400, discount:0, total:400, createdAt:at(235) },
+    ];
+    const invoices: MockInvoice[] = orders.map((order, index) => ({
+      id:`INV-DEMO-00${index + 1}`, orderId:order.id, total:order.total,
+      amountReceived:order.total, balanceDue:0, paymentMode:index === 1 ? 'upi' : 'cash',
+      payments:[{ id:`PAY-DEMO-00${index + 1}`, amount:order.total, mode:index === 1 ? 'upi' : 'cash', recordedAt:order.createdAt }],
+      status:'paid', createdAt:order.createdAt,
+    }));
+    const samples: MockLabSample[] = [
+      { id:'SMP-DEMO-001', orderId:orders[0].id, visitId:visits[0].id, patientId:visits[0].patientId, patientName:visits[0].patientName, gender:'female', dob:'1992-04-12', testIds:['CBC'], priority:'routine', status:'processing', fastingStatus:'unknown', collectedAt:at(80), collector:'Demo Collector', checklist:['identity','label','container'], notes:'Synthetic training record', specimenGroups:[{ tubeType:'EDTA (Purple top)', sampleType:'Whole blood', testIds:['CBC'] }] },
+      { id:'SMP-DEMO-002', orderId:orders[1].id, visitId:visits[1].id, patientId:visits[1].patientId, patientName:visits[1].patientName, gender:'male', dob:'1975-08-20', testIds:['KFT'], priority:'urgent', status:'awaiting-validation', fastingStatus:'non-fasting', collectedAt:at(115), collector:'Demo Collector', checklist:['identity','label','container'], notes:'Synthetic training record', specimenGroups:[{ tubeType:'SST (Red/Gold top)', sampleType:'Serum', testIds:['KFT'] }] },
+      { id:'SMP-DEMO-003', orderId:orders[2].id, visitId:visits[2].id, patientId:visits[2].patientId, patientName:visits[2].patientName, gender:'female', dob:'1984-02-05', testIds:['HBA'], priority:'routine', status:'validated', fastingStatus:'unknown', collectedAt:at(225), collector:'Demo Collector', checklist:['identity','label','container'], notes:'Synthetic training record', specimenGroups:[{ tubeType:'EDTA (Purple top)', sampleType:'Whole blood', testIds:['HBA'] }] },
+    ];
+    const results: MockResultRecord[] = [
+      { id:'RES-DEMO-002', sampleId:samples[1].id, status:'awaiting-validation', values:{'KFT.cr':'1.0','KFT.bun':'16','KFT.k':'4.1','KFT.na':'140','KFT.ua':'5.0','KFT.egfr':'88'}, parameterLabels:{'KFT.cr':'Serum creatinine','KFT.bun':'Blood urea nitrogen','KFT.k':'Serum potassium (K⁺)','KFT.na':'Serum sodium (Na⁺)','KFT.ua':'Serum uric acid','KFT.egfr':'eGFR (CKD-EPI)'}, updatedAt:at(30) },
+      { id:'RES-DEMO-003', sampleId:samples[2].id, status:'validated', values:{'HBA.hba-0':'5.4','HBA.hba-1':'108'}, parameterLabels:{'HBA.hba-0':'HbA1c','HBA.hba-1':'Estimated average glucose'}, updatedAt:at(140), reviewer:'Dr. Demo Pathologist', reviewedAt:at(135), reviewNote:'Synthetic training result' },
+    ];
+    return { visits, orders, invoices, samples, results, reports:[{ id:'RPT-DEMO-001', sampleId:samples[2].id, resultId:results[1].id, status:'generated', generatedAt:at(130) }] };
   }
 
   private persist(next: StoreState): void {
@@ -232,7 +267,7 @@ export class LabWorkflowMockService {
     };
     this.persist({
       ...current, results: [updated, ...current.results.filter(r => r.sampleId !== sampleId)],
-      samples: current.samples.map(s => s.id === sampleId ? { ...s, status: approved ? 'validated' : 'rejected' } : s)
+      samples: current.samples.map(s => s.id === sampleId ? { ...s, status: approved ? 'validated' : 'results-entered' } : s)
     });
     return updated;
   }

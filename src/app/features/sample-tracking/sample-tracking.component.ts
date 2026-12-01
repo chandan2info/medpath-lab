@@ -22,7 +22,7 @@ interface SampleRow extends Sample {
 }
 
 const PRIORITY_RANK: Record<Sample['priority'], number> = { stat: 0, urgent: 1, routine: 2 };
-const STATUS_RANK: Record<SampleStatus, number> = { critical: 0, rejected: 1, pending: 2, received: 3, processing: 4, ready: 5, dispatched: 6 };
+const STATUS_RANK: Record<SampleStatus, number> = { critical: 0, rejected: 1, 'correction-required': 2, pending: 3, received: 4, processing: 5, ready: 6, 'awaiting-validation': 7, validated: 8, 'report-ready': 9, dispatched: 10 };
 
 const FILTER_OPTS: { label: string; value: SampleStatus | 'all' | 'stat-priority' }[] = [
   { label: 'All samples', value: 'all' },
@@ -31,6 +31,11 @@ const FILTER_OPTS: { label: string; value: SampleStatus | 'all' | 'stat-priority
   { label: 'Received', value: 'received' },
   { label: 'Processing', value: 'processing' },
   { label: 'Ready for entry', value: 'ready' },
+  { label: 'Awaiting validation', value: 'awaiting-validation' },
+  { label: 'Correction required', value: 'correction-required' },
+  { label: 'Validated', value: 'validated' },
+  { label: 'Report ready', value: 'report-ready' },
+  { label: 'Dispatched', value: 'dispatched' },
   { label: 'Rejected', value: 'rejected' },
   { label: 'Critical', value: 'critical' },
 ];
@@ -165,7 +170,12 @@ export class SampleTrackingComponent {
   requestRecollection(): void { this.runSampleAction(id => this.svc.requestRecollection(id)); }
   canEnterResults(): boolean {
     const status = this.selectedSample()?.status;
-    return status === 'ready' || status === 'critical';
+    return status === 'ready' || status === 'critical' || status === 'correction-required';
+  }
+
+  canRejectSample(): boolean {
+    const status = this.selectedSample()?.status;
+    return status === 'pending' || status === 'received' || status === 'processing';
   }
 
   /** Clears search text and resets the status/priority filter back to "All". */

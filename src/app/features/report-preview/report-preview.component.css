@@ -501,6 +501,26 @@
   .rp-shell { display: block; }
   .rp-sheet-scroll { border: none; padding: 0; background: none; }
   .rpt-sheet { border: none; border-radius: 0; box-shadow: none; overflow: visible; }
+  .rpt-lab-name,
+  .rpt-lab-tag,
+  .rpt-lab-addr,
+  .rpt-report-date,
+  .rpt-test-hdr-left,
+  .rpt-test-hdr-id,
+  .rpt-pf-label,
+  .rpt-centre-title,
+  .rpt-tbl th,
+  .rpt-tbl td,
+  .rpt-unit,
+  .rpt-ref,
+  .rpt-qr-text,
+  .rpt-sig-pre,
+  .rpt-sig-name,
+  .rpt-sig-role,
+  .rpt-sig-reg { color: #1f2937 !important; }
+  .rpt-val-normal { color: #166534 !important; }
+  .rpt-val-high, .rpt-val-low { color: #92400e !important; }
+  .rpt-val-critical { color: #991b1b !important; }
   .rpt-hdr { padding: 10px 14px; }
   .rpt-pf { padding: 5px 8px; }
   .rpt-test-hdr { padding: 5px 14px; }

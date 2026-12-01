@@ -148,7 +148,7 @@ test('synthetic patient lifecycle flows from registration through history and re
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
-  await page.getByRole('button', { name: /Review/ }).click();
+  await page.getByRole('row').filter({ hasText: marker }).getByRole('button', { name: /Review/ }).click();
   const returnDialog = page.getByRole('dialog', { name: 'Review submitted results' });
   const dialogBounds = await returnDialog.evaluate(element => {
     const bounds = element.getBoundingClientRect();
@@ -161,6 +161,11 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.locator('#return-note').fill('Please verify the entered glucose value.');
   await page.getByRole('button', { name: 'Return for correction' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Results returned to Result Entry' })).toBeVisible();
+
+  await page.goto('/#/dashboard/tracking');
+  await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
+  await expect(page.getByRole('row').filter({ hasText: marker })).toContainText('Correction required');
+  await expect(page.getByRole('link', { name: 'Enter results' })).toBeVisible();
 
   await page.setViewportSize({ width: 975, height: 819 });
   await page.goto('/#/dashboard/results');
@@ -176,12 +181,33 @@ test('synthetic patient lifecycle flows from registration through history and re
   await resubmissionDialog.getByRole('button', { name: 'Go to Validation Queue' }).click();
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
-  await page.getByRole('button', { name: /Review/ }).click();
+  await page.getByRole('row').filter({ hasText: marker }).getByRole('button', { name: /Review/ }).click();
   await page.getByRole('button', { name: 'Approve results' }).click();
   await expect(page.getByRole('status').filter({ hasText: /approved|validated/i })).toBeVisible();
+  await page.goto('/#/dashboard/tracking');
+  await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
+  const validatedSampleRow = page.getByRole('row').filter({ hasText: marker });
+  await expect(validatedSampleRow).toContainText('Validated');
+
+  await page.goto('/#/dashboard/results');
+  await page.getByRole('button', { name: /^All/ }).click();
+  await page.getByRole('searchbox', { name: /Search result entry queue/ }).fill(marker);
+  const validatedResultRow = page.getByRole('row').filter({ hasText: marker });
+  await expect(validatedResultRow).toContainText('Validated');
+  await expect(validatedResultRow.getByRole('button', { name: 'Validated' })).toBeDisabled();
+
+  await page.goto('/#/dashboard/validation');
   await page.getByRole('tab', { name: /Validated/ }).click();
+  await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
   await page.getByRole('button', { name: 'Generate report' }).click();
   await expect(page.getByRole('status').filter({ hasText: /Report RPT-.* generated successfully/ })).toBeVisible();
+  await page.goto('/#/dashboard/tracking');
+  await page.getByRole('textbox', { name: 'Search samples' }).fill(marker);
+  await expect(page.getByRole('row').filter({ hasText: marker })).toContainText('Report ready');
+  await page.goto('/#/dashboard/results');
+  await page.getByRole('button', { name: /^All/ }).click();
+  await page.getByRole('searchbox', { name: /Search result entry queue/ }).fill(marker);
+  await expect(page.getByRole('row').filter({ hasText: marker })).toContainText('Report ready');
 
   await page.goto('/#/dashboard/history');
   await page.locator('input[placeholder^="Search patient, mobile"]').fill(marker);
@@ -189,16 +215,10 @@ test('synthetic patient lifecycle flows from registration through history and re
 
   await page.goto('/#/dashboard/reports');
   const reportSearch = page.getByRole('searchbox', { name: 'Search reports' });
-  const demoReportIds = [
-    'RPT-2406-041', 'RPT-2406-040', 'RPT-2406-039', 'RPT-2406-038',
-    'RPT-2406-037', 'RPT-2406-033', 'RPT-2406-030',
-  ];
-  await expect(page.locator('.lis-badge--danger')).toHaveText('8 reports');
-  for (const demoId of demoReportIds) {
-    await reportSearch.fill(demoId);
-    await expect(page.locator('.report-row')).toHaveCount(1);
-    await expect(page.locator('.rr-identifiers')).toContainText(demoId);
-  }
+  await expect(page.locator('.lis-badge--danger')).toHaveText('2 reports');
+  await reportSearch.fill('RPT-DEMO-001');
+  await expect(page.locator('.report-row')).toHaveCount(1);
+  await expect(page.locator('.rr-identifiers')).toContainText('RPT-DEMO-001');
   await reportSearch.fill(marker);
   const reportRow = page.getByRole('button').filter({ hasText: marker });
   await expect(reportRow).toBeVisible();

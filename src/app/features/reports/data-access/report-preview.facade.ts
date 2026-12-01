@@ -54,43 +54,42 @@ export interface ReportPreviewData {
   template:         'Standard Template' | 'Compact Template' | 'Detailed Template';
 }
 
-/** Default preview data — mirrors the KFT / Arun Pillai scenario used in mockups */
+/** Direct-route fallback uses the same synthetic patient as the seeded local workflow. */
+const PREVIEW_NOW = new Date();
+const PREVIEW_TIME = PREVIEW_NOW.toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
+const PREVIEW_DATE = PREVIEW_NOW.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
 const DEFAULT_DATA: ReportPreviewData = {
-  patientName:  'Arun Pillai',
-  patientId:    'PAT-2406-0316',
-  ageGender:    '61 years / Male',
-  referredBy:   'Dr. Suresh Menon',
-  sampleId:     'SMP-2406-087',
-  sampleType:   'Urine R/M',
-  collectedAt:  '27 Jun 2026, 09:20 PM',
-  reportedAt:   '27 Jun 2026, 11:05 PM',
-  priority:     'STAT',
+  patientName:  'Mira Das',
+  patientId:    'PAT-DEMO-003',
+  ageGender:    '42 years / Female',
+  referredBy:   'Self / Walk-in',
+  sampleId:     'SMP-DEMO-003',
+  sampleType:   'Whole blood',
+  collectedAt:  PREVIEW_TIME,
+  reportedAt:   PREVIEW_TIME,
+  priority:     'Routine',
 
-  testName:     'Kidney Function Test (KFT)',
-  testCode:     'KFT',
+  testName:     'HbA1c',
+  testCode:     'HBA',
   department:   'Biochemistry',
-  criticalNote: 'Critical value — Serum Potassium (K⁺) is significantly elevated. Referring physician has been notified. Fasting: Non-fasting. Specimen: Serum (Red top SST).',
+  criticalNote: null,
 
   params: [
-    { id:'cr',   name:'Serum creatinine',     value:'2.4',  unit:'mg/dL',  refLow:0.7, refHigh:1.3,  refLabel:'0.7 – 1.3',  flag:'high'     },
-    { id:'bun',  name:'Blood urea nitrogen',  value:'48',   unit:'mg/dL',  refLow:7,   refHigh:20,   refLabel:'7 – 20',     flag:'high'     },
-    { id:'k',    name:'Serum potassium (K⁺)', value:'6.8',  unit:'mEq/L',  refLow:3.5, refHigh:5.0,  refLabel:'3.5 – 5.0',  flag:'critical' },
-    { id:'na',   name:'Serum sodium (Na⁺)',   value:'138',  unit:'mEq/L',  refLow:136, refHigh:145,  refLabel:'136 – 145',  flag:'normal'   },
-    { id:'ua',   name:'Serum uric acid',      value:'5.2',  unit:'mg/dL',  refLow:3.5, refHigh:7.2,  refLabel:'3.5 – 7.2',  flag:'normal'   },
-    { id:'egfr', name:'eGFR (CKD-EPI)',       value:'32',   unit:'mL/min', refLow:60,  refHigh:null, refLabel:'≥ 60',       flag:'low'      },
+    { id:'hba-0', name:'HbA1c', value:'5.4', unit:'%', refLow:4.0, refHigh:5.6, refLabel:'4.0 – 5.6', flag:'normal' },
+    { id:'hba-1', name:'Estimated average glucose', value:'108', unit:'mg/dL', refLow:70, refHigh:126, refLabel:'70 – 126', flag:'normal' },
   ],
 
   labName:          'MedPath Diagnostics',
-  labAddress:       '123, Health Street, Medical Area, Bengaluru — 560001',
-  labPhone:         '+91 98765 43210',
-  labAccreditation: 'NABL Accredited',
-  authorisedBy:     'Dr. Priya Hegde',
-  authorisedRole:   'MD Pathology, MedPath Diagnostics',
-  authorisedReg:    'Reg. No. MCI-2019-048721',
+  labAddress:       'Configured in Settings',
+  labPhone:         'Configured in Settings',
+  labAccreditation: 'Not configured',
+  authorisedBy:     'Demo Pathologist',
+  authorisedRole:   'Synthetic sample record',
+  authorisedReg:    'Not configured',
 
-  reportDate:  '27 Jun 2026',
-  verifyUrl:   'rpt.medpath.in/SMP-2406-087',
-  invoiceId:   'INV-2406-0669',
+  reportDate:  PREVIEW_DATE,
+  verifyUrl:   'RPT-DEMO-001',
+  invoiceId:   'INV-DEMO-003',
 
   showRefRange:      true,
   showFlags:         true,

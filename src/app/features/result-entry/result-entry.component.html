@@ -24,6 +24,12 @@
       <div class="queue-kpi queue-kpi--validation" aria-label="Awaiting validation">
         <i aria-hidden="true" class="ti ti-shield-check"></i><span><strong>{{ queueCounts().validation }}</strong><small>Awaiting validation</small></span>
       </div>
+      <div class="queue-kpi queue-kpi--ready" aria-label="Validated results">
+        <i aria-hidden="true" class="ti ti-circle-check"></i><span><strong>{{ queueCounts().validated }}</strong><small>Validated</small></span>
+      </div>
+      <div class="queue-kpi queue-kpi--ready" aria-label="Reports ready">
+        <i aria-hidden="true" class="ti ti-file-check"></i><span><strong>{{ queueCounts().reportReady }}</strong><small>Report ready</small></span>
+      </div>
       <div class="queue-kpi queue-kpi--returned" aria-label="Returned for correction">
         <i aria-hidden="true" class="ti ti-corner-up-left"></i><span><strong>{{ queueCounts().returned }}</strong><small>Returned for correction</small></span>
       </div>
@@ -45,6 +51,9 @@
         <button type="button" [class.filter-chip--active]="queueFilter() === 'READY'" (click)="setQueueFilter('READY')">Ready for entry <span>{{ queueCounts().ready }}</span></button>
         <button type="button" [class.filter-chip--active]="queueFilter() === 'DRAFT'" (click)="setQueueFilter('DRAFT')">Drafts <span>{{ queueCounts().draft }}</span></button>
         <button type="button" [class.filter-chip--active]="queueFilter() === 'VALIDATION'" (click)="setQueueFilter('VALIDATION')">Awaiting validation <span>{{ queueCounts().validation }}</span></button>
+        <button type="button" [class.filter-chip--active]="queueFilter() === 'VALIDATED'" (click)="setQueueFilter('VALIDATED')">Validated <span>{{ queueCounts().validated }}</span></button>
+        <button type="button" [class.filter-chip--active]="queueFilter() === 'REPORT_READY'" (click)="setQueueFilter('REPORT_READY')">Report ready <span>{{ queueCounts().reportReady }}</span></button>
+        <button type="button" [class.filter-chip--active]="queueFilter() === 'DISPATCHED'" (click)="setQueueFilter('DISPATCHED')">Dispatched <span>{{ queueCounts().dispatched }}</span></button>
         <button type="button" [class.filter-chip--active]="queueFilter() === 'RETURNED'" (click)="setQueueFilter('RETURNED')">Returned for correction <span>{{ queueCounts().returned }}</span></button>
         <button type="button" [class.filter-chip--active]="queueFilter() === 'NOT_READY'" (click)="setQueueFilter('NOT_READY')">Not ready <span>{{ queueCounts().notReady }}</span></button>
       </div>
@@ -58,8 +67,8 @@
                 <td><strong class="queue-order-id">{{ row.sample.id }}</strong><small class="queue-subline">{{ row.sample.priority | titlecase }} priority</small></td>
                 <td><div class="queue-test-tags" [attr.aria-label]="row.sample.tests.length + ' ordered tests'">@for (test of row.sample.tests.slice(0, 4); track test) { <span>{{ test }}</span> }@if (row.sample.tests.length > 4) { <span class="queue-test-tags__more" tabindex="0" [attr.aria-label]="'Remaining tests: ' + row.sample.tests.slice(4).join(', ')">+{{ row.sample.tests.length - 4 }} more<span class="queue-test-tooltip" role="tooltip">{{ row.sample.tests.slice(4).join(', ') }}</span></span> }</div></td>
                 <td>{{ row.sample.collectedAt || '—' }}</td>
-                <td><span class="queue-status" [class.queue-status--ready]="row.state === 'READY'" [class.queue-status--draft]="row.state === 'DRAFT'" [class.queue-status--validation]="row.state === 'VALIDATION'" [class.queue-status--returned]="row.state === 'RETURNED'" [class.queue-status--waiting]="row.state === 'NOT_READY'">{{ row.state === 'READY' ? 'Ready for entry' : row.state === 'DRAFT' ? 'Draft in progress' : row.state === 'VALIDATION' ? 'Awaiting validation' : row.state === 'RETURNED' ? 'Returned for correction' : (row.sample.status | titlecase) }}</span></td>
-                <td><button type="button" class="queue-enter-button" [disabled]="row.state === 'NOT_READY' || row.state === 'VALIDATION'" (click)="openQueueSample(row.sample)"><i class="ti" [ngClass]="row.state === 'DRAFT' ? 'ti-player-play' : row.state === 'RETURNED' ? 'ti-corner-up-left' : 'ti-writing'"></i>{{ row.state === 'DRAFT' ? 'Resume' : row.state === 'RETURNED' ? 'Correct results' : row.state === 'VALIDATION' ? 'Submitted' : row.state === 'NOT_READY' ? 'Unavailable' : 'Enter results' }}</button></td>
+                <td><span class="queue-status" [class.queue-status--ready]="row.state === 'READY' || row.state === 'VALIDATED' || row.state === 'REPORT_READY' || row.state === 'DISPATCHED'" [class.queue-status--draft]="row.state === 'DRAFT'" [class.queue-status--validation]="row.state === 'VALIDATION'" [class.queue-status--returned]="row.state === 'RETURNED'" [class.queue-status--waiting]="row.state === 'NOT_READY'">{{ row.state === 'READY' ? 'Ready for entry' : row.state === 'DRAFT' ? 'Draft in progress' : row.state === 'VALIDATION' ? 'Awaiting validation' : row.state === 'RETURNED' ? 'Returned for correction' : row.state === 'VALIDATED' ? 'Validated' : row.state === 'REPORT_READY' ? 'Report ready' : row.state === 'DISPATCHED' ? 'Dispatched' : (row.sample.status | titlecase) }}</span></td>
+                <td><button type="button" class="queue-enter-button" [disabled]="row.state === 'NOT_READY' || row.state === 'VALIDATION' || row.state === 'VALIDATED' || row.state === 'REPORT_READY' || row.state === 'DISPATCHED'" (click)="openQueueSample(row.sample)"><i class="ti" [ngClass]="row.state === 'DRAFT' ? 'ti-player-play' : row.state === 'RETURNED' ? 'ti-corner-up-left' : 'ti-writing'"></i>{{ row.state === 'DRAFT' ? 'Resume' : row.state === 'RETURNED' ? 'Correct results' : row.state === 'VALIDATION' ? 'Submitted' : row.state === 'NOT_READY' ? 'Unavailable' : row.state === 'VALIDATED' ? 'Validated' : row.state === 'REPORT_READY' ? 'Report ready' : row.state === 'DISPATCHED' ? 'Dispatched' : 'Enter results' }}</button></td>
               </tr>
             } @empty {
               <tr><td colspan="6"><div class="result-queue-empty"><i class="ti ti-inbox"></i><strong>No matching samples</strong><span>Try another filter or search term.</span></div></td></tr>

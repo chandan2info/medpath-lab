@@ -49,6 +49,7 @@
     }
     .tube-dot__code { font-size:8px; font-weight:700; color:#fff; text-shadow:0 0 2px rgba(0,0,0,.5); pointer-events:none; }
     .prio-label { font-size:11px; color:var(--text-secondary); }
+    .prio-label--urgent { color:var(--lis-warning); font-weight:700; }
     .eta-urgent { color:var(--lis-danger,#E24B4A); font-weight:500; }
 
     /* Detail panel */

@@ -83,7 +83,7 @@ describe('ReportsFacade workflow integration', () => {
     const report = createValidatedReport();
     store.generateReport(sampleId);
 
-    expect(reports.reports().some(row => row.id === 'RPT-2406-041')).toBeTrue();
+    expect(reports.reports().some(row => row.id === 'RPT-DEMO-001')).toBeTrue();
     expect(reports.reports().filter(row => row.id === report.id).length).toBe(1);
     expect(reports.reports().find(row => row.id === report.id)).toEqual(jasmine.objectContaining({
       patientName: 'Synthetic Report', patientId, test: 'CBC — Complete blood count', status: 'generated',
@@ -117,9 +117,7 @@ describe('ReportsFacade workflow integration', () => {
   });
 
   it('exposes composite report tests as individual names for the compact preview header', () => {
-    expect(reports.getReportDetail('RPT-2406-038')?.testNames).toEqual([
-      'Complete Blood Count (CBC)', 'ESR',
-    ]);
+    expect(reports.getReportDetail('RPT-DEMO-001')?.testNames).toEqual(['HbA1c']);
   });
 
   it('reconstructs supported profile metadata for a legacy report with values only', () => {
@@ -139,7 +137,7 @@ describe('ReportsFacade workflow integration', () => {
     expect(store.reports().find(item => item.id === report.id)?.status).toBe('dispatched');
     expect(reports.reports().find(item => item.id === report.id)?.status).toBe('dispatched');
     const [key, raw] = (Storage.prototype.setItem as jasmine.Spy).calls.mostRecent().args;
-    expect(key).toBe('medpath.workflow.mock.v1');
+    expect(key).toBe('medpath.workflow.demo.v2');
     expect(JSON.parse(raw).reports.find((item: { id: string }) => item.id === report.id).status).toBe('dispatched');
   });
 
