@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -27,30 +27,34 @@ export class MobileTabBarComponent {
   readonly moreOpen = signal(false);
   private readonly currentUrl = signal(this.router.url);
 
-  readonly navItems: MobileNavItem[] = [
+  // Keep the five most-used workflow destinations visible on every mobile page.
+  readonly primaryItems: MobileNavItem[] = [
     { label: 'Home', icon: 'ti-home', route: '/dashboard/home', group: 'Workspace' },
-    { label: 'Register Patient', icon: 'ti-user-plus', route: '/dashboard/registration', group: 'Patient workflow' },
+    { label: 'Registration', icon: 'ti-user-plus', route: '/dashboard/registration', group: 'Patient workflow' },
+    { label: 'Sample Collection', icon: 'ti-droplet', route: '/dashboard/collection', group: 'Lab workflow' },
+    { label: 'Sample Tracking', icon: 'ti-timeline', route: '/dashboard/tracking', group: 'Lab workflow' },
+    { label: 'Reports', icon: 'ti-file-text', route: '/dashboard/reports', group: 'Lab workflow' },
+  ];
+
+  readonly moreItems: MobileNavItem[] = [
     { label: 'Test Order', icon: 'ti-test-pipe', route: '/dashboard/test-order', group: 'Patient workflow' },
     { label: 'Review Order', icon: 'ti-clipboard-check', route: '/dashboard/review-order', group: 'Patient workflow' },
     { label: 'Billing', icon: 'ti-receipt', route: '/dashboard/billing', group: 'Patient workflow' },
-    { label: 'Sample Collection', icon: 'ti-droplet', route: '/dashboard/collection', group: 'Lab workflow' },
-    { label: 'Sample Tracking', icon: 'ti-timeline', route: '/dashboard/tracking', group: 'Lab workflow' },
     { label: 'Result Entry', icon: 'ti-edit', route: '/dashboard/results', group: 'Lab workflow' },
     { label: 'Result Validation', icon: 'ti-shield-check', route: '/dashboard/validation', group: 'Lab workflow' },
-    { label: 'Reports', icon: 'ti-file-text', route: '/dashboard/reports', group: 'Lab workflow' },
     { label: 'Report Preview', icon: 'ti-file-description', route: '/dashboard/report-preview', group: 'Lab workflow' },
     { label: 'Patient History', icon: 'ti-history', route: '/dashboard/history', group: 'Records' },
     { label: 'Analytics', icon: 'ti-chart-bar', route: '/dashboard/analytics', group: 'Records' },
     { label: 'Settings', icon: 'ti-settings', route: '/dashboard/settings', group: 'Records' },
   ];
 
-  readonly activeItem = computed(() => {
+  isActive(route: string): boolean {
     const url = this.currentUrl().split('?')[0].split('#')[0];
-    return this.navItems.find(item => url === item.route || url.startsWith(item.route + '/'))
-      ?? this.navItems[0];
-  });
+    return url === route || url.startsWith(route + '/');
+  }
 
-  readonly moreItems = computed(() => this.navItems.filter(item => item !== this.activeItem()));
+  openMore(): void { this.moreOpen.set(true); }
+  closeMore(): void { this.moreOpen.set(false); }
 
   constructor() {
     this.router.events
@@ -63,7 +67,4 @@ export class MobileTabBarComponent {
         this.closeMore();
       });
   }
-
-  openMore(): void { this.moreOpen.set(true); }
-  closeMore(): void { this.moreOpen.set(false); }
 }
