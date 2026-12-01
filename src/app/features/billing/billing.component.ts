@@ -142,15 +142,14 @@ export class BillingComponent implements OnInit {
   confirmPayment(): void {
     if (this.discountPct() > 0 && !this.discountReason()) return;
     const minimumCollectionPayment = Math.min(100, this.grandTotal());
-    if (this.advance() < minimumCollectionPayment) {
-      window.alert(`Please receive at least ₹${minimumCollectionPayment.toFixed(2)} before proceeding to sample collection.`);
-      return;
-    }
     this.saving.set(true);
     try {
       this.saveInvoice();
       this.saving.set(false);
       this.showReceipt.set(true);
+      if (this.advance() < minimumCollectionPayment) {
+        window.alert(`Invoice saved. Receive at least ₹${minimumCollectionPayment.toFixed(2)} to make this patient eligible for sample collection.`);
+      }
     } catch (error) {
       this.saving.set(false);
       window.alert(error instanceof Error ? error.message : 'Unable to save invoice.');
