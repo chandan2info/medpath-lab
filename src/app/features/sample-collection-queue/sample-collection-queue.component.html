@@ -8,7 +8,9 @@
 <div class="collection-queue-table-wrap">
   <div class="collection-table-toolbar">
     <div class="collection-tabs" role="tablist" aria-label="Collection status">
+      @if (!fromBilling) {
       <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'all'" [class.active]="activeTab() === 'all'" (click)="setTab('all')">All ({{ allCount() }})</button>
+      }
       <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'to-collect'" [class.active]="activeTab() === 'to-collect'" (click)="setTab('to-collect')">To Collect ({{ toCollectCount() }})</button>
       <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'in-collection'" [class.active]="activeTab() === 'in-collection'" (click)="setTab('in-collection')">In Collection ({{ inCollectionCount() }})</button>
       <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'collected'" [class.active]="activeTab() === 'collected'" (click)="setTab('collected')">Collected ({{ collectedCount() }})</button>

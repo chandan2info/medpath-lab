@@ -31,7 +31,7 @@ const NAV: NavEntry[] = [
   { label: 'Billing',              route: '/dashboard/billing',      icon: 'file-invoice', badge: 'billing' },
 
   { caption: 'Lab Workflow' },
-  { label: 'Sample Collection',    route: '/dashboard/collection',   icon: 'droplet'       },
+  { label: 'Sample Collection',    route: '/dashboard/collection?source=billing', icon: 'droplet'       },
   { label: 'Sample Tracking',      route: '/dashboard/tracking',     icon: 'timeline',     badge: 'tracking' },
   { label: 'Result Entry',         route: '/dashboard/results',     icon: 'writing'       },
   { label: 'Result Validation',    route: '/dashboard/validation',  icon: 'clipboard-check' },

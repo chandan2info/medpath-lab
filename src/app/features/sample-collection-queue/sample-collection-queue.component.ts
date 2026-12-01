@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe } from '@angular/common';
 import { LabWorkflowFacade } from '../workflow/data-access/lab-workflow.facade';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
@@ -22,7 +22,9 @@ export class SampleCollectionQueueComponent {
   private readonly workflow = inject(LabWorkflowFacade);
   private readonly flow = inject(PatientFlowFacade);
   private readonly router = inject(Router);
-  readonly activeTab = signal<CollectionFilter>('all');
+  private readonly route = inject(ActivatedRoute);
+  readonly fromBilling = this.route.snapshot.queryParamMap.get('source') === 'billing';
+  readonly activeTab = signal<CollectionFilter>(this.fromBilling ? 'to-collect' : 'all');
   readonly search = signal('');
 
   readonly rows = computed<QueueRow[]>(() => {
