@@ -41,7 +41,14 @@
               <td class="money">{{ row.invoice.total | currency:'INR':'symbol':'1.0-0' }}</td>
               <td class="money paid-amount">{{ row.invoice.amountReceived | currency:'INR':'symbol':'1.0-0' }}</td>
               <td class="money" [class.amount-warning]="row.invoice.balanceDue > 0">{{ row.invoice.balanceDue | currency:'INR':'symbol':'1.0-0' }}</td>
-              <td><span class="status-pill" [ngClass]="'status-pill--' + row.invoice.status">{{ statusLabel(row) }}</span></td>
+              <td>
+                <span class="status-pill" [ngClass]="'status-pill--' + row.invoice.status">{{ statusLabel(row) }}</span>
+                @if (activeView() === 'outstanding') {
+                  <small class="collection-eligibility" [class.collection-eligibility--ready]="row.collectionEligible">
+                    {{ row.collectionEligible ? 'Collection eligible' : 'Below ₹' + row.visitMinimumPayment + ' visit minimum' }}
+                  </small>
+                }
+              </td>
               <td class="actions-column"><div class="row-actions">
                 @if (row.invoice.balanceDue > 0) {
                   <button type="button" class="billing-collect-button" (click)="openPayment(row)" [attr.aria-label]="'Collect payment for invoice ' + row.invoice.id"><i class="ti ti-cash"></i><span>Collect</span></button>
