@@ -15,7 +15,7 @@
 //  (For the lab-wide queue view, see Sample Tracking.)
 // ─────────────────────────────────────────────
 import { Component, signal, computed, inject, ChangeDetectionStrategy, HostListener, ElementRef, OnInit } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
@@ -101,6 +101,7 @@ export class SampleCollectionComponent implements OnInit {
   timePickerExpanded = signal(false);
   readonly datePickerPosition = signal({ top: 0, left: 0, width: 320, maxHeight: 360 });
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
   private readonly sampleTracking = inject(SampleTrackingFacade);
   private readonly workflowStore = inject(LabWorkflowFacade);
   readonly createdSampleId = signal<string | null>(null);
@@ -438,12 +439,17 @@ export class SampleCollectionComponent implements OnInit {
   get patient() { return this.flow.patient(); }
 
   ngOnInit(): void {
+    const visitId = this.route.snapshot.paramMap.get('visitId');
+    if (visitId && !this.flow.restoreVisitWorkflow(visitId)) {
+      this.router.navigate(['/dashboard/collection']);
+      return;
+    }
     if (!this.flow.patient()) {
-      this.router.navigate(['/dashboard/registration']);
+      this.router.navigate(['/dashboard/collection']);
       return;
     }
     if (this.flow.selectedTests().length === 0) {
-      this.router.navigate(['/dashboard/test-order']);
+      this.router.navigate(['/dashboard/collection']);
     }
   }
   get patientInitials(): string {
