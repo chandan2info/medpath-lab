@@ -51,7 +51,8 @@ export class MobileTabBarComponent implements AfterViewInit {
   ];
 
   ngAfterViewInit(): void {
-    const navigation = this.host.nativeElement.querySelector<HTMLElement>('.mobile-tab-bar');
+    const hostElement = this.host.nativeElement as HTMLElement;
+    const navigation = hostElement.querySelector('.mobile-tab-bar') as HTMLElement | null;
     if (!navigation) return;
 
     const updateNavigationSize = (): void => {
