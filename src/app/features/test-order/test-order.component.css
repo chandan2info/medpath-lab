@@ -401,29 +401,52 @@
   }
 }
 
-/* Resolved mobile order footer: keep the action panel visible without a
-   large artificial gap. Desktop and tablet retain the inline footer. */
+
+/* Mobile order layout: allow page-level vertical scrolling and let the fixed
+   bottom navigation own its own safe-area space. The order summary remains
+   anchored immediately above that navigation, without covering catalogue
+   content or relying on device-specific pixel offsets. */
 @media (max-width: 700px) {
-  :host { padding-bottom: 0; }
+  :host {
+    display: flex;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .catalogue-shell {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
 
   .test-list {
-    padding-bottom: 300px;
-    scroll-padding-bottom: 300px;
+    height: auto;
+    min-height: 0;
+    max-height: min(58dvh, 560px);
+    overflow-y: auto;
+    overscroll-behavior-y: auto;
     -webkit-overflow-scrolling: touch;
+    padding-bottom: 12px;
+    scroll-padding-bottom: 12px;
   }
 
   .selection-footer {
-    position: fixed;
+    position: sticky;
     z-index: 45;
-    left: 12px;
-    right: 12px;
-    bottom: 6px;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: 9px;
-    margin: 0;
+    margin: 12px 0 0;
     padding: 11px 12px;
     border: 1px solid var(--border-color);
     border-radius: 14px;
@@ -465,17 +488,35 @@
   }
 
   .drafts-panel {
-    bottom: calc(100% + 10px);
-    z-index: 55;
+    position: fixed;
+    right: 12px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    z-index: 100;
+    width: calc(100vw - 24px);
+    max-height: min(54dvh, 420px);
+  }
+
+  .order-feedback {
+    position: relative;
+    z-index: 46;
   }
 }
 
 @media (max-width: 480px) {
-  :host { padding-bottom: 0; }
-  .selection-footer { left: 9px; right: 9px; bottom: 6px; padding: 11px; gap: 10px; }
+  .selection-footer {
+    left: auto;
+    right: auto;
+    width: 100%;
+    padding: 11px;
+    gap: 10px;
+  }
+
   .selection-actions { gap: 7px; }
   .selection-actions .lis-btn { min-height: 40px; font-size: 11px; }
   .selection-actions .review-btn { min-height: 50px; font-size: 13px; }
-  .test-list { padding-bottom: 300px; scroll-padding-bottom: 300px; }
-  .drafts-panel { bottom: calc(100% + 10px); }
+  .drafts-panel {
+    right: 8px;
+    width: calc(100vw - 16px);
+    max-height: min(50dvh, 360px);
+  }
 }
