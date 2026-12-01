@@ -82,11 +82,13 @@
       <div class="lis-card reg-card" aria-label="Personal details">
         <div class="lis-card__header">
           <i class="ti ti-user lis-card-icon" aria-hidden="true"></i>
-          <h2 class="lis-card__title">{{ isEditingExistingPatient() ? 'Edit Patient Details' : (showNewPatientForm() ? 'Personal Details' : 'Find Patient') }}</h2>
-          <div class="mini-steps" aria-label="Form sub-steps">
-            <span class="mini-step mini-step--active">Personal</span>
-            <span class="mini-step">Clinical</span>
-          </div>
+          <h2 class="lis-card__title">{{ isEditingExistingPatient() ? 'Edit Patient Details' : (showNewPatientForm() ? 'Personal Details' : (selectedExistingPatient() ? 'Patient Selected' : 'Patient Lookup')) }}</h2>
+          @if (showNewPatientForm()) {
+            <div class="mini-steps" aria-label="Form sub-steps">
+              <span class="mini-step mini-step--active">Personal</span>
+              <span class="mini-step">Clinical</span>
+            </div>
+          }
         </div>
 
         <!-- Registration progress summary — required-fields readout -->
@@ -182,8 +184,18 @@
           } @else {
             <div class="patient-search-panel__note">
               <i class="ti ti-info-circle" aria-hidden="true"></i>
-              Search the patient directory. If no record exists, you can register a new patient.
+              Search the patient directory before creating a new profile.
               <span class="patient-search-panel__demo">Demo directory until patient API integration.</span>
+            </div>
+            <div class="patient-search-create">
+              <div class="patient-search-create__copy">
+                <strong>New to this lab?</strong>
+                <span>No existing patient record? Create a new patient profile.</span>
+              </div>
+              <button type="button" class="lis-btn lis-btn--primary lis-btn--sm"
+                (click)="startNewPatientRegistration()">
+                <i class="ti ti-user-plus" aria-hidden="true"></i> Register New Patient
+              </button>
             </div>
           }
         </section>
