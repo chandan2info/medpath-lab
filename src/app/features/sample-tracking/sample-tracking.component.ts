@@ -53,5 +53,5 @@ export class SampleTrackingComponent {
  clearFilters():void{this.pageIndex.set(0);this.searchQ.set('');this.activeTab.set('all');this.priorityFilter.set('all');this.exactStatusFilter.set('all');this.dateFilter.set('all');this.syncSelection();}
  clearSearch():void{this.updateSearch('');this.clearSpin.set(true);setTimeout(()=>this.clearSpin.set(false),350);}
  initials(n:string):string{const p=n.trim().split(/\s+/).filter(Boolean);return p.length?(p[0][0]+(p[1]?.[0]??'')).toUpperCase():'?';}
- printLabels():void{window.print();}
+ printLabels():void{if(!this.sortedSamples().length)return;window.print();}
 }
