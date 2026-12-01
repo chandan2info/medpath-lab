@@ -241,3 +241,24 @@
   .result-queue-kpis{grid-template-columns:minmax(0,1fr)}
   .result-queue-kpis .queue-kpi{min-height:62px}
 }
+
+
+/* Returned-for-correction is a distinct actionable workflow queue. */
+.result-queue-filters .queue-filter-returned:not(.active){
+  border-color:color-mix(in srgb,var(--lis-warning) 35%,var(--border-color));
+  color:color-mix(in srgb,var(--lis-warning) 82%,var(--text-primary));
+  background:color-mix(in srgb,var(--lis-warning) 5%,var(--body-bg));
+}
+.result-queue-filters .queue-filter-returned:not(.active) span{
+  background:color-mix(in srgb,var(--lis-warning) 14%,transparent);
+  color:var(--lis-warning);
+}
+.result-queue-filters .queue-filter-returned.active{
+  border-color:var(--lis-warning);
+  background:var(--lis-warning);
+  color:#21180b;
+}
+.result-queue-filters .queue-filter-returned.active span{
+  background:rgba(0,0,0,.12);
+  color:#21180b;
+}
