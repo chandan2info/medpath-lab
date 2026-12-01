@@ -22,7 +22,7 @@ const EMPTY_ORDERED_TEST: MockOrderedTest = {
   status: 'PENDING', parameters: [],
 };
 type ResultQueueState = 'READY' | 'DRAFT' | 'VALIDATION' | 'RETURNED' | 'VALIDATED' | 'REPORT_READY' | 'DISPATCHED' | 'NOT_READY';
-type ResultQueueFilter = 'ALL' | 'READY_GROUP' | 'DRAFT_GROUP' | 'REVIEW_GROUP' | 'COMPLETED_GROUP' | 'NOT_READY_GROUP' | ResultQueueState;
+type ResultQueueFilter = 'ALL' | 'READY_GROUP' | 'DRAFT_GROUP' | 'RETURNED_GROUP' | 'REVIEW_GROUP' | 'COMPLETED_GROUP' | 'NOT_READY_GROUP' | ResultQueueState;
 
 @Component({
   selector: 'app-result-entry',
@@ -61,7 +61,8 @@ export class ResultEntryComponent implements OnInit {
     }).filter(row => {
       const matchesGroup = filter === 'ALL'
         || (filter === 'READY_GROUP' && row.state === 'READY')
-        || (filter === 'DRAFT_GROUP' && (row.state === 'DRAFT' || row.state === 'RETURNED'))
+        || (filter === 'DRAFT_GROUP' && row.state === 'DRAFT')
+        || (filter === 'RETURNED_GROUP' && row.state === 'RETURNED')
         || (filter === 'REVIEW_GROUP' && (row.state === 'VALIDATION' || row.state === 'VALIDATED'))
         || (filter === 'COMPLETED_GROUP' && (row.state === 'REPORT_READY' || row.state === 'DISPATCHED'))
         || (filter === 'NOT_READY_GROUP' && row.state === 'NOT_READY')
@@ -81,7 +82,8 @@ export class ResultEntryComponent implements OnInit {
     return {
       all: rows.length,
       ready: rows.filter(s => s === 'READY').length,
-      drafts: rows.filter(s => s === 'DRAFT' || s === 'RETURNED').length,
+      drafts: rows.filter(s => s === 'DRAFT').length,
+      returned: rows.filter(s => s === 'RETURNED').length,
       review: rows.filter(s => s === 'VALIDATION' || s === 'VALIDATED').length,
       completed: rows.filter(s => s === 'REPORT_READY' || s === 'DISPATCHED').length,
       notReady: rows.filter(s => s === 'NOT_READY').length,
