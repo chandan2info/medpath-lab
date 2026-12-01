@@ -856,3 +856,96 @@ section.lis-card[aria-labelledby="quick-actions-title"] {
   .kpi-grid { gap: 8px; }
   .worklist-table { min-width: 560px; }
 }
+
+
+/* Patient search results float over the dashboard instead of resizing the hero. */
+.home-hero {
+  position: relative;
+  z-index: 4;
+  overflow: visible;
+}
+.home-hero__search {
+  position: relative;
+  z-index: 6;
+  align-items: flex-start;
+}
+.home-hero__search .home-patient-lookup {
+  position: relative;
+  z-index: 2;
+}
+.home-patient-lookup__results,
+.home-patient-lookup__empty {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 13px;
+  background: var(--bg-surface);
+  box-shadow: 0 18px 42px rgba(8, 12, 28, .34);
+}
+.home-patient-lookup__results {
+  max-height: min(330px, 45vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong, var(--border)) transparent;
+}
+.home-patient-lookup__results-head {
+  position: sticky;
+  top: -12px;
+  z-index: 1;
+  margin: -12px -12px 8px;
+  padding: 11px 12px 9px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+.home-patient-lookup__list { gap: 6px; }
+.home-patient-row {
+  display: grid;
+  grid-template-columns: 34px minmax(120px, 1.2fr) minmax(90px, .9fr) minmax(70px, .55fr) minmax(105px, 1fr) auto;
+  gap: 10px;
+  padding: 8px 9px;
+}
+.home-patient-row__avatar { width: 32px; height: 32px; flex-basis: 32px; }
+.home-patient-row__identity { min-width: 0; }
+.home-patient-row__meta { min-width: 0; overflow-wrap: anywhere; }
+.home-patient-row__actions { margin-left: 0; }
+.home-patient-row__actions .lis-btn,
+.home-patient-row__view { min-height: 36px; height: 36px; }
+.home-patient-lookup__empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.home-hero:has(.home-patient-lookup__results),
+.home-hero:has(.home-patient-lookup__empty) { z-index: 12; }
+.kpi-grid,
+.dashboard-metric-note,
+.home-row2,
+section.lis-card[aria-labelledby="quick-actions-title"] {
+  position: relative;
+  z-index: 1;
+}
+@media (max-width: 900px) {
+  .home-patient-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .home-patient-row__identity { flex: 1 1 140px; }
+  .home-patient-row__meta { flex: 1 1 100px; }
+  .home-patient-row__actions { margin-left: auto; }
+}
+@media (max-width: 600px) {
+  .home-patient-lookup__results,
+  .home-patient-lookup__empty {
+    left: -4px;
+    right: -4px;
+    max-height: 55vh;
+    overflow-y: auto;
+  }
+  .home-patient-lookup__empty { align-items: flex-start; }
+}
