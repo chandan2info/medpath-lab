@@ -1,13 +1,29 @@
-<!-- Page header -->
-<div class="page-header">
+<!-- Home dashboard heading -->
+<div class="page-header home-page-heading">
   <div>
+    <p class="home-eyebrow">MEDPATH LIS · LAB WORKSPACE</p>
     <h1 class="page-title">Home</h1>
     <p class="page-sub">{{ today() }} · Lab open 8:00 AM – 8:00 PM</p>
   </div>
+  <div class="home-heading-status"><span class="home-live-dot"></span> Workspace overview</div>
 </div>
 
-<!-- Primary patient lookup: the first action on the Home workspace. -->
-<section class="home-patient-lookup lis-card" aria-labelledby="home-patient-lookup-title">
+<!-- Unified welcome and patient search hero -->
+<section class="home-hero" aria-label="Welcome and patient search">
+  <div class="home-hero__welcome">
+    <div>
+      <p class="home-eyebrow">TODAY AT YOUR LAB</p>
+      <h2>Good morning, {{ session.operator()?.name?.split(' ')?.[0] ?? 'Operator' }}.</h2>
+      <p>Manage patients, tests, samples and reports from one workspace.</p>
+    </div>
+    <div class="home-hero__totals">
+      <div><strong>{{ dash.stats().samples }}</strong><span>Samples logged</span></div>
+      <div><strong>{{ dash.stats().reportsDone }}</strong><span>Reports done</span></div>
+      <div><strong>{{ dash.stats().revenue }}</strong><span>Revenue today</span></div>
+    </div>
+  </div>
+  <div class="home-hero__search">
+    <section class="home-patient-lookup lis-card" aria-labelledby="home-patient-lookup-title">
   <div class="home-patient-lookup__intro">
     <span class="home-patient-lookup__icon"><i class="ti ti-users" aria-hidden="true"></i></span>
     <div class="home-patient-lookup__copy">
@@ -76,37 +92,9 @@
   }
 </section>
 
-<!-- Welcome band -->
-<div class="welcome-band" role="region" aria-label="Day summary">
-  <div class="wb-left">
-    <div class="wb-greet">Good morning, {{ session.operator()?.name?.split(' ')?.[0] ?? 'Operator' }}.</div>
-    <div class="wb-sub">
-      {{ dash.stats().samples }} samples logged today · {{ dash.kpis()[2].value }} reports ready to dispatch ·
-      {{ statPendingCount() }} STAT pending.
-    </div>
-    <div class="wb-pills" aria-label="Today's operational highlights">
-      <span class="wb-pill"><i class="ti ti-users" aria-hidden="true"></i> {{ dash.kpis()[0].value }} patients today</span>
-      <span class="wb-pill"><i class="ti ti-bolt" aria-hidden="true"></i> {{ statPendingCount() }} STAT pending</span>
-      <span class="wb-pill"><i class="ti ti-certificate" aria-hidden="true"></i> NABL Accredited</span>
-    </div>
+
   </div>
-  <div class="wb-stats" aria-label="Today's totals">
-    <div class="wb-stat">
-      <div class="wb-stat-val">{{ dash.stats().revenue }}</div>
-      <div class="wb-stat-lbl">Revenue today</div>
-    </div>
-    <div class="wb-divider" aria-hidden="true"></div>
-    <div class="wb-stat">
-      <div class="wb-stat-val">{{ dash.stats().samples }}</div>
-      <div class="wb-stat-lbl">Samples logged</div>
-    </div>
-    <div class="wb-divider" aria-hidden="true"></div>
-    <div class="wb-stat">
-      <div class="wb-stat-val">{{ dash.stats().reportsDone }}</div>
-      <div class="wb-stat-lbl">Reports done</div>
-    </div>
-  </div>
-</div>
+</section>
 
 <!-- KPI grid -->
 <section class="kpi-grid" aria-label="Key metrics">
