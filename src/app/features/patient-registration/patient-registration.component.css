@@ -2098,7 +2098,7 @@
 
   .reg-form-wrap .form-actions {
     position: sticky;
-    bottom: calc(70px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(104px + env(safe-area-inset-bottom, 0px));
     z-index: 5;
     display: flex;
     flex-wrap: nowrap;
