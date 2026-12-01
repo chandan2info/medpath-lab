@@ -21,7 +21,7 @@
     max-height: none;
     overflow-x: hidden;
     overflow-y: visible;
-    padding-bottom: calc(var(--mobile-tab-bar-height, 0px) + 5dvh);
+    padding-bottom: calc(var(--mobile-tab-bar-height, 0px) + 15dvh);
     overscroll-behavior-y: auto;
     -webkit-overflow-scrolling: touch;
   }
