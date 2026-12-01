@@ -33,7 +33,7 @@
     overflow-x: hidden;
     overflow-y: auto;
     padding-bottom: calc(
-      var(--mobile-tab-bar-height, 0px) + clamp(1rem, 3dvh, 2rem)
+      var(--mobile-tab-bar-height, 0px) + clamp(0.95rem, 2.85dvh, 1.9rem)
     );
     overscroll-behavior-y: auto;
     -webkit-overflow-scrolling: touch;
