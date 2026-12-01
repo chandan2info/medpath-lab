@@ -547,3 +547,16 @@
     display: none !important;
   }
 }
+
+
+/* Keep the final order action clear of the fixed mobile tab bar.
+   This trailing space is part of the page content, so users can scroll the
+   entire action button above the navigation instead of it being covered. */
+@media (max-width: 700px) {
+  .selection-footer {
+    position: relative;
+    z-index: 1;
+    margin-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+    scroll-margin-bottom: calc(104px + env(safe-area-inset-bottom, 0px));
+  }
+}
