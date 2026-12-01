@@ -210,3 +210,29 @@ section.lis-card[aria-labelledby="quick-actions-title"] {
   );
   border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
 }
+
+
+/* Final contrast correction: use the theme's canonical text tokens.
+   !important prevents earlier welcome-band white-text rules from winning
+   when palette/theme styles are combined. */
+.welcome-band {
+  background: color-mix(in srgb, var(--bg-page) 88%, var(--primary) 12%) !important;
+  border: 1px solid color-mix(in srgb, var(--border-strong) 72%, var(--primary) 28%) !important;
+  box-shadow: var(--shadow-card) !important;
+}
+.welcome-band .wb-greet,
+.welcome-band .wb-stat-val {
+  color: var(--text-base) !important;
+}
+.welcome-band .wb-sub,
+.welcome-band .wb-stat-lbl {
+  color: var(--text-muted) !important;
+}
+.welcome-band .wb-pill {
+  color: var(--text-base) !important;
+  background: color-mix(in srgb, var(--bg-surface) 82%, var(--primary) 18%) !important;
+  border: 1px solid color-mix(in srgb, var(--border) 72%, var(--primary) 28%) !important;
+}
+.welcome-band .wb-divider {
+  background: color-mix(in srgb, var(--text-muted) 38%, transparent) !important;
+}
