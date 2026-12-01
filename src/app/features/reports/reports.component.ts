@@ -214,19 +214,65 @@ export class ReportsComponent {
   }
 
   savePdfFromPreview(): void {
+    const report = document.querySelector('.pdf-preview-paper .report-sheet') as HTMLElement | null;
+    if (!report) return;
+
     const pageSize = this.customPdfSettings() ? this.pdfPaperSize() : 'A4';
     const orientation = this.customPdfSettings() ? this.pdfOrientation() : 'portrait';
     const marginMap = { default: '12mm', narrow: '6mm', moderate: '16mm', wide: '24mm' };
     const margin = this.customPdfSettings() ? marginMap[this.pdfMargins()] : '12mm';
+    const printWindow = window.open('', '_blank');
 
-    const previous = document.getElementById('reports-dynamic-print-settings');
-    previous?.remove();
-    const style = document.createElement('style');
-    style.id = 'reports-dynamic-print-settings';
-    style.textContent = `@page { size: ${pageSize} ${orientation}; margin: ${margin}; }`;
-    document.head.appendChild(style);
-    window.addEventListener('afterprint', () => style.remove(), { once: true });
-    window.print();
+    if (!printWindow) {
+      window.alert('The PDF print window was blocked. Please allow pop-ups for this site and try again.');
+      return;
+    }
+
+    const stylesheetLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+      .map(link => link.outerHTML).join('');
+    const inlineStyles = Array.from(document.querySelectorAll('style'))
+      .map(style => style.outerHTML).join('');
+    const rootClass = document.documentElement.className;
+    const rootStyle = document.documentElement.getAttribute('style') ?? '';
+    const bodyClass = document.body.className;
+    const bodyStyle = document.body.getAttribute('style') ?? '';
+    const reportMarkup = report.outerHTML;
+
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+<html class="${rootClass}" style="${rootStyle.replace(/"/g, '&quot;')}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Report - ${this.selected()?.id ?? 'MedPath'}</title>
+  ${stylesheetLinks}
+  ${inlineStyles}
+  <style>
+    @page { size: ${pageSize} ${orientation}; margin: ${margin}; }
+    html, body { margin: 0 !important; padding: 0 !important; min-width: 0 !important; background: #fff !important; }
+    body { color: #111827 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .report-sheet { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: #fff !important; }
+    .rpt-test-scroll, .rpt-tbl-wrap { height: auto !important; max-height: none !important; overflow: visible !important; }
+    .rpt-panel, .rpt-tbl, .rpt-tbl tbody, .rpt-tbl tr { break-inside: auto; page-break-inside: auto; }
+    .rpt-tbl tr { break-inside: avoid; page-break-inside: avoid; }
+    button { display: none !important; }
+    @media screen { body { padding: 16px !important; } }
+  </style>
+</head>
+<body class="${bodyClass}" style="${bodyStyle.replace(/"/g, '&quot;')}">
+  ${reportMarkup}
+  <script>
+    window.addEventListener('load', () => {
+      requestAnimationFrame(() => {
+        window.focus();
+        window.print();
+      });
+    });
+    window.addEventListener('afterprint', () => window.close(), { once: true });
+  </script>
+</body>
+</html>`);
+    printWindow.document.close();
   }
 
   printReport(): void {
