@@ -7,10 +7,10 @@
   bottom: 0;
   left: 0;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 104px;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   align-items: stretch;
-  min-height: 72px;
-  padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+  min-height: 68px;
+  padding: 6px 5px calc(6px + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--border-color, #e5eaf0);
   background: var(--bg-surface, #fff);
   box-shadow: 0 -8px 24px rgba(15, 35, 55, .08);
@@ -19,14 +19,14 @@
 .mobile-tab {
   display: flex;
   min-width: 0;
-  min-height: 52px;
-  flex-direction: row;
+  min-height: 54px;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 5px;
   border: 0;
-  border-radius: 14px;
-  padding: 4px 2px;
+  border-radius: 12px;
+  padding: 5px 2px;
   color: var(--text-secondary, #68788a);
   background: transparent;
   font: inherit;
@@ -35,29 +35,20 @@
   -webkit-tap-highlight-color: transparent;
   transition: color 160ms ease, background-color 160ms ease, transform 160ms ease;
 }
-.mobile-tab i { font-size: 20px; line-height: 1; }
-.mobile-tab span { overflow: hidden; max-width: 100%; font-size: 12px; font-weight: 600; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
-.mobile-tab-current { justify-content: flex-start; padding: 5px 12px; text-align: left; }
-.mobile-tab-current-icon { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 11px; color: var(--primary, #159b88); background: color-mix(in srgb, var(--primary, #159b88) 12%, var(--bg-surface, #fff)); }
-.mobile-tab-current-icon i { font-size: 20px; }
-.mobile-tab-copy { display: grid; min-width: 0; gap: 3px; }
-.mobile-tab-copy small { color: var(--text-secondary, #68788a); font-size: 9px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
-.mobile-tab-copy strong { overflow: hidden; color: var(--text-primary, #172536); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.mobile-tab-more { justify-content: center; gap: 7px; border: 1px solid var(--border-color, #e5eaf0); }
-.mobile-tab-more.active { border-color: color-mix(in srgb, var(--primary, #159b88) 35%, var(--border-color, #e5eaf0)); }
-.mobile-tab-more-chevron { font-size: 13px !important; color: var(--text-secondary, #68788a); }
-
+.mobile-tab i { font-size: 21px; line-height: 1; }
+.mobile-tab span { display: block; overflow: hidden; width: 100%; font-size: 9px; font-weight: 600; line-height: 1.2; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .mobile-tab.active { color: var(--primary, #159b88); background: color-mix(in srgb, var(--primary, #159b88) 11%, var(--bg-surface, #fff)); }
 .mobile-tab.active i { font-weight: 700; }
 .mobile-tab:focus-visible, .mobile-more-close:focus-visible, .mobile-more-links a:focus-visible { outline: 2px solid var(--primary, #159b88); outline-offset: 2px; }
 .mobile-tab:active { transform: scale(.96); }
+.mobile-tab-more.active { color: var(--primary, #159b88); background: color-mix(in srgb, var(--primary, #159b88) 11%, var(--bg-surface, #fff)); }
 
 .mobile-more-layer { position: fixed; z-index: 100; inset: 0; }
 .mobile-more-backdrop { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(7, 17, 29, .48); backdrop-filter: blur(3px); }
 .mobile-more-sheet {
   position: absolute;
   right: 0;
-  bottom: calc(66px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   left: 0;
   max-height: min(72dvh, 620px);
   overflow-y: auto;
@@ -81,10 +72,15 @@
 .mobile-more-links { overflow: hidden; border: 1px solid var(--border-color, #e5eaf0); border-radius: 13px; }
 .mobile-more-links a { display: flex; min-height: 48px; align-items: center; gap: 12px; padding: 0 13px; border-bottom: 1px solid var(--border-color, #e5eaf0); color: var(--text-primary, #172536); font-size: 13px; font-weight: 600; text-decoration: none; }
 .mobile-more-links a:last-child { border-bottom: 0; }
-.mobile-more-links a:active { background: color-mix(in srgb, var(--primary, #159b88) 8%, var(--bg-surface, #fff)); }
+.mobile-more-links a.current, .mobile-more-links a:active { background: color-mix(in srgb, var(--primary, #159b88) 8%, var(--bg-surface, #fff)); }
 .mobile-more-icon { display: grid; width: 30px; height: 30px; flex: 0 0 30px; place-items: center; border-radius: 9px; color: var(--primary, #159b88); background: color-mix(in srgb, var(--primary, #159b88) 10%, var(--bg-surface, #fff)); font-size: 16px; }
 .mobile-more-chevron { margin-left: auto; color: var(--text-secondary, #68788a); font-size: 16px; }
 
 @keyframes mobile-sheet-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 767px) { :host { display: block; } }
+@media (max-width: 360px) {
+  .mobile-tab-bar { padding-right: 3px; padding-left: 3px; }
+  .mobile-tab { gap: 4px; }
+  .mobile-tab span { font-size: 8px; }
+}
 @media (prefers-reduced-motion: reduce) { .mobile-tab, .mobile-more-sheet { animation: none; transition: none; } }
