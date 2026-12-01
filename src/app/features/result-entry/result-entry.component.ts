@@ -22,6 +22,7 @@ const EMPTY_ORDERED_TEST: MockOrderedTest = {
   status: 'PENDING', parameters: [],
 };
 type ResultQueueState = 'READY' | 'DRAFT' | 'VALIDATION' | 'RETURNED' | 'VALIDATED' | 'REPORT_READY' | 'DISPATCHED' | 'NOT_READY';
+type ResultQueueFilter = 'ALL' | 'READY_GROUP' | 'DRAFT_GROUP' | 'REVIEW_GROUP' | 'COMPLETED_GROUP' | 'NOT_READY_GROUP' | ResultQueueState;
 
 @Component({
   selector: 'app-result-entry',
@@ -41,19 +42,35 @@ export class ResultEntryComponent implements OnInit {
 
   readonly isQueueView = computed(() => !this.sampleId());
   readonly queueSearch = signal('');
-  readonly queueFilter = signal<'ALL' | ResultQueueState>('READY');
+  readonly queueFilter = signal<ResultQueueFilter>('ALL');
+  readonly queuePriority = signal<'ALL' | 'stat' | 'urgent' | 'routine'>('ALL');
+  readonly queueTestSearch = signal('');
+  readonly queueExactStatus = signal<ResultQueueState | 'ALL'>('ALL');
+  readonly showQueueAdvancedFilters = signal(false);
   readonly queueSamples = computed(() => this.sampleSvc.samples());
   readonly queueRows = computed(() => {
     const query = this.queueSearch().trim().toLowerCase();
+    const testQuery = this.queueTestSearch().trim().toLowerCase();
     const filter = this.queueFilter();
+    const priority = this.queuePriority();
+    const exactStatus = this.queueExactStatus();
     return this.queueSamples().map(sample => {
       const saved = this.resultData.getSavedRecord(sample.id);
       const state = this.queueState(sample, saved?.workflowStatus);
       return { sample, state, saved };
     }).filter(row => {
-      const matchesFilter = filter === 'ALL' || row.state === filter;
+      const matchesGroup = filter === 'ALL'
+        || (filter === 'READY_GROUP' && row.state === 'READY')
+        || (filter === 'DRAFT_GROUP' && (row.state === 'DRAFT' || row.state === 'RETURNED'))
+        || (filter === 'REVIEW_GROUP' && (row.state === 'VALIDATION' || row.state === 'VALIDATED'))
+        || (filter === 'COMPLETED_GROUP' && (row.state === 'REPORT_READY' || row.state === 'DISPATCHED'))
+        || (filter === 'NOT_READY_GROUP' && row.state === 'NOT_READY')
+        || row.state === filter;
       const searchable = [row.sample.patientName, row.sample.patientId, row.sample.id, ...row.sample.tests].join(' ').toLowerCase();
-      return matchesFilter && (!query || searchable.includes(query));
+      const matchesPriority = priority === 'ALL' || row.sample.priority === priority;
+      const matchesTest = !testQuery || row.sample.tests.some(test => test.toLowerCase().includes(testQuery));
+      const matchesExactStatus = exactStatus === 'ALL' || row.state === exactStatus;
+      return matchesGroup && matchesPriority && matchesTest && matchesExactStatus && (!query || searchable.includes(query));
     });
   });
   readonly queueCounts = computed(() => {
@@ -61,7 +78,20 @@ export class ResultEntryComponent implements OnInit {
       const saved = this.resultData.getSavedRecord(sample.id);
       return this.queueState(sample, saved?.workflowStatus);
     });
-    return { all: rows.length, ready: rows.filter(s => s === 'READY').length, draft: rows.filter(s => s === 'DRAFT').length, validation: rows.filter(s => s === 'VALIDATION').length, returned: rows.filter(s => s === 'RETURNED').length, validated: rows.filter(s => s === 'VALIDATED').length, reportReady: rows.filter(s => s === 'REPORT_READY').length, dispatched: rows.filter(s => s === 'DISPATCHED').length, notReady: rows.filter(s => s === 'NOT_READY').length };
+    return {
+      all: rows.length,
+      ready: rows.filter(s => s === 'READY').length,
+      drafts: rows.filter(s => s === 'DRAFT' || s === 'RETURNED').length,
+      review: rows.filter(s => s === 'VALIDATION' || s === 'VALIDATED').length,
+      completed: rows.filter(s => s === 'REPORT_READY' || s === 'DISPATCHED').length,
+      notReady: rows.filter(s => s === 'NOT_READY').length,
+      draft: rows.filter(s => s === 'DRAFT').length,
+      validation: rows.filter(s => s === 'VALIDATION').length,
+      returned: rows.filter(s => s === 'RETURNED').length,
+      validated: rows.filter(s => s === 'VALIDATED').length,
+      reportReady: rows.filter(s => s === 'REPORT_READY').length,
+      dispatched: rows.filter(s => s === 'DISPATCHED').length
+    };
   });
 
   private queueState(sample: Sample, workflowStatus?: string): ResultQueueState {
@@ -335,8 +365,17 @@ export class ResultEntryComponent implements OnInit {
     this.queueSearch.set(value);
   }
 
-  setQueueFilter(value: 'ALL' | ResultQueueState): void {
+  setQueueFilter(value: ResultQueueFilter): void {
     this.queueFilter.set(value);
+  }
+
+  clearQueueFilters(): void {
+    this.queueSearch.set('');
+    this.queuePriority.set('ALL');
+    this.queueTestSearch.set('');
+    this.queueExactStatus.set('ALL');
+    this.queueFilter.set('ALL');
+    this.showQueueAdvancedFilters.set(false);
   }
 
   openQueueSample(sample: Sample): void {
