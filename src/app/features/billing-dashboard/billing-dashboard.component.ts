@@ -41,7 +41,7 @@ export class BillingDashboardComponent {
   readonly paymentFilter = signal<PaymentFilter>('all');
   readonly dateFilter = signal<DateFilter>('30');
   readonly currentPage = signal(1);
-  readonly pageSize = 3;
+  readonly pageSize = 10;
   readonly selectedRow = signal<BillingRow | null>(null);
   readonly pendingDelete = signal<BillingRow | null>(null);
   readonly paymentAmount = signal(0);
