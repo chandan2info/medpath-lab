@@ -5,18 +5,18 @@
       <div class="mobile-more-handle" aria-hidden="true"></div>
       <div class="mobile-more-heading">
         <div>
-          <h2 id="mobile-more-title">More options</h2>
-          <p>Other workflows and lab tools</p>
+          <h2 id="mobile-more-title">All workflows</h2>
+          <p>Choose another area of MedPath LIS</p>
         </div>
         <button type="button" class="mobile-more-close" aria-label="Close menu" (click)="closeMore()">
           <i class="ti ti-x" aria-hidden="true"></i>
         </button>
       </div>
-      @for (group of ['Patient workflow', 'Lab workflow', 'Records']; track group) {
+      @for (group of ['Workspace', 'Patient workflow', 'Lab workflow', 'Records']; track group) {
         <div class="mobile-more-group">
           <h3>{{ group }}</h3>
           <div class="mobile-more-links">
-            @for (item of moreItems; track item.route) {
+            @for (item of moreItems(); track item.route) {
               @if (item.group === group) {
                 <a [routerLink]="item.route" (click)="closeMore()">
                   <span class="mobile-more-icon"><i class="ti {{ item.icon }}" aria-hidden="true"></i></span>
@@ -32,26 +32,31 @@
   </div>
 }
 
-<nav class="mobile-tab-bar" aria-label="Primary mobile navigation">
-  <a class="mobile-tab" routerLink="/dashboard/home" [class.active]="isActiveTab('home')"
-     [attr.aria-current]="isActiveTab('home') ? 'page' : null">
-    <i class="ti ti-home" aria-hidden="true"></i><span>Home</span>
+<nav class="mobile-tab-bar" aria-label="Mobile workflow navigation">
+  <a
+    class="mobile-tab mobile-tab-current"
+    [routerLink]="activeItem().route"
+    aria-current="page"
+  >
+    <span class="mobile-tab-current-icon">
+      <i class="ti {{ activeItem().icon }}" aria-hidden="true"></i>
+    </span>
+    <span class="mobile-tab-copy">
+      <small>Current workflow</small>
+      <strong>{{ activeItem().label }}</strong>
+    </span>
   </a>
-  <a class="mobile-tab" routerLink="/dashboard/registration" [class.active]="isActiveTab('patients')"
-     [attr.aria-current]="isActiveTab('patients') ? 'page' : null">
-    <i class="ti ti-users" aria-hidden="true"></i><span>Patients</span>
-  </a>
-  <a class="mobile-tab" routerLink="/dashboard/collection" [class.active]="isActiveTab('lab')"
-     [attr.aria-current]="isActiveTab('lab') ? 'page' : null">
-    <i class="ti ti-test-pipe" aria-hidden="true"></i><span>Lab</span>
-  </a>
-  <a class="mobile-tab" routerLink="/dashboard/reports" [class.active]="isActiveTab('reports')"
-     [attr.aria-current]="isActiveTab('reports') ? 'page' : null">
-    <i class="ti ti-file-text" aria-hidden="true"></i><span>Reports</span>
-  </a>
-  <button type="button" class="mobile-tab" [class.active]="moreOpen() || isActiveTab('more')"
-          [attr.aria-expanded]="moreOpen()" aria-haspopup="dialog"
-          (click)="moreOpen() ? closeMore() : openMore()">
-    <i class="ti ti-grid-dots" aria-hidden="true"></i><span>More</span>
+
+  <button
+    type="button"
+    class="mobile-tab mobile-tab-more"
+    [class.active]="moreOpen()"
+    [attr.aria-expanded]="moreOpen()"
+    aria-haspopup="dialog"
+    (click)="moreOpen() ? closeMore() : openMore()"
+  >
+    <i class="ti ti-grid-dots" aria-hidden="true"></i>
+    <span>More</span>
+    <i class="ti ti-chevron-up mobile-tab-more-chevron" aria-hidden="true"></i>
   </button>
 </nav>
