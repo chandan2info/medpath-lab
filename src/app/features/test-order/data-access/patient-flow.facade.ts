@@ -353,7 +353,7 @@ export class PatientFlowFacade {
     const order = this.workflowStore.orders().find(item => item.visitId === visitId);
     if (!visit || !order) return false;
     const invoice = this.workflowStore.invoices().find(item => item.orderId === order.id);
-    if (!invoice || invoice.amountReceived < 100) return false;
+    if (!invoice || invoice.amountReceived < Math.min(100, invoice.total)) return false;
     const draft = this.orderDrafts().find(item =>
       item.patientId === visit.patientId &&
       order.testIds.every(testId => item.testIds.includes(testId))
