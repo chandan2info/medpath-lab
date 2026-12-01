@@ -24,7 +24,7 @@ export interface MockLabSample {
   dob?: string;
   testIds: string[]; priority: 'routine'|'urgent'|'stat'; status: MockSampleStatus;
   fastingStatus?: 'fasting'|'non-fasting'|'post-meal'|'unknown';
-  collectedAt: string; collector: string; checklist: string[]; notes: string;
+  collectedAt: string; statusChangedAt?: string; collector: string; checklist: string[]; notes: string;
   specimenGroups: Array<{tubeType:string;sampleType:string;testIds:string[]}>;
 }
 export interface MockResultRecord {
@@ -215,7 +215,7 @@ export class LabWorkflowMockService {
       const existing = current.samples.find(sample => sample.id === input.id);
       if (existing) return existing;
     }
-    const sample: MockLabSample = { ...input, id: input.id ?? this.id('SMP'), status: 'collected' };
+    const sample: MockLabSample = { ...input, id: input.id ?? this.id('SMP'), status: 'collected', statusChangedAt: new Date().toISOString() };
     this.persist({
       ...current, samples: [sample, ...current.samples],
       visits: current.visits.map(v => v.id === sample.visitId ? { ...v, status: 'in-lab' } : v)
@@ -235,7 +235,7 @@ export class LabWorkflowMockService {
     if (sample.status !== status && !allowed[sample.status].includes(status)) {
       throw new Error(`Invalid sample transition: ${sample.status} → ${status}.`);
     }
-    const updated = { ...sample, status };
+    const updated = { ...sample, status, statusChangedAt: status === sample.status ? sample.statusChangedAt : new Date().toISOString() };
     this.persist({ ...current, samples: current.samples.map(s => s.id === sampleId ? updated : s) });
     return updated;
   }
