@@ -136,8 +136,10 @@
                       <small>{{ patient.dob | date:'dd MMM yyyy' }} · {{ patient.gender }} · +91 {{ patient.mobile }}</small>
                     </span>
                     <span class="patient-search-result__actions">
-                      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="viewPatientDetails(patient)">
-                        <i class="ti ti-eye" aria-hidden="true"></i> View details
+                      <button type="button" class="patient-search-result__view" (click)="viewPatientDetails(patient)"
+                        [attr.aria-label]="'View read-only details for ' + patient.name"
+                        [attr.title]="'View patient details'">
+                        <i class="ti ti-eye" aria-hidden="true"></i>
                       </button>
                       <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectExistingPatient(patient)">
                         {{ selectedExistingPatientId() === patient.id ? 'Selected' : 'Select patient' }}
