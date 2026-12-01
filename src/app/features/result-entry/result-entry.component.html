@@ -40,23 +40,31 @@
 
     <section class="result-queue-panel panel">
       <div class="result-queue-toolbar">
-        <div>
+        <div class="result-queue-toolbar__heading">
           <h2>Sample work queue</h2>
-          <p>Choose a patient and sample. Only ready or critical samples can be opened for result entry.</p>
+          <p>Find samples and continue result entry by workflow stage.</p>
         </div>
-        <label class="result-queue-search"><i class="ti ti-search"></i><input type="search" placeholder="Search patient, ID, order or test..." [value]="queueSearch()" (input)="setQueueSearch($any($event.target).value)" aria-label="Search result entry queue">@if (queueSearch()) { <button type="button" (click)="setQueueSearch('')" aria-label="Clear search"><i class="ti ti-x"></i></button> }</label>
+        <div class="result-queue-toolbar__controls">
+          <label class="result-queue-search"><i class="ti ti-search"></i><input type="search" placeholder="Patient, sample ID or test..." [value]="queueSearch()" (input)="setQueueSearch($any($event.target).value)" aria-label="Search result entry queue">@if (queueSearch()) { <button type="button" (click)="setQueueSearch('')" aria-label="Clear search"><i class="ti ti-x"></i></button> }</label>
+          <button type="button" class="queue-filter-toggle" [class.queue-filter-toggle--active]="showQueueAdvancedFilters()" (click)="showQueueAdvancedFilters.set(!showQueueAdvancedFilters())" [attr.aria-expanded]="showQueueAdvancedFilters()"><i class="ti ti-adjustments-horizontal"></i> Filters @if (queuePriority() !== 'ALL' || queueTestSearch() || queueExactStatus() !== 'ALL') { <span class="queue-filter-dot"></span> }</button>
+        </div>
       </div>
       <div class="result-queue-filters" role="group" aria-label="Filter result entry queue">
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'ALL'" (click)="setQueueFilter('ALL')">All <span>{{ queueCounts().all }}</span></button>
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'READY'" (click)="setQueueFilter('READY')">Ready for entry <span>{{ queueCounts().ready }}</span></button>
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'DRAFT'" (click)="setQueueFilter('DRAFT')">Drafts <span>{{ queueCounts().draft }}</span></button>
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'VALIDATION'" (click)="setQueueFilter('VALIDATION')">Awaiting validation <span>{{ queueCounts().validation }}</span></button>
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'VALIDATED'" (click)="setQueueFilter('VALIDATED')">Validated <span>{{ queueCounts().validated }}</span></button>
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'REPORT_READY'" (click)="setQueueFilter('REPORT_READY')">Report ready <span>{{ queueCounts().reportReady }}</span></button>
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'DISPATCHED'" (click)="setQueueFilter('DISPATCHED')">Dispatched <span>{{ queueCounts().dispatched }}</span></button>
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'RETURNED'" (click)="setQueueFilter('RETURNED')">Returned for correction <span>{{ queueCounts().returned }}</span></button>
-        <button type="button" [class.filter-chip--active]="queueFilter() === 'NOT_READY'" (click)="setQueueFilter('NOT_READY')">Not ready <span>{{ queueCounts().notReady }}</span></button>
+        <button type="button" [class.active]="queueFilter() === 'ALL'" (click)="setQueueFilter('ALL')">All <span>{{ queueCounts().all }}</span></button>
+        <button type="button" [class.active]="queueFilter() === 'READY_GROUP'" (click)="setQueueFilter('READY_GROUP')">Ready <span>{{ queueCounts().ready }}</span></button>
+        <button type="button" [class.active]="queueFilter() === 'DRAFT_GROUP'" (click)="setQueueFilter('DRAFT_GROUP')">Drafts <span>{{ queueCounts().drafts }}</span></button>
+        <button type="button" [class.active]="queueFilter() === 'REVIEW_GROUP'" (click)="setQueueFilter('REVIEW_GROUP')">In review <span>{{ queueCounts().review }}</span></button>
+        <button type="button" [class.active]="queueFilter() === 'COMPLETED_GROUP'" (click)="setQueueFilter('COMPLETED_GROUP')">Completed <span>{{ queueCounts().completed }}</span></button>
+        <button type="button" [class.active]="queueFilter() === 'NOT_READY_GROUP'" (click)="setQueueFilter('NOT_READY_GROUP')">Not ready <span>{{ queueCounts().notReady }}</span></button>
       </div>
+      @if (showQueueAdvancedFilters()) {
+        <div class="result-queue-advanced" role="group" aria-label="Advanced sample filters">
+          <label><span>Priority</span><select [value]="queuePriority()" (change)="queuePriority.set($any($event.target).value)"><option value="ALL">All priorities</option><option value="stat">STAT</option><option value="urgent">Urgent</option><option value="routine">Routine</option></select></label>
+          <label><span>Test name</span><input type="search" placeholder="Filter by test..." [value]="queueTestSearch()" (input)="queueTestSearch.set($any($event.target).value)"></label>
+          <label><span>Exact status</span><select [value]="queueExactStatus()" (change)="queueExactStatus.set($any($event.target).value)"><option value="ALL">All statuses</option><option value="READY">Ready for entry</option><option value="DRAFT">Draft in progress</option><option value="RETURNED">Returned for correction</option><option value="VALIDATION">Awaiting validation</option><option value="VALIDATED">Validated</option><option value="REPORT_READY">Report ready</option><option value="DISPATCHED">Dispatched</option><option value="NOT_READY">Not ready</option></select></label>
+          <button type="button" class="queue-clear-filters" (click)="clearQueueFilters()">Clear filters</button>
+        </div>
+      }
       <div class="result-queue-table-wrap">
         <table class="result-queue-table">
           <thead><tr><th>Patient</th><th>Order / Sample ID</th><th>Ordered tests</th><th>Collected</th><th>Status</th><th>Action</th></tr></thead>
