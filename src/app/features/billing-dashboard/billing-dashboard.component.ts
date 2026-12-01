@@ -20,6 +20,9 @@ interface BillingRow {
   readyReportCount: number;
   reportIds: string[];
   createdAt: string;
+  collectionEligible: boolean;
+  visitAmountReceived: number;
+  visitMinimumPayment: number;
 }
 
 @Component({
@@ -51,7 +54,7 @@ export class BillingDashboardComponent {
     const visits = this.store.visits();
     const samples = this.store.samples();
     const reports = this.store.reports();
-    return this.store.invoices().map(invoice => {
+    const baseRows = this.store.invoices().map(invoice => {
       const order = orders.find(item => item.id === invoice.orderId);
       const sample = samples.find(item => item.orderId === invoice.orderId);
       const visit = order ? visits.find(item => item.id === order.visitId) : undefined;
@@ -64,14 +67,36 @@ export class BillingDashboardComponent {
         patientName: sample?.patientName ?? visit?.patientName ?? order?.patientId ?? 'Patient details unavailable',
         patientId: sample?.patientId ?? visit?.patientId ?? order?.patientId ?? '—',
         orderId: invoice.orderId,
-        visitId: visit?.id ?? sample?.visitId ?? '—',
+        visitId: visit?.id ?? sample?.visitId ?? invoice.id,
         tests,
         reportCount: sampleReports.length,
         readyReportCount: sampleReports.filter(report => report.status === 'generated').length,
         reportIds: sampleReports.filter(report => report.status === 'generated').map(report => report.id),
-        createdAt: invoice.createdAt
+        createdAt: invoice.createdAt,
+        collectionEligible: false,
+        visitAmountReceived: 0,
+        visitMinimumPayment: 100
       };
-    }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    });
+    const visitPayments = new Map<string, { received: number; total: number }>();
+    for (const row of baseRows) {
+      const current = visitPayments.get(row.visitId) ?? { received: 0, total: 0 };
+      current.received += row.invoice.amountReceived;
+      current.total += row.invoice.total;
+      visitPayments.set(row.visitId, current);
+    }
+    return baseRows.map(row => {
+      const payment = visitPayments.get(row.visitId)!;
+      const minimum = Math.min(100, payment.total);
+      return {
+        ...row,
+        visitAmountReceived: payment.received,
+        visitMinimumPayment: minimum,
+        collectionEligible: payment.received >= minimum
+      };
+    }).sort((a, b) => this.activeView() === 'outstanding'
+      ? new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   });
 
   readonly filteredRows = computed(() => {
@@ -114,7 +139,16 @@ export class BillingDashboardComponent {
   readonly readyCount = computed(() => this.rows().filter(row => row.readyReportCount > 0).length);
   readonly pendingPaymentCount = computed(() => this.rows().filter(row => row.invoice.balanceDue > 0).length);
 
-  setView(view: BillingView): void { this.activeView.set(view); this.query.set(''); this.currentPage.set(1); this.feedback.set(''); }
+  setView(view: BillingView): void {
+    this.activeView.set(view);
+    this.query.set('');
+    this.currentPage.set(1);
+    this.feedback.set('');
+    if (view === 'outstanding') {
+      this.paymentFilter.set('all');
+      this.dateFilter.set('all');
+    }
+  }
   updateQuery(value: string): void { this.query.set(value); this.currentPage.set(1); }
   updatePaymentFilter(value: PaymentFilter): void { this.paymentFilter.set(value); this.currentPage.set(1); }
   updateDateFilter(value: DateFilter): void { this.dateFilter.set(value); this.currentPage.set(1); }
