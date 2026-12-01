@@ -558,3 +558,72 @@
     scroll-margin-bottom: 0;
   }
 }
+
+
+/* Mobile Test Order: use the main page as the only vertical scroller.
+   Let all catalogue rows and the action footer participate in normal flow. */
+@media (max-width: 700px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+    box-sizing: border-box;
+  }
+
+  .catalogue-shell {
+    display: flex;
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .test-list {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    overflow: visible;
+    overscroll-behavior: auto;
+    -webkit-overflow-scrolling: auto;
+  }
+
+  .selection-footer {
+    position: static;
+    inset: auto;
+    z-index: auto;
+    display: flex;
+    flex: 0 0 auto;
+    width: 100%;
+    margin: 12px 0 0;
+    box-sizing: border-box;
+  }
+
+  .selection-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .selection-actions .drafts-toggle,
+  .selection-actions > button:not(.review-btn) {
+    display: none !important;
+  }
+
+  .selection-actions .review-btn {
+    display: inline-flex;
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .drafts-panel {
+    display: none !important;
+  }
+}
