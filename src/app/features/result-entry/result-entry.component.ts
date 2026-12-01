@@ -89,7 +89,6 @@ export class ResultEntryComponent implements OnInit {
       notReady: rows.filter(s => s === 'NOT_READY').length,
       draft: rows.filter(s => s === 'DRAFT').length,
       validation: rows.filter(s => s === 'VALIDATION').length,
-      returned: rows.filter(s => s === 'RETURNED').length,
       validated: rows.filter(s => s === 'VALIDATED').length,
       reportReady: rows.filter(s => s === 'REPORT_READY').length,
       dispatched: rows.filter(s => s === 'DISPATCHED').length
