@@ -65,9 +65,16 @@ export const routes: Routes = [
       {
         path: 'collection',
         loadComponent: () =>
+          import('./features/sample-collection-queue/sample-collection-queue.component')
+            .then(m => m.SampleCollectionQueueComponent),
+        title: 'Sample Collection — MedPath LIS',
+      },
+      {
+        path: 'collection/:visitId',
+        loadComponent: () =>
           import('./features/sample-collection/sample-collection.component')
             .then(m => m.SampleCollectionComponent),
-        title: 'Sample Collection — MedPath LIS',
+        title: 'Collect Sample — MedPath LIS',
       },
       // ── Lab operations ────────────────────────────────────
       {
