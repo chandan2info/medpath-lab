@@ -945,6 +945,29 @@
 .patient-search-result strong { font-size: 12px; }
 .patient-search-result small { color: var(--text-secondary); font-size: 11px; }
 .patient-search-result__actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.patient-search-result__view {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.patient-search-result__view i { font-size: 17px; }
+.patient-search-result__view:hover,
+.patient-search-result__view:focus-visible {
+  color: var(--lis-primary, #1D9E75);
+  border-color: var(--lis-primary, #1D9E75);
+  background: var(--lis-primary-xlight, #E1F5EE);
+}
+.patient-search-result__view:focus-visible { outline: 2px solid var(--lis-primary, #1D9E75); outline-offset: 2px; }
+.patient-search-result__view:active { transform: scale(.96); }
 .patient-search-result__actions .lis-btn { min-height: 40px; }
 @media (max-width: 680px) {
   .patient-search-result { align-items: flex-start; flex-direction: column; }
