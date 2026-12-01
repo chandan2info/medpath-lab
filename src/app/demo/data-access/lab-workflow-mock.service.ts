@@ -7,7 +7,7 @@ export type MockReportStatus = 'generated' | 'dispatched';
 
 export interface MockVisit {
   id: string; patientId: string; patientName: string; createdAt: string; status: PatientVisitStatus;
-  ageYears?: string; gender?: string; mobile?: string; refDoctor?: string;
+  ageYears?: string; gender?: string; mobile?: string; refDoctor?: string; collectionStartedAt?: string;
 }
 export interface MockLabOrder {
   id: string; visitId: string; patientId: string; testIds: string[]; priority: 'routine'|'urgent'|'stat';
@@ -190,6 +190,20 @@ export class LabWorkflowMockService {
       throw new Error('This invoice has recorded payments and cannot be deleted. Preserve its payment history.');
     }
     this.persist({ ...current, invoices: current.invoices.filter(item => item.id !== invoiceId) });
+  }
+
+  startCollection(visitId: string): MockVisit {
+    const current = this.state();
+    const visit = current.visits.find(item => item.id === visitId);
+    if (!visit) throw new Error('Visit not found.');
+    const order = current.orders.find(item => item.visitId === visitId);
+    const invoice = order ? current.invoices.find(item => item.orderId === order.id) : undefined;
+    if (!invoice || invoice.amountReceived < Math.min(100, invoice.total)) {
+      throw new Error('Receive the minimum payment before starting sample collection.');
+    }
+    const updated = { ...visit, collectionStartedAt: visit.collectionStartedAt ?? new Date().toISOString() };
+    this.persist({ ...current, visits: current.visits.map(item => item.id === visitId ? updated : item) });
+    return updated;
   }
 
   createSample(input: Omit<MockLabSample,'id'|'status'> & { id?: string }): MockLabSample {
