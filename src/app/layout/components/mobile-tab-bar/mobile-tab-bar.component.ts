@@ -53,6 +53,10 @@ export class MobileTabBarComponent {
     return url === route || url.startsWith(route + '/');
   }
 
+  isMoreActive(): boolean {
+    return this.moreItems.some(item => this.isActive(item.route));
+  }
+
   openMore(): void { this.moreOpen.set(true); }
   closeMore(): void { this.moreOpen.set(false); }
 
