@@ -407,3 +407,44 @@
     bottom: calc(260px + env(safe-area-inset-bottom, 0px));
   }
 }
+
+
+/* Correct mobile footer offset: dock directly above the app's bottom navigation.
+   The previous large bottom offset created an empty band below the action card. */
+@media (max-width: 700px) {
+  :host {
+    padding-bottom: 0;
+  }
+
+  .selection-footer {
+    bottom: 6px;
+  }
+
+  .test-list {
+    padding-bottom: 300px;
+    scroll-padding-bottom: 300px;
+  }
+
+  .drafts-panel {
+    bottom: calc(100% + 10px);
+  }
+}
+
+@media (max-width: 480px) {
+  :host {
+    padding-bottom: 0;
+  }
+
+  .selection-footer {
+    bottom: 6px;
+  }
+
+  .test-list {
+    padding-bottom: 300px;
+    scroll-padding-bottom: 300px;
+  }
+
+  .drafts-panel {
+    bottom: calc(100% + 10px);
+  }
+}
