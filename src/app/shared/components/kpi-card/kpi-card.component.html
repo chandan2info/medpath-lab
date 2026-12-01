@@ -1,7 +1,7 @@
 <div class="kpi-card" role="region" [attr.aria-label]="card().label">
-      <div class="kpi-label">
-        <i class="ti ti-{{ card().icon }}" aria-hidden="true"></i>
-        {{ card().label }}
+      <div class="kpi-heading">
+        <span class="kpi-icon kpi-icon--{{ card().id }}"><i class="ti ti-{{ card().icon }}" aria-hidden="true"></i></span>
+        <span class="kpi-label">{{ card().label }}</span>
       </div>
       <div class="kpi-value">{{ card().value }}</div>
       @if (card().delta) {
