@@ -7545,3 +7545,26 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
   }
 }
 
+
+
+/* Let viewport-level dialogs escape the mobile page scroll clipping.
+   Component-level z-index alone cannot escape an ancestor overflow container. */
+@media (max-width: 767px) {
+  body:has(.receipt-overlay) .pc-container.lis-app-shell,
+  body:has(.receipt-overlay) .pc-main-content,
+  body:has(.receipt-overlay) .pc-page-content.lis-page-content {
+    overflow: visible !important;
+  }
+
+  body:has(.receipt-overlay) .pc-page-content.lis-page-content {
+    position: static !important;
+    transform: none !important;
+    contain: none !important;
+  }
+
+  body:has(.receipt-overlay) .pc-main-content {
+    position: static !important;
+    transform: none !important;
+    contain: none !important;
+  }
+}
