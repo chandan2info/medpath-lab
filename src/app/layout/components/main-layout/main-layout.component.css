@@ -11,17 +11,30 @@
 }
 @media (max-width: 480px) { .lis-page-content { padding: 10px; } }
 
-/* Mobile app pages use one vertical scroll owner. The tab bar is fixed,
-   so reserve its navigation area plus the device safe area in normal flow. */
+/* Mobile shell: the main content is the single vertical scroll owner.
+   The fixed topbar and bottom tabs stay outside this scroll area. */
 @media (max-width: 767px) {
-  .lis-page-content {
-    box-sizing: border-box;
-    height: auto;
-    min-height: calc(100dvh - var(--lis-topbar-height, 52px));
+  .pc-container.lis-app-shell > .pc-main-content {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - var(--header-height, 56px));
+    min-height: 0;
     max-height: none;
+    overflow: hidden;
+  }
+
+  .pc-container.lis-app-shell .pc-page-content.lis-page-content {
+    flex: 1 1 auto;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    box-sizing: border-box;
     overflow-x: hidden;
-    overflow-y: visible;
-    padding-bottom: calc(var(--mobile-tab-bar-height, 0px) + 15dvh);
+    overflow-y: auto;
+    padding-bottom: calc(
+      var(--mobile-tab-bar-height, 0px) + clamp(1rem, 3dvh, 2rem)
+    );
     overscroll-behavior-y: auto;
     -webkit-overflow-scrolling: touch;
   }
