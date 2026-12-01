@@ -3,9 +3,6 @@
     <h1 class="page-title">Sample Collection</h1>
     <p class="page-subtitle">Patients ready for sample collection</p>
   </div>
-  <label class="queue-search"><i class="ti ti-search" aria-hidden="true"></i>
-    <input type="search" placeholder="Search patient, visit ID or test…" [value]="search()" (input)="search.set($any($event.target).value)" />
-  </label>
 </div>
 
 <div class="collection-queue-table-wrap">
@@ -16,6 +13,9 @@
       <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'in-collection'" [class.active]="activeTab() === 'in-collection'" (click)="setTab('in-collection')">In Collection ({{ inCollectionCount() }})</button>
       <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'collected'" [class.active]="activeTab() === 'collected'" (click)="setTab('collected')">Collected ({{ collectedCount() }})</button>
     </div>
+    <label class="queue-search"><i class="ti ti-search" aria-hidden="true"></i>
+      <input type="search" placeholder="Search patient, visit ID or test…" [value]="search()" (input)="search.set($any($event.target).value)" />
+    </label>
   </div>
   <table class="collection-queue-table">
     <thead><tr><th>Visit ID</th><th>Patient</th><th>Age / Gender</th><th>Tests</th><th>Registered</th><th>Action</th></tr></thead>
