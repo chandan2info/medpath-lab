@@ -1,15 +1,16 @@
 import { Component, inject, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { NgClass } from '@angular/common';
-import { SidebarComponent }  from '../sidebar/sidebar.component';
-import { TopbarComponent }   from '../topbar/topbar.component';
-import { SidebarService }    from '../../../core/services/sidebar.service';
+import { SidebarComponent } from '../sidebar/sidebar.component';
+import { TopbarComponent } from '../topbar/topbar.component';
+import { MobileTabBarComponent } from '../mobile-tab-bar/mobile-tab-bar.component';
+import { SidebarService } from '../../../core/services/sidebar.service';
 import { NavigationService } from '../../../core/services/navigation.service';
 
 @Component({
   selector: 'app-main-layout',
   standalone: true,
-  imports: [RouterOutlet, NgClass, SidebarComponent, TopbarComponent],
+  imports: [RouterOutlet, NgClass, SidebarComponent, TopbarComponent, MobileTabBarComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './main-layout.component.html',
   styleUrl: './main-layout.component.css',

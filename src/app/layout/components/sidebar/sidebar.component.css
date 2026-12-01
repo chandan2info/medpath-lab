@@ -137,3 +137,9 @@
     box-shadow: 12px 0 32px rgba(0, 0, 0, 0.42) !important;
   }
 }
+
+/* At phone widths the drawer is replaced by the fixed bottom tab bar. */
+@media (max-width: 767px) {
+  .pc-sidebar.lis-sidebar,
+  .sidebar-backdrop { display: none !important; }
+}
