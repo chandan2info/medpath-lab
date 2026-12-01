@@ -774,3 +774,69 @@
   .sample-table-wrap{height:260px}
   .pagination-controls{justify-content:flex-start;gap:5px}
 }
+
+
+/* Improve table density, stage readability, and make the row action explicit. */
+.sample-tbl{width:100%;table-layout:fixed}
+.sample-tbl th:nth-child(1),.sample-tbl td:nth-child(1){width:22%}
+.sample-tbl th:nth-child(2),.sample-tbl td:nth-child(2){width:22%}
+.sample-tbl th:nth-child(3),.sample-tbl td:nth-child(3){width:8%}
+.sample-tbl th:nth-child(4),.sample-tbl td:nth-child(4){width:10%}
+.sample-tbl th:nth-child(5),.sample-tbl td:nth-child(5){width:17%}
+.sample-tbl th:nth-child(6),.sample-tbl td:nth-child(6){width:15%}
+.sample-tbl th:nth-child(7),.sample-tbl td:nth-child(7){width:6%}
+.sample-tbl td{overflow-wrap:anywhere}
+.tbl-tests{min-width:0;max-width:none;line-height:1.5}
+.more-tests{
+  display:inline-block;margin-left:5px;color:var(--lis-primary,#1D9E75);
+  font-size:10px;font-weight:700;white-space:nowrap;cursor:help;
+  text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px;
+}
+.stage-time{font-size:12px;color:var(--text-primary);font-weight:700}
+.stage-caption{font-size:10px;color:var(--text-primary);opacity:.82;white-space:normal;line-height:1.35}
+.row-action{
+  display:inline-flex;align-items:center;justify-content:center;gap:3px;
+  width:auto;min-width:48px;height:28px;padding:0 7px;
+  border:1px solid var(--border-color);font-size:10px;font-weight:650;
+  white-space:nowrap;
+}
+.row-action:hover{border-color:var(--lis-primary);background:var(--lis-primary-xlight,#E1F5EE)}
+.print-label-sheet{display:none}
+@media(max-width:700px){
+  .sample-tbl{table-layout:auto}
+  .sample-tbl th:nth-child(n),.sample-tbl td:nth-child(n){width:auto}
+  .sample-tbl{min-width:760px}
+  .stage-caption{font-size:10px}
+  .row-action{min-width:46px}
+}
+
+/* Print a dedicated label sheet, never the responsive dashboard UI. */
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  html,body{background:#fff!important;color:#111!important}
+  body *{visibility:hidden!important}
+  .print-label-sheet,.print-label-sheet *{visibility:visible!important}
+  .print-label-sheet{
+    display:block!important;position:absolute;inset:0;width:100%;
+    color:#111!important;background:#fff!important;font-family:Arial,sans-serif;
+  }
+  .print-label-sheet h1{display:block;margin:0 0 8mm;font-size:14pt}
+  .print-label-grid{
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:5mm;align-items:start;
+  }
+  .print-label{
+    display:block;break-inside:avoid;min-height:32mm;
+    padding:4mm;border:1px solid #555;border-radius:2mm;
+    color:#111!important;background:#fff!important;
+  }
+  .print-label-brand{
+    display:flex;justify-content:space-between;gap:3mm;
+    padding-bottom:2mm;margin-bottom:2mm;border-bottom:1px solid #999;
+    font-size:8pt;font-weight:700;letter-spacing:.04em;
+  }
+  .print-label-patient{display:block;font-size:11pt;margin-bottom:1mm}
+  .print-label-id{font-family:monospace;font-size:10pt;font-weight:700}
+  .print-label-meta,.print-label-tests{font-size:8pt;line-height:1.35;margin-top:1mm}
+  .print-label-tests{font-weight:700}
+}
