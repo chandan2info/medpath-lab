@@ -252,7 +252,7 @@ export class LabWorkflowMockService {
       ...current,
       results: [result, ...current.results.filter(r => r.sampleId !== sampleId)],
       samples: current.samples.map(sample => sample.id === sampleId && sample.status !== 'validated'
-        ? { ...sample, status: 'results-entered' } : sample)
+        ? { ...sample, status: 'results-entered', statusChangedAt: new Date().toISOString() } : sample)
     });
     return result;
   }
@@ -266,7 +266,7 @@ export class LabWorkflowMockService {
     const sample = current.samples.find(s => s.id === sampleId);
     this.persist({
       ...current, results: [updated, ...current.results.filter(r => r.sampleId !== sampleId)],
-      samples: current.samples.map(s => s.id === sampleId ? { ...s, status: 'awaiting-validation' } : s)
+      samples: current.samples.map(s => s.id === sampleId ? { ...s, status: 'awaiting-validation', statusChangedAt: new Date().toISOString() } : s)
     });
     return updated;
   }
@@ -281,7 +281,7 @@ export class LabWorkflowMockService {
     };
     this.persist({
       ...current, results: [updated, ...current.results.filter(r => r.sampleId !== sampleId)],
-      samples: current.samples.map(s => s.id === sampleId ? { ...s, status: approved ? 'validated' : 'results-entered' } : s)
+      samples: current.samples.map(s => s.id === sampleId ? { ...s, status: approved ? 'validated' : 'results-entered', statusChangedAt: new Date().toISOString() } : s)
     });
     return updated;
   }
