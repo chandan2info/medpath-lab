@@ -3161,3 +3161,88 @@ select.settlement-input {
     font-size: 9px;
   }
 }
+
+
+/* Mobile receipt dialog: keep the complete payment confirmation between the
+   fixed application header and bottom tab bar. The dialog itself scrolls when
+   its content is taller than the available phone viewport. */
+@media (max-width: 760px) {
+  .receipt-overlay {
+    position: fixed;
+    inset: var(--header-height, 56px) 0
+      calc(var(--mobile-tab-bar-height, 0px) + env(safe-area-inset-bottom, 0px));
+    z-index: 20000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    padding: 12px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .receipt-card {
+    flex: 0 0 auto;
+    width: min(100%, 440px);
+    max-width: 440px;
+    max-height: 100%;
+    min-height: 0;
+    margin: auto 0;
+    padding: 18px 16px;
+    box-sizing: border-box;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .receipt-inv {
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+  }
+
+  .receipt-tests,
+  .receipt-summary,
+  .receipt-actions {
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .receipt-test-row {
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .receipt-test-row span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  .receipt-test-row strong {
+    white-space: nowrap;
+  }
+
+  .receipt-actions {
+    padding-bottom: max(4px, env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 380px) {
+  .receipt-overlay {
+    padding: 8px;
+  }
+
+  .receipt-card {
+    padding: 16px 12px;
+  }
+
+  .receipt-summary {
+    padding: 10px 12px;
+  }
+}
