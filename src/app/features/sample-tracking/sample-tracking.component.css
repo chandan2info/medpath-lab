@@ -840,3 +840,17 @@
   .print-label-meta,.print-label-tests{font-size:8pt;line-height:1.35;margin-top:1mm}
   .print-label-tests{font-weight:700}
 }
+
+
+/* Five-column queue: tube information and row actions live in the
+   selected-sample detail card, so the queue stays focused and compact. */
+.sample-tbl{table-layout:fixed;min-width:700px}
+.sample-tbl th:nth-child(1),.sample-tbl td:nth-child(1){width:26%}
+.sample-tbl th:nth-child(2),.sample-tbl td:nth-child(2){width:28%}
+.sample-tbl th:nth-child(3),.sample-tbl td:nth-child(3){width:12%}
+.sample-tbl th:nth-child(4),.sample-tbl td:nth-child(4){width:18%}
+.sample-tbl th:nth-child(5),.sample-tbl td:nth-child(5){width:16%}
+.sample-tbl .tbl-tests{max-width:none;overflow-wrap:anywhere}
+@media(max-width:700px){
+  .sample-tbl{min-width:700px;table-layout:fixed}
+}
