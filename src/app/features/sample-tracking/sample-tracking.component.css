@@ -854,3 +854,50 @@
 @media(max-width:700px){
   .sample-tbl{min-width:700px;table-layout:fixed}
 }
+
+
+/* Compact, balanced queue table: remove oversized row rhythm and distribute
+   the five remaining columns according to their actual content. */
+.sample-table-wrap{
+  height:clamp(260px, 46dvh, 460px);
+  max-height:460px;
+  min-height:260px;
+}
+.sample-tbl{
+  width:100%;
+  min-width:0;
+  table-layout:fixed;
+  font-size:12px;
+}
+.sample-tbl th{
+  padding:10px 12px;
+  line-height:1.25;
+}
+.sample-tbl td{
+  padding:9px 12px;
+  line-height:1.35;
+  vertical-align:middle;
+}
+.sample-tbl th:nth-child(1),.sample-tbl td:nth-child(1){width:25%}
+.sample-tbl th:nth-child(2),.sample-tbl td:nth-child(2){width:21%}
+.sample-tbl th:nth-child(3),.sample-tbl td:nth-child(3){width:12%}
+.sample-tbl th:nth-child(4),.sample-tbl td:nth-child(4){width:20%}
+.sample-tbl th:nth-child(5),.sample-tbl td:nth-child(5){width:22%}
+.sample-id{display:block;font-size:11px;line-height:1.3;margin-bottom:3px}
+.patient-name{font-size:12px;line-height:1.3;margin:0}
+.tbl-sub{font-size:10px;line-height:1.25;margin-top:2px}
+.tbl-tests{font-size:12px;line-height:1.35;white-space:normal}
+.stage-time{display:block;font-size:12px;line-height:1.25}
+.stage-caption{display:block;font-size:10px;line-height:1.25;margin-top:3px;opacity:.9}
+.more-tests{font-size:10px;margin-left:4px}
+.sample-tbl lis-status-pill{display:inline-flex;max-width:100%}
+.sample-tbl td:nth-child(4){white-space:normal}
+@media(max-width:1000px){
+  .sample-table-wrap{height:clamp(250px,44dvh,420px);max-height:420px}
+  .sample-tbl{min-width:720px}
+}
+@media(max-width:700px){
+  .sample-table-wrap{height:clamp(230px,42dvh,340px);max-height:340px}
+  .sample-tbl{min-width:700px}
+  .sample-tbl th,.sample-tbl td{padding:8px 10px}
+}
