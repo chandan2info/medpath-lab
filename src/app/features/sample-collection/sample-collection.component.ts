@@ -388,7 +388,7 @@ export class SampleCollectionComponent implements OnInit {
   }
 
   openSampleTracking(): void {
-    if (this.createdSampleId()) this.router.navigate(['/dashboard/tracking']);
+    if (this.createdSampleId()) this.router.navigate(['/dashboard/tracking'], { queryParams: { source: 'workflow', sampleId: this.createdSampleId() } });
   }
 
   @HostListener('document:click', ['$event'])
