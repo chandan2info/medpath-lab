@@ -709,3 +709,68 @@
     max-height:320px;
   }
 }
+
+
+/* Final responsive table sizing.
+   The table viewport has a bounded height so additional records scroll
+   inside the queue card instead of stretching the page or the two-card grid.
+   Pagination remains below the scroll viewport. */
+.queue-card{
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+}
+.sample-table-wrap{
+  display:block;
+  width:100%;
+  height:clamp(280px, 52dvh, 520px);
+  min-height:0;
+  max-height:none;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.sample-tbl{
+  width:100%;
+  min-width:800px;
+  border-collapse:separate;
+  border-spacing:0;
+}
+.sample-tbl thead th{
+  position:sticky;
+  top:0;
+  z-index:4;
+}
+.sample-pagination{
+  flex:0 0 auto;
+  min-width:0;
+}
+@media (max-width:1000px){
+  .tracking-body{
+    grid-template-columns:minmax(0,1fr);
+    align-items:start;
+  }
+  .sample-table-wrap{
+    height:clamp(260px, 46dvh, 440px);
+  }
+}
+@media (max-width:700px){
+  .sample-table-wrap{
+    height:clamp(220px, 42dvh, 360px);
+    min-height:220px;
+  }
+  .sample-tbl{min-width:740px}
+  .sample-pagination{
+    gap:8px;
+    padding-top:9px;
+  }
+  .pagination-controls{
+    gap:5px;
+  }
+  .page-size-control{font-size:10px}
+  .page-indicator{min-width:68px;font-size:10px}
+}
+@media (max-width:380px){
+  .sample-table-wrap{height:260px}
+  .pagination-controls{justify-content:flex-start;gap:5px}
+}
