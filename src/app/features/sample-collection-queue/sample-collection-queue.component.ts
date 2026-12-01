@@ -39,7 +39,7 @@ export class SampleCollectionQueueComponent {
         item.testIds.length > 0 && item.testIds.every(id => order.testIds.includes(id)));
       if (!draft) return [];
       const sample = samples.find(item => item.visitId === visit.id);
-      const collectionState: CollectionTab = sample ? 'collected' : 'to-collect';
+      const collectionState: CollectionTab = sample ? 'collected' : visit.collectionStartedAt ? 'in-collection' : 'to-collect';
       return [{
         visitId: visit.id, patientId: visit.patientId, patientName: visit.patientName,
         age: draft.patient.ageYears || '', gender: draft.patient.gender || '',
@@ -62,6 +62,7 @@ export class SampleCollectionQueueComponent {
   setTab(tab: CollectionTab): void { this.activeTab.set(tab); }
   openCollection(row: QueueRow): void {
     if (!this.flow.restoreVisitWorkflow(row.visitId)) return;
+    this.workflow.startCollection(row.visitId);
     void this.router.navigate(['/dashboard/collection', row.visitId]);
   }
 }
