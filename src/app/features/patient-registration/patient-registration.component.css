@@ -12,6 +12,34 @@
   max-width: 1200px;
   margin: 0 auto;
 }
+.registration-overview {
+  position: relative;
+  z-index: 1;
+  width: min(100%, 1200px);
+  margin: 0 auto 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  background: linear-gradient(120deg, var(--lis-primary-xlight, #E1F5EE), var(--card-bg) 78%);
+  box-shadow: 0 2px 8px color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+.registration-overview__top {
+  display: grid;
+  grid-template-columns: minmax(210px, 1fr) auto 1px minmax(250px, .9fr);
+  align-items: center;
+  gap: 14px;
+  min-height: 54px;
+}
+.registration-overview__title {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 12px;
+}
+.registration-overview__title .page-title { margin: 0; }
+.registration-overview__title nav { margin-top: 2px; }
+.registration-overview__divider { width: 1px; height: 40px; background: var(--border-color); }
+.registration-overview__top > lis-workflow-stepper { min-width: 0; width: 100%; }
 .reg-card {
   margin-bottom: 0;
   border-radius: var(--lis-card-radius) var(--lis-card-radius) 0 0;
@@ -20,6 +48,68 @@
 }
 .reg-card .lis-card__header {
   background: linear-gradient(180deg, var(--card-bg), var(--body-bg) 180%);
+  min-height: 50px;
+  padding: 9px 16px;
+}
+.registration-mode-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 11px;
+  min-width: max-content;
+}
+.registration-mode-row__label {
+  color: var(--text-primary);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+.registration-mode-row__info { color: var(--text-secondary); font-size: 14px; }
+.patient-search-switch {
+  position: relative;
+  display: inline-flex;
+  width: 50px;
+  height: 28px;
+  flex: 0 0 auto;
+  cursor: pointer;
+}
+.patient-search-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.patient-search-switch__track {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 3px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--body-bg);
+  transition: background .18s ease, border-color .18s ease;
+}
+.patient-search-switch__track > span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .22);
+  transition: transform .18s ease, background .18s ease;
+}
+.patient-search-switch input:checked + .patient-search-switch__track {
+  border-color: var(--lis-primary, var(--primary));
+  background: var(--lis-primary, var(--primary));
+}
+.patient-search-switch input:checked + .patient-search-switch__track > span {
+  transform: translateX(22px);
+  background: var(--text-on-primary, #fff);
+}
+.patient-search-switch input:focus-visible + .patient-search-switch__track {
+  outline: 2px solid var(--lis-primary, var(--primary));
+  outline-offset: 3px;
+}
+.patient-search-switch:hover .patient-search-switch__track {
+  border-color: var(--lis-primary, var(--primary));
 }
 .reg-card .lis-card-icon {
   width: 28px;
@@ -36,8 +126,8 @@
 .form-grid {
   display: grid;
   grid-template-columns: 1fr 1fr 1fr;
-  gap: 16px;
-  padding: 18px 20px;
+  gap: 12px;
+  padding: 14px 18px;
 }
 .form-full { grid-column: 1 / -1; }
 
@@ -143,7 +233,7 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 20px 0;
+  padding: 6px 18px 0;
 }
 .reg-progress__bar {
   flex: 1;
@@ -190,6 +280,7 @@
    Visit Details / Preparation / Medication
    ══════════════════════════════════════════════════════ */
 .field-group + .field-group { border-top: 0.5px solid var(--border-color); margin-top: 2px; }
+.reg-card .field-group + .field-group { border-top: 0; margin-top: 8px; }
 .field-group__title {
   display: flex;
   align-items: center;
@@ -198,7 +289,7 @@
   font-weight: 700;
   letter-spacing: 0.01em;
   color: var(--text-primary);
-  padding: 14px 20px 0;
+  padding: 11px 18px 0;
   i {
     font-size: 15px;
     color: var(--lis-primary, #1D9E75);
@@ -214,7 +305,7 @@
 }
 /* Slightly tighter rows within a group, more air between groups
    (Priority 20 — form density / visual rhythm). */
-.field-group .form-grid { padding-top: 8px; padding-bottom: 2px; gap: 12px 16px; }
+.field-group .form-grid { padding: 7px 18px 2px; gap: 10px 14px; }
 
 /* ══════════════════════════════════════════════════════
    VISIT DETAILS / PREPARATION — column widths
@@ -739,6 +830,7 @@
    ══════════════════════════════════════════════════════ */
 .form-actions {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 14px 20px;
@@ -891,44 +983,101 @@
    Uses existing LIS palette tokens; no new theme colours.
    ══════════════════════════════════════════════════════ */
 .patient-search-panel {
-  margin: 16px 20px 20px;
-  padding: 16px;
-  border: 1px solid var(--border-color);
-  border-radius: 10px;
-  background: linear-gradient(120deg, var(--lis-primary-xlight, #E1F5EE), var(--card-bg) 72%);
+  position: relative;
+  z-index: 2;
+  margin-top: 10px;
+  padding: 11px 13px;
+  border: 1px solid color-mix(in srgb, var(--lis-primary, var(--primary)) 55%, var(--border-color));
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--lis-primary, var(--primary)) 7%, var(--card-bg));
 }
 .patient-search-panel__intro {
   display: grid;
-  grid-template-columns: 34px minmax(190px, 1fr) minmax(260px, 1.2fr);
+  grid-template-columns: 44px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
+  gap: 8px 12px;
 }
 .patient-search-panel__icon {
-  width: 34px; height: 34px; border-radius: 9px;
+  width: 44px; height: 44px; border-radius: 10px;
   display: inline-flex; align-items: center; justify-content: center;
   color: var(--lis-primary, #1D9E75);
   background: var(--lis-primary-xlight, #E1F5EE);
   border: 1px solid var(--lis-primary-mid, #5DCAA5);
-  font-size: 17px;
+  font-size: 21px;
 }
-.patient-search-panel__copy h3 {
-  margin: 0; color: var(--text-primary); font-size: 13px; font-weight: 700;
+.patient-search-panel__copy h3 { margin: 0; color: var(--text-primary); font-size: 13px; font-weight: 700; }
+.patient-search-panel__copy h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
 }
 .patient-search-panel__copy p {
   margin: 3px 0 0; color: var(--text-secondary); font-size: 11px; line-height: 1.4;
 }
-.patient-search-panel__input { min-width: 0; }
+.patient-search-panel__search {
+  grid-column: 2;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  min-width: 0;
+}
+.patient-search-panel__input {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 9px;
+  background: var(--body-bg);
+  color: var(--text-secondary);
+}
+.patient-search-panel__input > i { flex: 0 0 auto; font-size: 17px; }
 .patient-search-panel__input input {
-  width: 100%; height: 40px; padding: 0 12px;
-  color: var(--text-primary); background: var(--card-bg);
-  border: 1px solid var(--border-color); border-radius: 8px;
+  width: 100%; min-width: 0; height: 100%; padding: 0;
+  color: var(--text-primary); background: transparent;
+  border: 0; border-radius: 0;
   font: inherit; font-size: 12px; outline: none;
 }
-.patient-search-panel__input input:focus {
+.patient-search-panel__input:focus-within {
   border-color: var(--lis-primary, #1D9E75);
-  box-shadow: 0 0 0 3px var(--lis-primary-xlight, #E1F5EE);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lis-primary) 15%, transparent);
 }
-.patient-search-results { display: grid; gap: 6px; margin-top: 10px; }
+.patient-search-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 112px;
+  padding: 0 18px;
+  border: 1px solid var(--lis-primary, var(--primary));
+  border-radius: 9px;
+  color: var(--text-on-primary, #fff);
+  background: var(--lis-primary, var(--primary));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.patient-search-submit:hover { filter: brightness(1.06); }
+.patient-search-submit:focus-visible { outline: 2px solid var(--lis-primary); outline-offset: 2px; }
+.patient-search-panel__input.is-invalid {
+  border-color: var(--lis-danger, #d94a55);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lis-danger, #d94a55) 14%, transparent);
+}
+.patient-search-results {
+  display: grid;
+  gap: 6px;
+  max-height: min(30dvh, 240px);
+  margin-top: 10px;
+  padding: 0 3px 2px 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
 .patient-search-result {
   width: 100%; display: flex; align-items: center; justify-content: space-between;
   gap: 12px; padding: 9px 11px; text-align: left;
@@ -945,6 +1094,29 @@
 .patient-search-result strong { font-size: 12px; }
 .patient-search-result small { color: var(--text-secondary); font-size: 11px; }
 .patient-search-result__actions { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.patient-search-result__view {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  cursor: pointer;
+  transition: color .15s ease, border-color .15s ease, background .15s ease, transform .15s ease;
+}
+.patient-search-result__view i { font-size: 17px; }
+.patient-search-result__view:hover,
+.patient-search-result__view:focus-visible {
+  color: var(--lis-primary, #1D9E75);
+  border-color: var(--lis-primary, #1D9E75);
+  background: var(--lis-primary-xlight, #E1F5EE);
+}
+.patient-search-result__view:focus-visible { outline: 2px solid var(--lis-primary, #1D9E75); outline-offset: 2px; }
+.patient-search-result__view:active { transform: scale(.96); }
 .patient-search-result__actions .lis-btn { min-height: 40px; }
 @media (max-width: 680px) {
   .patient-search-result { align-items: flex-start; flex-direction: column; }
@@ -992,22 +1164,38 @@
 .patient-search-selected { color: var(--text-primary); }
 .patient-search-selected button { margin-left: auto; }
 .contact-address-group .form-grid--contact-address {
-  grid-template-columns: 1fr 1fr; gap: 12px 18px;
+  grid-template-columns: 1fr 1fr; gap: 9px 16px;
 }
 .contact-address-group .form-grid--contact-address .form-full { grid-column: 1 / -1; }
-@media (max-width: 760px) {
-  .patient-search-panel__intro { grid-template-columns: 34px 1fr; }
-  .patient-search-panel__input { grid-column: 1 / -1; }
-}
 @media (max-width: 560px) {
   .contact-address-group .form-grid--contact-address { grid-template-columns: 1fr; }
 }
 
 
 /* Search-first patient identification states — use existing LIS theme tokens. */
-.patient-search-state { margin-top: 12px; }
+.patient-search-state,
+.patient-search-empty,
+.existing-patient-selection {
+  position: absolute;
+  top: calc(100% - 8px);
+  left: 70px;
+  right: 13px;
+  z-index: 40;
+  margin: 0;
+  padding: 11px;
+  border: 1px solid var(--border-strong, var(--border-color));
+  border-radius: 12px;
+  background: var(--bg-surface, var(--card-bg));
+  box-shadow: 0 16px 38px rgba(5, 12, 24, .32);
+}
+.registration-overview:has(.patient-search-state),
+.registration-overview:has(.patient-search-empty),
+.registration-overview:has(.existing-patient-selection) { z-index: 20; }
+.patient-search-state { max-height: min(360px, 48dvh); overflow: hidden; }
 .patient-search-state__heading { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--text-primary); font-size: 12px; }
 .patient-search-state__heading span { color: var(--text-secondary); font-size: 11px; }
+.patient-search-state__heading { position: sticky; top: -11px; z-index: 1; margin: -11px -11px 8px; padding: 10px 11px 8px; border-bottom: 1px solid var(--border-color); background: var(--bg-surface, var(--card-bg)); }
+.patient-search-results { max-height: min(280px, 40dvh); margin-top: 0; overflow-y: auto; overscroll-behavior: contain; }
 .patient-search-result--selected {
   border-color: var(--lis-primary, #1D9E75);
   background: var(--lis-primary-xlight, #E1F5EE);
@@ -1017,6 +1205,8 @@
   display: flex; align-items: center; gap: 11px; margin-top: 10px; padding: 12px;
   border: 1px dashed var(--border-color); border-radius: 9px; background: var(--body-bg);
 }
+.patient-search-empty { margin-top: 0; }
+.existing-patient-selection { max-height: min(420px, 55dvh); overflow-y: auto; overscroll-behavior: contain; }
 .patient-search-empty__copy { display: grid; gap: 3px; flex: 1; min-width: 0; }
 .patient-search-empty__copy strong { color: var(--text-primary); font-size: 12px; }
 .patient-search-empty__copy span { color: var(--text-secondary); font-size: 11px; line-height: 1.4; }
@@ -1290,58 +1480,41 @@
 .existing-patient-selection__actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
 @media(max-width:600px) { .existing-patient-selection__actions { justify-content:stretch; } .existing-patient-selection__actions button { flex:1 1 auto; } }
 
-/* ── Responsive registration page header ─────────────────────────────
-   Keep the title/breadcrumb and shared workflow stepper in the same
-   visual hierarchy. On narrower content areas, move the stepper to its
-   own row and let it scroll inside its own bounds instead of widening
-   the page.
-   ─────────────────────────────────────────────────────────────────── */
-.page-header {
-  min-width: 0;
-  gap: 12px 16px;
-}
-
-.page-header__left,
-.page-header__title-row,
-.page-header__title-row > div {
-  min-width: 0;
-}
-
-.page-header > lis-workflow-stepper {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 100%;
-}
-
-@media (max-width: 900px) {
-  .page-header {
-    align-items: flex-start;
+/* Keep the registration title, optional patient lookup and workflow trail
+   in one compact card. The form below remains content-driven and only
+   scrolls when its fields do not fit the available viewport. */
+@media (max-width: 1050px) {
+  .registration-overview__top {
+    grid-template-columns: minmax(190px, 1fr) auto;
   }
-
-  .page-header > lis-workflow-stepper {
-    flex: 1 1 100%;
-    width: 100%;
+  .registration-overview__divider { display: none; }
+  .registration-overview__top > lis-workflow-stepper {
+    grid-column: 1 / -1;
+    border-top: 1px solid var(--border-color);
+    padding-top: 8px;
   }
 }
-
+@media (max-width: 760px) {
+  .registration-overview { padding: 11px; }
+  .registration-overview__top { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .registration-overview__title { gap: 9px; }
+  .registration-overview__title .page-title { font-size: 16px; }
+  .registration-overview__top > lis-workflow-stepper { grid-column: 1 / -1; }
+  .registration-mode-row { gap: 6px; }
+  .registration-mode-row__label { max-width: 90px; font-size: 10px; line-height: 1.25; text-align: right; }
+  .registration-mode-row__info { display: none; }
+}
 @media (max-width: 560px) {
-  .page-header {
-    padding: 10px 12px;
-    gap: 10px;
-  }
-
-  .page-header__title-row {
-    align-items: flex-start;
-    gap: 9px;
-  }
-
-  .page-header__title-row > div {
-    overflow-wrap: anywhere;
-  }
-
-  .page-header > lis-workflow-stepper {
-    width: 100%;
-  }
+  .registration-overview { margin-bottom: 8px; padding: 9px; }
+  .registration-overview__top { grid-template-columns: minmax(0, 1fr); }
+  .registration-mode-row { justify-content: flex-start; }
+  .registration-overview__top > lis-workflow-stepper { grid-column: 1; }
+  .patient-search-panel { padding: 10px; }
+  .patient-search-panel__intro { grid-template-columns: 34px minmax(0, 1fr); gap: 8px; }
+  .patient-search-panel__icon { width: 34px; height: 34px; font-size: 17px; }
+  .patient-search-panel__search { grid-column: 1 / -1; gap: 7px; }
+  .patient-search-submit { min-width: 88px; padding-inline: 10px; }
+  .patient-search-state, .patient-search-empty, .existing-patient-selection { left: 11px; right: 11px; }
 }
 
 /* ── Registration clinical step: fluid width + viewport-aware height ──
@@ -1535,4 +1708,39 @@
     min-width: 0;
     flex: 1 1 auto;
   }
+}
+
+
+/* Lookup-first registration state: clear separation between finding and creating. */
+.patient-search-create {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
+  background: var(--bg-surface, var(--card-bg));
+}
+.patient-search-create__copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.patient-search-create__copy strong {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.patient-search-create__copy span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .patient-search-create {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .patient-search-create .lis-btn { width: 100%; justify-content: center; }
 }

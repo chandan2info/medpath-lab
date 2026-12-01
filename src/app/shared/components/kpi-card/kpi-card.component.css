@@ -39,3 +39,19 @@
     .kpi-bar__fill--teal  { background: var(--lis-primary, #1D9E75); }
     .kpi-bar__fill--amber { background: var(--lis-warning, #EF9F27); }
     .kpi-bar__fill--red   { background: var(--lis-danger,  #E24B4A); }
+
+/* Dashboard-friendly KPI hierarchy: icon tile, prominent value and restrained footer. */
+.kpi-card { min-height: 112px; padding: 14px 15px 12px; }
+.kpi-heading { display: flex; align-items: center; gap: 9px; margin-bottom: 10px; }
+.kpi-icon {
+  width: 32px; height: 32px; flex: 0 0 32px; display: grid; place-items: center;
+  border-radius: 9px; color: var(--primary); background: color-mix(in srgb, var(--primary) 13%, var(--bg-surface));
+}
+.kpi-icon i { font-size: 17px; }
+.kpi-label { margin: 0; font-size: 11px; font-weight: 650; }
+.kpi-value { font-size: clamp(22px, 2vw, 27px); font-weight: 750; letter-spacing: -.03em; }
+.kpi-delta { min-height: 14px; margin-top: 5px; font-size: 10px; }
+.kpi-bar { margin-top: 10px; height: 4px; }
+.kpi-icon--queue { color: #d89a28; background: color-mix(in srgb, #d89a28 15%, var(--bg-surface)); }
+.kpi-icon--reports { color: #428de0; background: color-mix(in srgb, #428de0 15%, var(--bg-surface)); }
+.kpi-icon--dues { color: #d65b7d; background: color-mix(in srgb, #d65b7d 15%, var(--bg-surface)); }

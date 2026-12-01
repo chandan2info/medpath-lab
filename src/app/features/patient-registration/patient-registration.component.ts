@@ -64,6 +64,7 @@ export class PatientRegistrationComponent implements OnInit {
   duplicateDismissed = signal(false);
   patientSearchQuery = signal('');
   patientSearchResults = signal<KnownPatientRecord[]>([]);
+  showExistingPatientSearch = signal(false);
   selectedExistingPatientId = signal<string | null>(null);
   selectedExistingPatient = signal<KnownPatientRecord | null>(null);
   showNewPatientForm = signal(false);
@@ -121,9 +122,19 @@ export class PatientRegistrationComponent implements OnInit {
 
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const search = params.get('search');
-      if (!search) return;
+      const startNew = params.get('new') === 'true';
+      if (startNew) {
+        this.currentStep.set(1);
+        this.startNewPatientRegistration();
+        return;
+      }
       this.currentStep.set(1);
-      this.showNewPatientForm.set(false);
+      if (!search) {
+        this.startNewPatientRegistration();
+        return;
+      }
+      this.showExistingPatientSearch.set(true);
+      this.showNewPatientForm.set(true);
       this.searchExistingPatients(search);
     });
 
@@ -315,7 +326,24 @@ export class PatientRegistrationComponent implements OnInit {
     this.patientSearchResults.set(this.flow.searchPatients(query));
   }
 
+  setExistingPatientSearch(enabled: boolean): void {
+    this.showExistingPatientSearch.set(enabled);
+    if (enabled) {
+      this.showNewPatientForm.set(!this.selectedExistingPatient());
+      this.isEditingExistingPatient.set(false);
+    } else if (this.selectedExistingPatient()) {
+      this.startNewPatientRegistration();
+    } else {
+      this.showNewPatientForm.set(true);
+      this.isEditingExistingPatient.set(false);
+      this.patientSearchQuery.set('');
+      this.patientSearchResults.set([]);
+      this.searchAttempted.set(false);
+    }
+  }
+
   selectExistingPatient(patient: KnownPatientRecord): void {
+    this.showExistingPatientSearch.set(true);
     this.selectedExistingPatient.set(patient);
     this.selectedExistingPatientId.set(patient.id);
     this.searchAttempted.set(false);
@@ -350,6 +378,7 @@ export class PatientRegistrationComponent implements OnInit {
   editSelectedPatient(): void {
     const patient = this.selectedExistingPatient();
     if (!patient) return;
+    this.showExistingPatientSearch.set(false);
     this.isEditingExistingPatient.set(true);
     this.showNewPatientForm.set(true);
     this.form.patchValue({
@@ -385,6 +414,7 @@ export class PatientRegistrationComponent implements OnInit {
     this.selectedExistingPatientId.set(updated.id);
     this.isEditingExistingPatient.set(false);
     this.showNewPatientForm.set(false);
+    this.showExistingPatientSearch.set(true);
     this.patientSearchQuery.set(updated.id);
     this.searchAttempted.set(false);
   }
@@ -402,9 +432,12 @@ export class PatientRegistrationComponent implements OnInit {
     });
     this.isEditingExistingPatient.set(false);
     this.showNewPatientForm.set(false);
+    this.showExistingPatientSearch.set(true);
   }
 
   startNewPatientRegistration(): void {
+    this.showExistingPatientSearch.set(false);
+    this.patientSearchQuery.set('');
     this.selectedExistingPatient.set(null);
     this.selectedExistingPatientId.set(null);
     this.patientSearchResults.set([]);
@@ -421,6 +454,7 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   clearExistingPatientSelection(): void {
+    this.showExistingPatientSearch.set(true);
     this.selectedExistingPatient.set(null);
     this.selectedExistingPatientId.set(null);
     this.patientSearchQuery.set('');

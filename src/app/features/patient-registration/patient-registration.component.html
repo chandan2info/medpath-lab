@@ -46,32 +46,118 @@
   </div>
 }
 
-<!-- ── Page header ─────────────────────────────────────────── -->
-<div class="page-header">
-  <div class="page-header__left">
-    <div class="page-header__title-row">
-      <div class="page-header__icon" aria-hidden="true">
-        <i class="ti ti-user-plus"></i>
+@if (currentStep() === 1) {
+  <section class="registration-overview" aria-label="Registration workflow">
+    <div class="registration-overview__top">
+      <div class="registration-overview__title">
+        <div class="page-header__icon" aria-hidden="true"><i class="ti ti-user-plus"></i></div>
+        <div>
+          <h1 class="page-title">Patient Registration</h1>
+          <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+              <li><a routerLink="/dashboard/home">Home</a></li>
+              <li aria-current="page">New registration</li>
+            </ol>
+          </nav>
+        </div>
       </div>
-      <div>
-        <h1 class="page-title">Patient Registration</h1>
-        <nav aria-label="Breadcrumb">
-          <ol class="breadcrumb">
-            <li><a routerLink="/dashboard/home">Home</a></li>
-            <li aria-current="page">New registration</li>
-          </ol>
-        </nav>
-      </div>
-    </div>
-  </div>
 
-  <!-- Workflow progress trail — single top-level indicator, standardized
-       to the shared stepper (same design used on Test Order, Billing and
-       Sample Collection). The old "Demographics/Clinical info" pill-stepper
-       that used to render below this (duplicating it) has been removed;
-       that sub-progress now lives in the card header as ".mini-steps" instead. -->
-  <lis-workflow-stepper [steps]="workflowSteps" [activeIndex]="workflowActiveIndex" />
-</div>
+      <div class="registration-mode-row">
+        <span class="registration-mode-row__label" id="patient-search-mode-label">Find existing patient</span>
+        <label class="patient-search-switch">
+          <input type="checkbox" role="switch"
+            aria-labelledby="patient-search-mode-label"
+            [checked]="showExistingPatientSearch()"
+            (change)="setExistingPatientSearch($any($event.target).checked)" />
+          <span class="patient-search-switch__track" aria-hidden="true"><span></span></span>
+        </label>
+        <i class="ti ti-info-circle registration-mode-row__info" title="Search the patient directory before continuing" aria-hidden="true"></i>
+      </div>
+
+      <span class="registration-overview__divider" aria-hidden="true"></span>
+      <lis-workflow-stepper [steps]="workflowSteps" [activeIndex]="workflowActiveIndex" />
+    </div>
+
+    @if (showExistingPatientSearch()) {
+      <section class="patient-search-panel" aria-label="Find patient">
+        <div class="patient-search-panel__intro">
+          <span class="patient-search-panel__icon"><i class="ti ti-search" aria-hidden="true"></i></span>
+          <div class="patient-search-panel__copy">
+            <h2>Find Patient</h2>
+            <p>Search by Patient ID, mobile number or name to continue with test order, billing or reports.</p>
+          </div>
+          <div class="patient-search-panel__search">
+            <div class="patient-search-panel__input" [class.is-invalid]="searchAttempted() && patientSearchQuery().trim().length >= 2 && patientSearchResults().length === 0">
+              <i class="ti ti-search" aria-hidden="true"></i>
+              <input id="patientSearch" type="search" [value]="patientSearchQuery()"
+                (input)="searchExistingPatients($any($event.target).value)"
+                (keydown.enter)="$event.preventDefault(); searchExistingPatients(patientSearchQuery())"
+                placeholder="Enter patient ID, mobile number or patient name..."
+                aria-label="Search by patient ID, mobile number or name" />
+            </div>
+            <button type="button" class="patient-search-submit" (click)="searchExistingPatients(patientSearchQuery())">
+              <i class="ti ti-search" aria-hidden="true"></i> Search
+            </button>
+          </div>
+        </div>
+
+        @if (patientSearchResults().length > 0) {
+          <div class="patient-search-state">
+            <div class="patient-search-state__heading" role="status" aria-live="polite">
+              <strong>{{ patientSearchResults().length }} matching patient{{ patientSearchResults().length === 1 ? '' : 's' }}</strong>
+              <span>Select the correct record to continue.</span>
+            </div>
+            <div class="patient-search-results" aria-label="Matching patients">
+              @for (patient of patientSearchResults(); track patient.id) {
+                <article class="patient-search-result" [class.patient-search-result--selected]="selectedExistingPatientId() === patient.id">
+                  <span class="patient-search-result__identity">
+                    <span class="patient-search-result__tag">Existing patient</span>
+                    <strong>{{ patient.name }}</strong>
+                    <small>{{ patient.id }}</small>
+                    <small>{{ patient.dob | date:'dd MMM yyyy' }} · {{ patient.gender }} · +91 {{ patient.mobile }}</small>
+                  </span>
+                  <span class="patient-search-result__actions">
+                    <button type="button" class="patient-search-result__view" (click)="viewPatientDetails(patient)"
+                      [attr.aria-label]="'View read-only details for ' + patient.name" title="View patient details">
+                      <i class="ti ti-eye" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectExistingPatient(patient)">
+                      {{ selectedExistingPatientId() === patient.id ? 'Selected' : 'Select patient' }}
+                      <i class="ti ti-arrow-right" aria-hidden="true"></i>
+                    </button>
+                  </span>
+                </article>
+              }
+            </div>
+          </div>
+        } @else if (!selectedExistingPatient() && searchAttempted() && patientSearchQuery().trim().length >= 2) {
+          <div class="patient-search-empty" role="status">
+            <span class="patient-search-panel__icon"><i class="ti ti-user-x" aria-hidden="true"></i></span>
+            <div class="patient-search-empty__copy">
+              <strong>No patient found</strong>
+              <span>No matching record was found. Verify the search or register a new patient.</span>
+            </div>
+            <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="startNewPatientRegistration()">
+              Register New Patient
+            </button>
+          </div>
+        } @else if (selectedExistingPatient()) {
+          @if (selectedExistingPatient(); as patient) {
+            <div class="existing-patient-selection" role="status">
+              <span class="existing-patient-selection__eyebrow"><i class="ti ti-circle-check" aria-hidden="true"></i> Existing patient selected</span>
+              <lis-patient-card [patient]="patient" />
+              <div class="existing-patient-selection__actions">
+                <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="editSelectedPatient()"><i class="ti ti-edit" aria-hidden="true"></i> Edit details</button>
+                <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="clearExistingPatientSelection()">Change patient</button>
+                <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="nextStep()">Continue to Clinical <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+              </div>
+            </div>
+          }
+        }
+      </section>
+    }
+  </section>
+}
 
 <!-- ── Form ──────────────────────────────────────────────── -->
 <div class="reg-form-wrap">
@@ -82,11 +168,13 @@
       <div class="lis-card reg-card" aria-label="Personal details">
         <div class="lis-card__header">
           <i class="ti ti-user lis-card-icon" aria-hidden="true"></i>
-          <h2 class="lis-card__title">{{ isEditingExistingPatient() ? 'Edit Patient Details' : (showNewPatientForm() ? 'Personal Details' : 'Find Patient') }}</h2>
-          <div class="mini-steps" aria-label="Form sub-steps">
-            <span class="mini-step mini-step--active">Personal</span>
-            <span class="mini-step">Clinical</span>
-          </div>
+          <h2 class="lis-card__title">{{ isEditingExistingPatient() ? 'Edit Patient Details' : (showNewPatientForm() ? 'Personal Details' : (selectedExistingPatient() ? 'Patient Selected' : 'Patient Lookup')) }}</h2>
+          @if (showNewPatientForm()) {
+            <div class="mini-steps" aria-label="Form sub-steps">
+              <span class="mini-step mini-step--active">Personal</span>
+              <span class="mini-step">Clinical</span>
+            </div>
+          }
         </div>
 
         <!-- Registration progress summary — required-fields readout -->
@@ -101,90 +189,6 @@
           </span>
         </div>
         }
-
-        <!-- Patient identification: search first, then choose an explicit outcome. -->
-        <section class="patient-search-panel" aria-label="Find patient">
-          <div class="patient-search-panel__intro">
-            <span class="patient-search-panel__icon"><i class="ti ti-search" aria-hidden="true"></i></span>
-            <div class="patient-search-panel__copy">
-              <h3>Find Patient</h3>
-              <p>Search by Patient ID, mobile number or name before creating a new profile.</p>
-            </div>
-            <div class="patient-search-panel__input lis-search-control" [class.is-invalid]="searchAttempted() && patientSearchQuery().trim().length >= 2 && patientSearchResults().length === 0">
-              <input id="patientSearch" type="search" [value]="patientSearchQuery()"
-                (input)="searchExistingPatients($any($event.target).value)"
-                placeholder="Enter patient ID, mobile number or name"
-                aria-label="Search by patient ID, mobile number or name" />
-            </div>
-          </div>
-
-          @if (patientSearchResults().length > 0) {
-            <div class="patient-search-state">
-              <div class="patient-search-state__heading" role="status" aria-live="polite">
-                <strong>{{ patientSearchResults().length }} matching patient{{ patientSearchResults().length === 1 ? '' : 's' }}</strong>
-                <span>Select the correct record to continue.</span>
-              </div>
-              <div class="patient-search-results" aria-label="Matching patients">
-                @for (patient of patientSearchResults(); track patient.id) {
-                  <article class="patient-search-result"
-                    [class.patient-search-result--selected]="selectedExistingPatientId() === patient.id"
-                  >
-                    <span class="patient-search-result__identity">
-                      <span class="patient-search-result__tag">Existing patient</span>
-                      <strong>{{ patient.name }}</strong>
-                      <small>{{ patient.id }}</small>
-                      <small>{{ patient.dob | date:'dd MMM yyyy' }} · {{ patient.gender }} · +91 {{ patient.mobile }}</small>
-                    </span>
-                    <span class="patient-search-result__actions">
-                      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="viewPatientDetails(patient)">
-                        <i class="ti ti-eye" aria-hidden="true"></i> View details
-                      </button>
-                      <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectExistingPatient(patient)">
-                        {{ selectedExistingPatientId() === patient.id ? 'Selected' : 'Select patient' }}
-                        <i class="ti ti-arrow-right" aria-hidden="true"></i>
-                      </button>
-                    </span>
-                  </article>
-                }
-              </div>
-            </div>
-          } @else if (!selectedExistingPatient() && searchAttempted() && patientSearchQuery().trim().length >= 2) {
-            <div class="patient-search-empty" role="status">
-              <span class="patient-search-panel__icon"><i class="ti ti-user-x" aria-hidden="true"></i></span>
-              <div class="patient-search-empty__copy">
-                <strong>No patient found</strong>
-                <span>No matching record was found. Verify the search or register a new patient.</span>
-              </div>
-              <button type="button" class="lis-btn lis-btn--primary lis-btn--sm"
-                (click)="startNewPatientRegistration()">Register New Patient</button>
-            </div>
-          } @else if (selectedExistingPatient()) {
-            @if (selectedExistingPatient(); as patient) {
-            <div class="existing-patient-selection" role="status">
-              <span class="existing-patient-selection__eyebrow"><i class="ti ti-circle-check" aria-hidden="true"></i> Existing patient selected</span>
-              <lis-patient-card [patient]="selectedExistingPatient()!" />
-              <div class="existing-patient-selection__actions">
-                <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="editSelectedPatient()"><i class="ti ti-edit" aria-hidden="true"></i> Edit details</button>
-                <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="clearExistingPatientSelection()">Change patient</button>
-                <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="nextStep()">Continue to Clinical <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
-              </div>
-            </div>
-            }
-          } @else if (showNewPatientForm()) {
-            <div class="patient-search-selected" role="status">
-              <i class="ti ti-user-plus" aria-hidden="true"></i>
-              Registering a new patient
-              <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
-                (click)="clearExistingPatientSelection()">Back to search</button>
-            </div>
-          } @else {
-            <div class="patient-search-panel__note">
-              <i class="ti ti-info-circle" aria-hidden="true"></i>
-              Search the patient directory. If no record exists, you can register a new patient.
-              <span class="patient-search-panel__demo">Demo directory until patient API integration.</span>
-            </div>
-          }
-        </section>
 
         @if (showNewPatientForm()) {
         @if (duplicateMatch() && !duplicateDismissed()) {
