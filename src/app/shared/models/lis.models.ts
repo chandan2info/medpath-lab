@@ -61,6 +61,7 @@ export interface Sample {
   priority: Priority;
   status: SampleStatus;
   collectedAt: string;
+  statusChangedAt?: string;
   etaLabel: string;
   rejectionReason?: string;
   tubes: Tube[];
