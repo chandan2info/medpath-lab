@@ -1,0 +1,49 @@
+<div class="page-header collection-queue-header">
+  <div>
+    <h1 class="page-title">Sample Collection</h1>
+    <p class="page-subtitle">Patients ready for sample collection</p>
+  </div>
+  <label class="queue-search"><i class="ti ti-search" aria-hidden="true"></i>
+    <input type="search" placeholder="Search patient, visit ID or test…" [value]="search()" (input)="search.set($any($event.target).value)" />
+  </label>
+</div>
+
+<div class="collection-summary">
+  <button type="button" class="summary-card summary-card--active" (click)="setTab('to-collect')">
+    <span>To Collect</span><strong>{{ toCollectCount() }}</strong>
+  </button>
+  <button type="button" class="summary-card" (click)="setTab('in-collection')">
+    <span>In Collection</span><strong>{{ inCollectionCount() }}</strong>
+  </button>
+  <button type="button" class="summary-card" (click)="setTab('collected')">
+    <span>Collected Today</span><strong>{{ collectedCount() }}</strong>
+  </button>
+</div>
+
+<div class="collection-queue-toolbar">
+  <div class="collection-tabs" role="tablist" aria-label="Collection status">
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'to-collect'" [class.active]="activeTab() === 'to-collect'" (click)="setTab('to-collect')">To Collect ({{ toCollectCount() }})</button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'in-collection'" [class.active]="activeTab() === 'in-collection'" (click)="setTab('in-collection')">In Collection ({{ inCollectionCount() }})</button>
+    <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'collected'" [class.active]="activeTab() === 'collected'" (click)="setTab('collected')">Collected ({{ collectedCount() }})</button>
+  </div>
+</div>
+
+<div class="collection-queue-table-wrap">
+  <table class="collection-queue-table">
+    <thead><tr><th>Visit ID</th><th>Patient</th><th>Age / Gender</th><th>Tests</th><th>Registered</th><th>Action</th></tr></thead>
+    <tbody>
+      @for (row of filteredRows(); track row.visitId) {
+        <tr>
+          <td class="mono">{{ row.visitId }}</td>
+          <td><strong>{{ row.patientName }}</strong><small>{{ row.patientId }}</small></td>
+          <td>{{ row.age || '—' }} / {{ row.gender || '—' }}</td>
+          <td><div class="test-tags">@for (test of row.tests; track test) { <span>{{ test }}</span> }</div></td>
+          <td>{{ row.registeredAt | date:'hh:mm a' }}</td>
+          <td><button type="button" class="collect-action" (click)="openCollection(row)"><i class="ti ti-test-pipe" aria-hidden="true"></i> {{ row.collectionState === 'collected' ? 'View' : 'Collect' }}</button></td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="empty-state">No patients in this collection queue.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
