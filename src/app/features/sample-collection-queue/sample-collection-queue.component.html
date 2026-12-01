@@ -8,18 +8,6 @@
   </label>
 </div>
 
-<div class="collection-summary">
-  <button type="button" class="summary-card summary-card--active" (click)="setTab('to-collect')">
-    <span>To Collect</span><strong>{{ toCollectCount() }}</strong>
-  </button>
-  <button type="button" class="summary-card" (click)="setTab('in-collection')">
-    <span>In Collection</span><strong>{{ inCollectionCount() }}</strong>
-  </button>
-  <button type="button" class="summary-card" (click)="setTab('collected')">
-    <span>Collected Today</span><strong>{{ collectedCount() }}</strong>
-  </button>
-</div>
-
 <div class="collection-queue-toolbar">
   <div class="collection-tabs" role="tablist" aria-label="Collection status">
     <button type="button" role="tab" [attr.aria-selected]="activeTab() === 'to-collect'" [class.active]="activeTab() === 'to-collect'" (click)="setTab('to-collect')">To Collect ({{ toCollectCount() }})</button>
