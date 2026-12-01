@@ -43,6 +43,21 @@ export class LisHomeComponent {
     () => this.dash.alerts().filter((alert) => alert.level === 'red').length
   );
 
+  /** Counts the current worklist by collection day; no synthetic activity values are added. */
+  protected readonly weeklyActivity = computed(() => {
+    const today = new Date();
+    const days = Array.from({ length: 7 }, (_, index) => {
+      const date = new Date(today);
+      date.setHours(0, 0, 0, 0);
+      date.setDate(today.getDate() - (6 - index));
+      const key = date.toDateString();
+      const count = this.dash.worklist().filter(sample => new Date(sample.collectedAt).toDateString() === key).length;
+      return { label: date.toLocaleDateString('en-IN', { weekday: 'short' }), count };
+    });
+    const max = Math.max(1, ...days.map(day => day.count));
+    return days.map(day => ({ ...day, height: day.count ? Math.max(12, (day.count / max) * 100) : 4 }));
+  });
+
   searchPatients(query: string): void {
     this.patientSearchQuery.set(query);
     this.searchAttempted.set(query.trim().length >= 2);
