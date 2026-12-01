@@ -301,3 +301,102 @@
     gap: 10px 14px;
   }
 }
+
+/* Mobile: keep the primary order action visible above the fixed app navigation.
+   The catalogue remains independently scrollable; desktop/tablet rules are untouched. */
+@media (max-width: 700px) {
+  :host {
+    box-sizing: border-box;
+    padding-bottom: 190px;
+  }
+
+  .catalogue-shell {
+    min-height: 0;
+  }
+
+  .test-list {
+    height: 55vh;
+    min-height: 280px;
+    max-height: 560px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .selection-footer {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(112px + env(safe-area-inset-bottom, 0px));
+    z-index: 45;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 9px;
+    margin: 0;
+    padding: 11px 12px;
+    border: 1px solid var(--border-color);
+    border-radius: 14px;
+    background: var(--card-bg);
+    box-shadow: 0 10px 28px rgba(0, 0, 0, .28);
+  }
+
+  .selection-count {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .selection-count strong { font-size: 12px; }
+  .selection-count > span { margin: 0; font-size: 11px; }
+  .selection-count .autosave-state { flex-basis: 100%; margin-top: 1px; }
+
+  .selection-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 7px;
+    width: 100%;
+  }
+
+  .selection-actions > button {
+    box-sizing: border-box;
+    min-width: 0;
+    min-height: 38px;
+    width: 100%;
+    padding: 7px 8px;
+    justify-content: center;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .selection-actions .review-btn {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .drafts-panel {
+    bottom: calc(270px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 380px) {
+  .selection-footer {
+    left: 8px;
+    right: 8px;
+    padding: 9px;
+  }
+
+  .selection-actions > button {
+    gap: 5px;
+    padding-inline: 5px;
+    font-size: 10px;
+  }
+
+  .selection-actions .review-btn {
+    font-size: 12px;
+  }
+}
