@@ -48,7 +48,7 @@
             <span class="home-patient-row__meta">{{ patient.gender || 'Gender not recorded' }}</span>
             <span class="home-patient-row__meta">{{ patient.mobile ? '+91 ' + patient.mobile : 'Mobile not recorded' }}</span>
             <span class="home-patient-row__actions">
-              <button type="button" class="patient-search-result__view" (click)="viewPatientDetails(patient)"
+              <button type="button" class="home-patient-row__view" (click)="viewPatientDetails(patient)"
                 [attr.aria-label]="'View read-only details for ' + patient.name" title="View patient details">
                 <i class="ti ti-eye" aria-hidden="true"></i>
               </button>
