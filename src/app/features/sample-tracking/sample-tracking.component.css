@@ -588,3 +588,53 @@
 .row-action{width:28px;height:28px;border:0;border-radius:6px;background:transparent;color:var(--text-secondary);cursor:pointer}.row-action:hover{background:var(--body-bg);color:var(--lis-primary)}
 .tbl-empty{display:table-cell!important;text-align:center;padding:24px!important}
 @media(max-width:700px){.page-header{padding:12px;align-items:flex-start}.page-subtitle{max-width:280px}.queue-card{padding:9px}.queue-toolbar{flex-wrap:wrap}.ts-search{flex:1 1 100%;width:100%}.filter-toggle{flex:1}.queue-tabs{margin-right:-2px}.table-heading{align-items:flex-start;flex-direction:column}.table-hint{display:none}.sample-table-wrap{max-height:55dvh;min-height:220px}.advanced-filters label{min-width:calc(50% - 8px)}}
+
+
+/* Preserve the original two-card workspace: queue on the left, selected
+   sample details on the right. Only the queue table content is redesigned. */
+.tracking-body{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) 310px;
+  gap:14px;
+  align-items:start;
+  min-width:0;
+}
+.queue-card{
+  min-width:0;
+  margin:0;
+  background:var(--card-bg);
+  border:1px solid var(--border-color);
+  border-radius:12px;
+  padding:12px;
+}
+.sample-table-wrap{
+  min-width:0;
+  max-height:560px;
+  min-height:220px;
+  overflow:auto;
+}
+.detail-panel{
+  position:sticky;
+  top:12px;
+  width:100%;
+  min-width:0;
+  max-height:calc(100dvh - 120px);
+  overflow-y:auto;
+  background:var(--card-bg);
+  border:1px solid var(--border-color);
+  border-radius:12px;
+}
+@media(max-width:1000px){
+  .tracking-body{grid-template-columns:minmax(0,1fr);gap:12px}
+  .detail-panel{position:static;max-height:none;overflow:visible}
+  .sample-table-wrap{max-height:48dvh;min-height:260px}
+}
+@media(max-width:700px){
+  .queue-card{padding:9px}
+  .queue-toolbar{flex-wrap:wrap}
+  .ts-search{flex:1 1 100%;width:100%}
+  .queue-tabs{margin-right:-2px}
+  .table-heading{align-items:flex-start;flex-direction:column}
+  .table-hint{display:none}
+  .sample-table-wrap{max-height:55dvh;min-height:220px}
+}
