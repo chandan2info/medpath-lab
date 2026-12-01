@@ -94,9 +94,10 @@ export class BillingDashboardComponent {
         visitMinimumPayment: minimum,
         collectionEligible: payment.received >= minimum
       };
-    }).sort((a, b) => this.activeView() === 'outstanding'
-      ? new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
-      : new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+    // Keep the newest invoices at the top in every view. Outstanding is
+    // filtered by balanceDue below; sorting it oldest-first hid newly created
+    // unpaid invoices on later pages and made them look missing.
+    }).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   });
 
   readonly filteredRows = computed(() => {
