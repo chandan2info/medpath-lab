@@ -172,3 +172,41 @@ section.lis-card[aria-labelledby="quick-actions-title"] {
   .qa-btn { transition: background 180ms ease, border-color 180ms ease, transform 220ms cubic-bezier(.2,.8,.2,1); }
   .qa-btn:hover { transform: translateY(-2px); }
 }
+
+
+/* Theme-aware welcome summary: maintain readable contrast in every palette. */
+.welcome-band {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--bg-surface) 88%, var(--primary) 12%),
+    color-mix(in srgb, var(--bg-surface-alt) 82%, var(--primary) 18%)
+  );
+  border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border));
+  box-shadow: var(--shadow-card);
+}
+.welcome-band .wb-greet,
+.welcome-band .wb-stat-val {
+  color: var(--text-primary);
+}
+.welcome-band .wb-sub,
+.welcome-band .wb-stat-lbl {
+  color: var(--text-secondary);
+}
+.welcome-band .wb-pill {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--border));
+}
+.welcome-band .wb-divider {
+  background: color-mix(in srgb, var(--text-secondary) 28%, transparent);
+}
+
+/* Dark mode keeps the same hierarchy while lifting the brand tint from the surface. */
+[data-theme="dark"] .welcome-band {
+  background: linear-gradient(
+    120deg,
+    color-mix(in srgb, var(--bg-surface) 90%, var(--primary) 10%),
+    color-mix(in srgb, var(--bg-surface-alt) 84%, var(--primary) 16%)
+  );
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
+}
