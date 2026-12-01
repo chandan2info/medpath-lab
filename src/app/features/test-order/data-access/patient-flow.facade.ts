@@ -124,7 +124,33 @@ export interface KnownPatientRecord {
   registeredLabel: string;
 }
 
-const KNOWN_PATIENTS: KnownPatientRecord[] = [];
+const KNOWN_PATIENTS: KnownPatientRecord[] = [
+  {
+    id: 'PAT-DEMO-1004', name: 'Test Patient 1004', firstName: 'Test', lastName: 'Patient 1004',
+    mobile: '9876501004', dob: '1992-04-18', gender: 'Female', bloodGroup: 'O+',
+    email: 'test.patient1004@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
+  },
+  {
+    id: 'PAT-DEMO-1005', name: 'Test Patient 1005', firstName: 'Test', lastName: 'Patient 1005',
+    mobile: '9876501005', dob: '1987-09-02', gender: 'Male', bloodGroup: 'A+',
+    email: 'test.patient1005@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
+  },
+  {
+    id: 'PAT-DEMO-1006', name: 'Test Patient 1006', firstName: 'Test', lastName: 'Patient 1006',
+    mobile: '9876501006', dob: '2001-01-27', gender: 'Female', bloodGroup: 'B+',
+    email: 'test.patient1006@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
+  },
+  {
+    id: 'PAT-DEMO-1007', name: 'Test Patient 1007', firstName: 'Test', lastName: 'Patient 1007',
+    mobile: '9876501007', dob: '1978-06-11', gender: 'Male', bloodGroup: 'AB+',
+    email: 'test.patient1007@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
+  },
+  {
+    id: 'PAT-DEMO-1008', name: 'Test Patient 1008', firstName: 'Test', lastName: 'Patient 1008',
+    mobile: '9876501008', dob: '1996-12-05', gender: 'Female', bloodGroup: 'O-',
+    email: 'test.patient1008@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
+  },
+];
 
 const PATIENT_DIRECTORY_KEY = 'medpath.patient-directory.demo.v2';
 const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';

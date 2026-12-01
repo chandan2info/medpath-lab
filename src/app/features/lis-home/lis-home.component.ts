@@ -2,7 +2,6 @@ import { Component, inject, ChangeDetectionStrategy, signal, computed } from '@a
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { PatientFlowFacade, KnownPatientRecord } from '../test-order/data-access/patient-flow.facade';
-import { KpiCardComponent } from '../../shared/components/kpi-card/kpi-card.component';
 import { StatusPillComponent } from '../../shared/components/status-pill/status-pill.component';
 import { DashboardFacade } from '../dashboard/data-access/dashboard.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
@@ -10,7 +9,7 @@ import { UserSessionService } from '../../core/services/user-session.service';
 @Component({
   selector: 'app-lis-home',
   standalone: true,
-  imports: [RouterLink, DatePipe, KpiCardComponent, StatusPillComponent],
+  imports: [RouterLink, DatePipe, StatusPillComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './lis-home.component.html',
   styleUrl: './lis-home.component.css',
@@ -27,7 +26,7 @@ export class LisHomeComponent {
   protected readonly detailsPatient = signal<KnownPatientRecord | null>(null);
 
   protected today = signal(
-    new Date().toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
   );
 
   /** Derived worklist counts keep the dashboard badges in sync with the actual rows. */
@@ -52,7 +51,7 @@ export class LisHomeComponent {
       date.setDate(today.getDate() - (6 - index));
       const key = date.toDateString();
       const count = this.dash.worklist().filter(sample => new Date(sample.collectedAt).toDateString() === key).length;
-      return { label: date.toLocaleDateString('en-IN', { weekday: 'short' }), count };
+      return { label: date.toLocaleDateString('en-IN', { weekday: 'short' }), count, today: key === today.toDateString() };
     });
     const max = Math.max(1, ...days.map(day => day.count));
     return days.map(day => ({ ...day, height: day.count ? Math.max(12, (day.count / max) * 100) : 4 }));

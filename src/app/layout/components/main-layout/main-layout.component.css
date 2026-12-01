@@ -20,19 +20,14 @@
 }
 
 
-/* The home dashboard owns the viewport; its worklists scroll within their cards. */
+/* Keep dashboard content reachable when it exceeds the viewport. */
 @media (min-width: 801px) {
   .lis-page-content:has(app-lis-home) {
-    height: calc(100dvh - var(--lis-topbar-height, 52px));
-    min-height: 0;
+    height: auto;
+    min-height: calc(100dvh - var(--lis-topbar-height, 52px));
     box-sizing: border-box;
-    overflow: hidden;
-    display: flex;
-    flex-direction: column;
-  }
-  .lis-page-content:has(app-lis-home) router-outlet + app-lis-home {
-    flex: 1 1 auto;
-    min-height: 0;
+    overflow-y: auto;
+    display: block;
   }
 }
 @media (max-width: 800px) {

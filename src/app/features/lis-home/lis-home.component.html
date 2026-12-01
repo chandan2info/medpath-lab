@@ -1,49 +1,38 @@
-<!-- Home dashboard heading -->
-<div class="page-header home-page-heading">
-  <div>
-    <p class="home-eyebrow">MEDPATH LIS · LAB WORKSPACE</p>
-    <h1 class="page-title">Home</h1>
-    <p class="page-sub">{{ today() }} · Lab open 8:00 AM – 8:00 PM</p>
-  </div>
-  <div class="home-heading-status"><span class="home-live-dot"></span> Workspace overview</div>
-</div>
-
-<!-- Unified welcome and patient search hero -->
-<section class="home-hero" aria-label="Welcome and patient search">
-  <div class="home-hero__welcome">
-    <div>
-      <p class="home-eyebrow">TODAY AT YOUR LAB</p>
-      <h2>Good morning, {{ session.operator()?.name?.split(' ')?.[0] ?? 'Operator' }}.</h2>
-      <p>Manage patients, tests, samples and reports from one workspace.</p>
-    </div>
-    <div class="home-hero__totals">
-      <div><strong>{{ dash.stats().samples }}</strong><span>Samples logged</span></div>
-      <div><strong>{{ dash.stats().reportsDone }}</strong><span>Reports done</span></div>
-      <div><strong>{{ dash.stats().revenue }}</strong><span>Revenue today</span></div>
-    </div>
-  </div>
-  <div class="home-hero__search">
-    <section class="home-patient-lookup lis-card" aria-labelledby="home-patient-lookup-title">
-      <div class="home-patient-lookup__intro">
-        <span class="home-patient-lookup__icon"><i class="ti ti-users" aria-hidden="true"></i></span>
-        <div class="home-patient-lookup__copy">
-          <h2 id="home-patient-lookup-title">Find Patient</h2>
-          <p>Search an existing patient to continue with test order, billing or reports.</p>
-        </div>
+<div class="home-dashboard">
+  <section class="home-hero" aria-label="Welcome and patient search">
+    <div class="home-hero__welcome">
+      <div class="home-page-heading">
+        <span class="home-page-heading__icon"><i class="ti ti-home" aria-hidden="true"></i></span>
+        <div><h1>Home</h1><p>{{ today() }} · Lab 8 AM–8 PM</p></div>
       </div>
-      <div class="home-patient-lookup__search">
-        <label class="lis-search-control" for="homePatientSearch">
-          <i class="ti ti-search" aria-hidden="true"></i>
-          <input id="homePatientSearch" type="search" [value]="patientSearchQuery()"
-            (input)="searchPatients($any($event.target).value)"
-            placeholder="Search by Patient ID, mobile number or patient name"
-            aria-label="Search by patient ID, mobile number or patient name" />
-          @if (patientSearchQuery()) {
-            <button type="button" class="home-patient-lookup__clear" (click)="clearPatientSearch()" aria-label="Clear patient search">
-              <i class="ti ti-x" aria-hidden="true"></i>
-            </button>
-          }
-        </label>
+      <div class="home-hero__greeting">
+        <h2>Good morning, {{ session.operator()?.name?.split(' ')?.[0] ?? 'Operator' }} <span aria-hidden="true">👋</span></h2>
+        <p>Manage patients, tests, samples and reports.</p>
+      </div>
+    </div>
+
+    <section class="home-patient-lookup" aria-labelledby="home-patient-lookup-title">
+      <span class="home-patient-lookup__icon"><i class="ti ti-users" aria-hidden="true"></i></span>
+      <div class="home-patient-lookup__content">
+        <div class="home-patient-lookup__intro">
+          <h2 id="home-patient-lookup-title">Find Patient</h2>
+          <p>Search by ID, mobile number or name to continue.</p>
+        </div>
+        <div class="home-patient-lookup__search">
+          <label class="lis-search-control" for="homePatientSearch">
+            <i class="ti ti-search" aria-hidden="true"></i>
+            <input id="homePatientSearch" type="search" [value]="patientSearchQuery()"
+              (input)="searchPatients($any($event.target).value)"
+              placeholder="Patient ID, mobile number or name"
+              aria-label="Search by patient ID, mobile number or patient name" />
+            @if (patientSearchQuery()) {
+              <button type="button" class="home-patient-lookup__clear" (click)="clearPatientSearch()" aria-label="Clear patient search">
+                <i class="ti ti-x" aria-hidden="true"></i>
+              </button>
+            }
+          </label>
+          <button type="button" class="home-search-button" (click)="searchPatients(patientSearchQuery())"><i class="ti ti-search" aria-hidden="true"></i> Search</button>
+        </div>
       </div>
       @if (patientSearchResults().length > 0) {
         <div class="home-patient-lookup__results">
@@ -56,9 +45,11 @@
               <article class="home-patient-row">
                 <span class="home-patient-row__avatar"><i class="ti ti-user" aria-hidden="true"></i></span>
                 <span class="home-patient-row__identity"><strong>{{ patient.name }}</strong><small>{{ patient.id }}</small></span>
-                <span class="home-patient-row__meta">{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
-                <span class="home-patient-row__meta">{{ patient.gender || 'Gender not recorded' }}</span>
-                <span class="home-patient-row__meta">{{ patient.mobile ? '+91 ' + patient.mobile : 'Mobile not recorded' }}</span>
+                <span class="home-patient-row__details">
+                  <span class="home-patient-row__meta">{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
+                  <span class="home-patient-row__meta">{{ patient.gender || 'Gender not recorded' }}</span>
+                  <span class="home-patient-row__meta">{{ patient.mobile ? '+91 ' + patient.mobile : 'Mobile not recorded' }}</span>
+                </span>
                 <span class="home-patient-row__actions">
                   <button type="button" class="home-patient-row__view" (click)="viewPatientDetails(patient)" [attr.aria-label]="'View read-only details for ' + patient.name" title="View patient details"><i class="ti ti-eye" aria-hidden="true"></i></button>
                   <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectPatient(patient)">Select <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
@@ -73,132 +64,111 @@
           <span class="home-patient-lookup__empty-copy"><strong>No patient found for “{{ patientSearchQuery() }}”</strong><small>Check the spelling or patient ID. If this is a new patient, create a profile to continue.</small></span>
           <button type="button" class="lis-btn lis-btn--primary" routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }"><i class="ti ti-user-plus" aria-hidden="true"></i> Register New Patient</button>
         </div>
-      } @else {
-        <p class="home-patient-lookup__hint"><i class="ti ti-info-circle" aria-hidden="true"></i> Start typing at least 2 characters to search the patient directory.</p>
       }
     </section>
-  </div>
-</section>
+  </section>
 
-<!-- KPI grid -->
-<section class="kpi-grid" aria-label="Key metrics">
-  @for (kpi of dash.kpis(); track kpi.id) {
-    <lis-kpi-card [card]="kpi" />
-  }
-</section>
-<p class="dashboard-metric-note">
-  Queue = samples awaiting processing or currently processing. Reports ready = completed reports awaiting dispatch.
-  Pending payments are a billing follow-up and must not independently block clinically authorized report release.
-</p>
+  <section class="home-kpis" aria-label="Today's key metrics">
+    @for (kpi of dash.kpis(); track kpi.id) {
+      <article class="home-kpi" [class]="'home-kpi home-kpi--' + kpi.id">
+        <span class="home-kpi__icon"><i class="ti ti-{{ kpi.icon }}" aria-hidden="true"></i></span>
+        <div class="home-kpi__value">{{ kpi.value }}</div>
+        <div class="home-kpi__label">{{ kpi.label }}</div>
+        <span class="home-kpi__detail">{{ kpi.delta }}</span>
+      </article>
+    }
+  </section>
 
-<!-- Worklist + Alerts -->
-<div class="home-row2">
-  <!-- Worklist -->
-  <section class="lis-card" aria-labelledby="urgent-worklist-title">
-    <div class="lis-card__header">
-      <i class="ti ti-list-check lis-card-icon lis-card-icon--danger" aria-hidden="true"></i>
-      <h2 class="lis-card__title" id="urgent-worklist-title">Urgent worklist</h2>
-      @if (statPendingCount() > 0 || criticalSampleCount() > 0) {
-        <span class="lis-badge lis-badge--danger">
-          {{ statPendingCount() }} STAT · {{ criticalSampleCount() }} critical
-        </span>
+  <div class="home-workspace">
+    <section class="home-panel home-worklist" aria-labelledby="urgent-worklist-title">
+      <div class="home-panel__header">
+        <span class="home-panel__title-icon home-panel__title-icon--urgent"><i class="ti ti-bolt" aria-hidden="true"></i></span>
+        <h2 id="urgent-worklist-title">Urgent Worklist</h2>
+        <span class="home-panel__badge">{{ dash.worklist().length }} items</span>
+        <a routerLink="/dashboard/tracking" class="home-panel__link">View all <i class="ti ti-arrow-right" aria-hidden="true"></i></a>
+      </div>
+      @if (dash.worklist().length === 0) {
+        <div class="home-empty" role="status"><i class="ti ti-circle-check" aria-hidden="true"></i><strong>All clear</strong><span>No samples are waiting in the worklist.</span></div>
       } @else {
-        <span class="lis-badge">No urgent items</span>
+        <div class="worklist-table-wrap">
+          <table class="worklist-table">
+            <thead><tr><th>Sample / Test</th><th>Patient</th><th>Status</th><th>Collected</th></tr></thead>
+            <tbody>
+              @for (s of dash.worklist(); track s.id) {
+                <tr [class.wl-row--urgent]="s.priority === 'stat' || s.status === 'critical'">
+                  <td><strong>{{ s.id }}</strong><small>{{ s.tests.join(' · ') }}</small></td>
+                  <td><strong>{{ s.patientName }}</strong><small>PID: {{ s.patientId }}</small></td>
+                  <td><lis-status-pill [status]="s.status === 'critical' ? 'critical' : s.priority === 'stat' ? 'stat' : s.status" /></td>
+                  <td><span class="wl-collected"><i class="ti ti-clock" aria-hidden="true"></i>{{ s.collectedAt | date:'shortTime' }}</span></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
       }
-      <a routerLink="/dashboard/tracking" class="lis-link" aria-label="View all samples">View all →</a>
-    </div>
-    @if (dash.worklist().length === 0) {
-      <div class="empty-state" role="status"><i class="ti ti-check-circle" aria-hidden="true"></i> No urgent samples — all clear.</div>
-    } @else {
-      <div class="worklist-table-wrap">
-        <table class="worklist-table">
-          <thead><tr><th>Sample / Test</th><th>Patient</th><th>Status</th><th>Collected</th></tr></thead>
-          <tbody>
-            @for (s of dash.worklist(); track s.id) {
-              <tr [class.wl-row--urgent]="s.priority === 'stat' || s.status === 'critical'">
-                <td><strong>{{ s.id }}</strong><small>{{ s.tests.join(' · ') }}</small></td>
-                <td><strong>{{ s.patientName }}</strong><small>{{ s.patientId }}</small></td>
-                <td><lis-status-pill [status]="s.status === 'critical' ? 'critical' : s.priority === 'stat' ? 'stat' : s.status" /></td>
-                <td><span class="wl-collected">{{ s.collectedAt | date:'shortTime' }}</span><small>{{ s.status === 'critical' ? 'Action required' : s.etaLabel }}</small></td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
-    }
-  </section>
+    </section>
 
-  <!-- Alerts -->
-  <section class="lis-card" aria-labelledby="lab-alerts-title">
-    <div class="lis-card__header">
-      <i class="ti ti-bell lis-card-icon lis-card-icon--danger" aria-hidden="true"></i>
-      <h2 class="lis-card__title" id="lab-alerts-title">Alerts</h2>
-      @if (dash.alerts().length > 0) {
-        <span class="lis-badge" aria-label="Total alerts">{{ dash.alerts().length }} active</span>
-      }
-    </div>
-    @if (dash.alerts().length === 0) {
-      <div class="empty-state" role="status"><i class="ti ti-bell-off" aria-hidden="true"></i> No alerts.</div>
-    } @else {
-      <div class="alert-list">
-        @for (a of dash.alerts(); track a.id) {
-          <article class="alert-item" [class.alert-item--critical]="a.level === 'red'">
-            <span [class]="'alert-dot alert-dot--' + a.level" aria-hidden="true"></span>
-            <div class="alert-content">
-              <div class="alert-text">{{ a.text }}</div>
-              <div class="alert-time">{{ a.time }}</div>
-              @if (a.actionLabel && a.actionRoute) {
-                <a class="alert-action" [routerLink]="a.actionRoute">{{ a.actionLabel }} →</a>
-              }
-              @if (a.level === 'red' && !a.actionLabel) {
-                <span class="alert-follow-up">Acknowledgement and documented follow-up required</span>
-              }
-            </div>
-          </article>
-        }
-      </div>
-    }
-    <p class="alert-footnote">
-      Critical-value communication must be acknowledged, time-stamped and auditable. This dashboard shortcut does not replace that workflow.
-    </p>
-  </section>
-  <section class="lis-card activity-card" aria-labelledby="activity-title">
-    <div class="lis-card__header">
-      <i class="ti ti-chart-bar lis-card-icon" aria-hidden="true"></i>
-      <h2 class="lis-card__title" id="activity-title">Today's activity</h2>
-      <span class="activity-caption">Last 7 days · current worklist</span>
-    </div>
-    <div class="activity-content">
-      <div class="activity-chart" role="img" aria-label="Sample counts by day for the last seven days">
-        @for (day of weeklyActivity(); track day.label) {
-          <div class="activity-day">
-            <div class="activity-bar-track"><span class="activity-bar" [style.height.%]="day.height"></span></div>
-            <strong>{{ day.count }}</strong><small>{{ day.label }}</small>
+    <div class="home-side-stack">
+      <section class="home-panel home-alerts" aria-labelledby="lab-alerts-title">
+        <div class="home-panel__header">
+          <span class="home-panel__title-icon home-panel__title-icon--alerts"><i class="ti ti-bell" aria-hidden="true"></i></span>
+          <h2 id="lab-alerts-title">Alerts</h2>
+          <span class="home-panel__badge">{{ dash.alerts().length }} active</span>
+          <a routerLink="/dashboard/reports" class="home-panel__link">View all <i class="ti ti-arrow-right" aria-hidden="true"></i></a>
+        </div>
+        @if (dash.alerts().length === 0) {
+          <div class="home-empty home-empty--compact" role="status"><i class="ti ti-bell-off" aria-hidden="true"></i><span>No active alerts.</span></div>
+        } @else {
+          <div class="alert-list">
+            @for (a of dash.alerts(); track a.id) {
+              <article class="alert-item" [class.alert-item--critical]="a.level === 'red'">
+                <span [class]="'alert-dot alert-dot--' + a.level" aria-hidden="true"></span>
+                <div class="alert-content">
+                  <div class="alert-text">{{ a.text }}</div>
+                  <div class="alert-time">{{ a.time }}</div>
+                </div>
+                @if (a.actionLabel && a.actionRoute) {
+                  <a class="alert-action" [routerLink]="a.actionRoute">{{ a.actionLabel }} <i class="ti ti-arrow-right" aria-hidden="true"></i></a>
+                }
+              </article>
+            }
           </div>
         }
-      </div>
-      <div class="activity-summary">
-        <div><span class="activity-summary-icon"><i class="ti ti-test-pipe"></i></span><span><strong>{{ dash.stats().samples }}</strong><small>Samples logged</small></span></div>
-        <div><span class="activity-summary-icon"><i class="ti ti-currency-rupee"></i></span><span><strong>{{ dash.stats().revenue }}</strong><small>Revenue today</small></span></div>
-      </div>
+      </section>
+
+      <section class="home-panel activity-card" aria-labelledby="activity-title">
+        <div class="home-panel__header">
+          <span class="home-panel__title-icon home-panel__title-icon--activity"><i class="ti ti-chart-bar" aria-hidden="true"></i></span>
+          <h2 id="activity-title">Today's Activity</h2>
+          <span class="activity-caption">Last 7 days</span>
+        </div>
+        <div class="activity-content">
+          <div class="activity-chart" role="img" aria-label="Sample counts by day for the last seven days">
+            @for (day of weeklyActivity(); track day.label) {
+              <div class="activity-day" [class.activity-day--today]="day.today">
+                <div class="activity-bar-track"><span class="activity-bar" [style.height.%]="day.height"></span></div>
+                <small>{{ day.label }}</small>
+              </div>
+            }
+          </div>
+          <div class="activity-summary">
+            <div><span class="activity-summary-icon"><i class="ti ti-test-pipe" aria-hidden="true"></i></span><span><strong>{{ dash.stats().samples }}</strong><small>Samples logged</small></span></div>
+            <div><span class="activity-summary-icon"><i class="ti ti-currency-rupee" aria-hidden="true"></i></span><span><strong>{{ dash.stats().revenue }}</strong><small>Revenue today</small></span></div>
+          </div>
+        </div>
+      </section>
     </div>
+  </div>
+
+  <section class="home-quick-actions" aria-labelledby="quick-actions-title">
+    <div class="home-quick-actions__title"><i class="ti ti-bolt" aria-hidden="true"></i><h2 id="quick-actions-title">Quick Actions</h2></div>
+    <a routerLink="/dashboard/test-order" class="home-action"><i class="ti ti-test-pipe" aria-hidden="true"></i>Order Tests</a>
+    <a routerLink="/dashboard/results" class="home-action"><i class="ti ti-writing" aria-hidden="true"></i>Enter Results</a>
+    <a routerLink="/dashboard/tracking" class="home-action"><i class="ti ti-timeline" aria-hidden="true"></i>Track Sample</a>
+    <a routerLink="/dashboard/history" class="home-action"><i class="ti ti-history" aria-hidden="true"></i>Patient History</a>
+    <a routerLink="/dashboard/reports" class="home-action"><i class="ti ti-printer" aria-hidden="true"></i>Print Report</a>
   </section>
 </div>
-
-<!-- Quick actions -->
-<section class="lis-card" aria-labelledby="quick-actions-title">
-  <div class="lis-card__header">
-    <i class="ti ti-apps lis-card-icon" aria-hidden="true"></i>
-    <h2 class="lis-card__title" id="quick-actions-title">Quick actions</h2>
-  </div>
-  <div class="qa-grid">
-    <a routerLink="/dashboard/test-order" class="qa-btn"><i class="ti ti-test-pipe" aria-hidden="true"></i> Order tests</a>
-    <a routerLink="/dashboard/results" class="qa-btn"><i class="ti ti-writing" aria-hidden="true"></i> Enter results</a>
-    <a routerLink="/dashboard/reports" class="qa-btn"><i class="ti ti-printer" aria-hidden="true"></i> Print report</a>
-    <a routerLink="/dashboard/tracking" class="qa-btn"><i class="ti ti-test-pipe" aria-hidden="true"></i> Track sample</a>
-    <a routerLink="/dashboard/history" class="qa-btn"><i class="ti ti-history" aria-hidden="true"></i> Patient history</a>
-  </div>
-</section>
 
 @if (detailsPatient(); as patient) {
   <div class="patient-details-overlay" (click)="closePatientDetails()">
