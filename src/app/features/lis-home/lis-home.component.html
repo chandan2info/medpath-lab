@@ -201,30 +201,20 @@
   </section>
 </div>
 
-<!-- Persistent quick actions: available without scrolling back to the top. -->
-<nav class="home-quick-actions" aria-label="Quick actions">
-  <div class="home-quick-actions__label">
-    <i class="ti ti-bolt" aria-hidden="true"></i>
-    <span>Quick actions</span>
+<!-- Quick actions -->
+<section class="lis-card" aria-labelledby="quick-actions-title">
+  <div class="lis-card__header">
+    <i class="ti ti-apps lis-card-icon" aria-hidden="true"></i>
+    <h2 class="lis-card__title" id="quick-actions-title">Quick actions</h2>
   </div>
-  <div class="home-quick-actions__items">
-    <a routerLink="/dashboard/test-order" class="home-quick-action home-quick-action--primary">
-      <i class="ti ti-test-pipe" aria-hidden="true"></i><span>Order tests</span>
-    </a>
-    <a routerLink="/dashboard/results" class="home-quick-action">
-      <i class="ti ti-writing" aria-hidden="true"></i><span>Enter results</span>
-    </a>
-    <a routerLink="/dashboard/tracking" class="home-quick-action">
-      <i class="ti ti-route" aria-hidden="true"></i><span>Track sample</span>
-    </a>
-    <a routerLink="/dashboard/history" class="home-quick-action">
-      <i class="ti ti-history" aria-hidden="true"></i><span>Patient history</span>
-    </a>
-    <a routerLink="/dashboard/reports" class="home-quick-action">
-      <i class="ti ti-printer" aria-hidden="true"></i><span>Print report</span>
-    </a>
+  <div class="qa-grid">
+    <a routerLink="/dashboard/test-order" class="qa-btn"><i class="ti ti-test-pipe" aria-hidden="true"></i> Order tests</a>
+    <a routerLink="/dashboard/results" class="qa-btn"><i class="ti ti-writing" aria-hidden="true"></i> Enter results</a>
+    <a routerLink="/dashboard/reports" class="qa-btn"><i class="ti ti-printer" aria-hidden="true"></i> Print report</a>
+    <a routerLink="/dashboard/tracking" class="qa-btn"><i class="ti ti-test-pipe" aria-hidden="true"></i> Track sample</a>
+    <a routerLink="/dashboard/history" class="qa-btn"><i class="ti ti-history" aria-hidden="true"></i> Patient history</a>
   </div>
-</nav>
+</section>
 
 @if (detailsPatient(); as patient) {
   <div class="patient-details-overlay" (click)="closePatientDetails()">
