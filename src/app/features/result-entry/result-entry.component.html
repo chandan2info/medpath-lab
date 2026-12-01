@@ -14,30 +14,6 @@
       <div class="result-queue-top-card__hint"><i class="ti ti-info-circle" aria-hidden="true"></i><span>Select an eligible sample to enter results</span></div>
     </section>
 
-    <section class="result-queue-kpis" aria-label="Result entry queue summary">
-      <div class="queue-kpi queue-kpi--ready" aria-label="Ready for entry">
-        <i aria-hidden="true" class="ti ti-clipboard-check"></i><span><strong>{{ queueCounts().ready }}</strong><small>Ready for entry</small></span>
-      </div>
-      <div class="queue-kpi queue-kpi--draft" aria-label="Drafts in progress">
-        <i aria-hidden="true" class="ti ti-pencil"></i><span><strong>{{ queueCounts().draft }}</strong><small>Drafts in progress</small></span>
-      </div>
-      <div class="queue-kpi queue-kpi--validation" aria-label="Awaiting validation">
-        <i aria-hidden="true" class="ti ti-shield-check"></i><span><strong>{{ queueCounts().validation }}</strong><small>Awaiting validation</small></span>
-      </div>
-      <div class="queue-kpi queue-kpi--ready" aria-label="Validated results">
-        <i aria-hidden="true" class="ti ti-circle-check"></i><span><strong>{{ queueCounts().validated }}</strong><small>Validated</small></span>
-      </div>
-      <div class="queue-kpi queue-kpi--ready" aria-label="Reports ready">
-        <i aria-hidden="true" class="ti ti-file-check"></i><span><strong>{{ queueCounts().reportReady }}</strong><small>Report ready</small></span>
-      </div>
-      <div class="queue-kpi queue-kpi--returned" aria-label="Returned for correction">
-        <i aria-hidden="true" class="ti ti-corner-up-left"></i><span><strong>{{ queueCounts().returned }}</strong><small>Returned for correction</small></span>
-      </div>
-      <div class="queue-kpi queue-kpi--muted" aria-label="Not ready yet">
-        <i aria-hidden="true" class="ti ti-hourglass"></i><span><strong>{{ queueCounts().notReady }}</strong><small>Not ready yet</small></span>
-      </div>
-    </section>
-
     <section class="result-queue-panel panel">
       <div class="result-queue-toolbar">
         <div class="result-queue-toolbar__heading">
@@ -53,6 +29,7 @@
         <button type="button" [class.active]="queueFilter() === 'ALL'" (click)="setQueueFilter('ALL')">All <span>{{ queueCounts().all }}</span></button>
         <button type="button" [class.active]="queueFilter() === 'READY_GROUP'" (click)="setQueueFilter('READY_GROUP')">Ready <span>{{ queueCounts().ready }}</span></button>
         <button type="button" [class.active]="queueFilter() === 'DRAFT_GROUP'" (click)="setQueueFilter('DRAFT_GROUP')">Drafts <span>{{ queueCounts().drafts }}</span></button>
+        <button type="button" class="queue-filter-returned" [class.active]="queueFilter() === 'RETURNED_GROUP'" (click)="setQueueFilter('RETURNED_GROUP')">Returned for correction <span>{{ queueCounts().returned }}</span></button>
         <button type="button" [class.active]="queueFilter() === 'REVIEW_GROUP'" (click)="setQueueFilter('REVIEW_GROUP')">In review <span>{{ queueCounts().review }}</span></button>
         <button type="button" [class.active]="queueFilter() === 'COMPLETED_GROUP'" (click)="setQueueFilter('COMPLETED_GROUP')">Completed <span>{{ queueCounts().completed }}</span></button>
         <button type="button" [class.active]="queueFilter() === 'NOT_READY_GROUP'" (click)="setQueueFilter('NOT_READY_GROUP')">Not ready <span>{{ queueCounts().notReady }}</span></button>
