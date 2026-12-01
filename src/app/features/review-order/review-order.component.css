@@ -1190,3 +1190,58 @@
     margin-bottom: max(8px, env(safe-area-inset-bottom));
   }
 }
+
+
+/* Mobile Review Order: keep both review lists in normal document flow.
+   The main LIS page is the single vertical scroll container on phones; the
+   selected-tests and specimen lists must not create nested scroll regions. */
+@media (max-width: 760px) {
+  :host {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    box-sizing: border-box;
+  }
+
+  .priority-alert-row,
+  .review-columns,
+  .selected-panel,
+  .right-review-column,
+  .specimen-panel {
+    min-height: 0;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  .review-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    flex: 0 0 auto;
+    gap: 12px;
+  }
+
+  .selected-test-list,
+  .specimen-list {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto !important;
+    width: 100%;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overscroll-behavior: auto;
+    -webkit-overflow-scrolling: auto;
+    touch-action: auto;
+  }
+
+  .order-bottom-bar {
+    position: static !important;
+    flex: 0 0 auto;
+    margin-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
