@@ -136,3 +136,31 @@
 @media(prefers-reduced-motion:reduce){
   .collection-tabs button,.collection-queue-table tbody tr,.collect-action{transition:none}
 }
+
+
+/* Keep search inside the queue toolbar, aligned opposite the status filters. */
+.collection-table-toolbar{
+  justify-content:space-between;
+  gap:14px;
+}
+.collection-table-toolbar .queue-search{
+  flex:0 1 320px;
+  width:320px;
+  min-width:190px;
+  min-height:36px;
+  box-sizing:border-box;
+  border-radius:8px;
+  background:var(--body-bg);
+}
+@media(max-width:700px){
+  .collection-table-toolbar{
+    align-items:stretch;
+    flex-direction:column;
+    gap:10px;
+  }
+  .collection-table-toolbar .queue-search{
+    flex:0 0 auto;
+    width:100%;
+    min-width:0;
+  }
+}
