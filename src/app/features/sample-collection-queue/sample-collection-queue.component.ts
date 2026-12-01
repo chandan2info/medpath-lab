@@ -5,6 +5,7 @@ import { LabWorkflowFacade } from '../workflow/data-access/lab-workflow.facade';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 
 type CollectionTab = 'to-collect' | 'in-collection' | 'collected';
+type CollectionFilter = 'all' | CollectionTab;
 interface QueueRow {
   visitId: string; patientId: string; patientName: string; age: string; gender: string;
   tests: string[]; registeredAt: string; collectionState: CollectionTab;
@@ -21,7 +22,7 @@ export class SampleCollectionQueueComponent {
   private readonly workflow = inject(LabWorkflowFacade);
   private readonly flow = inject(PatientFlowFacade);
   private readonly router = inject(Router);
-  readonly activeTab = signal<CollectionTab>('to-collect');
+  readonly activeTab = signal<CollectionFilter>('all');
   readonly search = signal('');
 
   readonly rows = computed<QueueRow[]>(() => {
@@ -51,15 +52,16 @@ export class SampleCollectionQueueComponent {
   readonly filteredRows = computed(() => {
     const query = this.search().trim().toLowerCase();
     return this.rows().filter(row =>
-      row.collectionState === this.activeTab() &&
+      (this.activeTab() === 'all' || row.collectionState === this.activeTab()) &&
       (!query || [row.patientName,row.patientId,row.visitId,...row.tests].some(v => v.toLowerCase().includes(query)))
     );
   });
+  readonly allCount = computed(() => this.rows().length);
   readonly toCollectCount = computed(() => this.rows().filter(r => r.collectionState === 'to-collect').length);
   readonly inCollectionCount = computed(() => this.rows().filter(r => r.collectionState === 'in-collection').length);
   readonly collectedCount = computed(() => this.rows().filter(r => r.collectionState === 'collected').length);
 
-  setTab(tab: CollectionTab): void { this.activeTab.set(tab); }
+  setTab(tab: CollectionFilter): void { this.activeTab.set(tab); }
   openCollection(row: QueueRow): void {
     if (!this.flow.restoreVisitWorkflow(row.visitId)) return;
     this.workflow.startCollection(row.visitId);
