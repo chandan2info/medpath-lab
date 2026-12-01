@@ -41,7 +41,11 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   private scrollToTopOnSmallScreen(): void {
     if (typeof window === 'undefined' || !window.matchMedia('(max-width: 1023px)').matches) return;
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    requestAnimationFrame(() => window.scrollTo({ top: 0, left: 0, behavior: 'auto' }));
+    requestAnimationFrame(() => {
+      const page = document.querySelector<HTMLElement>('.lis-page-content');
+      if (page) page.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+      else window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    });
   }
 
   private syncDialogFocus(): void {
