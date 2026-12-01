@@ -2332,3 +2332,39 @@
   .result-top-heading .page-title { font-size: 19px; }
   .result-top-card .save-state { align-self: flex-start; white-space: normal; }
 }
+
+
+/* Result queue filters: compact primary workflow groups + optional advanced controls. */
+.result-queue-toolbar__controls{display:flex;align-items:center;gap:8px;width:min(520px,55%)}
+.result-queue-search{width:auto;flex:1;min-width:0}
+.queue-filter-toggle{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:0 0 auto;
+  min-height:38px;padding:0 12px;border:1px solid var(--border-color);border-radius:8px;
+  background:var(--body-bg);color:var(--text-secondary);font-size:11px;font-weight:650;cursor:pointer;
+}
+.queue-filter-toggle:hover,.queue-filter-toggle--active{border-color:var(--lis-primary);color:var(--lis-primary);background:var(--lis-primary-xlight)}
+.queue-filter-dot{width:6px;height:6px;border-radius:50%;background:var(--lis-primary)}
+.result-queue-filters button.active{border-color:var(--lis-primary);background:var(--lis-primary);color:#fff}
+.result-queue-advanced{
+  display:flex;align-items:end;gap:12px;flex-wrap:wrap;padding:12px 16px;
+  border-bottom:1px solid var(--border-color);background:var(--surface-subtle,var(--body-bg));
+}
+.result-queue-advanced label{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1}
+.result-queue-advanced label span{font-size:10px;font-weight:650;color:var(--text-secondary)}
+.result-queue-advanced input,.result-queue-advanced select{
+  width:100%;min-height:34px;padding:0 9px;border:1px solid var(--border-color);
+  border-radius:7px;background:var(--body-bg);color:var(--text-primary);font:inherit;font-size:11px;
+}
+.queue-clear-filters{min-height:34px;padding:0 10px;border:0;background:transparent;color:var(--lis-primary);font-size:11px;font-weight:650;cursor:pointer}
+@media(max-width:760px){
+  .result-queue-toolbar__controls{width:100%}
+  .result-queue-toolbar__heading{width:100%}
+  .result-queue-advanced{align-items:stretch}
+  .result-queue-advanced label{min-width:calc(50% - 8px)}
+  .queue-clear-filters{align-self:flex-start}
+}
+@media(max-width:480px){
+  .result-queue-advanced label{min-width:100%}
+  .result-queue-toolbar__controls{flex-wrap:wrap}
+  .result-queue-search{flex-basis:100%}
+}
