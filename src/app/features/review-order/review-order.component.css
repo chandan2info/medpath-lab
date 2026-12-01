@@ -1402,3 +1402,154 @@
     gap: 4px !important;
   }
 }
+
+
+/* Mobile priority controls: use a deliberate two-line heading and a three-card
+   icon/title/description stack so all three choices share identical alignment. */
+@media (max-width: 760px) {
+  .priority-alert-row {
+    grid-template-columns: minmax(0, 1fr) 44px !important;
+    align-items: start !important;
+    gap: 8px !important;
+  }
+
+  .priority-alert-row .priority-card {
+    align-items: stretch !important;
+    height: auto !important;
+    min-height: 0 !important;
+    padding: 12px !important;
+    gap: 11px !important;
+  }
+
+  .priority-alert-row .priority-label {
+    display: grid !important;
+    grid-template-columns: 20px minmax(0, max-content);
+    grid-template-rows: auto auto;
+    align-items: center;
+    justify-content: start;
+    column-gap: 8px;
+    row-gap: 2px;
+    width: 100%;
+  }
+
+  .priority-alert-row .priority-label > i {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
+    justify-self: center;
+    margin: 0;
+    line-height: 1;
+  }
+
+  .priority-alert-row .priority-label strong {
+    grid-column: 2;
+    grid-row: 1;
+    line-height: 1.25;
+    margin: 0;
+  }
+
+  .priority-alert-row .priority-label span {
+    grid-column: 2;
+    grid-row: 2;
+    line-height: 1.25;
+    margin: 0;
+  }
+
+  .priority-alert-row .priority-options {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 7px !important;
+  }
+
+  .priority-alert-row .priority-options button {
+    display: grid !important;
+    grid-template-rows: 18px auto auto;
+    align-content: center;
+    justify-items: center;
+    align-items: center;
+    gap: 4px !important;
+    min-height: 76px !important;
+    height: auto !important;
+    padding: 8px 4px !important;
+    box-sizing: border-box;
+    text-align: center;
+  }
+
+  .priority-alert-row .priority-options button > i {
+    display: block;
+    grid-row: 1;
+    height: 18px;
+    line-height: 18px;
+    margin: 0;
+    font-size: 16px;
+  }
+
+  .priority-alert-row .priority-options button span {
+    display: block !important;
+    grid-row: 2;
+    width: 100%;
+    line-height: 1.2;
+    margin: 0;
+    font-size: 11px;
+  }
+
+  .priority-alert-row .priority-options button small {
+    display: block !important;
+    grid-row: 3;
+    width: 100%;
+    line-height: 1.2;
+    margin: 0;
+    font-size: 9px;
+    white-space: normal;
+  }
+
+  /* The alert launcher should occupy only its 44px square, not stretch to
+     the height of the priority card (the visible blank outlined area). */
+  .priority-alert-row .alert-popover-host {
+    align-self: start !important;
+    justify-self: center !important;
+    display: block !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    line-height: 1 !important;
+  }
+
+  .priority-alert-row .floating-alert-trigger {
+    display: grid !important;
+    place-items: center !important;
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+    max-height: 44px !important;
+    aspect-ratio: 1 / 1;
+    box-sizing: border-box;
+    padding: 0 !important;
+    margin: 0 !important;
+    line-height: 1 !important;
+    border-radius: 12px !important;
+  }
+
+  .priority-alert-row .floating-alert-trigger > i {
+    display: block;
+    line-height: 1;
+    margin: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .priority-alert-row .priority-options {
+    gap: 5px !important;
+  }
+
+  .priority-alert-row .priority-options button {
+    padding-inline: 2px !important;
+  }
+}
