@@ -63,8 +63,8 @@ export class ResultEntryComponent implements OnInit {
         || (filter === 'READY_GROUP' && row.state === 'READY')
         || (filter === 'DRAFT_GROUP' && row.state === 'DRAFT')
         || (filter === 'RETURNED_GROUP' && row.state === 'RETURNED')
-        || (filter === 'REVIEW_GROUP' && (row.state === 'VALIDATION' || row.state === 'VALIDATED'))
-        || (filter === 'COMPLETED_GROUP' && (row.state === 'REPORT_READY' || row.state === 'DISPATCHED'))
+        || (filter === 'REVIEW_GROUP' && row.state === 'VALIDATION')
+        || (filter === 'COMPLETED_GROUP' && (row.state === 'VALIDATED' || row.state === 'REPORT_READY' || row.state === 'DISPATCHED'))
         || (filter === 'NOT_READY_GROUP' && row.state === 'NOT_READY')
         || row.state === filter;
       const searchable = [row.sample.patientName, row.sample.patientId, row.sample.id, ...row.sample.tests].join(' ').toLowerCase();
@@ -84,8 +84,8 @@ export class ResultEntryComponent implements OnInit {
       ready: rows.filter(s => s === 'READY').length,
       drafts: rows.filter(s => s === 'DRAFT').length,
       returned: rows.filter(s => s === 'RETURNED').length,
-      review: rows.filter(s => s === 'VALIDATION' || s === 'VALIDATED').length,
-      completed: rows.filter(s => s === 'REPORT_READY' || s === 'DISPATCHED').length,
+      review: rows.filter(s => s === 'VALIDATION').length,
+      completed: rows.filter(s => s === 'VALIDATED' || s === 'REPORT_READY' || s === 'DISPATCHED').length,
       notReady: rows.filter(s => s === 'NOT_READY').length,
       draft: rows.filter(s => s === 'DRAFT').length,
       validation: rows.filter(s => s === 'VALIDATION').length,
