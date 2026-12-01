@@ -6,6 +6,76 @@
   </div>
 </div>
 
+<!-- Primary patient lookup: the first action on the Home workspace. -->
+<section class="home-patient-lookup lis-card" aria-labelledby="home-patient-lookup-title">
+  <div class="home-patient-lookup__intro">
+    <span class="home-patient-lookup__icon"><i class="ti ti-users" aria-hidden="true"></i></span>
+    <div class="home-patient-lookup__copy">
+      <h2 id="home-patient-lookup-title">Find Patient</h2>
+      <p>Search an existing patient to continue with test order, billing or reports.</p>
+    </div>
+  </div>
+  <div class="home-patient-lookup__search">
+    <label class="lis-search-control" for="homePatientSearch">
+      <i class="ti ti-search" aria-hidden="true"></i>
+      <input id="homePatientSearch" type="search" [value]="patientSearchQuery()"
+        (input)="searchPatients($any($event.target).value)"
+        placeholder="Search by Patient ID, mobile number or patient name"
+        aria-label="Search by patient ID, mobile number or patient name" />
+      @if (patientSearchQuery()) {
+        <button type="button" class="home-patient-lookup__clear" (click)="clearPatientSearch()" aria-label="Clear patient search">
+          <i class="ti ti-x" aria-hidden="true"></i>
+        </button>
+      }
+    </label>
+  </div>
+
+  @if (patientSearchResults().length > 0) {
+    <div class="home-patient-lookup__results">
+      <div class="home-patient-lookup__results-head" role="status" aria-live="polite">
+        <strong>{{ patientSearchResults().length }} matching patient{{ patientSearchResults().length === 1 ? '' : 's' }}</strong>
+        <span>View details or select a patient to continue.</span>
+      </div>
+      <div class="home-patient-lookup__list">
+        @for (patient of patientSearchResults(); track patient.id) {
+          <article class="home-patient-row">
+            <span class="home-patient-row__avatar"><i class="ti ti-user" aria-hidden="true"></i></span>
+            <span class="home-patient-row__identity">
+              <strong>{{ patient.name }}</strong>
+              <small>{{ patient.id }}</small>
+            </span>
+            <span class="home-patient-row__meta">{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
+            <span class="home-patient-row__meta">{{ patient.gender || 'Gender not recorded' }}</span>
+            <span class="home-patient-row__meta">{{ patient.mobile ? '+91 ' + patient.mobile : 'Mobile not recorded' }}</span>
+            <span class="home-patient-row__actions">
+              <button type="button" class="patient-search-result__view" (click)="viewPatientDetails(patient)"
+                [attr.aria-label]="'View read-only details for ' + patient.name" title="View patient details">
+                <i class="ti ti-eye" aria-hidden="true"></i>
+              </button>
+              <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectPatient(patient)">
+                Select <i class="ti ti-arrow-right" aria-hidden="true"></i>
+              </button>
+            </span>
+          </article>
+        }
+      </div>
+    </div>
+  } @else if (searchAttempted() && patientSearchQuery().trim().length >= 2) {
+    <div class="home-patient-lookup__empty" role="status">
+      <span class="home-patient-lookup__empty-icon"><i class="ti ti-user-search" aria-hidden="true"></i></span>
+      <span class="home-patient-lookup__empty-copy">
+        <strong>No patient found for “{{ patientSearchQuery() }}”</strong>
+        <small>Check the spelling or patient ID. If this is a new patient, create a profile to continue.</small>
+      </span>
+      <button type="button" class="lis-btn lis-btn--primary" routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }">
+        <i class="ti ti-user-plus" aria-hidden="true"></i> Register New Patient
+      </button>
+    </div>
+  } @else {
+    <p class="home-patient-lookup__hint"><i class="ti ti-info-circle" aria-hidden="true"></i> Start typing at least 2 characters to search the patient directory.</p>
+  }
+</section>
+
 <!-- Welcome band -->
 <div class="welcome-band" role="region" aria-label="Day summary">
   <div class="wb-left">
@@ -138,7 +208,6 @@
     <h2 class="lis-card__title" id="quick-actions-title">Quick actions</h2>
   </div>
   <div class="qa-grid">
-    <a routerLink="/dashboard/registration" class="qa-btn"><i class="ti ti-user-plus" aria-hidden="true"></i> Register patient</a>
     <a routerLink="/dashboard/test-order" class="qa-btn"><i class="ti ti-test-pipe" aria-hidden="true"></i> Order tests</a>
     <a routerLink="/dashboard/results" class="qa-btn"><i class="ti ti-writing" aria-hidden="true"></i> Enter results</a>
     <a routerLink="/dashboard/reports" class="qa-btn"><i class="ti ti-printer" aria-hidden="true"></i> Print report</a>
@@ -146,3 +215,24 @@
     <a routerLink="/dashboard/history" class="qa-btn"><i class="ti ti-history" aria-hidden="true"></i> Patient history</a>
   </div>
 </section>
+
+@if (detailsPatient(); as patient) {
+  <div class="patient-details-overlay" (click)="closePatientDetails()">
+    <section class="patient-details-dialog" role="dialog" aria-modal="true" aria-labelledby="home-patient-details-title" (click)="$event.stopPropagation()">
+      <header class="patient-details-head">
+        <div><span class="patient-details-eyebrow">Patient record · Read only</span><h2 id="home-patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.id }}</span></div>
+        <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="closePatientDetails()"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </header>
+      <div class="patient-details-grid">
+        <div><span>Date of birth</span><strong>{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'Not recorded' }}</strong></div>
+        <div><span>Gender</span><strong>{{ patient.gender || 'Not recorded' }}</strong></div>
+        <div><span>Blood group</span><strong>{{ patient.bloodGroup || 'Not recorded' }}</strong></div>
+        <div><span>Mobile</span><strong>{{ patient.mobile ? '+91 ' + patient.mobile : 'Not recorded' }}</strong></div>
+        <div><span>Email</span><strong>{{ patient.email || 'Not recorded' }}</strong></div>
+        <div class="patient-details-grid__wide"><span>Address</span><strong>{{ patient.address || 'Not recorded' }}</strong></div>
+        <div><span>Registration</span><strong>{{ patient.registeredLabel || 'Not recorded' }}</strong></div>
+      </div>
+      <footer class="patient-details-footer"><i class="ti ti-lock" aria-hidden="true"></i> Read-only patient details · No changes are made from this view</footer>
+    </section>
+  </div>
+}
