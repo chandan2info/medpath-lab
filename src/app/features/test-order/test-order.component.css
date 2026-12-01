@@ -520,3 +520,30 @@
     max-height: min(50dvh, 360px);
   }
 }
+
+
+/* Mobile: simplify the order footer to the primary Review Order action.
+   Draft controls and the draft popover remain available on larger screens. */
+@media (max-width: 700px) {
+  .selection-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .selection-actions .drafts-toggle,
+  .selection-actions > button:not(.review-btn) {
+    display: none !important;
+  }
+
+  .selection-actions .review-btn {
+    display: inline-flex;
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    min-height: 48px;
+  }
+
+  .drafts-panel {
+    display: none !important;
+  }
+}
