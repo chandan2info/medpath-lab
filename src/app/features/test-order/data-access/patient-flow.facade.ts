@@ -347,6 +347,30 @@ export class PatientFlowFacade {
     return order.id;
   }
 
+  /** Restore a billed visit from the persisted workflow records before opening collection. */
+  restoreVisitWorkflow(visitId: string): boolean {
+    const visit = this.workflowStore.visits().find(item => item.id === visitId);
+    const order = this.workflowStore.orders().find(item => item.visitId === visitId);
+    if (!visit || !order) return false;
+    const invoice = this.workflowStore.invoices().find(item => item.orderId === order.id);
+    if (!invoice || invoice.amountReceived < 100) return false;
+    const draft = this.orderDrafts().find(item =>
+      item.patientId === visit.patientId &&
+      order.testIds.every(testId => item.testIds.includes(testId))
+    );
+    if (!draft) return false;
+    this._patient.set({ ...draft.patient });
+    this._selected.set(new Set(order.testIds.filter(id => this.allTests.some(test => test.id === id))));
+    this._priority.set(order.priority);
+    this.activeVisitId.set(visit.id);
+    this.activeOrderId.set(order.id);
+    this.activeDraftId.set(draft.id);
+    this._discountPct.set(order.subtotal > 0 ? Math.round((order.discount / order.subtotal) * 100) : 0);
+    this._payMode.set(invoice.paymentMode);
+    this.persistActiveWorkflow();
+    return true;
+  }
+
   generateInvoiceId(): string {
     const seq = String(Math.floor(Math.random() * 900) + 100);
     const mm  = String(new Date().getMonth() + 1).padStart(2, '0');
