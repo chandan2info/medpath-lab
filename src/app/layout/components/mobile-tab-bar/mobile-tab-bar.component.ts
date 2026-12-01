@@ -52,19 +52,24 @@ export class MobileTabBarComponent implements AfterViewInit {
 
   ngAfterViewInit(): void {
     const navigation = this.host.nativeElement.querySelector<HTMLElement>('.mobile-tab-bar');
-    if (!navigation || typeof ResizeObserver === 'undefined') return;
+    if (!navigation) return;
 
     const updateNavigationSize = (): void => {
       const height = navigation.getBoundingClientRect().height;
       document.documentElement.style.setProperty('--mobile-tab-bar-height', `${height}px`);
     };
 
-    this.resizeObserver = new ResizeObserver(updateNavigationSize);
-    this.resizeObserver.observe(navigation);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(updateNavigationSize);
+      this.resizeObserver.observe(navigation);
+    } else {
+      window.addEventListener('resize', updateNavigationSize);
+    }
     updateNavigationSize();
 
     this.destroyRef.onDestroy(() => {
       this.resizeObserver?.disconnect();
+      window.removeEventListener('resize', updateNavigationSize);
       document.documentElement.style.removeProperty('--mobile-tab-bar-height');
     });
   }
