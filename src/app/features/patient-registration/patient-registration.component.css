@@ -1559,3 +1559,38 @@
     flex: 1 1 auto;
   }
 }
+
+
+/* Lookup-first registration state: clear separation between finding and creating. */
+.patient-search-create {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--border-color);
+  border-radius: 13px;
+  background: var(--bg-surface, var(--card-bg));
+}
+.patient-search-create__copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.patient-search-create__copy strong {
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.patient-search-create__copy span {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+@media (max-width: 600px) {
+  .patient-search-create {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .patient-search-create .lis-btn { width: 100%; justify-content: center; }
+}
