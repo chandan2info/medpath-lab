@@ -600,3 +600,25 @@ section.lis-card[aria-labelledby="quick-actions-title"] {
   .home-quick-action { transition: none; }
   .home-quick-action:hover { transform: none; }
 }
+
+
+/* Keep the quick-action dock in document flow so it never covers dashboard rows. */
+.home-quick-actions {
+  position: sticky;
+  inset-block-end: 0;
+  margin-top: 12px;
+  flex: 0 0 auto;
+  align-self: stretch;
+  z-index: 20;
+  isolation: isolate;
+  background: var(--bg-surface);
+  border-color: color-mix(in srgb, var(--primary) 32%, var(--border));
+  box-shadow: 0 -6px 18px color-mix(in srgb, var(--bg-page) 22%, transparent);
+}
+@media (max-width: 800px) {
+  .home-quick-actions {
+    position: sticky;
+    inset-block-end: 0;
+    margin-top: 12px;
+  }
+}
