@@ -11,29 +11,18 @@
 }
 @media (max-width: 480px) { .lis-page-content { padding: 10px; } }
 
-/* Keep page content clear of the fixed mobile tabs and home-indicator area. */
+/* Mobile app pages use one vertical scroll owner. The tab bar is fixed,
+   so reserve its navigation area plus the device safe area in normal flow. */
 @media (max-width: 767px) {
   .lis-page-content {
-    min-height: calc(100dvh - var(--lis-topbar-height, 52px) - 72px);
-    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
-
-/* Keep dashboard content reachable when it exceeds the viewport. */
-@media (min-width: 801px) {
-  .lis-page-content:has(app-lis-home) {
+    box-sizing: border-box;
     height: auto;
     min-height: calc(100dvh - var(--lis-topbar-height, 52px));
-    box-sizing: border-box;
-    overflow-y: auto;
-    display: block;
-  }
-}
-@media (max-width: 800px) {
-  .lis-page-content:has(app-lis-home) {
-    height: auto;
-    min-height: calc(100dvh - var(--lis-topbar-height, 52px) - 72px);
-    overflow-y: auto;
+    max-height: none;
+    overflow-x: hidden;
+    overflow-y: visible;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
