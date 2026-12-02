@@ -102,8 +102,8 @@ public class ExcelOrderRepository implements OrderRepository {
             Long.parseLong(row.get(7)),Long.parseLong(row.get(8)),row.get(9),row.get(10),Long.parseLong(row.get(11)));}
     private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}
 
-    public static class UnknownVisitException extends RuntimeException{public UnknownVisitException(){super("The visit does not exist.");}}
-    public static class UnknownTestException extends RuntimeException{public UnknownTestException(String message){super(message);}}
-    public static class InvalidOrderException extends RuntimeException{public InvalidOrderException(String message){super(message);}}
-    public static class OrderWorkbookException extends RuntimeException{public OrderWorkbookException(String message,Throwable cause){super(message,cause);}}
+    public static class UnknownVisitException extends com.medpath.lis.common.exception.ResourceNotFoundException{public UnknownVisitException(){super("The visit does not exist.");}}
+    public static class UnknownTestException extends com.medpath.lis.common.exception.BusinessValidationException{public UnknownTestException(String message){super(message);}}
+    public static class InvalidOrderException extends com.medpath.lis.common.exception.BusinessValidationException{public InvalidOrderException(String message){super(message);}}
+    public static class OrderWorkbookException extends com.medpath.lis.common.exception.LocalStorageException{public OrderWorkbookException(String message,Throwable cause){super(message,cause);}}
 }
