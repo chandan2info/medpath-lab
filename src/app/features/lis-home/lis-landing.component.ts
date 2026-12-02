@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { UserSessionService, Operator } from '../../core/services/user-session.service';
@@ -16,11 +16,15 @@ const REMEMBERED_USERNAME_KEY = 'medpath.lis.rememberedUsername';
     templateUrl: './lis-landing.component.html',
     styleUrl: './lis-landing.component.css',
 })
-export class LisLandingComponent {
+export class LisLandingComponent implements OnInit {
   private readonly themeService = inject(ThemeService);
   private readonly identityApi = inject(IdentityApiService);
 
   username = '';
+  displayName = '';
+  setupRequired = signal(false);
+  setupStatusLoading = signal(true);
+  displayNameError = signal(false);
   password = '';
   remember = false;
   showPw   = signal(false);
@@ -71,6 +75,13 @@ export class LisLandingComponent {
     }
   }
 
+  ngOnInit(): void {
+    this.identityApi.setupStatus().subscribe({
+      next: status => { this.setupRequired.set(status.setupRequired); this.setupStatusLoading.set(false); },
+      error: () => this.setupStatusLoading.set(false),
+    });
+  }
+
   scrollToLogin(): void {
     this.activeSection.set('login-card');
     document.getElementById('login-card')?.scrollIntoView({ behavior:'smooth', block:'start' });
@@ -93,15 +104,21 @@ export class LisLandingComponent {
 
   login(): void {
     const normalizedUsername = this.username.trim();
+    const normalizedDisplayName = this.displayName.trim();
     const usernameEmpty = normalizedUsername === '';
     const passwordEmpty = this.password.trim() === '';
+    const displayNameEmpty = this.setupRequired() && normalizedDisplayName === '';
     this.usernameError.set(usernameEmpty);
     this.passwordError.set(passwordEmpty);
-    if (usernameEmpty || passwordEmpty) return;
+    this.displayNameError.set(displayNameEmpty);
+    if (usernameEmpty || passwordEmpty || displayNameEmpty || this.setupStatusLoading()) return;
 
     this.loginError.set(false);
     this.loginLoading.set(true);
-    this.identityApi.login(normalizedUsername, this.password).subscribe({
+    const request = this.setupRequired()
+      ? this.identityApi.setup(normalizedUsername, normalizedDisplayName, this.password)
+      : this.identityApi.login(normalizedUsername, this.password);
+    request.subscribe({
       next: response => {
         const displayName = response.displayName || response.username;
         const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
@@ -121,7 +138,9 @@ export class LisLandingComponent {
         this.loginLoading.set(false);
         this.loginErrorMessage.set(error?.status === 0
           ? 'Cannot reach the local MedPath service. Start the backend and retry.'
-          : 'Sign-in failed. Check your username and password.');
+          : this.setupRequired()
+            ? 'Administrator setup failed. Check the details and try again.'
+            : 'Sign-in failed. Check your username and password.');
         this.loginError.set(true);
       },
     });
