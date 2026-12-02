@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import { ApiEnvelope } from '../../../core/http/api-response.models';
 import { ApiUrlService } from '../../../core/http/api-url.service';
+import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 
 export interface CreateVisitRequest {
   patientId: string;
@@ -30,9 +31,12 @@ export interface VisitDto extends CreateVisitRequest {
 export class VisitApiService {
   private readonly http = inject(HttpClient);
   private readonly urls = inject(ApiUrlService);
+  private readonly idempotency = inject(IdempotencyKeyService);
 
-  create(request: CreateVisitRequest): Observable<ApiEnvelope<VisitDto>> {
-    return this.http.post<ApiEnvelope<VisitDto>>(this.urls.endpoint('visits'), request);
+  create(request: CreateVisitRequest, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<VisitDto>> {
+    return this.http.post<ApiEnvelope<VisitDto>>(this.urls.endpoint('visits'), request, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
   }
 
   byPatient(patientId: string): Observable<ApiEnvelope<{ items: VisitDto[]; nextCursor: string }>> {
