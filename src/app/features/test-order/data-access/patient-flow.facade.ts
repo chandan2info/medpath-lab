@@ -280,6 +280,7 @@ export class PatientFlowFacade {
         const saved = this.toDraft(response.data, patient);
         this.activeDraftId.set(saved.id);
         this.orderDrafts.update(drafts => [saved, ...drafts.filter(draft => draft.id !== saved.id)]);
+        this.persistActiveWorkflow();
         this.draftSaving = false;
         if (this.draftDirty) this.persistActiveDraft(onSaved, onError);
         else onSaved?.();
@@ -317,13 +318,14 @@ export class PatientFlowFacade {
       next: () => {
         this.orderDrafts.update(drafts => drafts.filter(item => item.id !== id));
         if (this.activeDraftId() === id) this.activeDraftId.set(null);
+        this.persistActiveWorkflow();
         onDeleted();
       },
       error: onError,
     });
   }
 
-  clearActiveDraft(): void { this.activeDraftId.set(null); }
+  clearActiveDraft(): void { this.activeDraftId.set(null); this.persistActiveWorkflow(); }
 
   // ── Billing ───────────────────────────────
   private _discountPct  = signal(0);
