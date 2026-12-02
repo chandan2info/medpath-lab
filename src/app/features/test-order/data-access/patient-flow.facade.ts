@@ -7,6 +7,7 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { LabTest, Priority, PaymentMode, TestPackage } from '../../../shared/models/lis.models';
 import { CatalogueApiService } from './catalogue-api.service';
+import { OrderApiService, BackendOrderDto } from './order-api.service';
 
 export interface RegisteredPatient {
   id: string;           // Backend patient ID
@@ -47,6 +48,8 @@ export interface OrderDraft {
   subtotal: number;
   createdAt: string;
   updatedAt: string;
+  visitId: string;
+  version: number;
 }
 
 export interface BillingSummary {
@@ -211,83 +214,97 @@ export class PatientFlowFacade {
     this.selectedTests().reduce((m, t) => Math.max(m, t.tatHours), 0)
   );
 
-  // ── Local order drafts (multi-draft + autosave) ──
-  private readonly draftsStorageKey = 'medpath.orderDrafts.v2';
-  readonly orderDrafts = signal<OrderDraft[]>(this.readOrderDrafts());
+  // ── Excel-backed order drafts ──
+  readonly orderDrafts = signal<OrderDraft[]>([]);
   readonly activeDraftId = signal<string | null>(null);
+  private readonly orderApi = inject(OrderApiService);
+  private draftSaving = false;
+  private draftDirty = false;
 
-  private readOrderDrafts(): OrderDraft[] {
-    try {
-      if (typeof localStorage === 'undefined') return [];
-      const raw = localStorage.getItem(this.draftsStorageKey);
-      const parsed = raw ? JSON.parse(raw) : null;
-      if (Array.isArray(parsed)) return parsed;
-      // One-time migration from the previous single-draft key.
-      const legacyRaw = localStorage.getItem('medpath.orderDraft.v1');
-      if (!legacyRaw) return [];
-      const legacy = JSON.parse(legacyRaw);
-      if (!legacy?.patient || !Array.isArray(legacy.testIds)) return [];
-      const now = legacy.savedAt ?? new Date().toISOString();
-      const migrated: OrderDraft = {
-        id: `legacy-${legacy.patientId ?? legacy.patient.id}-${Date.now()}`,
-        patient: legacy.patient, patientId: legacy.patientId ?? legacy.patient.id,
-        testIds: legacy.testIds, priority: legacy.priority ?? 'routine',
-        subtotal: Number(legacy.subtotal ?? 0), createdAt: now, updatedAt: now
-      };
-      localStorage.setItem(this.draftsStorageKey, JSON.stringify([migrated]));
-      return [migrated];
-    } catch { return []; }
-  }
-
-  private writeOrderDrafts(drafts: OrderDraft[]): void {
-    try {
-      localStorage.setItem(this.draftsStorageKey, JSON.stringify(drafts));
-      this.orderDrafts.set(drafts);
-    } catch {
-      throw new Error('Draft autosave failed. Browser storage may be full or unavailable.');
-    }
-  }
-
-  private persistActiveDraft(): void {
-    const patient = this._patient();
-    if (!patient || (this._selected().size === 0 && !this.activeDraftId())) return;
-    const now = new Date().toISOString();
-    const id = this.activeDraftId() ?? (globalThis.crypto?.randomUUID?.() ?? `draft-${Date.now()}-${Math.random().toString(36).slice(2,8)}`);
-    const existing = this.orderDrafts().find(d => d.id === id);
-    const draft: OrderDraft = {
-      id, patient: { ...patient }, patientId: patient.id,
-      testIds: [...this._selected()], priority: this._priority(),
-      subtotal: this.orderTotal(), createdAt: existing?.createdAt ?? now, updatedAt: now
+  private toDraft(order: BackendOrderDto, patient: RegisteredPatient): OrderDraft {
+    return {
+      id: order.id, patient: { ...patient }, patientId: order.patientId,
+      visitId: order.visitId, testIds: [...order.testIds], priority: order.priority,
+      subtotal: order.subtotalPaise / 100, createdAt: order.createdAt,
+      updatedAt: order.createdAt, version: order.version,
     };
-    const drafts = [draft, ...this.orderDrafts().filter(d => d.id !== id)];
-    this.writeOrderDrafts(drafts);
-    this.activeDraftId.set(id);
   }
 
-  saveOrderDraft(): OrderDraft {
+  loadOrderDrafts(): void {
     const patient = this._patient();
-    if (!patient) throw new Error('A patient must be selected before saving a draft.');
-    if (this._selected().size === 0) throw new Error('Add at least one test before saving a draft.');
-    this.persistActiveDraft();
-    const saved = this.orderDrafts().find(d => d.id === this.activeDraftId());
-    if (!saved) throw new Error('The draft could not be saved. Please try again.');
-    return saved;
+    const visitId = this.activeVisitId();
+    if (!patient || !visitId) { this.orderDrafts.set([]); return; }
+    this.orderApi.byVisit(visitId).subscribe({
+      next: response => this.orderDrafts.set(response.data.items
+        .filter(order => order.status === 'draft' && order.patientId === patient.id)
+        .map(order => this.toDraft(order, patient))
+        .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))),
+      error: () => this.orderDrafts.set([]),
+    });
+  }
+
+  private persistActiveDraft(onSaved?: () => void, onError?: (error: unknown) => void): void {
+    const patient = this._patient();
+    const visitId = this.activeVisitId();
+    if (!patient || !visitId || (this._selected().size === 0 && !this.activeDraftId())) return;
+    if (this.draftSaving) { this.draftDirty = true; return; }
+    if (this._selected().size === 0) return;
+    this.draftSaving = true;
+    this.draftDirty = false;
+    const existing = this.orderDrafts().find(draft => draft.id === this.activeDraftId());
+    const request = {
+      visitId, testIds: [...this._selected()], priority: this._priority(),
+      discountPaise: Math.round(this.discountAmt() * 100),
+    };
+    const save$ = existing
+      ? this.orderApi.updateDraft(existing.id, request, existing.version)
+      : this.orderApi.createDraft(request);
+    save$.subscribe({
+      next: response => {
+        const saved = this.toDraft(response.data, patient);
+        this.activeDraftId.set(saved.id);
+        this.orderDrafts.update(drafts => [saved, ...drafts.filter(draft => draft.id !== saved.id)]);
+        this.draftSaving = false;
+        if (this.draftDirty) this.persistActiveDraft(onSaved, onError);
+        else onSaved?.();
+      },
+      error: error => {
+        this.draftSaving = false;
+        onError?.(error);
+      },
+    });
+  }
+
+  saveOrderDraft(onSaved: () => void, onError: (error: unknown) => void): void {
+    const patient = this._patient();
+    if (!patient) { onError(new Error('A patient must be selected before saving a draft.')); return; }
+    if (this._selected().size === 0) { onError(new Error('Add at least one test before saving a draft.')); return; }
+    this.persistActiveDraft(onSaved, onError);
   }
 
   restoreOrderDraft(id: string): OrderDraft | null {
-    const draft = this.orderDrafts().find(d => d.id === id);
+    const draft = this.orderDrafts().find(item => item.id === id);
     if (!draft) return null;
     this._patient.set({ ...draft.patient });
-    this._selected.set(new Set(draft.testIds.filter(testId => !this.allTests.length || this.allTests.some(t => t.id === testId))));
+    this._selected.set(new Set(draft.testIds.filter(testId => !this.allTests.length || this.allTests.some(test => test.id === testId))));
     this._priority.set(draft.priority);
-    this._discountPct.set(0);
+    this._discountPct.set(draft.subtotal > 0 ? Math.round((draft.subtotal - (draft.subtotal - this.orderTotal())) / draft.subtotal * 100) : 0);
     this.activeDraftId.set(draft.id);
+    this.persistActiveWorkflow();
     return draft;
   }
 
-  deleteOrderDraft(id: string): void {
-    this.writeOrderDrafts(this.orderDrafts().filter(d => d.id !== id));
-    if (this.activeDraftId() === id) this.activeDraftId.set(null);
+  deleteOrderDraft(id: string, onDeleted: () => void, onError: (error: unknown) => void): void {
+    const draft = this.orderDrafts().find(item => item.id === id);
+    if (!draft) { onError(new Error('Draft not found.')); return; }
+    this.orderApi.deleteDraft(id, draft.version).subscribe({
+      next: () => {
+        this.orderDrafts.update(drafts => drafts.filter(item => item.id !== id));
+        if (this.activeDraftId() === id) this.activeDraftId.set(null);
+        onDeleted();
+      },
+      error: onError,
+    });
   }
 
   clearActiveDraft(): void { this.activeDraftId.set(null); }
