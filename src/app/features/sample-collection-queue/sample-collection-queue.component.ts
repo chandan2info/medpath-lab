@@ -70,6 +70,10 @@ export class SampleCollectionQueueComponent implements OnInit {
   readonly collectedCount = computed(() => this.rows().filter(row => row.collectionState === 'collected').length);
 
   setTab(tab: CollectionFilter): void { this.activeTab.set(tab); }
+
+  reload(): void {
+    this.history.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+  }
   openCollection(row: QueueRow): void {
     if (!this.flow.restoreBackendWorkflow(row.patient, row.visitId, row.orderId, row.testIds, row.priority, row.paidAmount)) return;
     void this.router.navigate(['/dashboard/collection', row.visitId]);

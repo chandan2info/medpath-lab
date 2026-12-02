@@ -32,7 +32,16 @@
           <td><button type="button" class="collect-action" [disabled]="row.collectionState === 'collected'" (click)="openCollection(row)"><i class="ti ti-test-pipe" aria-hidden="true"></i> {{ row.collectionState === 'collected' ? 'Collected' : 'Collect' }}</button></td>
         </tr>
       } @empty {
-        <tr><td colspan="6" class="empty-state">No patients in this collection queue.</td></tr>
+        @if (history.loading()) {
+          <tr><td colspan="6" class="empty-state">Loading collection queue…</td></tr>
+        } @else if (history.error()) {
+          <tr><td colspan="6" class="empty-state">
+            {{ history.error() }}
+            <button type="button" class="collect-action" (click)="reload()">Retry</button>
+          </td></tr>
+        } @else {
+          <tr><td colspan="6" class="empty-state">No patients in this collection queue.</td></tr>
+        }
       }
     </tbody>
   </table>
