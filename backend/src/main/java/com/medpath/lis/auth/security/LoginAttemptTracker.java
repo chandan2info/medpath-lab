@@ -47,7 +47,7 @@ public class LoginAttemptTracker {
             return;
         }
 
-        int failures = current == null ? 1 : current.failures() + 1;
+        int failures = current == null || current.lockedUntil() != null ? 1 : current.failures() + 1;
         Instant lockedUntil = failures >= AuthConstants.MAX_FAILED_LOGIN_ATTEMPTS
                 ? now.plus(Duration.ofMinutes(AuthConstants.LOGIN_LOCKOUT_MINUTES))
                 : null;
