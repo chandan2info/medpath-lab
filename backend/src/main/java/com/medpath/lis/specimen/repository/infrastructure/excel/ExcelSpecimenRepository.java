@@ -187,7 +187,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     private List<SpecimenGroupDto> buildGroups(List<String> testIds){
         Map<String,SpecimenGroupDto> groups=new LinkedHashMap<>();
         for(String id:testIds){
-            TestCatalogDto test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
+            TestDefinition test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
             String key=test.tubeType()+"::"+test.sampleType();
             SpecimenGroupDto existing=groups.get(key);
             if(existing==null)groups.put(key,new SpecimenGroupDto(test.sampleType(),test.tubeType(),new ArrayList<>(List.of(id))));

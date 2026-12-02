@@ -41,7 +41,7 @@ class ExcelVisitRepositoryTest {
     @Test
     void reusesVisitForSameIdempotencyKeyAndRejectsChangedPayload() {
         ExcelPatientRepository patientRepository = new ExcelPatientRepository(tempDirectory.toString());
-        PatientDto patient = patientRepository.create(new CreatePatientRequest(
+        Patient patient = patientRepository.create(new CreatePatientRequest(
                 "Asha", "Sharma", "1990-04-12", "female", "9876543210", "", "", ""));
         ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patientRepository);
         CreateVisitRequest request = new CreateVisitRequest(patient.id(), "Walk-in", "Self", "Unknown",
