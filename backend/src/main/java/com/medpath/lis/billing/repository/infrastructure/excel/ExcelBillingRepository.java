@@ -1,5 +1,8 @@
 package com.medpath.lis.billing.repository.infrastructure.excel;
 
+import com.medpath.lis.billing.constants.BillingConstants;
+import com.medpath.lis.common.constants.IdentifierFormatConstants;
+
 import com.medpath.lis.order.repository.OrderRepository;
 
 import com.medpath.lis.billing.repository.BillingRepository;
@@ -18,7 +21,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Repository
@@ -43,13 +45,13 @@ public class ExcelBillingRepository implements BillingRepository {
         WorkbookData data=readWorkbook();
         Optional<List<String>> existing=data.invoices().stream().filter(row->row.get(2).equals(order.id())).findFirst();
         if(existing.isPresent())return toInvoice(existing.get());
-        String prefix="INV-"+YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
+        String prefix=BillingConstants.INVOICE_NUMBER_PREFIX+YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER);
         int sequence=data.invoices().stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
                 .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
                 .max().orElse(0)+1;
-        String id=UUID.randomUUID().toString(),number=prefix+"-"+String.format("%05d",sequence),created=java.time.Instant.now().toString();
+        String id=UUID.randomUUID().toString(),number=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence),created=java.time.Instant.now().toString();
         List<String> row=new ArrayList<>(List.of(id,number,order.id(),Long.toString(order.totalPaise()),"0",
-                Long.toString(order.totalPaise()),"unpaid","1",created));
+                Long.toString(order.totalPaise()),BillingConstants.STATUS_UNPAID,"1",created));
         data.invoices().add(row);
         writeWorkbook(data);
         return toInvoice(row);
@@ -82,13 +84,13 @@ public class ExcelBillingRepository implements BillingRepository {
         long total=Long.parseLong(invoice.get(3)),paid=Long.parseLong(invoice.get(4)),balance=Long.parseLong(invoice.get(5));
         if(request.amountPaise()>balance)throw new InvalidPaymentException("Payment cannot exceed the outstanding invoice balance.");
         String method=request.method().trim().toLowerCase(Locale.ROOT);
-        if(!Set.of("cash","upi","card","bank_transfer","credit","gateway").contains(method))
+        if(!BillingConstants.ALLOWED_PAYMENT_METHODS.contains(method))
             throw new InvalidPaymentException("Unsupported payment method.");
         long nextPaid=Math.addExact(paid,request.amountPaise()),nextBalance=total-nextPaid;
-        String status=nextBalance==0?"paid":"partial";
+        String status=nextBalance==0?BillingConstants.STATUS_PAID:BillingConstants.STATUS_PARTIAL;
         String paymentId=UUID.randomUUID().toString(),recorded=java.time.Instant.now().toString();
         data.payments().add(new ArrayList<>(List.of(paymentId,invoiceId,Long.toString(request.amountPaise()),method,
-                "settled",clean(request.providerReference()),recorded,idempotencyKey)));
+                BillingConstants.PAYMENT_STATUS_SETTLED,clean(request.providerReference()),recorded,idempotencyKey)));
         invoice.set(4,Long.toString(nextPaid));invoice.set(5,Long.toString(nextBalance));invoice.set(6,status);
         invoice.set(7,Long.toString(Long.parseLong(invoice.get(7))+1));
         writeWorkbook(data);
@@ -98,22 +100,22 @@ public class ExcelBillingRepository implements BillingRepository {
     public synchronized List<Payment> paymentHistory(String invoiceId){
         if(findInvoiceInRows(readWorkbook().invoices(),invoiceId).isEmpty())throw new UnknownInvoiceException();
         return readWorkbook().payments().stream().filter(row->row.get(1).equals(invoiceId))
-                .map(row->new Payment(row.get(0),Long.parseLong(row.get(2)),"INR",row.get(3),row.get(4),row.get(5),row.get(6))).toList();
+                .map(row->new Payment(row.get(0),Long.parseLong(row.get(2)),BillingConstants.CURRENCY_CODE,row.get(3),row.get(4),row.get(5),row.get(6))).toList();
     }
 
     private Optional<List<String>> findInvoiceInRows(List<List<String>> rows,String id){
         return rows.stream().filter(row->row.get(0).equals(id)||row.get(1).equalsIgnoreCase(id)).findFirst();
     }
     private Invoice toInvoice(List<String> row){
-        return new Invoice(row.get(0),row.get(1),row.get(2),"INR",Long.parseLong(row.get(3)),
+        return new Invoice(row.get(0),row.get(1),row.get(2),BillingConstants.CURRENCY_CODE,Long.parseLong(row.get(3)),
                 Long.parseLong(row.get(4)),Long.parseLong(row.get(5)),row.get(6),Long.parseLong(row.get(7)));
     }
 
     private WorkbookData readWorkbook(){
         if(!Files.exists(workbookPath))return new WorkbookData(new ArrayList<>(),new ArrayList<>());
         try(InputStream in=Files.newInputStream(workbookPath);Workbook workbook=new XSSFWorkbook(in)){
-            return new WorkbookData(readSheet(workbook.getSheet("Invoices"),INVOICE_HEADERS.length),
-                    readSheet(workbook.getSheet("Payments"),PAYMENT_HEADERS.length));
+            return new WorkbookData(readSheet(workbook.getSheet(BillingConstants.INVOICE_SHEET_NAME),INVOICE_HEADERS.length),
+                    readSheet(workbook.getSheet(BillingConstants.PAYMENT_SHEET_NAME),PAYMENT_HEADERS.length));
         }catch(Exception ex){throw new BillingWorkbookException("Unable to read billing workbook.",ex);}
     }
     private List<List<String>> readSheet(Sheet sheet,int columns){
@@ -126,7 +128,7 @@ public class ExcelBillingRepository implements BillingRepository {
             Files.createDirectories(workbookPath.getParent());Path temp=Files.createTempFile(workbookPath.getParent(),"billing-",".xlsx.tmp");
             try{
                 try(Workbook workbook=new XSSFWorkbook();OutputStream out=Files.newOutputStream(temp)){
-                    writeSheet(workbook,"Invoices",INVOICE_HEADERS,data.invoices());writeSheet(workbook,"Payments",PAYMENT_HEADERS,data.payments());workbook.write(out);
+                    writeSheet(workbook,BillingConstants.INVOICE_SHEET_NAME,INVOICE_HEADERS,data.invoices());writeSheet(workbook,BillingConstants.PAYMENT_SHEET_NAME,PAYMENT_HEADERS,data.payments());workbook.write(out);
                 }
                 try{Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
                 catch(AtomicMoveNotSupportedException ex){Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING);}
