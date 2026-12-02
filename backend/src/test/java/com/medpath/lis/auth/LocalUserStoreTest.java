@@ -1,6 +1,6 @@
 package com.medpath.lis.auth;
 
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
@@ -18,7 +18,7 @@ class LocalUserStoreTest {
     @Test
     void createsOnlyOneInitialAdministratorAndStoresPasswordHash() throws Exception {
         var store = new LocalUserStore(
-                new ObjectMapper(),
+                JsonMapper.builder().build(),
                 new BCryptPasswordEncoder(4),
                 tempDir.toString()
         );
