@@ -97,7 +97,7 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
     }
     private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}
 
-    public static class TestCatalogWorkbookException extends RuntimeException {
+    public static class TestCatalogWorkbookException extends com.medpath.lis.common.exception.LocalStorageException {
         public TestCatalogWorkbookException(String message,Throwable cause){super(message,cause);}
     }
 }
