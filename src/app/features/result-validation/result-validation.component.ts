@@ -3,7 +3,6 @@ import { DatePipe, UpperCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MockResultRecord, MockLabSample, MockVisit, MockLabOrder } from '../../features/workflow/data-access/lab-workflow.facade';
 import { ResultValidationFacade } from '../results/data-access/result-validation.facade';
-import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
 
 type ValidationTab = 'pending' | 'validated' | 'returned';
 interface ValidationItem {
@@ -23,7 +22,6 @@ interface ValidationItem {
 })
 export class ResultValidationComponent {
   private readonly data = inject(ResultValidationFacade);
-  private readonly sampleTracking = inject(SampleTrackingFacade);
   readonly activeTab = signal<ValidationTab>('pending');
   readonly searchTerm = signal('');
   readonly priorityFilter = signal('all');
@@ -124,7 +122,6 @@ export class ResultValidationComponent {
     // back just because the downstream report-generation step fails.
     try {
       this.data.approve(item.sample.id, 'Demo Pathologist', this.reviewNote().trim());
-      this.sampleTracking.updateStatus(item.sample.id, 'ready');
     } catch (error) {
       this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error');
       return;
