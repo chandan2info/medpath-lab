@@ -1,14 +1,14 @@
 package com.medpath.lis.visit.repository;
 
 import com.medpath.lis.visit.domain.model.Visit;
-import com.medpath.lis.visit.model.dto.CreateVisitRequest;
+import com.medpath.lis.visit.model.dto.VisitRegistration;
 import java.util.List;
 import java.util.Optional;
 
 /** Persistence port for patient visit entities. */
 public interface VisitRepository {
-    Visit create(CreateVisitRequest request);
-    Visit create(CreateVisitRequest request, String idempotencyKey);
+    Visit create(VisitRegistration request);
+    Visit create(VisitRegistration request, String idempotencyKey);
     List<Visit> findByPatientId(String patientId);
     Optional<Visit> findById(String id);
 }

@@ -1,6 +1,6 @@
 package com.medpath.lis.patient.repository.infrastructure.excel;
 
-import com.medpath.lis.patient.model.dto.CreatePatientRequest;
+import com.medpath.lis.patient.model.dto.PatientRegistration;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
 import org.apache.poi.ss.usermodel.*;
@@ -41,9 +41,9 @@ public class ExcelPatientRepository implements PatientRepository {
         }
     }
 
-    public synchronized Patient create(CreatePatientRequest request) { return create(request, UUID.randomUUID().toString()); }
+    public synchronized Patient create(PatientRegistration request) { return create(request, UUID.randomUUID().toString()); }
 
-    public synchronized Patient create(CreatePatientRequest request, String idempotencyKey) {
+    public synchronized Patient create(PatientRegistration request, String idempotencyKey) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) throw new IllegalArgumentException("Idempotency-Key is required.");
         List<List<String>> rows = readRows();
         Optional<List<String>> duplicate = rows.stream().filter(row -> row.size() > 13 && row.get(13).equals(idempotencyKey)).findFirst();
@@ -80,7 +80,7 @@ public class ExcelPatientRepository implements PatientRepository {
         return findAll().stream().filter(p -> p.id().equals(id) || p.patientCode().equalsIgnoreCase(id)).findFirst();
     }
 
-    public synchronized Optional<Patient> update(String id, CreatePatientRequest request, long expectedVersion) {
+    public synchronized Optional<Patient> update(String id, PatientRegistration request, long expectedVersion) {
         List<List<String>> rows = readRows();
         for (List<String> row : rows) {
             if (row.get(0).equals(id) || row.get(1).equalsIgnoreCase(id)) {

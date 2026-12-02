@@ -5,7 +5,7 @@ import com.medpath.lis.patient.domain.model.Patient;
 
 import com.medpath.lis.visit.repository.VisitRepository;
 
-import com.medpath.lis.visit.model.dto.CreateVisitRequest;
+import com.medpath.lis.visit.model.dto.VisitRegistration;
 import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -38,9 +38,9 @@ public class ExcelVisitRepository implements VisitRepository {
         this.patients = patients;
     }
 
-    public synchronized Visit create(CreateVisitRequest request) { return create(request, UUID.randomUUID().toString()); }
+    public synchronized Visit create(VisitRegistration request) { return create(request, UUID.randomUUID().toString()); }
 
-    public synchronized Visit create(CreateVisitRequest request, String idempotencyKey) {
+    public synchronized Visit create(VisitRegistration request, String idempotencyKey) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) throw new IllegalArgumentException("Idempotency-Key is required.");
         if (patients.findById(request.patientId()).isEmpty()) {
             throw new UnknownPatientException("The selected patient does not exist.");
