@@ -1,5 +1,5 @@
 // Test selection page. Each catalogue tab switches the content shown in the list.
-import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, ElementRef, ViewChild, HostListener } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, ElementRef, ViewChild, HostListener, DestroyRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TitleCasePipe, DatePipe } from '@angular/common';
@@ -23,6 +23,7 @@ type CatalogueView = 'catalogue' | 'packages' | 'recent' | 'favorites';
 export class TestOrderComponent implements OnInit {
   protected readonly flow = inject(PatientFlowFacade);
   private readonly patientHistoryApi = inject(PatientHistoryApiService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly recentTestIds = signal<string[]>([]);
   readonly recentLoading = signal(false);
   readonly recentError = signal('');
@@ -107,7 +108,7 @@ export class TestOrderComponent implements OnInit {
       return;
     }
     this.recentLoading.set(true);
-    this.patientHistoryApi.get(patient.id).pipe(takeUntilDestroyed()).subscribe({
+    this.patientHistoryApi.get(patient.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
         const ordered = [...response.data.orders].sort((a, b) => b.order.createdAt.localeCompare(a.order.createdAt));
         const seen = new Set<string>();
