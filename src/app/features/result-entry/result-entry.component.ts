@@ -437,7 +437,22 @@ export class ResultEntryComponent implements OnInit {
     this.moreMenuId.set(null);
   }
   viewHistory(parameter: MockParameter): void {
-    window.alert(`Demo result history for ${parameter.name}: current value ${parameter.value || '—'}.`);
+    if (!parameter.resultValueId) {
+      this.demoNoticeMessage.set('No saved value history exists for this parameter yet.');
+      this.showDemoNotice.set(true);
+      this.moreMenuId.set(null);
+      return;
+    }
+    this.resultData.valueHistory(parameter.resultValueId).subscribe({
+      next: response => {
+        const history = response.data.items.map(item => `${item.changedAt}: ${item.value.valueNumeric ?? item.value.valueText ?? item.value.valueCode ?? '—'} (${item.changedBy || 'operator'})`);
+        window.alert(history.length ? history.join('\\n') : 'No previous values recorded.');
+      },
+      error: error => {
+        this.demoNoticeMessage.set(error instanceof Error ? error.message : 'Unable to load result value history.');
+        this.showDemoNotice.set(true);
+      },
+    });
     this.moreMenuId.set(null);
   }
   openNotification(parameter: MockParameter): void {

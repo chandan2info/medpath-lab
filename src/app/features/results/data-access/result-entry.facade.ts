@@ -20,6 +20,7 @@ export interface MockParameter {
   /** Lab-configured critical limits; distinct from the ordinary reference range. */
   criticalLow?: number;
   criticalHigh?: number;
+  resultValueId?: string;
 }
 export interface MockOrderedTest {
   id: string;
@@ -221,6 +222,10 @@ export class ResultEntryFacade {
     );
   }
 
+  valueHistory(valueId: string) {
+    return this.api.valueHistory(valueId);
+  }
+
   recordNotification(_record: ResultEntryRecord, _notification: {
     parameterId: string; parameterName: string; value: string; unit: string; recipient: string; channel: string;
   }): Observable<ResultEntryRecord> {
@@ -257,6 +262,7 @@ export class ResultEntryFacade {
         const raw = value ? this.displayValue(value) : '';
         return {
           ...parameter,
+          resultValueId: value?.id,
           value: raw,
           unit: value?.unit || parameter.unit,
           range: value?.referenceText || parameter.range,
@@ -295,6 +301,7 @@ export class ResultEntryFacade {
         : parameter.flag === 'low' ? 'low'
         : parameter.flag === 'normal' ? 'normal' : 'unavailable';
       return {
+        id: parameter.resultValueId,
         analyteId: `${test.id}.${parameter.id}`,
         valueKind: numeric ? 'numeric' as const : 'text' as const,
         valueNumeric: numeric ? Number(raw) : undefined,

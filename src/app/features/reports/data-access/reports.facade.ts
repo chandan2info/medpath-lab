@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, map, tap } from 'rxjs';
+import { Observable, map, tap, switchMap } from 'rxjs';
 import { ReportsApiService, ReportDto } from './reports-api.service';
 import { PatientFlowFacade } from '../../test-order/data-access/patient-flow.facade';
 
@@ -62,8 +62,8 @@ export class ReportsFacade {
 
   markAsDispatched(reportId: string, version: number, channel: 'portal' | 'email' | 'sms' | 'print', recipientRef = ''): Observable<void> {
     return this.api.recordDelivery(reportId, version, channel, recipientRef || undefined).pipe(
+      switchMap(() => this.refresh()),
       map(() => undefined),
-      tap(() => this.refresh().subscribe({ error: () => undefined })),
     );
   }
 
