@@ -1,7 +1,7 @@
 package com.medpath.lis.auth;
 
 import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -20,13 +20,13 @@ import java.util.UUID;
 
 @Component
 public class LocalUserStore {
-    private final ObjectMapper mapper;
+    private final JsonMapper mapper;
     private final PasswordEncoder passwordEncoder;
     private final Path usersFile;
     private List<MedPathUser> users;
 
     public LocalUserStore(
-            ObjectMapper mapper,
+            JsonMapper mapper,
             PasswordEncoder passwordEncoder,
             @Value("${medpath.storage.root:./MedPath_Data}") String dataRoot
     ) {
