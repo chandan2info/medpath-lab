@@ -281,7 +281,7 @@ export class PatientFlowFacade {
     const draft = this.orderDrafts().find(d => d.id === id);
     if (!draft) return null;
     this._patient.set({ ...draft.patient });
-    this._selected.set(new Set(draft.testIds.filter(testId => this.allTests.some(t => t.id === testId))));
+    this._selected.set(new Set(draft.testIds.filter(testId => !this.allTests.length || this.allTests.some(t => t.id === testId))));
     this._priority.set(draft.priority);
     this._discountPct.set(0);
     this.activeDraftId.set(draft.id);
@@ -405,7 +405,7 @@ export class PatientFlowFacade {
     );
     if (!draft) return false;
     this._patient.set({ ...draft.patient });
-    this._selected.set(new Set(order.testIds.filter(id => this.allTests.some(test => test.id === id))));
+    this._selected.set(new Set(order.testIds.filter(id => !this.allTests.length || this.allTests.some(test => test.id === id))));
     this._priority.set(order.priority);
     this.activeVisitId.set(visit.id);
     this.activeOrderId.set(order.id);
