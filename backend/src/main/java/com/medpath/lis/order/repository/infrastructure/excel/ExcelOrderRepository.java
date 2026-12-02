@@ -3,11 +3,11 @@ package com.medpath.lis.order.repository.infrastructure.excel;
 import com.medpath.lis.order.repository.OrderRepository;
 
 import com.medpath.lis.catalog.model.TestCatalogDto;
-import com.medpath.lis.catalog.repository.ExcelTestCatalogRepository;
+import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.order.model.CreateOrderRequest;
 import com.medpath.lis.order.model.OrderDto;
 import com.medpath.lis.visit.model.VisitDto;
-import com.medpath.lis.visit.repository.ExcelVisitRepository;
+import com.medpath.lis.visit.repository.VisitRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,11 +24,11 @@ import java.util.*;
 public class ExcelOrderRepository implements OrderRepository {
     private static final String[] HEADERS={"id","orderCode","visitId","patientId","testIds","priority","subtotalPaise","discountPaise","totalPaise","status","createdAt","version","idempotencyKey"};
     private final Path workbookPath;
-    private final ExcelVisitRepository visits;
-    private final ExcelTestCatalogRepository catalog;
+    private final VisitRepository visits;
+    private final TestCatalogRepository catalog;
 
     public ExcelOrderRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root,
-                                ExcelVisitRepository visits,ExcelTestCatalogRepository catalog){
+                                VisitRepository visits,TestCatalogRepository catalog){
         this.workbookPath=Path.of(root).toAbsolutePath().normalize().resolve("Data").resolve("Test_Orders.xlsx");
         this.visits=visits;this.catalog=catalog;
     }
