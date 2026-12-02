@@ -11,7 +11,7 @@ export interface HistoryInvoiceRecord {
 }
 export interface HistoryVisitRecord {
   invoiceRecord?: HistoryInvoiceRecord;
-  visitId: string; priority: string; visitType: string; fastingStatus: string;
+  visitId: string; orderId: string; testIds: string[]; priority: string; visitType: string; fastingStatus: string;
   date: string; time: string; dateValue: string; invoiceId: string; tests: string[];
   refDoctor: string; amount: number; keyFinding: string; hasCritical: boolean;
   resultStatus: 'Completed' | 'Pending'; paymentStatus: 'Paid' | 'Partial' | 'Unpaid';
@@ -122,7 +122,7 @@ export class PatientHistoryFacade {
         status: invoice.status === 'paid' ? 'paid' : invoice.status === 'partial' ? 'partial' : 'unpaid',
         createdAt: order.createdAt,
       } : undefined,
-      visitId: order.visitId, priority: order.priority, visitType: visit?.visitType || 'Walk-in',
+      visitId: order.visitId, orderId: order.id, testIds: [...order.testIds], priority: order.priority, visitType: visit?.visitType || 'Walk-in',
       fastingStatus: visit?.fastingStatus || 'Unknown',
       dateValue, invoiceId: invoice?.invoiceNumber ?? order.orderCode, orderId: order.id,
       tests, refDoctor: visit?.referringDoctor || 'Not recorded', amount: order.totalPaise / 100,
