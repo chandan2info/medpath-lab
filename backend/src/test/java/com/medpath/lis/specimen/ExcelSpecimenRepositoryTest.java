@@ -39,9 +39,9 @@ class ExcelSpecimenRepositoryTest {
         billing.recordPayment(invoice.id(), new PaymentRecording(10000, "cash", ""), "pay-1");
         ExcelSpecimenRepository specimens = new ExcelSpecimenRepository(tempDirectory.toString(), orders, catalog, patients, billing);
         var request = new SpecimenCollection(order.id(), Instant.now().toString(), List.of(
-                new ChecklistCompletion("identity", true), new ChecklistItemRequest("barcode", true),
-                new ChecklistItemRequest("mixed", true), new ChecklistItemRequest("sealed", true),
-                new ChecklistItemRequest("consent", true)), "", "Operator", "fasting", "Lab");
+                new ChecklistCompletion("identity", true), new ChecklistCompletion("barcode", true),
+                new ChecklistCompletion("mixed", true), new ChecklistCompletion("sealed", true),
+                new ChecklistCompletion("consent", true)), "", "Operator", "fasting", "Lab");
         var sample = specimens.collect(request, "collect-1").getFirst();
         var retry = specimens.collect(request, "collect-1").getFirst();
         assertEquals(sample.id(), retry.id());
