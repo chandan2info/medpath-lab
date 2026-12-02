@@ -1,4 +1,4 @@
-package com.medpath.lis.order.model;
+package com.medpath.lis.order.model.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;

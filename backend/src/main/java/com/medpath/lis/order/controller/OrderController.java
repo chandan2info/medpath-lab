@@ -1,9 +1,9 @@
 package com.medpath.lis.order.controller;
 
-import com.medpath.lis.order.model.CreateOrderRequest;
-import com.medpath.lis.order.model.OrderDto;
+import com.medpath.lis.order.model.dto.CreateOrderRequest;
+import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.order.service.OrderService;
-import com.medpath.lis.patient.model.ApiEnvelope;
+import com.medpath.lis.common.api.ApiEnvelope;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;

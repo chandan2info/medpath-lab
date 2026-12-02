@@ -1,6 +1,6 @@
 package com.medpath.lis.order.repository;
-import com.medpath.lis.order.model.CreateOrderRequest;
-import com.medpath.lis.order.model.OrderDto;
+import com.medpath.lis.order.model.dto.CreateOrderRequest;
+import com.medpath.lis.order.model.dto.OrderDto;
 import java.util.List;
 import java.util.Optional;
 /** Persistence port for test orders. */

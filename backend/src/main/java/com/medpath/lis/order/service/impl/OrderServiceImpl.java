@@ -1,7 +1,7 @@
 package com.medpath.lis.order.service.impl;
 
-import com.medpath.lis.order.model.CreateOrderRequest;
-import com.medpath.lis.order.model.OrderDto;
+import com.medpath.lis.order.model.dto.CreateOrderRequest;
+import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.order.repository.OrderRepository;
 import com.medpath.lis.order.service.OrderService;
 import org.springframework.stereotype.Service;
