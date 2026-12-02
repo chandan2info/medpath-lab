@@ -25,10 +25,6 @@ public class AuthServiceImpl implements AuthService {
     private static final Logger log = LoggerFactory.getLogger(AuthServiceImpl.class);
 
     private final UserRepository userRepository;
-
-    @Override
-    public boolean isInitialSetupRequired() { return userRepository.findAll().isEmpty(); }
-
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyValidator passwordValidator;
     private final LocalTokenService tokenService;
@@ -42,7 +38,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public synchronized AuthSession setupInitialAdministrator(String username, String displayName,
+    public boolean isInitialSetupRequired() {
+        return userRepository.findAll().isEmpty();
+    }
+
+    @Override
+    public synchronized AuthService.AuthSession setupInitialAdministrator(String username, String displayName,
                                                                  String rawPassword) {
         passwordValidator.validate(rawPassword);
         if (!userRepository.findAll().isEmpty()) throw new InitialSetupAlreadyCompletedException();
