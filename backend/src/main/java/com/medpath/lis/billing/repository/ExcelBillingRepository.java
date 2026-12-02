@@ -51,6 +51,11 @@ public class ExcelBillingRepository {
                 .map(this::toInvoice).findFirst();
     }
 
+    public synchronized Optional<InvoiceDto> findByOrderId(String orderId){
+        return readWorkbook().invoices().stream().filter(row->row.get(2).equals(orderId))
+                .map(this::toInvoice).findFirst();
+    }
+
     public synchronized InvoiceDto recordPayment(String invoiceId,CreatePaymentRequest request,String idempotencyKey){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidPaymentException("Idempotency-Key is required.");
         WorkbookData data=readWorkbook();
