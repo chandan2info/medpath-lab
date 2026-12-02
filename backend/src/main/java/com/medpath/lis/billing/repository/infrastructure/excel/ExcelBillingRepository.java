@@ -4,7 +4,7 @@ import com.medpath.lis.order.repository.OrderRepository;
 
 import com.medpath.lis.billing.repository.BillingRepository;
 
-import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
+import com.medpath.lis.billing.model.dto.PaymentRecording;
 import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.domain.model.Payment;
 import com.medpath.lis.order.domain.model.LabOrder;
@@ -59,7 +59,7 @@ public class ExcelBillingRepository implements BillingRepository {
                 .map(this::toInvoice).findFirst();
     }
 
-    public synchronized Invoice recordPayment(String invoiceId,CreatePaymentRequest request,String idempotencyKey){
+    public synchronized Invoice recordPayment(String invoiceId,PaymentRecording request,String idempotencyKey){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidPaymentException("Idempotency-Key is required.");
         WorkbookData data=readWorkbook();
         Optional<List<String>> duplicate=data.payments().stream().filter(row->row.get(7).equals(idempotencyKey)).findFirst();

@@ -5,6 +5,7 @@ import com.medpath.lis.billing.model.dto.InvoiceDto;
 import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.model.dto.PaymentDto;
 import com.medpath.lis.billing.domain.model.Payment;
+import com.medpath.lis.billing.domain.model.PaymentRecording;
 import com.medpath.lis.billing.repository.BillingRepository;
 import com.medpath.lis.billing.service.BillingService;
 import org.springframework.stereotype.Service;
@@ -19,7 +20,7 @@ public class BillingServiceImpl implements BillingService {
 
     @Override public InvoiceDto issueInvoice(String orderId) { return toDto(repository.issueInvoice(orderId)); }
     @Override public InvoiceDto findInvoice(String id) { return toDto(repository.findInvoice(id).orElseThrow(BillingService.InvoiceNotFoundException::new)); }
-    @Override public InvoiceDto recordPayment(String invoiceId, CreatePaymentRequest request, String key) { return toDto(repository.recordPayment(invoiceId, request, key)); }
+    @Override public InvoiceDto recordPayment(String invoiceId, CreatePaymentRequest request, String key) { return toDto(repository.recordPayment(invoiceId, new PaymentRecording(request.amountPaise(), request.method(), request.providerReference()), key)); }
     @Override public List<PaymentDto> paymentHistory(String invoiceId) { return repository.paymentHistory(invoiceId).stream().map(this::toDto).toList(); }
 
     private InvoiceDto toDto(Invoice invoice) {

@@ -6,7 +6,7 @@ import com.medpath.lis.visit.repository.VisitRepository;
 import com.medpath.lis.order.repository.OrderRepository;
 
 import com.medpath.lis.catalog.domain.model.TestDefinition;
-import com.medpath.lis.order.model.dto.CreateOrderRequest;
+import com.medpath.lis.order.model.dto.OrderPlacement;
 import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;
@@ -34,9 +34,9 @@ public class ExcelOrderRepository implements OrderRepository {
         this.visits=visits;this.catalog=catalog;
     }
 
-    public synchronized LabOrder create(CreateOrderRequest request){ return create(request, UUID.randomUUID().toString()); }
+    public synchronized LabOrder create(OrderPlacement request){ return create(request, UUID.randomUUID().toString()); }
 
-    public synchronized LabOrder create(CreateOrderRequest request,String idempotencyKey){
+    public synchronized LabOrder create(OrderPlacement request,String idempotencyKey){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidOrderException("Idempotency-Key is required.");
         Visit visit=visits.findById(request.visitId()).orElseThrow(()->new UnknownVisitException());
         List<String> ids=request.testIds().stream().map(String::trim).distinct().toList();

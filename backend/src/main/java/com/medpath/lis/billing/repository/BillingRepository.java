@@ -2,7 +2,7 @@ package com.medpath.lis.billing.repository;
 
 import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.domain.model.Payment;
-import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
+import com.medpath.lis.billing.model.dto.PaymentRecording;
 import java.util.List;
 import java.util.Optional;
 
@@ -11,6 +11,6 @@ public interface BillingRepository {
     Invoice issueInvoice(String orderId);
     Optional<Invoice> findInvoice(String id);
     Optional<Invoice> findByOrderId(String orderId);
-    Invoice recordPayment(String invoiceId, CreatePaymentRequest request, String idempotencyKey);
+    Invoice recordPayment(String invoiceId, PaymentRecording request, String idempotencyKey);
     List<Payment> paymentHistory(String invoiceId);
 }
