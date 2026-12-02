@@ -99,8 +99,8 @@
         <div class="lp-login-card" id="login-card" role="region" aria-label="Operator login">
           <div class="lp-lc-head">
             <div class="lp-lc-icon" aria-hidden="true"><i class="ti ti-lock"></i></div>
-            <div class="lp-lc-title">Operator login</div>
-            <div class="lp-lc-sub">Sign in to access the lab system</div>
+            <div class="lp-lc-title">{{ setupRequired() ? 'Create administrator account' : 'Operator login' }}</div>
+            <div class="lp-lc-sub">{{ setupRequired() ? 'Complete the one-time setup for this local lab installation' : 'Sign in to access the lab system' }}</div>
           </div>
 
           @if (loginError()) {
@@ -111,11 +111,23 @@
           }
 
           <form (ngSubmit)="login()" novalidate>
+            @if (setupRequired()) {
+              <div class="lp-field" [class.lp-field--error]="displayNameError()">
+                <input id="lp-display-name" type="text" [(ngModel)]="displayName" name="displayName"
+                  placeholder=" " autocomplete="name" aria-required="true"
+                  (input)="displayNameError.set(false)" />
+                <label for="lp-display-name">Administrator name</label>
+                <span class="lp-field-icon" aria-hidden="true"><i class="ti ti-user-check"></i></span>
+                @if (displayNameError()) {
+                  <div class="lp-field-err" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i> Please enter the administrator name</div>
+                }
+              </div>
+            }
             <div class="lp-field" [class.lp-field--error]="usernameError()">
               <input id="lp-user" type="text" [(ngModel)]="username" name="username"
                 placeholder=" " autocomplete="username" aria-required="true"
                 (input)="usernameError.set(false)" />
-              <label for="lp-user">Username</label>
+              <label for="lp-user">{{ setupRequired() ? 'Administrator username' : 'Username' }}</label>
               <span class="lp-field-icon" aria-hidden="true"><i class="ti ti-user"></i></span>
               @if (usernameError()) {
                 <div class="lp-field-err" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i> Please enter your username</div>
@@ -126,7 +138,7 @@
               <input id="lp-pass" [type]="showPw() ? 'text' : 'password'" [(ngModel)]="password" name="password"
                 placeholder=" " autocomplete="current-password" aria-required="true"
                 (input)="passwordError.set(false)" />
-              <label for="lp-pass">Password</label>
+              <label for="lp-pass">{{ setupRequired() ? 'Create password' : 'Password' }}</label>
               <button type="button" class="lp-field-icon lp-pw-eye"
                 (click)="togglePasswordVisibility()"
                 [attr.aria-pressed]="showPw()"
@@ -151,8 +163,8 @@
               </div>
             }
 
-            <button type="submit" class="lp-signin-btn" [disabled]="loginLoading()" [class.lp-signin-btn--loading]="loginLoading()">
-              <span class="lp-btn-label"><i class="ti ti-login-2" aria-hidden="true"></i> Sign in to dashboard</span>
+            <button type="submit" class="lp-signin-btn" [disabled]="loginLoading() || setupStatusLoading()" [class.lp-signin-btn--loading]="loginLoading()">
+              <span class="lp-btn-label"><i class="ti ti-login-2" aria-hidden="true"></i> {{ setupRequired() ? 'Create administrator account' : 'Sign in to dashboard' }}</span>
               <span class="lp-spinner" aria-hidden="true"></span>
             </button>
           </form>
