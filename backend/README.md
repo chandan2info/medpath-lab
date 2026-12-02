@@ -73,26 +73,32 @@ Set MEDPATH_DATA_DIR to override the data root.
 
 ## Backend package architecture
 
-The backend is structured as a modular monolith with dependency inversion at the persistence boundary:
+The backend follows a modular-monolith structure with explicit Spring-style layers and storage-specific repository adapters:
 
 ```text
 com.medpath.lis
-├── api/system/                         # System endpoints
+├── constants/                         # Application-wide constants
+├── config/                             # Spring configuration
 ├── auth/
-│   ├── api/                            # Thin REST controllers
-│   │   └── dto/                        # Request/response contracts
-│   ├── application/                    # Authentication use cases and business rules
+│   ├── controller/                     # REST controllers
+│   ├── model/dto/                      # HTTP request and response DTOs
+│   ├── service/                        # Service contracts
+│   │   └── impl/                       # Service implementations
 │   ├── domain/
-│   │   ├── model/                      # User domain model
-│   │   └── repository/                 # Repository port (interface)
-│   ├── infrastructure/
-│   │   └── persistence/                # JSON file repository adapter
+│   │   └── model/                      # Authentication domain model
+│   ├── repository/                     # Repository contracts
+│   │   └── infrastructure/
+│   │       └── json/                   # JSON-file repository adapter
+│   ├── security/                       # Bearer filter and local token service
 │   ├── validation/                     # Password policy
 │   └── constants/                      # Auth-specific constants
-├── common/api/                         # Central REST exception mapping
-├── auth/                               # Token filter and local session service
-└── config/                             # Spring Security and infrastructure config
+├── controller/system/                  # System endpoints
+└── common/
+    ├── api/                            # Global REST exception mapping
+    └── exception/                      # Shared application exceptions
 ```
+
+Repository implementations are grouped by storage technology under `repository/infrastructure`. For example, JSON-file persistence lives under `json`; a future PostgreSQL adapter can live under `postgresql` while implementing the same repository contract. Services depend on repository interfaces, never on a concrete storage adapter.
 
 ### Design principles
 
