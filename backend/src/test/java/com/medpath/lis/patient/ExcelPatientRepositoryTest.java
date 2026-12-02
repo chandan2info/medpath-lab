@@ -1,6 +1,6 @@
 package com.medpath.lis.patient;
 
-import com.medpath.lis.patient.model.dto.CreatePatientRequest;
+import com.medpath.lis.patient.domain.model.PatientRegistration;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.infrastructure.excel.ExcelPatientRepository;
 import org.junit.jupiter.api.Test;
@@ -14,8 +14,8 @@ class ExcelPatientRepositoryTest {
 
     private ExcelPatientRepository repository() { return new ExcelPatientRepository(tempDirectory.toString()); }
 
-    private CreatePatientRequest request(String mobile) {
-        return new CreatePatientRequest("Asha", "Sharma", "1990-04-12", "female",
+    private PatientRegistration request(String mobile) {
+        return new PatientRegistration("Asha", "Sharma", "1990-04-12", "female",
                 mobile, "asha@example.com", "O+", "Bengaluru");
     }
 
@@ -53,7 +53,7 @@ class ExcelPatientRepositoryTest {
         ExcelPatientRepository repository = repository();
         Patient created = repository.create(request("9876543210"));
         Patient updated = repository.update(created.id(),
-                new CreatePatientRequest("Asha", "Verma", "1990-04-12", "female",
+                new PatientRegistration("Asha", "Verma", "1990-04-12", "female",
                         "9876543210", "asha@example.com", "O+", "Whitefield"),
                 created.version()).orElseThrow();
         assertEquals("Verma", updated.familyName());
