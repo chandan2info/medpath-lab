@@ -17,15 +17,19 @@ interface PersistedSession {
   lastActivityAt: number;
 }
 
+const ACCESS_TOKEN_KEY = 'medpath.lis.accessToken';
+
 @Injectable({ providedIn: 'root' })
 export class UserSessionService {
   private readonly _operator = signal<Operator | null>(null);
   private readonly _loggedIn = signal(false);
+  private readonly _accessToken = signal<string | null>(null);
   private lastActivityAt = 0;
   private lastPersistedAt = 0;
 
   readonly operator = this._operator.asReadonly();
   readonly isLoggedIn = this._loggedIn.asReadonly();
+  readonly accessToken = this._accessToken.asReadonly();
 
   constructor() {
     this.restoreSession();
@@ -37,62 +41,29 @@ export class UserSessionService {
     }
   }
 
-  /** Called after login */
-  setOperator(op: Operator): void {
-    this._operator.set(op);
+  /** Establish a local API session after the backend verifies the operator credentials. */
+  setAuthenticatedSession(accessToken: string, operator: Operator): void {
+    this._accessToken.set(accessToken);
+    sessionStorage.setItem(ACCESS_TOKEN_KEY, accessToken);
+    this._operator.set(operator);
     this._loggedIn.set(true);
     this.persistSession(Date.now());
-  }
-
-  /**
-   * Demo credentials: ravi.anand / MedPath@2024. The active session survives reloads
-   * and expires after 30 minutes without activity. Remember me only affects username.
-   */
-  login(username: string, password: string, remember = false): boolean {
-    const normalizedUsername = username.trim();
-    const credentials: Record<string, { password: string; operator: Operator }> = {
-      'ravi.anand': {
-        password: 'MedPath@2024',
-        operator: {
-          name: 'Ravi Anand',
-          initials: 'RA',
-          role: 'Lab Operator',
-          labName: 'MedPath Diagnostics',
-        },
-      },
-      'test': {
-        password: 'test',
-        operator: {
-          name: 'Test User',
-          initials: 'TU',
-          role: 'Demo Operator',
-          labName: 'MedPath Diagnostics',
-        },
-      },
-    };
-    const account = credentials[normalizedUsername];
-    if (account && password === account.password) {
-      const operator = account.operator;
-      this._operator.set(operator);
-      this._loggedIn.set(true);
-      this.persistSession(Date.now());
-      return true;
-    }
-    return false;
   }
 
   logout(): void {
     this._operator.set(null);
     this._loggedIn.set(false);
+    this._accessToken.set(null);
     this.lastActivityAt = 0;
     this.lastPersistedAt = 0;
     localStorage.removeItem(SESSION_KEY);
-    try { sessionStorage.removeItem(ACTIVE_FLOW_KEY); } catch { /* Ignore unavailable tab storage. */ }
+    try { sessionStorage.removeItem(ACCESS_TOKEN_KEY); sessionStorage.removeItem(ACTIVE_FLOW_KEY); } catch { /* Ignore unavailable tab storage. */ }
   }
 
   private restoreSession(): void {
     const saved = localStorage.getItem(SESSION_KEY);
-    if (!saved) return;
+    const accessToken = sessionStorage.getItem(ACCESS_TOKEN_KEY);
+    if (!saved || !accessToken) { localStorage.removeItem(SESSION_KEY); return; }
     try {
       const parsed = JSON.parse(saved) as PersistedSession | Operator;
       const isLegacySession = 'name' in parsed && !('operator' in parsed);
@@ -104,6 +75,7 @@ export class UserSessionService {
         return;
       }
       this._operator.set(session.operator);
+      this._accessToken.set(accessToken);
       this._loggedIn.set(true);
       this.lastActivityAt = session.lastActivityAt;
       this.persistSession(session.lastActivityAt);
