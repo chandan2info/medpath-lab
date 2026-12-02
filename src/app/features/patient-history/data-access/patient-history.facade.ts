@@ -1,6 +1,8 @@
-import { Injectable, computed, inject } from '@angular/core';
-import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
-import { PatientFlowFacade } from '../../test-order/data-access/patient-flow.facade';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, forkJoin, map, of, switchMap, tap, finalize } from 'rxjs';
+import { PatientApiService } from '../../patient-registration/data-access/patient-api.service';
+import { CatalogueApiService } from '../../test-order/data-access/catalogue-api.service';
+import { PatientHistoryApiService, PatientHistoryOrderDto, PatientHistoryResponseDto } from './patient-history-api.service';
 
 export interface HistoryVisitRecord {
   date: string; time: string; dateValue: string; invoiceId: string; tests: string[];
@@ -15,75 +17,102 @@ export interface HistoryPatientRecord {
   initials: string; avatarClass: string; visits: HistoryVisitRecord[];
 }
 
+/** Patient history is assembled only from the backend's linked local records. */
 @Injectable({ providedIn: 'root' })
 export class PatientHistoryFacade {
-  private readonly store = inject(LabWorkflowFacade);
-  private readonly flow = inject(PatientFlowFacade);
+  private readonly patientsApi = inject(PatientApiService);
+  private readonly catalogueApi = inject(CatalogueApiService);
+  private readonly historyApi = inject(PatientHistoryApiService);
+  private readonly _patients = signal<HistoryPatientRecord[]>([]);
+  readonly patients = this._patients.asReadonly();
+  readonly loading = signal(false);
+  readonly error = signal('');
 
-  readonly patients = computed<HistoryPatientRecord[]>(() => {
-    const visits = this.store.visits();
-    const orders = this.store.orders();
-    const invoices = this.store.invoices();
-    const samples = this.store.samples();
-    const results = this.store.results();
-    const reports = this.store.reports();
-    const grouped = new Map<string, HistoryPatientRecord>();
+  constructor() { this.load().subscribe({ error: () => undefined }); }
 
-    for (const visit of visits) {
-      const visitOrders = orders.filter(order => order.visitId === visit.id);
-      if (!visitOrders.length) continue;
-      // Registration stores formatted ages such as "30 Years"; Number() returned NaN.
-      const age = Number.parseInt(visit.ageYears ?? '', 10) || 0;
-      const sex = visit.gender || 'Not recorded';
-      const name = visit.patientName || 'Patient';
-      const initials = name.split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0]).join('').toUpperCase();
-      const patient = grouped.get(visit.patientId) ?? {
-        id: visit.patientId, name, age, sex, mobile: visit.mobile ? '+91 ' + visit.mobile : 'Mobile not recorded',
-        initials: initials || 'P', avatarClass: 'av-t', visits: []
-      };
-      for (const order of visitOrders) {
-        const sample = samples.find(item => item.orderId === order.id);
-        const result = sample ? results.find(item => item.sampleId === sample.id) : undefined;
-        const report = sample ? reports.find(item => item.sampleId === sample.id) : undefined;
-        const invoice = invoices.find(item => item.orderId === order.id);
-        const date = new Date(order.createdAt);
-        // Keep user-facing test names in history, filters, exports and report lists.
-        const tests = order.testIds.map(id => this.flow.allTests.find(test => test.id === id)?.name ?? id);
-        const resultRows = Object.entries(result?.values ?? {}).map(([parameterKey, raw]) => {
-          const [testId, ...parameterIdParts] = parameterKey.split('.');
-          const parameterId = parameterIdParts.join('.');
-          const testName = this.flow.allTests.find(test => test.id === testId)?.name ?? testId;
-          const fallbackParameterName = parameterId.replace(/[-_]/g, ' ').replace(/\b[a-z]/g, letter => letter.toUpperCase());
-          return {
-            parameter: result?.parameterLabels?.[parameterKey] || (parameterId ? `${testName} · ${fallbackParameterName}` : testName),
-            value: Number(raw), unit: '', reference: 'Not recorded', date: date.toLocaleDateString('en-IN')
-          };
-        }).filter(row => Number.isFinite(row.value));
-        patient.visits.push({
-          date: date.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' }),
-          time: date.toLocaleTimeString('en-IN', { hour:'2-digit', minute:'2-digit' }),
-          dateValue: order.createdAt.slice(0,10), invoiceId: order.id, orderId: order.id,
-          tests, refDoctor: visit.refDoctor || 'Not recorded', amount: order.total,
-          keyFinding: report ? 'Validated report available'
-            : result?.status === 'validated' ? 'Results validated — report not generated'
-            : result?.status === 'awaiting-validation' ? 'Awaiting result validation'
-            : result?.status === 'rejected' ? 'Results rejected — review required'
-            : sample?.status === 'processing' ? 'Sample in testing'
-            : sample?.status === 'received' ? 'Sample received by the lab'
-            : sample?.status === 'collected' ? 'Sample collected — awaiting lab receipt'
-            : sample ? 'Sample status: ' + sample.status.replace(/-/g, ' ')
-            : 'Order created — sample not yet collected',
-          hasCritical: false, resultStatus: report || result?.status === 'validated' ? 'Completed' : 'Pending',
-          paymentStatus: invoice?.status === 'paid' ? 'Paid' : invoice?.status === 'partial' ? 'Partial' : 'Unpaid',
-          reports: report
-            ? [{ name: tests.join(', '), status: report.status === 'dispatched' ? 'Dispatched' : 'Generated', reportId: report.id }]
-            : tests.map(test => ({ name: test, status: 'Pending' as const })),
-          results: resultRows, sampleId: sample?.id ?? null, reportId: report?.id ?? null, invoiceRecordId: invoice?.id ?? null
-        });
-      }
-      patient.visits.sort((a,b) => b.dateValue.localeCompare(a.dateValue));
-      grouped.set(visit.patientId, patient);
-    }
-    return [...grouped.values()].sort((a,b) => (b.visits[0]?.dateValue ?? '').localeCompare(a.visits[0]?.dateValue ?? ''));
-  });
+  load(): Observable<HistoryPatientRecord[]> {
+    this.loading.set(true);
+    this.error.set('');
+    return forkJoin({
+      patients: this.patientsApi.search({ query: '', limit: 100 }),
+      tests: this.catalogueApi.tests('', undefined, 100),
+    }).pipe(
+      switchMap(({ patients, tests }) => {
+        const names = new Map(tests.data.items.map(test => [test.id, test.name]));
+        const records = patients.data.items;
+        if (!records.length) return of([] as HistoryPatientRecord[]);
+        return forkJoin(records.map(patient => this.historyApi.get(patient.id).pipe(
+          map(response => this.toPatient(response.data, names)),
+        )));
+      }),
+      map(items => [...items].sort((a,b) => (b.visits[0]?.dateValue ?? '').localeCompare(a.visits[0]?.dateValue ?? ''))),
+      tap(items => this._patients.set(items)),
+      tap({ error: error => this.error.set(error?.message || 'Unable to load patient history from the local records.') }),
+      finalize(() => this.loading.set(false)),
+    );
+  }
+
+  private toPatient(history: PatientHistoryResponseDto, testNames: Map<string,string>): HistoryPatientRecord {
+    const patient = history.patient;
+    const name = [patient.givenName, patient.familyName].filter(Boolean).join(' ').trim() || 'Patient';
+    const initials = name.split(/\s+/).filter(Boolean).slice(0,2).map(part => part[0]).join('').toUpperCase();
+    const age = this.age(patient.dateOfBirth);
+    const visits: HistoryVisitRecord[] = history.orders.map(item => this.toVisit(item, history, testNames));
+    visits.sort((a,b) => b.dateValue.localeCompare(a.dateValue));
+    return {
+      id: patient.id, name, age, sex: patient.administrativeSex || 'Not recorded',
+      mobile: patient.mobile ? '+91 ' + patient.mobile : 'Mobile not recorded',
+      initials: initials || 'P', avatarClass: 'av-t', visits,
+    };
+  }
+
+  private toVisit(item: PatientHistoryOrderDto, history: PatientHistoryResponseDto, testNames: Map<string,string>): HistoryVisitRecord {
+    const order = item.order;
+    const visit = history.visits.find(candidate => candidate.id === order.visitId);
+    const specimen = item.specimens[0];
+    const result = specimen ? item.results.filter(candidate => candidate.specimenId === specimen.id)
+      .sort((a,b) => b.revision - a.revision)[0] : undefined;
+    const report = result ? item.reports.find(candidate => candidate.resultSetId === result.id) : undefined;
+    const invoice = item.invoice;
+    const tests = order.testIds.map(id => testNames.get(id) ?? id);
+    const date = new Date(order.createdAt);
+    const dateValue = Number.isNaN(date.getTime()) ? order.createdAt.slice(0,10) : date.toISOString().slice(0,10);
+    const results = (result?.values ?? []).filter(value => value.valueKind === 'numeric' && Number.isFinite(value.valueNumeric))
+      .map(value => ({
+        parameter: value.analyteId, value: Number(value.valueNumeric), unit: value.unit ?? '',
+        reference: value.referenceText ?? 'Not recorded',
+        date: date.toLocaleDateString('en-IN'),
+      }));
+    const hasCritical = (result?.values ?? []).some(value => value.classification === 'critical_low' || value.classification === 'critical_high');
+    const reportStatus = report?.status === 'finalized' ? 'Dispatched' as const : 'Generated' as const;
+    return {
+      date: Number.isNaN(date.getTime()) ? 'Not available' : date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}),
+      time: Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),
+      dateValue, invoiceId: invoice?.invoiceNumber ?? order.orderCode, orderId: order.id,
+      tests, refDoctor: visit?.referringDoctor || 'Not recorded', amount: order.totalPaise / 100,
+      keyFinding: report ? 'Report available'
+        : result?.status === 'approved' ? 'Results validated — report not generated'
+        : result?.status === 'submitted' ? 'Awaiting result validation'
+        : result?.status === 'returned' ? 'Results returned for correction'
+        : specimen?.status === 'processing' ? 'Sample in testing'
+        : specimen?.status === 'received' ? 'Sample received by the lab'
+        : specimen ? 'Sample collected' : 'Order created — sample not yet collected',
+      hasCritical,
+      resultStatus: report || result?.status === 'approved' ? 'Completed' : 'Pending',
+      paymentStatus: invoice?.status === 'paid' ? 'Paid' : invoice?.status === 'partial' ? 'Partial' : 'Unpaid',
+      reports: report ? [{ name: tests.join(', '), status: reportStatus, reportId: report.id }]
+        : tests.map(test => ({ name: test, status: 'Pending' as const })),
+      results, sampleId: specimen?.id ?? null, reportId: report?.id ?? null, invoiceRecordId: invoice?.id ?? null,
+    };
+  }
+
+  private age(dob?: string): number {
+    if (!dob) return 0;
+    const birth = new Date(`${dob}T00:00:00`);
+    if (Number.isNaN(birth.getTime())) return 0;
+    const now = new Date();
+    let years = now.getFullYear() - birth.getFullYear();
+    if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) years--;
+    return Math.max(0, years);
+  }
 }
