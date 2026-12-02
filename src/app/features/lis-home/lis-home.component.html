@@ -34,6 +34,9 @@
           <button type="button" class="home-search-button" (click)="searchPatients(patientSearchQuery())"><i class="ti ti-search" aria-hidden="true"></i> Search</button>
         </div>
       </div>
+      @if (patientSearchError()) {
+        <div class="home-patient-lookup__empty" role="alert">{{ patientSearchError() }}</div>
+      }
       @if (patientSearchResults().length > 0) {
         <div class="home-patient-lookup__results">
           <div class="home-patient-lookup__results-head" role="status" aria-live="polite">
@@ -44,7 +47,7 @@
             @for (patient of patientSearchResults(); track patient.id) {
               <article class="home-patient-row">
                 <span class="home-patient-row__avatar"><i class="ti ti-user" aria-hidden="true"></i></span>
-                <span class="home-patient-row__identity"><strong>{{ patient.name }}</strong><small>{{ patient.id }}</small></span>
+                <span class="home-patient-row__identity"><strong>{{ patient.name }}</strong><small>{{ patient.patientCode || patient.id }}</small></span>
                 <span class="home-patient-row__details">
                   <span class="home-patient-row__meta">{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
                   <span class="home-patient-row__meta">{{ patient.gender || 'Gender not recorded' }}</span>
