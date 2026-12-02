@@ -64,8 +64,12 @@ public class ExcelSpecimenRepository {
             if(!event.get(2).equals("collected"))throw new InvalidSpecimenTransitionException("Idempotency key was already used for another specimen action.");
             List<String> prior=data.samples().stream().filter(row->row.get(0).equals(event.get(1))).findFirst()
                     .orElseThrow(SpecimenNotFoundException::new);
+            Set<String> retriedChecklist=new HashSet<>();
+            request.checklist().stream().filter(ChecklistItemRequest::completed).map(ChecklistItemRequest::item).forEach(retriedChecklist::add);
             if(!prior.get(3).equals(request.orderId()) || !prior.get(9).equals(request.collectedAt()) ||
-                    !prior.get(11).equals(clean(request.collectorName())) || !prior.get(14).equals(clean(request.notes())))
+                    !prior.get(11).equals(clean(request.collectorName())) || !prior.get(12).equals(clean(request.fastingStatus())) ||
+                    !prior.get(13).equals(clean(request.collectionSite())) || !prior.get(14).equals(clean(request.notes())) ||
+                    !new HashSet<>(readJson(prior.get(15),new TypeReference<List<String>>(){})).equals(retriedChecklist))
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused with different collection details.");
             return List.of(toDto(prior));
         }
