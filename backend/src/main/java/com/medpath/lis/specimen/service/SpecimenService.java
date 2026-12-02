@@ -12,5 +12,5 @@ public interface SpecimenService {
     SpecimenDto transition(String id, String action, long version, String idempotencyKey, String reason);
     List<SpecimenEventDto> events(String id);
     SpecimenLabelDto label(String id);
-    Object reprintLabel(String id, int version, String reason, String idempotencyKey);
+    java.util.Map<String, Object> reprintLabel(String id, int version, String reason, String idempotencyKey);
 }
