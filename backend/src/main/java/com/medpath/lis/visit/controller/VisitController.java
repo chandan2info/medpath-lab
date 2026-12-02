@@ -22,8 +22,9 @@ public class VisitController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('PATIENT_REGISTER')")
-    public ApiEnvelope<VisitDto> create(@Valid @RequestBody CreateVisitRequest request) {
-        return ApiEnvelope.of(visits.create(request));
+    public ApiEnvelope<VisitDto> create(@Valid @RequestBody CreateVisitRequest request,
+            @RequestHeader("Idempotency-Key") String idempotencyKey) {
+        return ApiEnvelope.of(visits.create(request, idempotencyKey));
     }
 
     @GetMapping
