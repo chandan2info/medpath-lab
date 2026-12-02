@@ -5,7 +5,6 @@ import com.medpath.lis.auth.repository.infrastructure.json.JsonFileUserRepositor
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.auth.service.impl.StaffServiceImpl;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
-import com.medpath.lis.common.exception.UserStorageException;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -56,12 +55,12 @@ class StaffServiceTest {
         assertThatThrownBy(() -> service.create("LABTECH", "Duplicate",
                 "Another-strong-password", "LAB_TECHNICIAN"))
                 .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("409");
+                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
 
         assertThatThrownBy(() -> service.create("other", "Other",
                 "Another-strong-password", "SUPERUSER"))
                 .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("400");
+                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
     @Test
