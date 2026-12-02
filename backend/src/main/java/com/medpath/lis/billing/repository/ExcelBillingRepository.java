@@ -56,8 +56,12 @@ public class ExcelBillingRepository {
         WorkbookData data=readWorkbook();
         Optional<List<String>> duplicate=data.payments().stream().filter(row->row.get(7).equals(idempotencyKey)).findFirst();
         if(duplicate.isPresent()){
-            String originalInvoiceId=duplicate.get().get(1);
-            if(!originalInvoiceId.equals(invoiceId))throw new InvalidPaymentException("Idempotency key was already used for another invoice.");
+            List<String> prior=duplicate.get();
+            if(!prior.get(1).equals(invoiceId))throw new InvalidPaymentException("Idempotency key was already used for another invoice.");
+            if(!prior.get(2).equals(Long.toString(request.amountPaise())) ||
+                    !prior.get(3).equalsIgnoreCase(request.method().trim()) ||
+                    !prior.get(5).equals(clean(request.providerReference())))
+                throw new InvalidPaymentException("Idempotency key was reused with different payment details.");
             return findInvoiceInRows(data.invoices(),invoiceId).map(this::toInvoice).orElseThrow(UnknownInvoiceException::new);
         }
         List<String> invoice=findInvoiceInRows(data.invoices(),invoiceId).orElseThrow(UnknownInvoiceException::new);
