@@ -16,6 +16,7 @@ import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
 import { PatientApiService, PatientDto, CreatePatientRequest } from './data-access/patient-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
+import { VisitApiService, CreateVisitRequest } from './data-access/visit-api.service';
 
 
 @Component({
@@ -34,6 +35,7 @@ export class PatientRegistrationComponent implements OnInit {
   protected readonly flow = inject(PatientFlowFacade);
   private readonly patientApi = inject(PatientApiService);
   private readonly apiErrors = inject(ApiErrorService);
+  private readonly visitApi = inject(VisitApiService);
   private patientSearchRequestId = 0;
   private mobileCheckRequestId = 0;
 
@@ -631,44 +633,68 @@ export class PatientRegistrationComponent implements OnInit {
   private continueWithPatient(patient: PatientDto | KnownPatientRecord): void {
     const record = 'givenName' in patient ? this.toKnownPatientRecord(patient) : patient;
     const value = this.form.getRawValue();
-    const registered = this.flow.registerPatient({
-      patientCode: record.patientCode,
-      version: record.version,
-      firstName: record.firstName,
-      lastName: record.lastName,
-      dob: record.dob,
-      ageYears: this.flow.calcAge(record.dob),
-      gender: record.gender,
-      bloodGroup: record.bloodGroup,
-      mobile: record.mobile,
-      email: record.email,
-      address: record.address,
-      refDoctor: value.refDoctor || 'Self / Walk-in',
-      visitType: value.visitType,
-      fasting: value.fasting,
-      collection: value.collection,
-      clinicalNotes: value.clinicalNotes,
-      medications: value.medications,
-      collectionAddress: value.collectionAddress,
-      collectionDate: value.collectionDate,
-      collectionTime: value.collectionTime,
-      collectionInstructions: value.collectionInstructions,
-    }, record.id);
+    const visitRequest: CreateVisitRequest = {
+      patientId: record.id,
+      visitType: value.visitType || 'Walk-in',
+      referringDoctor: value.refDoctor || 'Self / Walk-in',
+      fastingStatus: value.fasting || 'Unknown',
+      collectionMethod: value.collection || 'At lab counter',
+      clinicalNotes: value.clinicalNotes || '',
+      medications: value.medications || '',
+      collectionAddress: value.collectionAddress || '',
+      collectionDate: value.collectionDate || '',
+      collectionTime: value.collectionTime || '',
+      collectionInstructions: value.collectionInstructions || '',
+    };
 
-    this.saving.set(false);
-    this.savedPatient.set(registered);
-    this.showSuccess.set(true);
-    this.countdown.set(3);
-    this._timer = setInterval(() => {
-      this.countdown.update(count => {
-        if (count <= 1) {
-          clearInterval(this._timer);
-          this.router.navigate(['/dashboard/test-order']);
-          return 0;
-        }
-        return count - 1;
-      });
-    }, 1000);
+    this.visitApi.create(visitRequest).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: response => {
+        const registered = this.flow.registerPatient({
+          patientCode: record.patientCode,
+          version: record.version,
+          firstName: record.firstName,
+          lastName: record.lastName,
+          dob: record.dob,
+          ageYears: this.flow.calcAge(record.dob),
+          gender: record.gender,
+          bloodGroup: record.bloodGroup,
+          mobile: record.mobile,
+          email: record.email,
+          address: record.address,
+          refDoctor: value.refDoctor || 'Self / Walk-in',
+          visitType: value.visitType,
+          fasting: value.fasting,
+          collection: value.collection,
+          clinicalNotes: value.clinicalNotes,
+          medications: value.medications,
+          collectionAddress: value.collectionAddress,
+          collectionDate: value.collectionDate,
+          collectionTime: value.collectionTime,
+          collectionInstructions: value.collectionInstructions,
+        }, record.id, response.data.id);
+
+        this.saving.set(false);
+        this.savedPatient.set(registered);
+        this.showSuccess.set(true);
+        this.countdown.set(3);
+        this._timer = setInterval(() => {
+          this.countdown.update(count => {
+            if (count <= 1) {
+              clearInterval(this._timer);
+              this.router.navigate(['/dashboard/test-order']);
+              return 0;
+            }
+            return count - 1;
+          });
+        }, 1000);
+      },
+      error: error => {
+        this.saving.set(false);
+        this.registrationError.set(this.apiErrors.normalize(error).message);
+      },
+    });
   }
 
   goToTestOrder(): void {
