@@ -65,7 +65,7 @@ public class JsonOperatingModeSettingsRepository implements OperatingModeSetting
         try {
             OperatingModeSettings loaded = mapper.readValue(settingsFile.toFile(), OperatingModeSettings.class);
             if (loaded == null || loaded.schemaVersion() != 1) {
-                throw new UserStorageException("Unsupported local system settings version.");
+                throw new UserStorageException("Unsupported local system settings version.",\n                        new IllegalStateException("Expected settings schema version 1."));
             }
             return loaded;
         } catch (tools.jackson.core.JacksonException | IOException exception) {
