@@ -43,27 +43,41 @@ export class ReviewOrderComponent implements OnInit{
   };
   this.saving.set(true);
   this.errorMessage.set('');
-  // Reconcile against the Excel-backed visit orders before creating. This
-  // prevents a second order when the first request succeeded but the UI
-  // navigated away or was refreshed before its response was applied.
-  this.orderApi.byVisit(visitId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+  // Flush the latest selection into the Excel draft before reconciliation.
+  this.flow.saveOrderDraft(
+   ()=>this.reconcileVisitOrders(orderRequest),
+   error=>{
+    this.saving.set(false);
+    this.errorMessage.set(error instanceof Error?error.message:this.apiErrors.normalize(error).message);
+   },
+  );
+ }
+ private reconcileVisitOrders(orderRequest:{visitId:string;testIds:string[];priority:'routine'|'urgent'|'stat';discountPaise:number}):void{
+  this.orderApi.byVisit(orderRequest.visitId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
    next:response=>{
     const requestedTests=[...orderRequest.testIds].sort();
-    const existing=response.data.items
-     .filter(order=>order.status!=='cancelled')
-     .sort((a,b)=>b.createdAt.localeCompare(a.createdAt))
-     .find(order=>order.priority===orderRequest.priority
+    const matches=response.data.items
+     .filter(order=>order.status!=='cancelled' && order.priority===orderRequest.priority
        && order.discountPaise===orderRequest.discountPaise
-       && [...order.testIds].sort().join('|')===requestedTests.join('|'));
-    if(existing){
-     try{
-      this.flow.registerBackendOrder(existing);
-      this.saving.set(false);
-      this.router.navigate(['/dashboard/billing/new']);
-     }catch(error){
-      this.saving.set(false);
-      this.errorMessage.set(error instanceof Error?error.message:'The saved order could not be restored.');
-     }
+       && [...order.testIds].sort().join('|')===requestedTests.join('|'))
+     .sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+    const placed=matches.find(order=>order.status==='placed');
+    if(placed){
+     this.attachOrderAndContinue(placed);
+     return;
+    }
+    const draft=matches.find(order=>order.status==='draft');
+    if(draft){
+     this.orderApi.review(draft.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next:review=>{
+       this.orderApi.confirm(review.data.order.id,review.data.order.version,this.idempotency.create())
+        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+         next:confirmed=>this.attachOrderAndContinue(confirmed.data),
+         error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
+        });
+      },
+      error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
+     });
      return;
     }
     this.createBackendOrder(orderRequest);
@@ -73,6 +87,17 @@ export class ReviewOrderComponent implements OnInit{
     this.errorMessage.set(this.apiErrors.normalize(error).message);
    },
   });
+ }
+ private attachOrderAndContinue(order:{id:string;visitId:string;patientId:string;testIds:string[];priority:'routine'|'urgent'|'stat';subtotalPaise:number;discountPaise:number;totalPaise:number}):void{
+  try{
+   this.flow.registerBackendOrder(order);
+   this.saving.set(false);
+   this.router.navigate(['/dashboard/billing/new']);
+  }catch(error){
+   this.saving.set(false);
+   this.errorMessage.set(error instanceof Error?error.message:'The saved order could not be attached to the active workflow.');
+  }
+ }
  }
  private createBackendOrder(orderRequest:{visitId:string;testIds:string[];priority:'routine'|'urgent'|'stat';discountPaise:number}):void{
   const signature=JSON.stringify(orderRequest);
