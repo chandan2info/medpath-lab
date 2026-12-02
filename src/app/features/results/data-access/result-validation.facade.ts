@@ -112,7 +112,7 @@ export class ResultValidationFacade {
       : dto.status === 'returned' ? 'rejected' : 'draft';
     return {
       id: dto.id, sampleId: dto.specimenId, status, values, parameterLabels, parameterDetails,
-      updatedAt: dto.updatedAt || dto.createdAt, reviewer: dto.reviewedBy, reviewedAt: dto.reviewedAt,
+      updatedAt: dto.updatedAt || dto.createdAt || '', reviewer: dto.reviewedBy, reviewedAt: dto.reviewedAt,
       reviewNote: dto.reviewNote, version: dto.version, revision: dto.revision,
     };
   }
