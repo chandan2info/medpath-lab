@@ -320,7 +320,14 @@ documented rollback/recovery procedure.
     - Backend tests cover invoice idempotency, partial/final payment, overpayment rejection and unsupported payment methods.
     - Verification: [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46908375997) and [Angular CI](https://github.com/chandan2info/medpath-lab/actions/runs/46908284211) passed.
     - Transitional limitation: billing dashboards and downstream sample/result/report screens still consume a browser workflow projection; the backend billing workbook is the authoritative invoice/payment record.
--   [ ] Connect sample collection and tracking.
+-   [x] Persist sample collection and specimen status transitions through the local API.
+    - Collection requires a backend order, a saved invoice and the minimum payment before specimen accessioning.
+    - Specimen accessions, barcodes, tube groups, checklist completion and audit events are stored in `Data/Samples.xlsx`.
+    - The backend supports collection, receive, start-processing, results-entered, reject and recollect transitions with version checks and idempotency keys.
+    - The Sample Tracking screen now loads its queue from the Excel-backed specimen API and uses the API for status transitions.
+    - Backend tests cover accession creation, idempotent retries, tube grouping, payment gating and versioned lifecycle transitions.
+    - Verification: [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46911342191) and [Angular CI](https://github.com/chandan2info/medpath-lab/actions/runs/46910780102) passed.
+    - Transitional limitation: the pre-collection queue still uses the local workflow projection; result entry, clinical validation and report generation remain to be migrated.
 -   [ ] Connect result entry and validation.
 -   [ ] Connect report generation, dispatch and patient history.
 -   [ ] Remove production dependency on demo-only browser persistence.
