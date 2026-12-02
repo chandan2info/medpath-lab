@@ -78,43 +78,5 @@ export class OrderApiService {
     });
   }
 
-  createDraft(request: OrderRequestDto, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.post<ApiEnvelope<OrderDto>>(this.urls.endpoint('orders'), request, {
-      headers: { 'Idempotency-Key': idempotencyKey },
-    });
-  }
 
-  get(orderId: string): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.get<ApiEnvelope<OrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`));
-  }
-
-  updateDraft(orderId: string, request: Partial<OrderRequestDto>, version: number): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.patch<ApiEnvelope<OrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`), request, {
-      headers: { 'If-Match': `"${version}"` },
-    });
-  }
-
-  review(orderId: string): Observable<ApiEnvelope<{ order: OrderDto; alerts: Array<{ code: string; severity: 'action' | 'warning' | 'info'; message: string; blocking: boolean }> }>> {
-    return this.http.get<ApiEnvelope<{ order: OrderDto; alerts: Array<{ code: string; severity: 'action' | 'warning' | 'info'; message: string; blocking: boolean }> }>>(
-      this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/review`),
-    );
-  }
-
-  deleteDraft(orderId: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<{ id: string; deleted: true }>> {
-    return this.http.delete<ApiEnvelope<{ id: string; deleted: true }>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`), {
-      headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
-    });
-  }
-
-  confirm(orderId: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.post<ApiEnvelope<OrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/confirm`), {}, {
-      headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
-    });
-  }
-
-  cancel(orderId: string, reason: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.post<ApiEnvelope<OrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/cancel`), { reason }, {
-      headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
-    });
-  }
 }
