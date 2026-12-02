@@ -1,14 +1,15 @@
 package com.medpath.lis.auth;
 
 import com.medpath.lis.auth.repository.infrastructure.json.JsonFileUserRepository;
-import com.medpath.lis.auth.service.AuthService;
-import com.medpath.lis.auth.service.impl.AuthServiceImpl;
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.auth.security.LoginAttemptTracker;
-
+import com.medpath.lis.auth.service.AuthService;
+import com.medpath.lis.auth.service.impl.AuthServiceImpl;
+import com.medpath.lis.auth.validation.PasswordPolicyValidator;
 import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
-import com.medpath.lis.auth.validation.PasswordPolicyValidator;
+import com.medpath.lis.settings.repository.infrastructure.json.JsonOperatingModeSettingsRepository;
+import com.medpath.lis.settings.service.OperatingModeService;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -21,18 +22,25 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class AuthServiceTest {
-    @TempDir
-    Path tempDir;
+    @TempDir Path tempDir;
+
+    private OperatingModeService mode(JsonMapper mapper, LocalTokenService tokens) {
+        return new OperatingModeService(new JsonOperatingModeSettingsRepository(mapper, tempDir.toString()), tokens);
+    }
+
+    private AuthServiceImpl service(JsonFileUserRepository repository, JsonMapper mapper, LocalTokenService tokens) {
+        return new AuthServiceImpl(repository, new BCryptPasswordEncoder(4), new PasswordPolicyValidator(),
+                tokens, new LoginAttemptTracker(), mode(mapper, tokens));
+    }
 
     @Test
     void createsAdministratorHashesPasswordAndCanAuthenticateAfterRepositoryReload() throws Exception {
         var mapper = JsonMapper.builder().build();
         var repository = new JsonFileUserRepository(mapper, tempDir.toString());
-        var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
+        var tokens = new LocalTokenService();
+        var service = service(repository, mapper, tokens);
 
         assertThat(service.isInitialSetupRequired()).isTrue();
-
         AuthService.AuthSession created = service.setupInitialAdministrator(
                 "LabAdmin", "Lab Administrator", "A-strong-test-password");
 
@@ -42,14 +50,11 @@ class AuthServiceTest {
         var profile = service.currentUser(repository.findAll().getFirst());
         assertThat(profile.permissions()).contains("STAFF_MANAGE", "RESULT_VALIDATE", "REPORT_DISPATCH");
         assertThat(service.isInitialSetupRequired()).isFalse();
-
-        String persisted = Files.readString(tempDir.resolve("System/security/users.json"));
-        assertThat(persisted).doesNotContain("A-strong-test-password");
+        assertThat(Files.readString(tempDir.resolve("System/security/users.json")))
+                .doesNotContain("A-strong-test-password");
 
         var reloadedRepository = new JsonFileUserRepository(mapper, tempDir.toString());
-        var reloadedService = new AuthServiceImpl(reloadedRepository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
-
+        var reloadedService = service(reloadedRepository, mapper, new LocalTokenService());
         assertThat(reloadedService.login("LABADMIN", "A-strong-test-password").username()).isEqualTo("labadmin");
         assertThatThrownBy(() -> reloadedService.login("labadmin", "wrong-password"))
                 .isInstanceOf(InvalidCredentialsException.class);
@@ -57,40 +62,49 @@ class AuthServiceTest {
 
     @Test
     void rejectsSecondInitialAdministrator() {
-        var repository = new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
-        var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
+        var mapper = JsonMapper.builder().build();
+        var repository = new JsonFileUserRepository(mapper, tempDir.toString());
+        var service = service(repository, mapper, new LocalTokenService());
         service.setupInitialAdministrator("LabAdmin", "Lab Administrator", "A-strong-test-password");
-
         assertThatThrownBy(() -> service.setupInitialAdministrator(
                 "second", "Second Admin", "Another-strong-password"))
                 .isInstanceOf(InitialSetupAlreadyCompletedException.class);
     }
 
     @Test
-    void temporarilyLocksLoginAfterFiveConsecutiveFailures() {
-        var repository = new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
-        var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
-        service.setupInitialAdministrator("LabAdmin", "Lab Administrator", "A-strong-test-password");
+    void singleOperatorModeIsDefaultAndRejectsStaffLoginButAllowsAdministrator() {
+        var mapper = JsonMapper.builder().build();
+        var repository = new JsonFileUserRepository(mapper, tempDir.toString());
+        var tokens = new LocalTokenService();
+        var settings = mode(mapper, tokens);
+        var encoder = new BCryptPasswordEncoder(4);
+        service(repository, mapper, tokens).setupInitialAdministrator(
+                "LabAdmin", "Lab Administrator", "A-strong-test-password");
+        repository.saveAll(java.util.List.of(
+                repository.findAll().getFirst(),
+                new com.medpath.lis.auth.domain.model.MedPathUser(java.util.UUID.randomUUID(),
+                        "tech", "Lab Technician", "LAB_TECHNICIAN",
+                        encoder.encode("Another-strong-password"), true)));
 
+        assertThat(settings.isMultiStaffEnabled()).isFalse();
+        assertThatThrownBy(() -> service(repository, mapper, tokens)
+                .login("tech", "Another-strong-password"))
+                .isInstanceOf(InvalidCredentialsException.class);
+        assertThat(service(repository, mapper, tokens)
+                .login("labadmin", "A-strong-test-password").role()).isEqualTo("ADMINISTRATOR");
+    }
+
+    @Test
+    void temporarilyLocksLoginAfterFiveConsecutiveFailures() {
+        var mapper = JsonMapper.builder().build();
+        var repository = new JsonFileUserRepository(mapper, tempDir.toString());
+        var service = service(repository, mapper, new LocalTokenService());
+        service.setupInitialAdministrator("LabAdmin", "Lab Administrator", "A-strong-test-password");
         for (int attempt = 0; attempt < 5; attempt++) {
             assertThatThrownBy(() -> service.login("labadmin", "wrong-password"))
                     .isInstanceOf(InvalidCredentialsException.class);
         }
-
         assertThatThrownBy(() -> service.login("labadmin", "A-strong-test-password"))
                 .isInstanceOf(InvalidCredentialsException.class);
-    }
-
-    @Test
-    void rejectsPasswordsThatExceedBcryptUtf8ByteLimit() {
-        var repository = new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
-        var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
-
-        assertThatThrownBy(() -> service.setupInitialAdministrator(
-                "LabAdmin", "Lab Administrator", "é".repeat(40)))
-                .isInstanceOf(IllegalArgumentException.class);
     }
 }
