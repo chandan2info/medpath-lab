@@ -17,6 +17,7 @@ import { PatientCardComponent } from '../../shared/components/patient-card/patie
 import { PatientApiService, PatientDto, CreatePatientRequest } from './data-access/patient-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 import { VisitApiService, CreateVisitRequest } from './data-access/visit-api.service';
+import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 
 
 @Component({
@@ -36,6 +37,10 @@ export class PatientRegistrationComponent implements OnInit {
   private readonly patientApi = inject(PatientApiService);
   private readonly apiErrors = inject(ApiErrorService);
   private readonly visitApi = inject(VisitApiService);
+  private readonly idempotency = inject(IdempotencyKeyService);
+  private pendingCreatedPatient: PatientDto | null = null;
+  private pendingVisitKey: string | null = null;
+  private pendingVisitSignature: string | null = null;
   private patientSearchRequestId = 0;
   private mobileCheckRequestId = 0;
 
@@ -578,16 +583,37 @@ export class PatientRegistrationComponent implements OnInit {
     this.registrationError.set('');
     this.saving.set(true);
 
+    const request = this.toCreatePatientRequest(this.form.getRawValue());
     const existing = this.selectedExistingPatient();
     if (existing) {
       this.continueWithPatient(existing);
       return;
     }
 
-    this.patientApi.create(this.toCreatePatientRequest(this.form.getRawValue())).pipe(
+    if (this.pendingCreatedPatient) {
+      const pending = this.pendingCreatedPatient;
+      this.patientApi.update(pending.id, request, pending.version).pipe(
+        takeUntilDestroyed(this.destroyRef),
+      ).subscribe({
+        next: response => {
+          this.pendingCreatedPatient = response.data;
+          this.continueWithPatient(response.data);
+        },
+        error: error => {
+          this.saving.set(false);
+          this.registrationError.set(this.apiErrors.normalize(error).message);
+        },
+      });
+      return;
+    }
+
+    this.patientApi.create(request).pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
-      next: response => this.continueWithPatient(response.data),
+      next: response => {
+        this.pendingCreatedPatient = response.data;
+        this.continueWithPatient(response.data);
+      },
       error: error => {
         this.saving.set(false);
         this.registrationError.set(this.apiErrors.normalize(error).message);
@@ -647,10 +673,18 @@ export class PatientRegistrationComponent implements OnInit {
       collectionInstructions: value.collectionInstructions || '',
     };
 
-    this.visitApi.create(visitRequest).pipe(
+    const visitSignature = JSON.stringify(visitRequest);
+    if (!this.pendingVisitKey || this.pendingVisitSignature !== visitSignature) {
+      this.pendingVisitKey = this.idempotency.create();
+      this.pendingVisitSignature = visitSignature;
+    }
+    this.visitApi.create(visitRequest, this.pendingVisitKey).pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: response => {
+        this.pendingVisitKey = null;
+        this.pendingVisitSignature = null;
+        this.pendingCreatedPatient = null;
         const registered = this.flow.registerPatient({
           patientCode: record.patientCode,
           version: record.version,
