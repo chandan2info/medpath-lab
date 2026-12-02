@@ -269,7 +269,7 @@ export class PatientFlowFacade {
       if (draft) deleteDraft(draft.version);
       else this.orderApi.get(draftId).subscribe({
         next: response => deleteDraft(response.data.version),
-        error: error => { this.draftSaving = false; onError?.(error); },
+        error: error => { this.draftSaving = false; this.draftSyncState.set('error'); onError?.(error); },
       });
       return;
     }
@@ -287,6 +287,7 @@ export class PatientFlowFacade {
         },
         error: error => {
           this.draftSaving = false;
+          this.draftSyncState.set('error');
           onError?.(error);
         },
       });
