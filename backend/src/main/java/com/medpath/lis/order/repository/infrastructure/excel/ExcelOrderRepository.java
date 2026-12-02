@@ -141,7 +141,6 @@ public class ExcelOrderRepository implements OrderRepository {
             row.set(6, Long.toString(subtotal)); row.set(7, Long.toString(request.discountPaise()));
             row.set(8, Long.toString(subtotal - request.discountPaise())); row.set(10, java.time.Instant.now().toString());
             row.set(11, Long.toString(version + 1)); row.set(12, idempotencyKey);
-            if ("cancelled".equals(status)) row.set(13, reason == null ? "" : reason.trim());
             writeRows(rows);
             return toDomain(row);
         }
@@ -161,6 +160,7 @@ public class ExcelOrderRepository implements OrderRepository {
             if ("cancelled".equals(status) && !("draft".equals(current) || "placed".equals(current))) throw new InvalidOrderException("This order cannot be cancelled in its current state.");
             row.set(9, status); row.set(10, java.time.Instant.now().toString());
             row.set(11, Long.toString(version + 1)); row.set(12, idempotencyKey);
+            if ("cancelled".equals(status)) row.set(13, reason == null ? "" : reason.trim());
             writeRows(rows);
             return toDomain(row);
         }
