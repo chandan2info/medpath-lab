@@ -20,10 +20,27 @@ public class ExcelPatientRepository {
             "id","patientCode","givenName","familyName","dateOfBirth","administrativeSex","mobile","email","bloodGroup","address","version","createdAt","updatedAt"
     };
     private final Path workbookPath;
+    private final Path legacyWorkbookPath;
 
     public ExcelPatientRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root) {
-        this.workbookPath = Path.of(root).toAbsolutePath().normalize()
-                .resolve("Patients").resolve("patients.xlsx");
+        Path dataRoot = Path.of(root).toAbsolutePath().normalize();
+        this.workbookPath = dataRoot.resolve("Data").resolve("Patients.xlsx");
+        this.legacyWorkbookPath = dataRoot.resolve("Patients").resolve("patients.xlsx");
+        migrateLegacyWorkbookIfPresent();
+    }
+
+    private void migrateLegacyWorkbookIfPresent() {
+        if (Files.exists(workbookPath) || !Files.exists(legacyWorkbookPath)) return;
+        try {
+            Files.createDirectories(workbookPath.getParent());
+            try {
+                Files.move(legacyWorkbookPath, workbookPath, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ex) {
+                Files.move(legacyWorkbookPath, workbookPath);
+            }
+        } catch (Exception ex) {
+            throw new PatientWorkbookException("Unable to migrate the existing patient workbook to the standard data folder.", ex);
+        }
     }
 
     public synchronized PatientDto create(CreatePatientRequest request) {
