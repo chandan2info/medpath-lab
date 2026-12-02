@@ -14,6 +14,18 @@ export interface SpecimenDto {
   orderId: string;
   status: SpecimenStatus;
   version: number;
+  patientId?: string;
+  patientName?: string;
+  testIds?: string[];
+  priority?: 'routine' | 'urgent' | 'stat';
+  collectedAt?: string;
+  statusChangedAt?: string;
+  collector?: string;
+  fastingStatus?: string;
+  collectionSite?: string;
+  notes?: string;
+  checklist?: string[];
+  specimenGroups?: Array<{ specimenType: string; containerType: string; testIds: string[] }>;
 }
 
 export interface CollectionRequestDto {
@@ -21,6 +33,9 @@ export interface CollectionRequestDto {
   collectedAt: string;
   checklist: Array<{ item: string; completed: boolean }>;
   notes?: string;
+  collectorName?: string;
+  fastingStatus?: string;
+  collectionSite?: string;
 }
 
 export interface CollectionPlanDto {
