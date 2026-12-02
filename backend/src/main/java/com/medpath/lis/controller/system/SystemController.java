@@ -9,7 +9,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/v1/system")
+@RequestMapping(AppConstants.API_V1_BASE_PATH + "/system")
 public class SystemController {
     @GetMapping("/info")
     public Map<String, String> info() {
