@@ -4,13 +4,11 @@ import com.medpath.lis.order.model.dto.CreateOrderRequest;
 import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.common.api.PageResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/orders")
@@ -28,8 +26,7 @@ public class OrderController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('ORDER_READ')")
-    public ApiEnvelope<Map<String,Object>> byVisit(@RequestParam String visitId){
-        List<OrderDto> items=orders.findByVisitId(visitId);
-        return ApiEnvelope.of(Map.of("items",items,"nextCursor",""));
+    public ApiEnvelope<PageResponse<OrderDto>> byVisit(@RequestParam String visitId){
+        return ApiEnvelope.of(new PageResponse<>(orders.findByVisitId(visitId), ""));
     }
 }
