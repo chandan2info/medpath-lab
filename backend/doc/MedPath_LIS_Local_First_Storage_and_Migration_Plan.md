@@ -326,7 +326,7 @@ documented rollback/recovery procedure.
     - The backend supports collection, receive, start-processing, results-entered, reject and recollect transitions with version checks and idempotency keys.
     - The Sample Tracking screen now loads its queue from the Excel-backed specimen API and uses the API for status transitions.
     - Backend tests cover accession creation, idempotent retries, tube grouping, payment gating and versioned lifecycle transitions.
-    - Verification: [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46911342191) and [Angular CI](https://github.com/chandan2info/medpath-lab/actions/runs/46910780102) passed.
+    - Verification: [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46911445377) and [Angular CI](https://github.com/chandan2info/medpath-lab/actions/runs/46910780102) passed.
     - Transitional limitation: the pre-collection queue still uses the local workflow projection; result entry, clinical validation and report generation remain to be migrated.
 -   [ ] Connect result entry and validation.
 -   [ ] Connect report generation, dispatch and patient history.
