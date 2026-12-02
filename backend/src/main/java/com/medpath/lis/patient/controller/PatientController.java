@@ -44,7 +44,7 @@ public class PatientController {
     @PatchMapping("/{id}")
     @PreAuthorize("hasAuthority('PATIENT_UPDATE')")
     public ApiEnvelope<PatientDto> update(@PathVariable String id,
-            @RequestBody CreatePatientRequest request,
+            @Valid @RequestBody CreatePatientRequest request,
             @RequestHeader(value = "If-Match", required = false) String ifMatch) {
         long version = parseVersion(ifMatch);
         return ApiEnvelope.of(patients.update(id, request, version).orElseThrow(PatientNotFoundException::new));
