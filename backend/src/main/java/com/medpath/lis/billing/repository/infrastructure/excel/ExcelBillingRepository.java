@@ -5,8 +5,8 @@ import com.medpath.lis.order.repository.OrderRepository;
 import com.medpath.lis.billing.repository.BillingRepository;
 
 import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
-import com.medpath.lis.billing.model.dto.InvoiceDto;
-import com.medpath.lis.billing.model.dto.PaymentDto;
+import com.medpath.lis.billing.domain.model.Invoice;
+import com.medpath.lis.billing.domain.model.Payment;
 import com.medpath.lis.order.domain.model.LabOrder;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -32,7 +32,7 @@ public class ExcelBillingRepository implements BillingRepository {
         this.orders=orders;
     }
 
-    public synchronized InvoiceDto issueInvoice(String orderId){
+    public synchronized Invoice issueInvoice(String orderId){
         LabOrder order=orders.findById(orderId).orElseThrow(()->new UnknownOrderException());
         WorkbookData data=readWorkbook();
         Optional<List<String>> existing=data.invoices().stream().filter(row->row.get(2).equals(order.id())).findFirst();
@@ -49,17 +49,17 @@ public class ExcelBillingRepository implements BillingRepository {
         return toInvoice(row);
     }
 
-    public synchronized Optional<InvoiceDto> findInvoice(String id){
+    public synchronized Optional<Invoice> findInvoice(String id){
         return readWorkbook().invoices().stream().filter(row->row.get(0).equals(id)||row.get(1).equalsIgnoreCase(id))
                 .map(this::toInvoice).findFirst();
     }
 
-    public synchronized Optional<InvoiceDto> findByOrderId(String orderId){
+    public synchronized Optional<Invoice> findByOrderId(String orderId){
         return readWorkbook().invoices().stream().filter(row->row.get(2).equals(orderId))
                 .map(this::toInvoice).findFirst();
     }
 
-    public synchronized InvoiceDto recordPayment(String invoiceId,CreatePaymentRequest request,String idempotencyKey){
+    public synchronized Invoice recordPayment(String invoiceId,CreatePaymentRequest request,String idempotencyKey){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidPaymentException("Idempotency-Key is required.");
         WorkbookData data=readWorkbook();
         Optional<List<String>> duplicate=data.payments().stream().filter(row->row.get(7).equals(idempotencyKey)).findFirst();
@@ -89,17 +89,17 @@ public class ExcelBillingRepository implements BillingRepository {
         return toInvoice(invoice);
     }
 
-    public synchronized List<PaymentDto> paymentHistory(String invoiceId){
+    public synchronized List<Payment> paymentHistory(String invoiceId){
         if(findInvoiceInRows(readWorkbook().invoices(),invoiceId).isEmpty())throw new UnknownInvoiceException();
         return readWorkbook().payments().stream().filter(row->row.get(1).equals(invoiceId))
-                .map(row->new PaymentDto(row.get(0),Long.parseLong(row.get(2)),"INR",row.get(3),row.get(4),row.get(5),row.get(6))).toList();
+                .map(row->new Payment(row.get(0),Long.parseLong(row.get(2)),"INR",row.get(3),row.get(4),row.get(5),row.get(6))).toList();
     }
 
     private Optional<List<String>> findInvoiceInRows(List<List<String>> rows,String id){
         return rows.stream().filter(row->row.get(0).equals(id)||row.get(1).equalsIgnoreCase(id)).findFirst();
     }
-    private InvoiceDto toInvoice(List<String> row){
-        return new InvoiceDto(row.get(0),row.get(1),row.get(2),"INR",Long.parseLong(row.get(3)),
+    private Invoice toInvoice(List<String> row){
+        return new Invoice(row.get(0),row.get(1),row.get(2),"INR",Long.parseLong(row.get(3)),
                 Long.parseLong(row.get(4)),Long.parseLong(row.get(5)),row.get(6),Long.parseLong(row.get(7)));
     }
 

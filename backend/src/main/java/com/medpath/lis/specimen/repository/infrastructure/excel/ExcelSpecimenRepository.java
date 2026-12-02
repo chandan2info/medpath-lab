@@ -2,7 +2,7 @@ package com.medpath.lis.specimen.repository.infrastructure.excel;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.medpath.lis.billing.model.dto.InvoiceDto;
+import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.repository.BillingRepository;
 import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
@@ -75,7 +75,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
             return List.of(toDto(prior));
         }
         LabOrder order=orders.findById(request.orderId()).orElseThrow(UnknownOrderException::new);
-        InvoiceDto invoice=billing.findByOrderId(order.id()).orElseThrow(PaymentRequiredException::new);
+        Invoice invoice=billing.findByOrderId(order.id()).orElseThrow(PaymentRequiredException::new);
         long minimum=Math.min(10000,invoice.totalPaise());
         if(invoice.paidPaise()<minimum)throw new PaymentRequiredException();
         Set<String> completed=new HashSet<>();
