@@ -1,8 +1,10 @@
 import { TestBed } from '@angular/core/testing';
-import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { UserSessionService } from './user-session.service';
 import { AuthTokenService } from './auth-token.service';
+import { provideRouter } from '@angular/router';
+import { bearerTokenInterceptor } from '../http/bearer-token.interceptor';
 
 describe('UserSessionService backend authentication', () => {
   let http: HttpTestingController;
@@ -11,7 +13,7 @@ describe('UserSessionService backend authentication', () => {
 
   beforeEach(() => {
     sessionStorage.clear();
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([bearerTokenInterceptor])), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpTestingController);
     session = TestBed.inject(UserSessionService);
     tokenStore = TestBed.inject(AuthTokenService);
