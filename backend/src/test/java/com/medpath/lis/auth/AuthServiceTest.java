@@ -39,6 +39,8 @@ class AuthServiceTest {
         assertThat(created.username()).isEqualTo("labadmin");
         assertThat(created.role()).isEqualTo("ADMINISTRATOR");
         assertThat(created.accessToken()).isNotBlank();
+        var profile = service.currentUser(repository.findAll().getFirst());
+        assertThat(profile.permissions()).contains("STAFF_MANAGE", "RESULT_VALIDATE", "REPORT_DISPATCH");
         assertThat(service.isInitialSetupRequired()).isFalse();
 
         String persisted = Files.readString(tempDir.resolve("System/security/users.json"));
