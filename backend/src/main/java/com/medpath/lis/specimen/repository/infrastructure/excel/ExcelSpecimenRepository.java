@@ -14,6 +14,11 @@ import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.domain.model.Specimen;
 import com.medpath.lis.specimen.domain.model.SpecimenEvent;
 import com.medpath.lis.specimen.domain.model.SpecimenGroup;
+import com.medpath.lis.specimen.domain.model.SpecimenCollection;
+import com.medpath.lis.specimen.domain.model.ChecklistCompletion;
+import com.medpath.lis.specimen.domain.model.CollectionPlan;
+import com.medpath.lis.specimen.domain.model.CollectionRequirement;
+import com.medpath.lis.specimen.domain.model.SpecimenLabel;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -49,17 +54,17 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         this.orders=orders;this.catalog=catalog;this.patients=patients;this.billing=billing;
     }
 
-    public synchronized CollectionPlanDto collectionPlan(String orderId){
+    public synchronized CollectionPlan collectionPlan(String orderId){
         LabOrder order=orders.findById(orderId).orElseThrow(UnknownOrderException::new);
-        List<CollectionRequirementDto> requirements=order.testIds().stream().map(id->{
+        List<CollectionRequirement> requirements=order.testIds().stream().map(id->{
             TestDefinition test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
-            return new CollectionRequirementDto(test.id(),test.sampleType(),test.tubeType(),
+            return new CollectionRequirement(test.id(),test.sampleType(),test.tubeType(),
                     List.of("identity","barcode","mixed","sealed","consent"));
         }).toList();
-        return new CollectionPlanDto(order.id(),requirements);
+        return new CollectionPlan(order.id(),requirements);
     }
 
-    public synchronized List<Specimen> collect(CreateCollectionRequest request,String idempotencyKey){
+    public synchronized List<Specimen> collect(SpecimenCollection request,String idempotencyKey){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidSpecimenTransitionException("Idempotency-Key is required.");
         WorkbookData data=readWorkbook();
         Optional<List<String>> duplicate=data.events().stream().filter(row->row.get(6).equals(idempotencyKey)).findFirst();
@@ -69,7 +74,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
             List<String> prior=data.samples().stream().filter(row->row.get(0).equals(event.get(1))).findFirst()
                     .orElseThrow(SpecimenNotFoundException::new);
             Set<String> retriedChecklist=new HashSet<>();
-            request.checklist().stream().filter(ChecklistItemRequest::completed).map(ChecklistItemRequest::item).forEach(retriedChecklist::add);
+            request.checklist().stream().filter(ChecklistCompletion::completed).map(ChecklistCompletion::item).forEach(retriedChecklist::add);
             if(!prior.get(3).equals(request.orderId()) || !prior.get(9).equals(request.collectedAt()) ||
                     !prior.get(11).equals(clean(request.collectorName())) || !prior.get(12).equals(clean(request.fastingStatus())) ||
                     !prior.get(13).equals(clean(request.collectionSite())) || !prior.get(14).equals(clean(request.notes())) ||
@@ -158,10 +163,10 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
                 .map(row->new SpecimenEvent(row.get(0),row.get(2),row.get(3),row.get(4),row.get(5))).toList();
     }
 
-    public synchronized SpecimenLabelDto label(String id){
+    public synchronized SpecimenLabel label(String id){
         List<String> row=findSampleRow(id);
         int version=Integer.parseInt(row.get(18));
-        return new SpecimenLabelDto(row.get(2),version,Map.of("accessionNumber",row.get(1),"patientName",row.get(5),
+        return new SpecimenLabel(row.get(2),version,Map.of("accessionNumber",row.get(1),"patientName",row.get(5),
                 "patientId",row.get(4),"collectedAt",row.get(9),"barcode",row.get(2)));
     }
 

@@ -4,6 +4,10 @@ import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
 import com.medpath.lis.specimen.domain.model.Specimen;
 import com.medpath.lis.specimen.domain.model.SpecimenEvent;
+import com.medpath.lis.specimen.domain.model.SpecimenCollection;
+import com.medpath.lis.specimen.domain.model.ChecklistCompletion;
+import com.medpath.lis.specimen.domain.model.CollectionPlan;
+import com.medpath.lis.specimen.domain.model.SpecimenLabel;
 import com.medpath.lis.specimen.service.SpecimenService;
 import org.springframework.stereotype.Service;
 
@@ -19,13 +23,26 @@ public class SpecimenServiceImpl implements SpecimenService {
         this.repository = repository;
     }
 
-    @Override public CollectionPlanDto collectionPlan(String orderId) { return repository.collectionPlan(orderId); }
-    @Override public List<SpecimenDto> collect(CreateCollectionRequest request, String key) { return repository.collect(request, key).stream().map(this::toDto).toList(); }
+    @Override public CollectionPlanDto collectionPlan(String orderId) {
+        CollectionPlan plan = repository.collectionPlan(orderId);
+        return new CollectionPlanDto(plan.orderId(), plan.requirements().stream()
+                .map(item -> new CollectionRequirementDto(item.orderItemId(), item.specimenType(), item.containerType(), item.checklist()))
+                .toList());
+    }
+    @Override public List<SpecimenDto> collect(CreateCollectionRequest request, String key) {
+        SpecimenCollection command = new SpecimenCollection(request.orderId(), request.collectedAt(),
+                request.checklist().stream().map(item -> new ChecklistCompletion(item.item(), item.completed())).toList(),
+                request.notes(), request.collectorName(), request.fastingStatus(), request.collectionSite());
+        return repository.collect(command, key).stream().map(this::toDto).toList();
+    }
     @Override public List<SpecimenDto> queue(String status, String priority, String query) { return repository.queue(status, priority, query).stream().map(this::toDto).toList(); }
     @Override public Optional<SpecimenDto> findById(String id) { return repository.findById(id).map(this::toDto); }
     @Override public SpecimenDto transition(String id, String action, long version, String key, String reason) { return toDto(repository.transition(id, action, version, key, reason)); }
     @Override public List<SpecimenEventDto> events(String id) { return repository.events(id).stream().map(this::toDto).toList(); }
-    @Override public SpecimenLabelDto label(String id) { return repository.label(id); }
+    @Override public SpecimenLabelDto label(String id) {
+        SpecimenLabel label = repository.label(id);
+        return new SpecimenLabelDto(label.barcode(), label.labelVersion(), label.fields());
+    }
     @Override public Map<String, Object> reprintLabel(String id, int version, String reason, String key) { return repository.reprintLabel(id, version, reason, key); }
     
     private SpecimenDto toDto(Specimen specimen) {
