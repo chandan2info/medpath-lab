@@ -49,15 +49,30 @@ export class UserSessionService {
    * and expires after 30 minutes without activity. Remember me only affects username.
    */
   login(username: string, password: string, remember = false): boolean {
-    const validUsername = 'ravi.anand';
-    const validPassword = 'MedPath@2024';
-    if (username.trim() === validUsername && password === validPassword) {
-      const operator: Operator = {
-        name:     'Ravi Anand',
-        initials: 'RA',
-        role:     'Lab Operator',
-        labName:  'MedPath Diagnostics',
-      };
+    const normalizedUsername = username.trim();
+    const credentials: Record<string, { password: string; operator: Operator }> = {
+      'ravi.anand': {
+        password: 'MedPath@2024',
+        operator: {
+          name: 'Ravi Anand',
+          initials: 'RA',
+          role: 'Lab Operator',
+          labName: 'MedPath Diagnostics',
+        },
+      },
+      'test': {
+        password: 'test',
+        operator: {
+          name: 'Test User',
+          initials: 'TU',
+          role: 'Demo Operator',
+          labName: 'MedPath Diagnostics',
+        },
+      },
+    };
+    const account = credentials[normalizedUsername];
+    if (account && password === account.password) {
+      const operator = account.operator;
       this._operator.set(operator);
       this._loggedIn.set(true);
       this.persistSession(Date.now());
