@@ -8,6 +8,7 @@ import com.medpath.lis.visit.repository.ExcelVisitRepository;
 import com.medpath.lis.catalog.repository.ExcelTestCatalogRepository;
 import com.medpath.lis.order.repository.ExcelOrderRepository;
 import com.medpath.lis.billing.repository.ExcelBillingRepository;
+import com.medpath.lis.specimen.repository.ExcelSpecimenRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -77,6 +78,36 @@ public class GlobalExceptionHandler {
             ExcelBillingRepository.InvalidPaymentException.class})
     ProblemDetail handleWorkflowValidation(RuntimeException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler({ExcelSpecimenRepository.UnknownOrderException.class,
+            ExcelSpecimenRepository.UnknownPatientException.class,
+            ExcelSpecimenRepository.SpecimenNotFoundException.class})
+    ProblemDetail handleSpecimenNotFound(RuntimeException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler(ExcelSpecimenRepository.PaymentRequiredException.class)
+    ProblemDetail handlePaymentRequired(ExcelSpecimenRepository.PaymentRequiredException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler({ExcelSpecimenRepository.InvalidSpecimenTransitionException.class,
+            ExcelSpecimenRepository.UnknownTestException.class})
+    ProblemDetail handleSpecimenValidation(RuntimeException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(ExcelSpecimenRepository.StaleSpecimenVersionException.class)
+    ProblemDetail handleStaleSpecimen(ExcelSpecimenRepository.StaleSpecimenVersionException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+    }
+
+    @ExceptionHandler(ExcelSpecimenRepository.SpecimenWorkbookException.class)
+    ProblemDetail handleSpecimenWorkbookFailure(ExcelSpecimenRepository.SpecimenWorkbookException exception) {
+        log.error("Local specimen workbook operation failed", exception);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+                "A local specimen storage error occurred. No successful save was confirmed.");
     }
 
 }
