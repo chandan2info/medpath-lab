@@ -82,6 +82,106 @@ public class ExcelOrderRepository implements OrderRepository {
         return order;
     }
 
+
+    public synchronized LabOrder createDraft(OrderPlacement request,String idempotencyKey){
+        if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidOrderException("Idempotency-Key is required.");
+        Visit visit=visits.findById(request.visitId()).orElseThrow(()->new UnknownVisitException());
+        List<String> ids=request.testIds().stream().map(String::trim).distinct().toList();
+        if(ids.size()!=request.testIds().size()) throw new InvalidOrderException("Duplicate test IDs are not allowed.");
+        List<TestDefinition> tests=ids.stream().map(id->catalog.findById(id)
+                .orElseThrow(()->new UnknownTestException("Unknown or inactive test: "+id))).toList();
+        long subtotal=tests.stream().mapToLong(TestDefinition::pricePaise).sum();
+        if(request.discountPaise()>subtotal) throw new InvalidOrderException("Discount cannot exceed the order subtotal.");
+        String priority=request.priority().trim().toLowerCase(Locale.ROOT);
+        if(!OrderPriority.isSupported(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
+        long total=subtotal-request.discountPaise();
+        List<List<String>> rows=readRows();
+        String testIdValue=String.join(",",ids);
+        Optional<List<String>> duplicate=rows.stream().filter(row->row.size()>12&&row.get(12).equals(idempotencyKey)).findFirst();
+        if(duplicate.isPresent()){
+            List<String> prior=duplicate.get();
+            if(!prior.get(2).equals(visit.id())||!prior.get(4).equals(testIdValue)||
+                    !prior.get(5).equals(priority)||!prior.get(7).equals(Long.toString(request.discountPaise())))
+                throw new InvalidOrderException("Idempotency key was reused with different order details.");
+            return toDomain(prior);
+        }
+        String prefix=OrderConstants.ORDER_CODE_PREFIX+YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER);
+        int sequence=rows.stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
+                .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
+                .max().orElse(0)+1;
+        String id=UUID.randomUUID().toString(),code=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence),created=java.time.Instant.now().toString();
+        LabOrder order=new LabOrder(id,code,visit.id(),visit.patientId(),ids,priority,subtotal,request.discountPaise(),total,"draft",created,1);
+        rows.add(new ArrayList<>(List.of(id,code,visit.id(),visit.patientId(),String.join(",",ids),priority,
+                Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"draft",created,"1",idempotencyKey)));
+        writeRows(rows);
+        return order;
+    }
+
+
+    public synchronized LabOrder updateDraft(String id, OrderPlacement request, long expectedVersion, String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new InvalidOrderException("Idempotency-Key is required.");
+        List<List<String>> rows = readRows();
+        for (List<String> row : rows) {
+            if (!row.get(0).equals(id)) continue;
+            if (row.get(12).equals(idempotencyKey)) return toDomain(row);
+            if (!"draft".equals(row.get(9))) throw new InvalidOrderException("Only draft orders can be updated.");
+            long version = Long.parseLong(row.get(11));
+            if (version != expectedVersion) throw new InvalidOrderException("Order version conflict. Reload the draft and retry.");
+            if (!row.get(2).equals(request.visitId())) throw new InvalidOrderException("A draft cannot be moved to another visit.");
+            Visit visit = visits.findById(request.visitId()).orElseThrow(UnknownVisitException::new);
+            List<String> ids = request.testIds().stream().map(String::trim).distinct().toList();
+            if (ids.isEmpty() || ids.size() != request.testIds().size()) throw new InvalidOrderException("Select distinct tests before saving a draft.");
+            List<TestDefinition> tests = ids.stream().map(testId -> catalog.findById(testId)
+                    .orElseThrow(() -> new UnknownTestException("Unknown or inactive test: " + testId))).toList();
+            long subtotal = tests.stream().mapToLong(TestDefinition::pricePaise).sum();
+            if (request.discountPaise() > subtotal) throw new InvalidOrderException("Discount cannot exceed the order subtotal.");
+            String priority = request.priority().trim().toLowerCase(Locale.ROOT);
+            if (!OrderPriority.isSupported(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
+            row.set(3, visit.patientId()); row.set(4, String.join(",", ids)); row.set(5, priority);
+            row.set(6, Long.toString(subtotal)); row.set(7, Long.toString(request.discountPaise()));
+            row.set(8, Long.toString(subtotal - request.discountPaise())); row.set(10, java.time.Instant.now().toString());
+            row.set(11, Long.toString(version + 1)); row.set(12, idempotencyKey);
+            writeRows(rows);
+            return toDomain(row);
+        }
+        throw new UnknownOrderException(id);
+    }
+
+    public synchronized LabOrder changeStatus(String id, String status, long expectedVersion, String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new InvalidOrderException("Idempotency-Key is required.");
+        List<List<String>> rows = readRows();
+        for (List<String> row : rows) {
+            if (!row.get(0).equals(id)) continue;
+            if (row.get(12).equals(idempotencyKey)) return toDomain(row);
+            long version = Long.parseLong(row.get(11));
+            if (version != expectedVersion) throw new InvalidOrderException("Order version conflict. Reload and retry.");
+            String current = row.get(9);
+            if ("placed".equals(status) && !"draft".equals(current)) throw new InvalidOrderException("Only draft orders can be confirmed.");
+            if ("cancelled".equals(status) && !("draft".equals(current) || "placed".equals(current))) throw new InvalidOrderException("This order cannot be cancelled in its current state.");
+            row.set(9, status); row.set(10, java.time.Instant.now().toString());
+            row.set(11, Long.toString(version + 1)); row.set(12, idempotencyKey);
+            writeRows(rows);
+            return toDomain(row);
+        }
+        throw new UnknownOrderException(id);
+    }
+
+    public synchronized boolean deleteDraft(String id, long expectedVersion) {
+        List<List<String>> rows = readRows();
+        Optional<List<String>> target = rows.stream().filter(row -> row.get(0).equals(id)).findFirst();
+        if (target.isEmpty()) throw new UnknownOrderException(id);
+        List<String> row = target.get();
+        if (!"draft".equals(row.get(9))) throw new InvalidOrderException("Only draft orders can be deleted.");
+        if (Long.parseLong(row.get(11)) != expectedVersion) throw new InvalidOrderException("Order version conflict. Reload and retry.");
+        rows.remove(row);
+        writeRows(rows);
+        return true;
+    }
+
+    public static class UnknownOrderException extends com.medpath.lis.common.exception.ResourceNotFoundException {
+        public UnknownOrderException(String id) { super("Order not found: " + id); }
+    }
+
     public synchronized List<LabOrder> findByVisitId(String visitId){
         return readRows().stream().filter(row->row.get(2).equals(visitId)).map(this::toDomain).toList();
     }
