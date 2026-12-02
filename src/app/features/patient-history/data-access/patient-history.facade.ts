@@ -84,8 +84,7 @@ export class PatientHistoryFacade {
       .filter(candidate => candidate.specimenId === specimen.id)
       .sort((a,b) => b.revision - a.revision)[0]).filter((value): value is NonNullable<typeof value> => !!value);
     const result = [...latestResults].sort((a,b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
-    const reports = latestResults.flatMap(resultSet => item.reports.filter(report => report.resultSetId === resultSet.id))
-      .sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+    const reports = [...(item.reports ?? [])].sort((a,b) => b.createdAt.localeCompare(a.createdAt));
     const report = reports[0];
     const invoice = item.invoice;
     const tests = order.testIds.map(id => testNames.get(id) ?? id);

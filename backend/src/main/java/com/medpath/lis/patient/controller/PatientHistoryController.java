@@ -49,7 +49,9 @@ public class PatientHistoryController {
                     List<Payment> payments=invoice==null?List.of():billing.paymentHistory(invoice.id());
                     List<Specimen> sampleRecords=specimens.queue(null,null,patientId).stream()
                             .filter(sample->sample.orderId().equals(order.id())).toList();
-                    List<LabResultSet> resultSets=sampleRecords.stream().map(sample->results.workspace(sample.id())).toList();
+                    List<String> specimenIds=sampleRecords.stream().map(Specimen::id).toList();
+                    List<LabResultSet> resultSets=results.list().stream()
+                            .filter(result->specimenIds.contains(result.specimenId())).toList();
                     List<String> resultIds=resultSets.stream().map(LabResultSet::id).toList();
                     List<LabReport> reportRecords=reports.list(null,null).stream()
                             .filter(report->resultIds.contains(report.resultSetId())).toList();
