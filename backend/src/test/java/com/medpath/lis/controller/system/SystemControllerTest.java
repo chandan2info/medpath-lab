@@ -58,7 +58,7 @@ class SystemControllerTest {
                         .with(SecurityMockMvcRequestPostProcessors.user("admin")
                                 .authorities(new SimpleGrantedAuthority("SETTINGS_MANAGE"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.multiStaffEnabled").value(false));
+                .andExpect(jsonPath("$.multiStaffEnabled").value(true));
     }
 
     @Test
