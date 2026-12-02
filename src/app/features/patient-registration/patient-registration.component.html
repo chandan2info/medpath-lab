@@ -14,7 +14,7 @@
 
       <div class="success-pid-block">
         <div class="success-pid-label">Patient ID</div>
-        <div class="success-pid lis-mono">{{ savedPatient()?.id }}</div>
+        <div class="success-pid lis-mono">{{ savedPatient()?.patientCode || savedPatient()?.id }}</div>
       </div>
 
       <div class="success-meta">
@@ -101,6 +101,12 @@
           </div>
         </div>
 
+        @if (searchLoading()) {
+          <div class="patient-search-state" role="status">Searching the local patient register…</div>
+        }
+        @if (searchError()) {
+          <div class="patient-search-empty" role="alert">{{ searchError() }}</div>
+        }
         @if (patientSearchResults().length > 0) {
           <div class="patient-search-state">
             <div class="patient-search-state__heading" role="status" aria-live="polite">
@@ -113,7 +119,7 @@
                   <span class="patient-search-result__identity">
                     <span class="patient-search-result__tag">Existing patient</span>
                     <strong>{{ patient.name }}</strong>
-                    <small>{{ patient.id }}</small>
+                    <small>{{ patient.patientCode || patient.id }}</small>
                     <small>{{ patient.dob | date:'dd MMM yyyy' }} · {{ patient.gender }} · +91 {{ patient.mobile }}</small>
                   </span>
                   <span class="patient-search-result__actions">
@@ -162,6 +168,9 @@
 <!-- ── Form ──────────────────────────────────────────────── -->
 <div class="reg-form-wrap">
   <form [formGroup]="form" novalidate>
+    @if (registrationError()) {
+      <div class="dup-banner" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ registrationError() }}</span></div>
+    }
 
     <!-- ── Step 1: Demographics ─────────────────────────── -->
     @if (currentStep() === 1) {
