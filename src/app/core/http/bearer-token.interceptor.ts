@@ -1,14 +1,23 @@
-import { HttpInterceptorFn } from '@angular/common/http';
+import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthTokenService } from '../services/auth-token.service';
 
 export const bearerTokenInterceptor: HttpInterceptorFn = (request, next) => {
-  const token = inject(AuthTokenService).get();
+  const tokenStore = inject(AuthTokenService);
+  const token = tokenStore.get();
   const apiBase = new URL(environment.apiUrl, typeof location !== 'undefined' ? location.origin : 'http://localhost');
   const requestUrl = new URL(request.url, apiBase);
   const isApiRequest = requestUrl.origin === apiBase.origin && requestUrl.pathname.startsWith(apiBase.pathname);
+  const outgoing = token && isApiRequest && !request.headers.has('Authorization')
+    ? request.clone({ setHeaders: { Authorization: `Bearer ${token}` } })
+    : request;
 
-  if (!token || !isApiRequest || request.headers.has('Authorization')) return next(request);
-  return next(request.clone({ setHeaders: { Authorization: `Bearer ${token}` } }));
+  return next(outgoing).pipe(catchError(error => {
+    if (error instanceof HttpErrorResponse && error.status === 401 && isApiRequest) {
+      tokenStore.invalidate();
+    }
+    return throwError(() => error);
+  }));
 };
