@@ -1,5 +1,7 @@
 package com.medpath.lis.auth;
 
+import com.medpath.lis.auth.domain.model.MedPathUser;
+
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
