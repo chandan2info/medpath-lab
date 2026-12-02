@@ -263,8 +263,7 @@ export class PatientFlowFacade {
         },
         error: error => {
           this.draftSaving = false;
-          this.activeDraftId.set(null);
-          this.persistActiveDraft(onSaved, onError);
+          onError?.(error);
         },
       });
       return;
