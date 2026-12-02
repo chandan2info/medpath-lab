@@ -1,6 +1,7 @@
 package com.medpath.lis.auth.repository.infrastructure.json;
 
 import com.medpath.lis.auth.domain.model.MedPathUser;
+import com.medpath.lis.constants.AppConstants;
 import com.medpath.lis.common.exception.UserStorageException;
 import com.medpath.lis.auth.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,7 +26,7 @@ public class JsonFileUserRepository implements UserRepository {
     private volatile List<MedPathUser> users;
 
     public JsonFileUserRepository(JsonMapper mapper,
-            @Value("${medpath.storage.root:./MedPath_Data}") String dataRoot) {
+            @Value("${medpath.storage.root:" + AppConstants.DEFAULT_DATA_DIRECTORY + "}") String dataRoot) {
         this.mapper = mapper;
         this.usersFile = Path.of(dataRoot).resolve("System/security/users.json").toAbsolutePath().normalize();
         this.users = readFromDisk();
