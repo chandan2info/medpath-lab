@@ -177,7 +177,7 @@
   <div class="patient-details-overlay" (click)="closePatientDetails()">
     <section class="patient-details-dialog" role="dialog" aria-modal="true" aria-labelledby="home-patient-details-title" (click)="$event.stopPropagation()">
       <header class="patient-details-head">
-        <div><span class="patient-details-eyebrow">Patient record · Read only</span><h2 id="home-patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.id }}</span></div>
+        <div><span class="patient-details-eyebrow">Patient record · Read only</span><h2 id="home-patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.patientCode || patient.id }}</span></div>
         <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="closePatientDetails()"><i class="ti ti-x" aria-hidden="true"></i></button>
       </header>
       <div class="patient-details-grid">
