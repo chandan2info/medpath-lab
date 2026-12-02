@@ -145,7 +145,11 @@ export class PatientFlowFacade {
     // Discard the unsafe legacy cross-session state, then restore only the
     // tab-scoped workflow created by an explicit registration/selection.
     try {
-      if (typeof localStorage !== 'undefined') localStorage.removeItem('medpath.active-patient-flow.v1');
+      if (typeof localStorage !== 'undefined') {
+        localStorage.removeItem('medpath.active-patient-flow.v1');
+        localStorage.removeItem('medpath.patient-directory.v1');
+        localStorage.removeItem('medpath.patient-directory.demo.v2');
+      }
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
     this.restoreActiveWorkflow();
   }
