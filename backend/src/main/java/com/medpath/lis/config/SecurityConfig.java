@@ -1,6 +1,6 @@
 package com.medpath.lis.config;
 
-import com.medpath.lis.auth.BearerTokenFilter;
+import com.medpath.lis.auth.security.BearerTokenFilter;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
