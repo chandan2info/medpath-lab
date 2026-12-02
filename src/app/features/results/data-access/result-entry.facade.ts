@@ -237,7 +237,7 @@ export class ResultEntryFacade {
       sampleId: dto.specimenId, resultSetId: dto.id, revision: dto.revision, version: dto.version,
       resultStatus: dto.status, reviewNote: dto.reviewNote, tests: [],
       workflowStatus: dto.status === 'draft' || dto.status === 'returned' ? 'DRAFT' : 'SUBMITTED_FOR_VALIDATION',
-      updatedAt: dto.updatedAt || dto.createdAt,
+      updatedAt: dto.updatedAt || dto.createdAt || '',
     };
   }
 
@@ -276,7 +276,7 @@ export class ResultEntryFacade {
       sampleId, resultSetId: dto.id, revision: dto.revision, version: dto.version,
       resultStatus: dto.status, reviewNote: dto.reviewNote, tests,
       workflowStatus: dto.status === 'draft' || dto.status === 'returned' ? 'DRAFT' : 'SUBMITTED_FOR_VALIDATION',
-      updatedAt: dto.updatedAt || dto.createdAt,
+      updatedAt: dto.updatedAt || dto.createdAt || '',
     };
   }
 
