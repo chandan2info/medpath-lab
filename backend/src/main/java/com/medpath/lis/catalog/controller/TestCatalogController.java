@@ -1,7 +1,7 @@
 package com.medpath.lis.catalog.controller;
 
 import com.medpath.lis.catalog.model.TestCatalogDto;
-import com.medpath.lis.catalog.repository.ExcelTestCatalogRepository;
+import com.medpath.lis.catalog.service.TestCatalogService;
 import com.medpath.lis.patient.model.ApiEnvelope;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -12,8 +12,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/test-catalog")
 public class TestCatalogController {
-    private final ExcelTestCatalogRepository catalog;
-    public TestCatalogController(ExcelTestCatalogRepository catalog){this.catalog=catalog;}
+    private final TestCatalogService catalog;
+    public TestCatalogController(TestCatalogService catalog){this.catalog=catalog;}
 
     @GetMapping
     @PreAuthorize("hasAuthority('TEST_CATALOG_READ')")
