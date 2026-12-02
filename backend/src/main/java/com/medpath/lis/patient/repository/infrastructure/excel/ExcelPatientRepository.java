@@ -1,5 +1,7 @@
 package com.medpath.lis.patient.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.StorageConstants;
+
 import com.medpath.lis.common.constants.IdentifierFormatConstants;
 import com.medpath.lis.patient.constants.PatientConstants;
 
@@ -28,8 +30,8 @@ public class ExcelPatientRepository implements PatientRepository {
 
     @Autowired
     public ExcelPatientRepository(StorageProperties storage) {
-        this.workbookPath = storage.resolve("Data", "Patients.xlsx");
-        this.legacyWorkbookPath = storage.resolve("Patients", "patients.xlsx");
+        this.workbookPath = storage.resolve(StorageConstants.DATA_DIRECTORY, PatientConstants.WORKBOOK_FILE_NAME);
+        this.legacyWorkbookPath = storage.resolve(PatientConstants.LEGACY_DIRECTORY_NAME, PatientConstants.LEGACY_WORKBOOK_FILE_NAME);
         migrateLegacyWorkbookIfPresent();
     }
 
