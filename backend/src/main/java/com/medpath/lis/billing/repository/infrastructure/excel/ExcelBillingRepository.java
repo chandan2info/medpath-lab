@@ -10,7 +10,8 @@ import com.medpath.lis.billing.domain.model.Payment;
 import com.medpath.lis.order.domain.model.LabOrder;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.medpath.lis.common.config.StorageProperties;
 import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
@@ -27,9 +28,14 @@ public class ExcelBillingRepository implements BillingRepository {
     private final Path workbookPath;
     private final OrderRepository orders;
 
-    public ExcelBillingRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root,OrderRepository orders){
-        this.workbookPath=Path.of(root).toAbsolutePath().normalize().resolve("Data").resolve("Billing.xlsx");
-        this.orders=orders;
+    @Autowired
+    public ExcelBillingRepository(StorageProperties storage, OrderRepository orders) {
+        this.workbookPath = storage.resolve("Data", "Billing.xlsx");
+        this.orders = orders;
+    }
+
+    public ExcelBillingRepository(String root, OrderRepository orders) {
+        this(new StorageProperties(root), orders);
     }
 
     public synchronized Invoice issueInvoice(String orderId){
