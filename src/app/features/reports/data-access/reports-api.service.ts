@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiEnvelope, CursorPage } from '../../../core/http/api-response.models';
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 import { ApiUrlService } from '../../../core/http/api-url.service';
+import { ResultValueDto } from '../../results/data-access/results-api.service';
 
 export interface ReportDto {
   id: string;
