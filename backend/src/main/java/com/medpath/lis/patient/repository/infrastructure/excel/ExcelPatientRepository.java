@@ -5,7 +5,8 @@ import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.medpath.lis.common.config.StorageProperties;
 import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
@@ -23,11 +24,15 @@ public class ExcelPatientRepository implements PatientRepository {
     private final Path workbookPath;
     private final Path legacyWorkbookPath;
 
-    public ExcelPatientRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root) {
-        Path dataRoot = Path.of(root).toAbsolutePath().normalize();
-        this.workbookPath = dataRoot.resolve("Data").resolve("Patients.xlsx");
-        this.legacyWorkbookPath = dataRoot.resolve("Patients").resolve("patients.xlsx");
+    @Autowired
+    public ExcelPatientRepository(StorageProperties storage) {
+        this.workbookPath = storage.resolve("Data", "Patients.xlsx");
+        this.legacyWorkbookPath = storage.resolve("Patients", "patients.xlsx");
         migrateLegacyWorkbookIfPresent();
+    }
+
+    public ExcelPatientRepository(String root) {
+        this(new StorageProperties(root));
     }
 
     private void migrateLegacyWorkbookIfPresent() {
