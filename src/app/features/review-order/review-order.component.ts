@@ -43,16 +43,9 @@ export class ReviewOrderComponent implements OnInit{
   };
   this.saving.set(true);
   this.errorMessage.set('');
-  // Flush the latest selection into the Excel draft before reconciliation.
-  this.flow.saveOrderDraft(
-   ()=>this.reconcileVisitOrders(orderRequest),
-   error=>{
-    this.saving.set(false);
-    this.errorMessage.set(error instanceof Error?error.message:this.apiErrors.normalize(error).message);
-   },
-  );
+  this.reconcileVisitOrders(orderRequest,true);
  }
- private reconcileVisitOrders(orderRequest:{visitId:string;testIds:string[];priority:'routine'|'urgent'|'stat';discountPaise:number}):void{
+ private reconcileVisitOrders(orderRequest:{visitId:string;testIds:string[];priority:'routine'|'urgent'|'stat';discountPaise:number},saveDraftIfMissing:boolean):void{
   this.orderApi.byVisit(orderRequest.visitId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
    next:response=>{
     const requestedTests=[...orderRequest.testIds].sort();
@@ -78,6 +71,16 @@ export class ReviewOrderComponent implements OnInit{
       },
       error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
      });
+     return;
+    }
+    if(saveDraftIfMissing){
+     this.flow.saveOrderDraft(
+      ()=>this.reconcileVisitOrders(orderRequest,false),
+      error=>{
+       this.saving.set(false);
+       this.errorMessage.set(error instanceof Error?error.message:this.apiErrors.normalize(error).message);
+      },
+     );
      return;
     }
     this.createBackendOrder(orderRequest);
