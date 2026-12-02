@@ -145,7 +145,7 @@ public class ExcelPatientRepository implements PatientRepository {
     private String cellText(Cell cell) { return cell == null ? "" : new DataFormatter().formatCellValue(cell).trim(); }
     private String clean(String value) { return value == null ? "" : value.trim(); }
 
-    public static class DuplicatePatientException extends RuntimeException { public DuplicatePatientException(String m) { super(m); } }
-    public static class StalePatientVersionException extends RuntimeException {}
-    public static class PatientWorkbookException extends RuntimeException { public PatientWorkbookException(String m, Throwable c) { super(m,c); } }
+    public static class DuplicatePatientException extends com.medpath.lis.common.exception.BusinessConflictException { public DuplicatePatientException(String m) { super(m); } }
+    public static class StalePatientVersionException extends com.medpath.lis.common.exception.BusinessConflictException {}
+    public static class PatientWorkbookException extends com.medpath.lis.common.exception.LocalStorageException { public PatientWorkbookException(String m, Throwable c) { super(m,c); } }
 }
