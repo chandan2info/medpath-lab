@@ -5,7 +5,8 @@ import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.catalog.domain.model.TestDefinition;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.medpath.lis.common.config.StorageProperties;
 import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
@@ -18,9 +19,13 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
     private static final String[] HEADERS = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
     private final Path workbookPath;
 
-    public ExcelTestCatalogRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root) {
-        this.workbookPath = Path.of(root).toAbsolutePath().normalize()
-                .resolve("Configuration").resolve("Test_Master.xlsx");
+    @Autowired
+    public ExcelTestCatalogRepository(StorageProperties storage) {
+        this.workbookPath = storage.resolve("Configuration", "Test_Master.xlsx");
+    }
+
+    public ExcelTestCatalogRepository(String root) {
+        this(new StorageProperties(root));
     }
 
     public synchronized List<TestDefinition> findActive() {
