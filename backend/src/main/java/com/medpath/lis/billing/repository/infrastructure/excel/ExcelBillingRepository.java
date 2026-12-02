@@ -1,5 +1,8 @@
 package com.medpath.lis.billing.repository.infrastructure.excel;
 
+import com.medpath.lis.billing.domain.model.InvoiceStatus;
+import com.medpath.lis.billing.domain.model.PaymentMethod;
+
 import com.medpath.lis.common.constants.StorageConstants;
 
 import com.medpath.lis.billing.constants.BillingConstants;
@@ -53,7 +56,7 @@ public class ExcelBillingRepository implements BillingRepository {
                 .max().orElse(0)+1;
         String id=UUID.randomUUID().toString(),number=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence),created=java.time.Instant.now().toString();
         List<String> row=new ArrayList<>(List.of(id,number,order.id(),Long.toString(order.totalPaise()),"0",
-                Long.toString(order.totalPaise()),BillingConstants.STATUS_UNPAID,"1",created));
+                Long.toString(order.totalPaise()),InvoiceStatus.UNPAID.value(),"1",created));
         data.invoices().add(row);
         writeWorkbook(data);
         return toInvoice(row);
@@ -86,10 +89,10 @@ public class ExcelBillingRepository implements BillingRepository {
         long total=Long.parseLong(invoice.get(3)),paid=Long.parseLong(invoice.get(4)),balance=Long.parseLong(invoice.get(5));
         if(request.amountPaise()>balance)throw new InvalidPaymentException("Payment cannot exceed the outstanding invoice balance.");
         String method=request.method().trim().toLowerCase(Locale.ROOT);
-        if(!BillingConstants.ALLOWED_PAYMENT_METHODS.contains(method))
+        if(!PaymentMethod.isSupported(method))
             throw new InvalidPaymentException("Unsupported payment method.");
         long nextPaid=Math.addExact(paid,request.amountPaise()),nextBalance=total-nextPaid;
-        String status=nextBalance==0?BillingConstants.STATUS_PAID:BillingConstants.STATUS_PARTIAL;
+        String status=nextBalance==0?InvoiceStatus.PAID.value():InvoiceStatus.PARTIAL.value();
         String paymentId=UUID.randomUUID().toString(),recorded=java.time.Instant.now().toString();
         data.payments().add(new ArrayList<>(List.of(paymentId,invoiceId,Long.toString(request.amountPaise()),method,
                 BillingConstants.PAYMENT_STATUS_SETTLED,clean(request.providerReference()),recorded,idempotencyKey)));
