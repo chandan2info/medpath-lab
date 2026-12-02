@@ -1,8 +1,8 @@
 package com.medpath.lis.common.api;
 
-import com.medpath.lis.auth.infrastructure.persistence.UserStorageException;
-import com.medpath.lis.auth.service.InitialSetupAlreadyCompletedException;
-import com.medpath.lis.auth.service.InvalidCredentialsException;
+import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
+import com.medpath.lis.common.exception.InvalidCredentialsException;
+import com.medpath.lis.common.exception.UserStorageException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
