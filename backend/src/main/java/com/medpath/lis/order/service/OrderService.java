@@ -9,7 +9,7 @@ public interface OrderService {
     LabOrder create(OrderPlacement request, String key);
     LabOrder createDraft(OrderPlacement request, String key);
     LabOrder updateDraft(String id, OrderPlacement request, long version, String key);
-    LabOrder changeStatus(String id, String status, long version, String key);
+    LabOrder changeStatus(String id, String status, long version, String key, String reason);
     boolean deleteDraft(String id, long version);
     Optional<LabOrder> findById(String id);
     List<LabOrder> findByVisitId(String visitId);
