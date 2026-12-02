@@ -4,6 +4,7 @@ import com.medpath.lis.auth.repository.infrastructure.json.JsonFileUserRepositor
 import com.medpath.lis.auth.service.AuthService;
 import com.medpath.lis.auth.service.impl.AuthServiceImpl;
 import com.medpath.lis.auth.security.LocalTokenService;
+import com.medpath.lis.auth.security.LoginAttemptTracker;
 
 import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
@@ -28,7 +29,7 @@ class AuthServiceTest {
         var mapper = JsonMapper.builder().build();
         var repository = new JsonFileUserRepository(mapper, tempDir.toString());
         var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService());
+                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
 
         assertThat(service.isInitialSetupRequired()).isTrue();
 
