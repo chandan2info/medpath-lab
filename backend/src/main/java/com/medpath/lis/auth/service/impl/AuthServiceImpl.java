@@ -5,6 +5,7 @@ import com.medpath.lis.common.exception.InvalidCredentialsException;
 
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.auth.security.LoginAttemptTracker;
+import com.medpath.lis.auth.security.RolePermissions;
 import com.medpath.lis.auth.service.AuthService;
 import com.medpath.lis.auth.constants.AuthConstants;
 import com.medpath.lis.auth.domain.model.MedPathUser;
@@ -95,7 +96,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthService.UserProfile currentUser(MedPathUser user) {
-        return new AuthService.UserProfile(user.id().toString(), user.username(), user.displayName(), user.role());
+        return new AuthService.UserProfile(user.id().toString(), user.username(), user.displayName(), user.role(),\n                RolePermissions.forRole(user.role()).stream().map(Enum::name).sorted().toList());
     }
 
     private AuthService.AuthSession createSession(MedPathUser user) {
