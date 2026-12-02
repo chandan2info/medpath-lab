@@ -6,6 +6,7 @@ import java.util.Set;
 public final class SpecimenConstants {
     public static final String SAMPLE_SHEET_NAME = "Samples";
     public static final String EVENT_SHEET_NAME = "Events";
+    public static final String WORKBOOK_FILE_NAME = "Samples.xlsx";
     public static final String ACCESSION_NUMBER_PREFIX = "SMP-";
 
     public static final String STATUS_COLLECTED = "collected";
