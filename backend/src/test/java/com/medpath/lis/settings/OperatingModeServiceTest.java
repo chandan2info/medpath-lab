@@ -34,12 +34,12 @@ class OperatingModeServiceTest {
         service.setMultiStaffEnabled(true, "admin");
         assertThat(Files.exists(tempDir.resolve("System/settings.json"))).isTrue();
 
-        var reloaded = new OperatingModeService(
+        var reloaded = new OperatingModeServiceImpl(
                 new JsonOperatingModeSettingsRepository(mapper, tempDir.toString()), new LocalTokenService());
         assertThat(reloaded.isMultiStaffEnabled()).isTrue();
         reloaded.setMultiStaffEnabled(false, "admin");
 
-        var finalReload = new OperatingModeService(
+        var finalReload = new OperatingModeServiceImpl(
                 new JsonOperatingModeSettingsRepository(mapper, tempDir.toString()), new LocalTokenService());
         assertThat(finalReload.isMultiStaffEnabled()).isFalse();
     }
@@ -47,7 +47,7 @@ class OperatingModeServiceTest {
     @Test
     void disablingModeRevokesNonAdministratorSessionsButPreservesAdministratorSessions() {
         var tokens = new LocalTokenService();
-        var mode = new OperatingModeService(
+        var mode = new OperatingModeServiceImpl(
                 new JsonOperatingModeSettingsRepository(JsonMapper.builder().build(), tempDir.toString()), tokens);
         mode.setMultiStaffEnabled(true, "admin");
         var admin = new MedPathUser(UUID.randomUUID(), "admin", "Admin", "ADMINISTRATOR", "hash", true);
@@ -76,7 +76,7 @@ class OperatingModeServiceTest {
                         new IllegalStateException("Storage unavailable."));
             }
         };
-        var service = new OperatingModeService(failingRepository, new LocalTokenService());
+        var service = new OperatingModeServiceImpl(failingRepository, new LocalTokenService());
 
         assertThatThrownBy(() -> service.setMultiStaffEnabled(true, "admin"))
                 .isInstanceOf(UserStorageException.class)
