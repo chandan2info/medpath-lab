@@ -53,12 +53,11 @@ class SystemControllerTest {
     }
 
     @Test
-    void operatingModeSettingsKeepsMultiStaffDisabledForPhaseOne() throws Exception {
+    void operatingModeSettingsEndpointIsUnavailableWhenMultiStaffIsDisabled() throws Exception {
         mockMvc.perform(get("/api/v1/system/settings/operating-mode")
                         .with(SecurityMockMvcRequestPostProcessors.user("admin")
                                 .authorities(new SimpleGrantedAuthority("SETTINGS_MANAGE"))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.multiStaffEnabled").value(false));
+                .andExpect(status().isNotFound());
     }
 
     @Test
