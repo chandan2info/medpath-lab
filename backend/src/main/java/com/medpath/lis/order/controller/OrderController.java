@@ -2,7 +2,7 @@ package com.medpath.lis.order.controller;
 
 import com.medpath.lis.order.model.CreateOrderRequest;
 import com.medpath.lis.order.model.OrderDto;
-import com.medpath.lis.order.repository.ExcelOrderRepository;
+import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.patient.model.ApiEnvelope;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,8 +15,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/orders")
 public class OrderController {
-    private final ExcelOrderRepository orders;
-    public OrderController(ExcelOrderRepository orders){this.orders=orders;}
+    private final OrderService orders;
+    public OrderController(OrderService orders){this.orders=orders;}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
