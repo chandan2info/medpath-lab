@@ -472,9 +472,8 @@ export class SampleCollectionComponent implements OnInit {
       this.router.navigate(['/dashboard/collection']);
       return;
     }
-    if (this.flow.selectedTests().length === 0) {
-      this.router.navigate(['/dashboard/collection']);
-    }
+    // The backend catalogue is loaded asynchronously by PatientFlowFacade.
+    // Keep the hydrated visit active while it finishes loading instead of redirecting.
   }
   get patientInitials(): string {
     const p = this.patient;

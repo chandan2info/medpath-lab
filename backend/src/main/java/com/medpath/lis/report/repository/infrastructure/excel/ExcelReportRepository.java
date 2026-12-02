@@ -108,6 +108,7 @@ public class ExcelReportRepository implements ReportRepository {
         if(replay!=null)return data.deliveries().stream().filter(d->d.idempotencyKey().equals(key)).findFirst().orElseThrow();
         LabReport report=findVersion(id,version).orElseThrow(()->new com.medpath.lis.common.exception.ResourceNotFoundException("The report version does not exist."));
         if(!Set.of("portal","email","sms","print").contains(channel))throw new BusinessValidationException("Unsupported report delivery channel.");
+        if(ReportConstants.SUPERSEDED.equals(report.status()))throw new BusinessConflictException("A superseded report revision cannot be dispatched.");
         if(!Files.exists(Path.of(report.pdfPath())))throw new LocalStorageException("The PDF report must exist before dispatch.",new java.io.IOException("Missing report file."));
         String now=Instant.now().toString();
         ReportDelivery delivery=new ReportDelivery(UUID.randomUUID().toString(),id,version,channel,clean(recipient),"dispatched",now,actor,key);
