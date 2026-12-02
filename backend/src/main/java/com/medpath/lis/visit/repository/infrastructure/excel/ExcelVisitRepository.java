@@ -5,8 +5,8 @@ import com.medpath.lis.patient.repository.PatientRepository;
 import com.medpath.lis.visit.repository.VisitRepository;
 
 import 
-import com.medpath.lis.visit.model.CreateVisitRequest;
-import com.medpath.lis.visit.model.VisitDto;
+import com.medpath.lis.visit.model.dto.CreateVisitRequest;
+import com.medpath.lis.visit.model.dto.VisitDto;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;

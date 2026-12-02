@@ -1,4 +1,4 @@
-package com.medpath.lis.visit.model;
+package com.medpath.lis.visit.model.dto;
 
 public record VisitDto(
         String id,

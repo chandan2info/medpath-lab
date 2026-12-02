@@ -1,8 +1,8 @@
 package com.medpath.lis.visit.controller;
 
-import com.medpath.lis.patient.model.ApiEnvelope;
-import com.medpath.lis.visit.model.CreateVisitRequest;
-import com.medpath.lis.visit.model.VisitDto;
+import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.visit.model.dto.CreateVisitRequest;
+import com.medpath.lis.visit.model.dto.VisitDto;
 import com.medpath.lis.visit.service.VisitService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

@@ -1,4 +1,4 @@
-package com.medpath.lis.visit.model;
+package com.medpath.lis.visit.model.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;

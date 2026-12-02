@@ -1,7 +1,7 @@
 package com.medpath.lis.visit.service.impl;
 
-import com.medpath.lis.visit.model.CreateVisitRequest;
-import com.medpath.lis.visit.model.VisitDto;
+import com.medpath.lis.visit.model.dto.CreateVisitRequest;
+import com.medpath.lis.visit.model.dto.VisitDto;
 import com.medpath.lis.visit.repository.VisitRepository;
 import com.medpath.lis.visit.service.VisitService;
 import org.springframework.stereotype.Service;
