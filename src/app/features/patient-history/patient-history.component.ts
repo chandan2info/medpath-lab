@@ -2,6 +2,7 @@ import { Component, ChangeDetectionStrategy, computed, signal, inject, HostListe
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ReportsApiService } from '../reports/data-access/reports-api.service';
+import { ResultFlag } from '../../shared/models/lis.models';
 import { ReportPreviewFacade } from '../reports/data-access/report-preview.facade';
 import { PatientHistoryFacade, HistoryPatientRecord, HistoryVisitRecord, HistoryInvoiceRecord } from './data-access/patient-history.facade';
 
