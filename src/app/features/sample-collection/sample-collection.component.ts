@@ -373,7 +373,7 @@ export class SampleCollectionComponent implements OnInit {
           gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
           refDoctor: patient.refDoctor,
           mobile: patient.mobile,
-          visitType: patient.visitType.toLowerCase().replace(/\\s+/g, '-') as 'walk-in' | 'appointment' | 'home-visit',
+          visitType: patient.visitType.toLowerCase().replace(/\s+/g, '-') as 'walk-in' | 'appointment' | 'home-visit',
           fastingStatus: this.toFastingStatus(this.patientCondition()),
           tests: orderedTests.map(test => test.id),
           priority: this.flow.priority(),
