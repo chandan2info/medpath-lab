@@ -2,6 +2,7 @@ package com.medpath.lis.settings;
 
 import com.medpath.lis.auth.domain.model.MedPathUser;
 import com.medpath.lis.auth.security.LocalTokenService;
+import com.medpath.lis.common.exception.UserStorageException;
 import com.medpath.lis.settings.repository.infrastructure.json.JsonOperatingModeSettingsRepository;
 import com.medpath.lis.settings.service.OperatingModeService;
 import tools.jackson.databind.json.JsonMapper;
@@ -9,10 +10,12 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
+import java.io.IOException;
 import java.nio.file.Path;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class OperatingModeServiceTest {
     @TempDir Path tempDir;
