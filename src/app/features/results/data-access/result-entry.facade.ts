@@ -1,5 +1,6 @@
-import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { Observable, map, switchMap, tap, throwError } from 'rxjs';
+import { ResultsApiService, ResultSetDto, ResultValueDto } from './results-api.service';
 import { LabTest, ResultFlag, Sample } from '../../../shared/models/lis.models';
 
 export type TestStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
@@ -147,97 +148,157 @@ export const createDemoTests = (testIds:string[],catalogue:LabTest[],gender?:str
 
 export interface ResultEntryRecord {
   sampleId: string;
+  resultSetId?: string;
+  revision?: number;
+  version?: number;
+  resultStatus?: 'draft' | 'submitted' | 'approved' | 'returned' | 'superseded';
+  reviewNote?: string;
   tests: MockOrderedTest[];
   workflowStatus: 'DRAFT' | 'SUBMITTED_FOR_VALIDATION';
   updatedAt: string;
   notifications?: Array<{ parameterId: string; parameterName: string; value: string; unit: string; recipient: string; channel: string; recordedAt: string }>;
 }
 
-/**
- * Result-entry data boundary.
- * The current implementation is a local mock repository. When the LIS API
- * is ready, replace these methods with HttpClient calls while keeping the
- * component contract and result-entry view model unchanged.
- */
+/** API-backed result-entry boundary. Clinical result drafts are persisted by the local Excel repository. */
 @Injectable({ providedIn: 'root' })
 export class ResultEntryFacade {
-  private readonly storagePrefix = 'medpath.result-entry.v1';
+  private readonly api = inject(ResultsApiService);
+  private readonly cache = new Map<string, ResultEntryRecord>();
+
+  constructor() {
+    this.refreshIndex().subscribe({ error: () => undefined });
+  }
+
+  refreshIndex(): Observable<void> {
+    return this.api.list().pipe(
+      tap(response => {
+        for (const result of response.data.items) {
+          this.cache.set(result.specimenId, this.indexRecord(result));
+        }
+      }),
+      map(() => undefined),
+    );
+  }
 
   loadForSample(sample: Sample, catalogue: LabTest[]): Observable<ResultEntryRecord> {
-    const saved = this.read(sample.id);
-    const configuredTests = createDemoTests(sample.tests, catalogue, sample.gender, sample.dob, sample.collectedAt);
-    if (saved) {
-      // Existing browser drafts may predate critical-limit configuration.
-      // Rehydrate threshold metadata without overwriting the user's entered values.
-      const tests = saved.tests.map(test => {
-        const configured = configuredTests.find(item => item.id === test.id);
-        return {
-          ...test,
-          parameters: test.parameters.map(parameter => {
-            const defaults = configured?.parameters.find(item => item.id === parameter.id);
-            return {
-              ...parameter,
-              method: defaults?.method ?? parameter.method,
-              unit: defaults?.unit ?? parameter.unit,
-              range: defaults?.range ?? parameter.range,
-              flag: defaults ? flagForProfile(parameter.value, defaults.range, defaults.criticalLow, defaults.criticalHigh) : parameter.flag,
-              criticalLow: parameter.criticalLow ?? defaults?.criticalLow,
-              criticalHigh: parameter.criticalHigh ?? defaults?.criticalHigh,
-            };
-          }),
-        };
-      });
-      return of({ ...saved, tests });
-    }
-    return of({
-      sampleId: sample.id,
-      tests: configuredTests,
-      workflowStatus: 'DRAFT',
-      updatedAt: new Date().toISOString(),
-    });
+    const templates = this.blankTests(createDemoTests(
+      sample.tests, catalogue, sample.gender, sample.dob, sample.collectedAt,
+    ));
+    return this.api.workspace(sample.id).pipe(
+      map(response => this.fromDto(sample.id, templates, response.data)),
+      tap(record => this.cache.set(sample.id, record)),
+    );
   }
 
   getSavedRecord(sampleId: string): ResultEntryRecord | null {
-    return this.read(sampleId);
+    return this.cache.get(sampleId) ?? null;
   }
 
   saveDraft(record: ResultEntryRecord): Observable<ResultEntryRecord> {
-    const existing = this.read(record.sampleId);
-    const next = { ...existing, ...record, notifications: existing?.notifications ?? [], workflowStatus: 'DRAFT' as const, updatedAt: new Date().toISOString() };
-    this.write(next);
-    return of(next);
+    return this.api.saveDraft(record.sampleId, {
+      expectedVersion: record.version,
+      values: this.toValues(record.tests),
+    }).pipe(
+      map(response => this.fromDto(record.sampleId, record.tests, response.data)),
+      tap(saved => this.cache.set(record.sampleId, saved)),
+    );
   }
 
   submitForValidation(record: ResultEntryRecord): Observable<ResultEntryRecord> {
-    const existing = this.read(record.sampleId);
-    const next = { ...existing, ...record, notifications: existing?.notifications ?? [], workflowStatus: 'SUBMITTED_FOR_VALIDATION' as const, updatedAt: new Date().toISOString() };
-    this.write(next);
-    return of(next);
+    return this.saveDraft(record).pipe(
+      switchMap(saved => {
+        if (!saved.resultSetId || saved.version === undefined) {
+          return throwError(() => new Error('The result draft was not persisted. Reload the result workspace and retry.'));
+        }
+        return this.api.submit(saved.resultSetId, saved.version).pipe(
+          map(response => this.fromDto(record.sampleId, saved.tests, response.data)),
+          tap(submitted => this.cache.set(record.sampleId, submitted)),
+        );
+      }),
+    );
   }
 
-  recordNotification(record: ResultEntryRecord, notification: { parameterId: string; parameterName: string; value: string; unit: string; recipient: string; channel: string }): Observable<ResultEntryRecord> {
-    const current = this.read(record.sampleId);
-    const next: ResultEntryRecord = {
-      ...current,
-      ...record,
-      notifications: [...(current?.notifications ?? []), { ...notification, recordedAt: new Date().toISOString() }],
-      updatedAt: new Date().toISOString(),
+  recordNotification(_record: ResultEntryRecord, _notification: {
+    parameterId: string; parameterName: string; value: string; unit: string; recipient: string; channel: string;
+  }): Observable<ResultEntryRecord> {
+    return throwError(() => new Error('Critical-result notification delivery is not connected yet.'));
+  }
+
+  private indexRecord(dto: ResultSetDto): ResultEntryRecord {
+    return {
+      sampleId: dto.specimenId, resultSetId: dto.id, revision: dto.revision, version: dto.version,
+      resultStatus: dto.status, reviewNote: dto.reviewNote, tests: [],
+      workflowStatus: dto.status === 'draft' || dto.status === 'returned' ? 'DRAFT' : 'SUBMITTED_FOR_VALIDATION',
+      updatedAt: dto.updatedAt || dto.createdAt,
     };
-    this.write(next);
-    return of(next);
   }
 
-  private read(sampleId: string): ResultEntryRecord | null {
-    try {
-      const raw = localStorage.getItem(this.storagePrefix + ':' + sampleId);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as ResultEntryRecord;
-      return parsed?.sampleId === sampleId && Array.isArray(parsed.tests) ? parsed : null;
-    } catch { return null; }
+  private blankTests(tests: MockOrderedTest[]): MockOrderedTest[] {
+    return tests.map(test => ({
+      ...test,
+      status: 'PENDING',
+      parameters: test.parameters.map(parameter => ({
+        ...parameter, value: '', flag: 'unavailable',
+        // Do not pre-populate synthetic demo results or treat demo reference intervals as clinical values.
+        range: parameter.range || 'Not configured',
+      })),
+    }));
   }
 
-  private write(record: ResultEntryRecord): void {
-    try { localStorage.setItem(this.storagePrefix + ':' + record.sampleId, JSON.stringify(record)); }
-    catch { /* The in-memory UI remains usable when storage is unavailable. */ }
+  private fromDto(sampleId: string, templates: MockOrderedTest[], dto: ResultSetDto): ResultEntryRecord {
+    const values = new Map(dto.values.map(value => [value.analyteId, value]));
+    const tests = templates.map(test => {
+      const parameters = test.parameters.map(parameter => {
+        const value = values.get(`${test.id}.${parameter.id}`);
+        const raw = value ? this.displayValue(value) : '';
+        return {
+          ...parameter,
+          value: raw,
+          unit: value?.unit || parameter.unit,
+          range: value?.referenceText || parameter.range,
+          flag: this.toFlag(value?.classification),
+        };
+      });
+      const entered = parameters.filter(parameter => parameter.value.trim()).length;
+      return { ...test, parameters, status: entered === 0 ? 'PENDING' as const : entered === parameters.length ? 'COMPLETED' as const : 'IN_PROGRESS' as const };
+    });
+    return {
+      sampleId, resultSetId: dto.id, revision: dto.revision, version: dto.version,
+      resultStatus: dto.status, reviewNote: dto.reviewNote, tests,
+      workflowStatus: dto.status === 'draft' || dto.status === 'returned' ? 'DRAFT' : 'SUBMITTED_FOR_VALIDATION',
+      updatedAt: dto.updatedAt || dto.createdAt,
+    };
+  }
+
+  private displayValue(value: ResultValueDto): string {
+    if (value.valueKind === 'numeric') return value.valueNumeric === undefined || value.valueNumeric === null ? '' : String(value.valueNumeric);
+    if (value.valueKind === 'boolean') return value.valueBoolean === undefined || value.valueBoolean === null ? '' : String(value.valueBoolean);
+    return value.valueText ?? value.valueCode ?? '';
+  }
+
+  private toFlag(classification?: string): ResultFlag {
+    if (classification === 'critical_low' || classification === 'critical_high') return 'critical';
+    if (classification === 'low' || classification === 'high' || classification === 'normal') return classification;
+    return 'unavailable';
+  }
+
+  private toValues(tests: MockOrderedTest[]): ResultValueDto[] {
+    return tests.flatMap(test => test.parameters.map(parameter => {
+      const raw = parameter.value.trim();
+      const numeric = raw !== '' && /^-?(?:\\d+\\.?\\d*|\\.\\d+)$/.test(raw) && Number.isFinite(Number(raw));
+      const classification = parameter.flag === 'critical' ? 'critical_high'
+        : parameter.flag === 'high' ? 'high'
+        : parameter.flag === 'low' ? 'low'
+        : parameter.flag === 'normal' ? 'normal' : 'unavailable';
+      return {
+        analyteId: `${test.id}.${parameter.id}`,
+        valueKind: numeric ? 'numeric' as const : 'text' as const,
+        valueNumeric: numeric ? Number(raw) : undefined,
+        valueText: numeric ? undefined : raw,
+        unit: parameter.unit,
+        referenceText: parameter.range,
+        classification,
+      };
+    }));
   }
 }
