@@ -57,4 +57,16 @@ class OperatingModeServiceTest {
         assertThat(tokens.authenticate(adminToken)).contains(admin);
         assertThat(tokens.authenticate(staffToken)).isEmpty();
     }
+
+    @Test
+    void failedSettingsWriteKeepsPreviousEffectiveMode() throws IOException {
+        Path blockedRoot = tempDir.resolve("blocked-root");
+        Files.writeString(blockedRoot, "not a directory");
+        var repository = new JsonOperatingModeSettingsRepository(JsonMapper.builder().build(), blockedRoot.toString());
+        var service = new OperatingModeService(repository, new LocalTokenService());
+
+        assertThatThrownBy(() -> service.setMultiStaffEnabled(true, "admin"))
+                .isInstanceOf(UserStorageException.class);
+        assertThat(service.isMultiStaffEnabled()).isFalse();
+    }
 }
