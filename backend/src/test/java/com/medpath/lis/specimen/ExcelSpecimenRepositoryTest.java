@@ -55,10 +55,14 @@ class ExcelSpecimenRepositoryTest {
         var reprintRetry = specimens.reprintLabel(sample.id(), 1, "Damaged label", "label-reprint-1");
         assertEquals(2, reprintRetry.labelVersion());
         assertEquals(reprintedLabel.barcode(), reprintRetry.barcode());
+        var secondReprint = specimens.reprintLabel(sample.id(), 2, "Second damaged label", "label-reprint-2");
+        assertEquals(3, secondReprint.labelVersion());
+        var originalRetryAfterLaterReprint = specimens.reprintLabel(sample.id(), 1, "Damaged label", "label-reprint-1");
+        assertEquals(2, originalRetryAfterLaterReprint.labelVersion());
         assertThrows(ExcelSpecimenRepository.InvalidSpecimenTransitionException.class,
                 () -> specimens.reprintLabel(sample.id(), 1, "Different reason", "label-reprint-1"));
         assertThrows(ExcelSpecimenRepository.StaleSpecimenVersionException.class,
-                () -> specimens.reprintLabel(sample.id(), 1, "Stale request", "label-reprint-2"));
+                () -> specimens.reprintLabel(sample.id(), 1, "Stale request", "label-reprint-3"));
 
         var received = specimens.transition(sample.id(), "receive", 1, "receive-1", "");
         assertEquals("received", received.status());
