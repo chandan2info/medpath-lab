@@ -1,6 +1,7 @@
 import { Component, signal, computed, ChangeDetectionStrategy, inject, ElementRef, DestroyRef } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { map, switchMap } from 'rxjs';
 import { StatusPillComponent } from '../../shared/components/status-pill/status-pill.component';
 import { Sample, SampleStatus } from '../../shared/models/lis.models';
 import { TableSort } from '../../shared/utils/table-sort';
@@ -19,10 +20,29 @@ const IN_PROGRESS:SampleStatus[]=['processing','ready','awaiting-validation','va
 const STATUSES:SampleStatus[]=['pending','received','processing','ready','awaiting-validation','correction-required','validated','report-ready','critical','rejected','dispatched'];
 @Component({selector:'app-sample-tracking',standalone:true,imports:[RouterLink,StatusPillComponent],changeDetection:ChangeDetectionStrategy.OnPush,templateUrl:'./sample-tracking.component.html',styleUrl:'./sample-tracking.component.css'})
 export class SampleTrackingComponent {
- private readonly host=inject(ElementRef<HTMLElement>); private readonly svc=inject(SampleTrackingFacade); private readonly route=inject(ActivatedRoute); private readonly destroyRef=inject(DestroyRef); private readonly apiErrors=inject(ApiErrorService);
+ private readonly host=inject(ElementRef<HTMLElement>); protected readonly svc=inject(SampleTrackingFacade); private readonly route=inject(ActivatedRoute); private readonly destroyRef=inject(DestroyRef); private readonly apiErrors=inject(ApiErrorService);
+ readonly queueLoading=this.svc.loading; readonly queueError=this.svc.error;
  searchQ=signal(''); pageIndex=signal(0); pageSize=signal(10); activeTab=signal<QueueTab>('all'); contextualNavigation=signal(false); private contextualTab:QueueTab='all'; priorityFilter=signal<PriorityFilter>('all'); exactStatusFilter=signal<SampleStatus|'all'>('all'); dateFilter=signal<DateFilter>('all'); advancedOpen=signal(false); selectedSample=signal<Sample|null>(null); actionError=signal(''); actionSaving=signal(false); clearSpin=signal(false);
  protected readonly statusOptions=STATUSES.map(value=>({value,label:STATUS_LABEL[value]})); protected readonly sort=new TableSort<SampleRow>('prioritySortRank','asc');
- constructor(){this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params=>{const q=params.get('search')?.trim()??'';const sampleId=params.get('sampleId')?.trim()??'';const contextual=params.get('source')==='workflow'&&!!sampleId;const target=sampleId?this.svc.getById(sampleId):undefined;this.contextualNavigation.set(contextual&&!!target);this.contextualTab=target?this.tabForStatus(target.status):'all';this.activeTab.set(this.contextualNavigation()?this.contextualTab:'all');this.searchQ.set(q);this.pageIndex.set(0);const exact=target??(q?this.svc.samples().find(s=>s.id.toLowerCase()===q.toLowerCase()):undefined);this.selectedSample.set(exact??(q?null:this.svc.samples()[0]??null));this.syncSelection();});}
+ constructor(){this.route.queryParamMap.pipe(
+  switchMap(params=>this.svc.loadSamples().pipe(map(()=>params))),
+  takeUntilDestroyed(),
+ ).subscribe({
+  next:params=>{
+   const q=params.get('search')?.trim()??'';
+   const sampleId=params.get('sampleId')?.trim()??'';
+   const contextual=params.get('source')==='workflow'&&!!sampleId;
+   const target=sampleId?this.svc.getById(sampleId):undefined;
+   this.contextualNavigation.set(contextual&&!!target);
+   this.contextualTab=target?this.tabForStatus(target.status):'all';
+   this.activeTab.set(this.contextualNavigation()?this.contextualTab:'all');
+   this.searchQ.set(q);this.pageIndex.set(0);
+   const exact=target??(q?this.svc.samples().find(s=>s.id.toLowerCase()===q.toLowerCase()||s.accessionNumber?.toLowerCase()===q.toLowerCase()):undefined);
+   this.selectedSample.set(exact??(q?null:this.svc.samples()[0]??null));
+   this.syncSelection();
+  },
+  error:error=>this.actionError.set(this.svc.error()||this.apiErrors.normalize(error).message),
+ });}
  totalCount=computed(()=>this.svc.samples().length);
  counts=computed(()=>{const a=this.svc.samples();return {all:a.length,pending:a.filter(s=>s.status==='pending').length,received:a.filter(s=>s.status==='received').length,processing:a.filter(s=>IN_PROGRESS.includes(s.status)).length,attention:a.filter(s=>ATTENTION.includes(s.status)).length,completed:a.filter(s=>COMPLETED.includes(s.status)).length};});
  filteredSamples=computed(()=>{const q=this.searchQ().trim().toLowerCase(),tab=this.activeTab(),p=this.priorityFilter(),st=this.exactStatusFilter(),d=this.dateFilter(),now=Date.now(),today=new Date(),start=new Date(today.getFullYear(),today.getMonth(),today.getDate()).getTime();return this.svc.samples().filter(s=>{const tabOk=tab==='all'||(tab==='pending'&&s.status==='pending')||(tab==='received'&&s.status==='received')||(tab==='processing'&&IN_PROGRESS.includes(s.status))||(tab==='attention'&&ATTENTION.includes(s.status))||(tab==='completed'&&COMPLETED.includes(s.status));const date=new Date(s.collectedAt).getTime();const dateOk=d==='all'||(Number.isFinite(date)&&(d==='today'?date>=start:date>=now-7*86400000));return tabOk&&(!q||[s.patientName,s.id,s.patientId].some(v=>v.toLowerCase().includes(q)))&&(p==='all'||s.priority===p)&&(st==='all'||s.status===st)&&dateOk;});});
