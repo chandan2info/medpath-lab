@@ -3644,3 +3644,19 @@
   line-height: 1.2 !important;
   white-space: nowrap;
 }
+
+
+.collection-api-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-danger-border, #e7b8b8);
+  border-radius: 10px;
+  background: var(--color-danger-subtle, #fff5f5);
+  color: var(--color-danger, #9b2c2c);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.collection-api-error i { flex: 0 0 auto; margin-top: 1px; }
