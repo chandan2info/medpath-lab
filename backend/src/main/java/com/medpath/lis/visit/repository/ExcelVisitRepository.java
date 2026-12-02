@@ -20,7 +20,7 @@ public class ExcelVisitRepository {
     private static final String[] HEADERS = {
             "id", "visitCode", "patientId", "visitType", "referringDoctor", "fastingStatus",
             "collectionMethod", "clinicalNotes", "medications", "collectionAddress", "collectionDate",
-            "collectionTime", "collectionInstructions", "status", "createdAt", "version"
+            "collectionTime", "collectionInstructions", "status", "createdAt", "version", "idempotencyKey"
     };
 
     private final Path workbookPath;
@@ -34,11 +34,22 @@ public class ExcelVisitRepository {
         this.patients = patients;
     }
 
-    public synchronized VisitDto create(CreateVisitRequest request) {
+    public synchronized VisitDto create(CreateVisitRequest request) { return create(request, UUID.randomUUID().toString()); }
+
+    public synchronized VisitDto create(CreateVisitRequest request, String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new IllegalArgumentException("Idempotency-Key is required.");
         if (patients.findById(request.patientId()).isEmpty()) {
             throw new UnknownPatientException("The selected patient does not exist.");
         }
         List<List<String>> rows = readRows();
+        Optional<List<String>> duplicate = rows.stream().filter(row -> row.size() > 16 && row.get(16).equals(idempotencyKey)).findFirst();
+        if (duplicate.isPresent()) {
+            List<String> prior = duplicate.get();
+            if (!prior.get(2).equals(request.patientId()) || !prior.get(3).equals(clean(request.visitType())) ||
+                    !prior.get(6).equals(clean(request.collectionMethod())) || !prior.get(7).equals(clean(request.clinicalNotes())))
+                throw new IllegalArgumentException("Idempotency key was reused with different visit details.");
+            return toDto(prior);
+        }
         String prefix = "VIS-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
         int sequence = rows.stream().map(row -> row.get(1))
                 .filter(code -> code.startsWith(prefix))
@@ -57,7 +68,7 @@ public class ExcelVisitRepository {
         rows.add(new ArrayList<>(List.of(id, code, visit.patientId(), visit.visitType(), visit.referringDoctor(),
                 visit.fastingStatus(), visit.collectionMethod(), visit.clinicalNotes(), visit.medications(),
                 visit.collectionAddress(), visit.collectionDate(), visit.collectionTime(), visit.collectionInstructions(),
-                visit.status(), createdAt, "1")));
+                visit.status(), createdAt, "1", idempotencyKey)));
         writeRows(rows);
         return visit;
     }
