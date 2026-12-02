@@ -1,6 +1,7 @@
 package com.medpath.lis.auth.infrastructure.persistence;
 
 import com.medpath.lis.auth.domain.model.MedPathUser;
+import com.medpath.lis.common.exception.UserStorageException;
 import com.medpath.lis.auth.domain.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Repository;
