@@ -1,5 +1,8 @@
 package com.medpath.lis.auth.service;
 
+import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
+import com.medpath.lis.common.exception.InvalidCredentialsException;
+
 import com.medpath.lis.auth.LocalTokenService;
 import com.medpath.lis.auth.constants.AuthConstants;
 import com.medpath.lis.auth.domain.model.MedPathUser;
