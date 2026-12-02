@@ -12,6 +12,10 @@ import com.medpath.lis.patient.model.PatientDto;
 import com.medpath.lis.patient.repository.PatientRepository;
 import com.medpath.lis.specimen.model.*;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
+import com.medpath.lis.order.repository.OrderRepository;
+import com.medpath.lis.catalog.repository.TestCatalogRepository;
+import com.medpath.lis.patient.repository.PatientRepository;
+import com.medpath.lis.billing.repository.BillingRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -40,8 +44,8 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     private final ObjectMapper mapper=new ObjectMapper();
 
     public ExcelSpecimenRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root,
-            ExcelOrderRepository orders,ExcelTestCatalogRepository catalog,ExcelPatientRepository patients,
-            ExcelBillingRepository billing){
+            OrderRepository orders,TestCatalogRepository catalog,PatientRepository patients,
+            BillingRepository billing){
         this.workbookPath=Path.of(root).toAbsolutePath().normalize().resolve("Data").resolve("Samples.xlsx");
         this.orders=orders;this.catalog=catalog;this.patients=patients;this.billing=billing;
     }
