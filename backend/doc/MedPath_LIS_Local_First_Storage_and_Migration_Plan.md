@@ -502,3 +502,11 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - **Still pending:** Angular Settings UI for the switch, refresh of client-side operating mode/permissions after a toggle, durable audit-event storage (the current implementation logs the acting username), controller-level security tests, failed-write tests and packaged Windows/macOS verification.
 - **Still pending:** permission enforcement for clinical workflow endpoints as those endpoints are implemented. UI visibility is not authorization.
 - Continue implementation on `feature/local-first-storage-phase-1`. Do not merge into `feature/nov-26` or deploy unless explicitly requested.
+
+## Branch integration — 2026-12-02
+
+- Created `feature/local-first-multistaff-disabled` as a two-parent integration of `feature/local-first-storage-phase-1` and `feature/multi-staff-ui-integration`; both source branches and dedicated backup refs remain unchanged.
+- The integration preserves the Excel-backed patient, visit, order, billing and specimen API workflow while adopting backend-driven authentication, profile/permission handling and the multi-staff UI implementation.
+- Multi-staff is disabled by default in both Angular build configurations and backend configuration. Staff-management navigation and route registration are feature-gated; the staff and operating-mode controllers are not registered unless `medpath.features.multi-staff.enabled=true`.
+- Single-operator authentication remains available. Do not enable the multi-staff flag until the staff workflow and operating-mode transition are explicitly tested.
+- The integration branch still requires CI and end-to-end verification before it should be used as a deployment source.
