@@ -1,0 +1,479 @@
+# MedPath LIS --- Local-First Storage & Future Database Migration Plan
+
+**Status:** Proposed architecture\
+**Target platforms:** Windows and macOS\
+**Phase 1:** Single-lab, single-user, offline-first desktop application\
+**Phase 2:** Controlled migration to PostgreSQL
+
+## 1. Product goal
+
+Build MedPath LIS as an installable desktop application that works
+without an internet connection. In Phase 1, customer data is maintained
+in locally updated Excel workbooks and generated PDF reports are stored
+in local folders organised by year and month.
+
+The architecture must allow a future PostgreSQL storage provider without
+major rewrites to the Angular UI or business workflows. Phase 1 does not
+include cloud sync, remote access, or multi-computer concurrent use.
+
+## 2. Phase 1 --- Local desktop application
+
+### 2.1 Core requirements
+
+-   Install and run on Windows and macOS.
+-   Work fully offline.
+-   Update the relevant Excel workbook after each successful
+    transaction.
+-   Store generated PDFs in local year/month folders.
+-   Allow the customer to configure the root data-folder location.
+-   Provide automatic backups, backup verification and restore.
+-   Show storage health, last successful write and last backup in
+    Settings.
+
+### 2.2 Suggested folder structure
+
+``` text
+MedPath_Data/
+├── Configuration/
+│   ├── Lab_Profile.xlsx
+│   ├── Test_Master.xlsx
+│   └── Report_Templates/
+├── Data/
+│   ├── Patients.xlsx
+│   ├── 2026/
+│   │   ├── January/
+│   │   │   ├── Visits.xlsx
+│   │   │   ├── Test_Orders.xlsx
+│   │   │   ├── Billing.xlsx
+│   │   │   ├── Payments.xlsx
+│   │   │   ├── Samples.xlsx
+│   │   │   ├── Results.xlsx
+│   │   │   └── Report_Register.xlsx
+│   │   └── February/
+│   └── 2027/
+├── Reports/
+│   ├── 2026/
+│   │   ├── January/
+│   │   │   ├── RPT-001.pdf
+│   │   │   └── RPT-002.pdf
+│   │   └── February/
+│   └── 2027/
+├── Backups/
+└── System/
+    ├── manifest.json
+    ├── schema-version.json
+    ├── export-log.json
+    └── transaction-journal/
+```
+
+**Data organisation rules**
+
+-   Keep the patient master in one stable location; do not duplicate
+    patients each month.
+-   Assign stable unique IDs to patients, visits, orders, invoices,
+    payments, samples, results and reports.
+-   Store dated activity in the relevant year/month period.
+-   Preserve relationships through IDs and keep timestamps consistent.
+
+### 2.3 PDF report archive
+
+-   Store PDFs under `Reports/{year}/{month}/`.
+-   Maintain a report register with report ID, patient/visit/order IDs,
+    result revision, template version, generated timestamp, status, path
+    and checksum.
+-   Never silently overwrite a finalized report.
+-   Preserve corrected reports as new revisions and retain earlier
+    versions.
+-   Track generated, dispatched, corrected and superseded status.
+
+### 2.4 Safe Excel write workflow
+
+1.  Validate the application transaction and IDs.
+2.  Serialize writes so only one writer updates a workbook at a time.
+3.  Detect locked or unavailable workbooks.
+4.  Write to a temporary workbook.
+5.  Re-open and validate the temporary workbook.
+6.  Replace the original atomically where supported.
+7.  Record the successful write in the manifest/export log.
+8.  Trigger the configured backup policy.
+
+If a workbook is locked, corrupted, or cannot be written (for example,
+disk full), do not report the transaction as safely saved. Show a clear
+error and provide a recovery/retry path.
+
+### 2.5 Transaction-safety decision
+
+**Recommendation:** Use a small internal SQLite transaction journal (or
+equivalent durable local journal) to protect transactions, while Excel
+remains the customer-visible data archive.
+
+Excel is not a transactional database. File locks, partial writes,
+concurrent edits and corruption can cause data loss. A local journal can
+support crash recovery and track transactions that still need to be
+exported to Excel. This is not cloud sync.
+
+**Decision required:** If the requirement is strictly Excel-only with no
+local database or journal, document the increased risk and enforce
+single-user serialized writes and frequent backups. Do not claim
+database-grade transaction guarantees from Excel alone.
+
+### 2.6 Backups and recovery
+
+-   Create automatic timestamped backups on a defined schedule and
+    before risky operations.
+-   Include workbooks, PDFs, configuration, manifests and journal data.
+-   Configure retention and detect incomplete backups.
+-   Verify backup contents and test restoration.
+-   Prefer a backup destination separate from the active data folder
+    where practical.
+-   Show last successful backup time and backup health in Settings.
+
+### 2.7 Settings --- Data Storage & Backup
+
+Include:
+
+-   Current storage mode: `LOCAL_EXCEL`.
+-   Configured data-folder path and browse/change action.
+-   Storage health and available disk space where supported.
+-   Last successful data write and last backup.
+-   Backup frequency and retention.
+-   Export/write error status.
+-   A controlled enable/disable control for the local storage provider.
+
+Do not let a simple toggle disable persistence while the app is in use.
+Require validation and backup before changing storage configuration.
+Clearly explain what stops working if local persistence is disabled and
+prevent unsaved clinical records.
+
+## 3. Application architecture
+
+### 3.1 Storage abstraction
+
+Angular screens and business workflows should call application APIs/use
+cases, not write Excel or PDF files directly.
+
+Introduce storage interfaces for:
+
+-   Patient
+-   Visit
+-   Test order
+-   Billing and invoice
+-   Payment
+-   Sample
+-   Result
+-   Report and report history
+-   Lab configuration and test master
+
+Keep storage-specific implementations behind these contracts so Phase 2
+can add PostgreSQL adapters.
+
+### 3.2 Local service and desktop packaging
+
+A browser-only Angular application cannot safely write arbitrary files
+to customer-selected folders across Windows and macOS. Use a local
+desktop architecture:
+
+``` text
+┌──────────────────────────────────────┐
+│        MedPath Desktop Application   │
+│              Angular UI              │
+└──────────────────┬───────────────────┘
+                   │ Local API
+                   ▼
+┌──────────────────────────────────────┐
+│       Local Java / Spring Service    │
+│  Application workflows and APIs      │
+│  Storage interfaces                  │
+│  Excel service (Apache POI)          │
+│  PDF archive service                 │
+│  Backup and recovery service         │
+│  Optional local transaction journal  │
+└──────────────────┬───────────────────┘
+                   ▼
+┌──────────────────────────────────────┐
+│ Local disk: Excel / PDFs / backups   │
+│ System metadata / optional journal   │
+└──────────────────────────────────────┘
+```
+
+The Java service should bind only to the local machine and start/stop
+with the desktop app. Evaluate packaging options for Windows and macOS
+separately from the storage design.
+
+### 3.3 Repository implementation gap
+
+The previously inspected `feature/nov-26` branch contained Angular
+frontend code and API service contracts, but no Spring Boot backend
+source or Maven/Gradle project was found.
+
+Before implementation: 1. Confirm whether the backend exists in another
+repository or branch. 2. If not, create a dedicated backend project or a
+clearly separated `backend/` module. 3. Define and version API contracts
+between Angular and the local service. 4. Replace or isolate demo-only
+browser `localStorage` persistence before production use.
+
+Do not treat demo mock persistence as production clinical-record
+storage.
+
+## 4. Phase 2 --- PostgreSQL migration
+
+### 4.1 Target behaviour
+
+-   Add `POSTGRESQL` as an alternative storage mode.
+-   Provide a guided migration from the existing Excel/PDF archive.
+-   Preserve IDs, timestamps, relationships, report versions and
+    history.
+-   Verify migrated data before switching.
+-   Keep the original Excel/PDF archive untouched until the customer
+    accepts the migration.
+
+### 4.2 Migration workflow
+
+**Pre-check** - Validate source folder permissions and workbook
+readability. - Check schema versions and PDF availability/checksums. -
+Check PostgreSQL connectivity and target schema compatibility. - Create
+a complete pre-migration backup.
+
+**Import** - Import patient master and period-based workbooks. - Import
+entities in dependency order. - Preserve source IDs and timestamps. -
+Import report-register metadata and PDF files. - Maintain all patient,
+visit, order, invoice, payment, sample, result and report
+relationships. - Record row-level failures; never silently skip data.
+
+**Verification** - Compare source and target record counts by entity and
+period. - Validate foreign-key relationships and orphan records. -
+Compare billing and payment totals. - Verify report file existence and
+checksums. - Confirm report revisions and statuses. - Produce a summary
+of imported, skipped, failed and verified records.
+
+**Switch and post-migration** - Switch to PostgreSQL only after required
+checks pass. - Keep the source Excel/PDF archive read-only and
+unchanged. - Record migration time, source/target versions and
+verification results. - Run application smoke tests. - Retain the source
+archive and pre-migration backup until customer acceptance. - Provide a
+documented rollback/recovery procedure.
+
+## 5. Security and operational safeguards
+
+-   Keep clinical data local in Phase 1.
+-   Restrict access to the data folder and local service.
+-   Evaluate encryption at rest and secure key handling.
+-   Maintain an audit trail for important clinical and financial
+    actions.
+-   Disable hardcoded demo credentials in production builds.
+-   Do not expose the local API to the public network.
+-   Handle disk-full, permission-denied, locked-file, corrupted-workbook
+    and interrupted-write conditions.
+-   Provide clear data export and restore procedures.
+-   Do not claim that a single-user local installation supports
+    concurrent multi-computer use.
+
+## 6. Implementation roadmap
+
+### Step 1 --- Confirm foundations
+
+-   [ ] Confirm backend repository/branch or create the Spring Boot
+    backend.
+-   [ ] Decide whether to use an internal SQLite journal or strictly
+    Excel-only storage.
+-   [ ] Define canonical entities, IDs, timestamps and relationships.
+-   [ ] Define Angular/local-service API contracts.
+-   [ ] Define workbook schemas and versioning.
+
+### Step 2 --- Storage foundation
+
+-   [ ] Add storage interfaces/repositories for each domain.
+-   [ ] Implement configurable local data-root management.
+-   [ ] Implement safe Excel read/write services.
+-   [ ] Implement journal/retry handling if approved.
+-   [ ] Implement manifest and schema-version management.
+-   [ ] Implement structured error reporting and write status.
+
+### Step 3 --- PDF and backup services
+
+-   [ ] Implement year/month PDF archive.
+-   [ ] Implement report register and immutable report revisions.
+-   [ ] Add PDF checksums and file verification.
+-   [ ] Implement automatic backup and retention.
+-   [ ] Implement backup verification and restore.
+
+### Step 4 --- Integrate LIS workflows
+
+-   [ ] Connect patient registration and lookup.
+-   [ ] Connect visits and test orders.
+-   [ ] Connect billing and payments.
+-   [ ] Connect sample collection and tracking.
+-   [ ] Connect result entry and validation.
+-   [ ] Connect report generation, dispatch and patient history.
+-   [ ] Remove production dependency on demo-only browser persistence.
+
+### Step 5 --- Settings and desktop distribution
+
+-   [ ] Add Data Storage & Backup Settings.
+-   [ ] Add safe folder selection and validation.
+-   [ ] Add storage health and backup status.
+-   [ ] Package Angular UI and local Java service for Windows.
+-   [ ] Package Angular UI and local Java service for macOS.
+-   [ ] Test install, upgrade, startup, shutdown and uninstall.
+-   [ ] Document data-folder location and backup procedure.
+
+### Step 6 --- Phase 1 release validation
+
+-   [ ] Test offline operation from a clean installation.
+-   [ ] Test workbook locked/open in Excel.
+-   [ ] Test corrupted workbook recovery.
+-   [ ] Test disk-full and permission-denied cases.
+-   [ ] Test crash during a write.
+-   [ ] Test backup and full restore.
+-   [ ] Test same patient with visits across months and years.
+-   [ ] Test report revisions and historical report retrieval.
+-   [ ] Verify IDs, relationships, totals and timestamps.
+-   [ ] Verify demo credentials are disabled in production.
+
+### Step 7 --- Phase 2 PostgreSQL migration
+
+-   [ ] Design and version PostgreSQL schema.
+-   [ ] Implement PostgreSQL storage adapters.
+-   [ ] Implement migration pre-check and backup.
+-   [ ] Implement Excel-to-PostgreSQL import.
+-   [ ] Implement count, relationship, totals and checksum verification.
+-   [ ] Implement controlled storage-mode switch.
+-   [ ] Implement rollback/recovery.
+-   [ ] Test migration against representative customer archives.
+
+## 7. Phase 1 scope boundaries
+
+**Included** - One local lab installation. - One active user at a
+time. - Offline operation. - Excel workbook updates after
+transactions. - Local PDF report archive. - Automatic backup and
+recovery. - Windows and macOS support.
+
+**Not included** - Cloud database or cloud synchronisation. -
+Multi-branch or multi-computer concurrent access. - Remote access. -
+Cross-device multi-user collaboration.
+
+These can be considered separately after the local product is stable.
+
+## 8. Decisions to close before development
+
+1.  **Excel-only or SQLite journal?** Recommended: SQLite journal for
+    crash recovery and transaction tracking, with Excel remaining the
+    customer-visible archive.
+2.  **Backend location:** Is Spring Boot in another repository, or must
+    it be created?
+3.  **Desktop packaging:** Select the Windows/macOS packaging approach
+    after a proof of concept.
+4.  **Backup destination:** Can customers select an external drive or
+    network-mounted folder while the app itself remains offline?
+5.  **Storage switch semantics:** Define exactly what enable/disable
+    means and prevent disabling persistence while unsaved work exists.
+
+## 9. Definition of done --- Phase 1
+
+Phase 1 is ready for customers when:
+
+-   The app installs and launches on supported Windows and macOS
+    versions.
+-   Core LIS workflows work without internet.
+-   Successful transactions are durably recorded and reflected in the
+    expected Excel workbooks.
+-   PDFs are archived by year/month and retrievable from patient
+    history.
+-   Report corrections preserve earlier revisions.
+-   Automatic backups work and a full restore has been tested.
+-   Storage errors are visible and recoverable; unsaved transactions are
+    never silently reported as saved.
+-   Customers can locate and back up their data.
+-   Production builds do not expose demo credentials or demo-only
+    persistence.
+-   Storage abstraction is ready for PostgreSQL without major
+    UI/workflow rewrites.
+
+**Product direction:** Build a dependable local-first MedPath LIS first.
+Add PostgreSQL migration as a separate, verified Phase 2 capability.
+
+## 10. Operating modes and configurable feature switches
+
+### 10.1 Product decision
+
+- **Default operating mode:** Single-Operator Mode during first-time setup.
+- **Future option:** The administrator can enable Multi-Staff Mode from MedPath LIS Settings at runtime.
+- A lab must be able to operate all available LIS workflows with one administrator/operator account. It must not be forced to create receptionist, technician, pathologist, or billing accounts.
+- Multi-Staff Mode is optional and can be enabled later without rebuilding, recompiling, or redeploying the application.
+- This is a runtime configuration decision, not a compile-time flag or environment-only switch.
+
+### 10.2 Runtime feature-switch design
+
+- Introduce a central feature/configuration service (for example, `FeatureSettingsService`) rather than scattering direct boolean checks throughout controllers and services.
+- Persist settings under `<MEDPATH_DATA_DIR>/System/settings.json` (or the final versioned settings file selected during implementation).
+- Initial default: `multiStaffEnabled = false` when the setting is absent on a new installation.
+- Expose the effective operating mode and supported settings through authenticated system/settings APIs.
+- Provide an Administrator-only Settings control to enable or disable Multi-Staff Mode.
+- Validate setting changes on the backend. Hiding a menu or button in Angular is not an authorization control.
+- Apply changes at runtime. Do not require a restart for the mode toggle unless a documented technical constraint makes it unavoidable.
+- Version the settings schema and provide safe defaults/migration when new settings are introduced.
+- Keep feature switches centrally discoverable and documented so future capabilities can be enabled through configuration instead of code edits solely to flip a flag. New feature behavior still requires implementation and testing; a switch cannot create functionality that has not been built.
+
+### 10.3 Single-Operator Mode behaviour
+
+- The initial administrator account created during first-run setup is the single operator.
+- The administrator receives the complete application permission set, including patient registration/update, test orders, billing, sample workflow, result entry/validation, report generation/dispatch, settings and staff administration.
+- No additional staff account is required to use any supported workflow.
+- Keep authentication enabled; Single-Operator Mode does not mean anonymous access or bypassing login.
+- Record the acting administrator/operator and timestamp for consequential actions.
+
+### 10.4 Multi-Staff Mode behaviour
+
+- When enabled, allow the administrator to create and manage individual staff accounts and assign supported roles.
+- Use the existing role/permission catalogue as the initial source of truth: `ADMINISTRATOR`, `RECEPTIONIST`, `LAB_TECHNICIAN`, `PATHOLOGIST`, and `BILLING_OPERATOR`.
+- Enforce permissions on the backend for every protected workflow endpoint and service operation. Frontend visibility is supplementary only.
+- Return effective permissions in the authenticated user profile so Angular can show/hide relevant navigation and actions.
+- Maintain separation between result entry, result validation, report generation and dispatch permissions according to the configured role matrix.
+
+### 10.5 Switch-off, data retention and session safety
+
+- Disabling Multi-Staff Mode must not delete staff accounts, audit events, patient data, reports, or transaction history.
+- Preserve staff records so Multi-Staff Mode can be re-enabled later without recreating accounts.
+- While disabled, prevent non-administrator staff accounts from authenticating or using staff-only APIs; the administrator continues to operate the full system.
+- Revoke active sessions belonging to non-administrator staff when disabling the mode. Re-check account status and operating mode during authentication/authorization so existing tokens cannot bypass the switch.
+- When re-enabled, existing enabled accounts become eligible to sign in again, subject to their assigned roles and account status.
+- Prevent disabling the mode if it would lock out the only enabled administrator; preserve the existing last-administrator safeguards.
+- Log mode changes with actor, old value, new value and timestamp. Never log passwords, access tokens or other secrets.
+- Make the setting change atomic and durable; if persistence fails, keep the previous effective mode and report the failure clearly.
+
+### 10.6 Clinical safety and audit requirements
+
+- A single operator may perform multiple workflow stages, but the audit trail must record each action separately with the same operator identity and timestamp.
+- Do not represent same-person result entry and validation as independent/double validation. Where applicable, clearly record that the same user performed both actions.
+- Preserve report revisions and dispatch history regardless of operating mode.
+- Future regulatory or laboratory policy requirements may require independent review; make such rules configurable only where legally and clinically appropriate, and never weaken mandatory safeguards through a generic feature flag.
+
+### 10.7 Implementation plan / future work
+
+- [x] Add a versioned persistent settings model and atomic JSON settings repository under the local system data directory. (Backend implementation added; CI verification still pending.)
+- [x] Add central runtime operating-mode service with safe defaults.
+- [x] Add authenticated settings read/update endpoints; restrict updates to an Administrator via `SETTINGS_MANAGE`.
+- [ ] Include operating mode and relevant feature flags in system configuration responses.
+- [ ] Make first-run setup initialise `multiStaffEnabled=false` without requiring extra staff accounts.
+- [x] Enforce Single-Operator Mode as the default in login and staff-management services.
+- [x] Enforce Multi-Staff Mode on staff listing, creation, role changes, status changes, password resets and non-administrator login.
+- [ ] Ensure staff-only workflow endpoints use backend permission checks, not just Angular route guards or hidden controls.
+- [ ] Add Angular Settings UI with a clear enable/disable control and confirmation before switching modes.
+- [ ] Refresh effective mode/permissions after a successful settings change without requiring an application rebuild.
+- [x] Revoke non-administrator sessions on disable and enforce the mode again in the bearer-token filter for each authenticated request.
+- [x] Preserve staff accounts when switching off and back on. (Durable audit history remains pending.)
+- [x] Add initial tests for default mode, staff login restriction, settings persistence/reload, staff account retention and session revocation.
+- [ ] Add/verify controller-level authorization tests, failed settings-write tests, packaged Windows/macOS tests and complete last-admin regression coverage.
+- [ ] Document the settings file, defaults, backup/restore behaviour and recovery procedure.
+- [ ] Verify the mode switch on Windows and macOS packaged builds.
+
+### 10.8 Current implementation status (updated 2026-12-02)
+
+- Backend authentication, first-administrator setup, local JSON user storage, session tokens, role definitions, role-to-permission mapping and staff-management endpoints are present on `feature/local-first-storage-phase-1`.
+- The permission catalogue is exposed in the authenticated user profile; staff APIs require `STAFF_MANAGE`.
+- **Implemented in the latest work:** versioned `OperatingModeSettings`, atomic JSON persistence at `<MEDPATH_DATA_DIR>/System/settings.json`, `OperatingModeService`, and Administrator-only `GET/PUT /api/v1/system/settings/operating-mode` protected by `SETTINGS_MANAGE`.
+- **Implemented in the latest work:** Single-Operator Mode defaults to `multiStaffEnabled=false`; the Administrator can operate without additional accounts. Staff login and staff management are blocked while the switch is off. Staff records are preserved. Disabling the switch revokes non-Administrator sessions, and the bearer-token filter checks the mode on every authenticated request. Re-enabling restores eligibility for enabled staff accounts.
+- Backend tests were added for default mode, blocked staff login, settings persistence/reload, staff account retention and session revocation. CI verification is currently **failing and must be rerun**: the first run exposed an incorrect `UserStorageException` constructor; the next run exposed a literal `\n` accidentally inserted into the Java source. Both source issues have since been corrected. The latest code commit is `b845f0a03ca542007973612f4ab170d92582d37a`; no successful CI run for this head has yet been confirmed. **Do not mark the build as passing until the latest branch head completes `mvn clean verify`.**
+- **Still pending:** Angular Settings UI for the switch, refresh of client-side operating mode/permissions after a toggle, durable audit-event storage (the current implementation logs the acting username), controller-level security tests, failed-write tests and packaged Windows/macOS verification.
+- **Still pending:** permission enforcement for clinical workflow endpoints as those endpoints are implemented. UI visibility is not authorization.
+- Continue implementation on `feature/local-first-storage-phase-1`. Do not merge into `feature/nov-26` or deploy unless explicitly requested.
