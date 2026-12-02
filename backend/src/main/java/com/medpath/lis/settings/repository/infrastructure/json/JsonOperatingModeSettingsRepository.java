@@ -69,7 +69,7 @@ public class JsonOperatingModeSettingsRepository implements OperatingModeSetting
                         new IllegalStateException("Expected settings schema version 1."));
             }
             return loaded;
-        } catch (tools.jackson.core.JacksonException | IOException exception) {
+        } catch (tools.jackson.core.JacksonException exception) {
             throw new UserStorageException("Unable to read local system settings.", exception);
         }
     }
