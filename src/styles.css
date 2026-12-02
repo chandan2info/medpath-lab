@@ -7568,3 +7568,27 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
     contain: none !important;
   }
 }
+
+
+/* Billing receipt modal must rise above the fixed mobile tab-bar host.
+   The routed billing page creates a stacking context, so the tab bar's
+   independent z-index otherwise paints over the receipt actions. */
+.pc-container.lis-app-shell:has(.receipt-overlay) > app-sidebar,
+.pc-container.lis-app-shell:has(.receipt-overlay) .pc-sidebar.lis-sidebar {
+  z-index: 0 !important;
+}
+
+.pc-container.lis-app-shell .pc-page-content:has(.receipt-overlay) > app-billing {
+  position: relative;
+  z-index: 1;
+}
+
+.pc-container.lis-app-shell:has(.receipt-overlay) > app-mobile-tab-bar .mobile-tab-bar,
+.pc-container.lis-app-shell:has(.receipt-overlay) > app-mobile-tab-bar .mobile-more-layer {
+  z-index: 0 !important;
+}
+
+.pc-container.lis-app-shell:has(.receipt-overlay) .pc-page-content,
+.pc-container.lis-app-shell:has(.receipt-overlay) > .pc-main-content {
+  overflow: visible !important;
+}
