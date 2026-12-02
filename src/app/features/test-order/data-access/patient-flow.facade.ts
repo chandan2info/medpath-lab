@@ -7,6 +7,7 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
 import { LabTest, Priority, PaymentMode, TestPackage } from '../../../shared/models/lis.models';
+import { CatalogueApiService } from './catalogue-api.service';
 
 export interface RegisteredPatient {
   id: string;           // Backend patient ID
@@ -140,8 +141,13 @@ interface PersistedActiveFlow {
 @Injectable({ providedIn: 'root' })
 export class PatientFlowFacade {
   private readonly workflowStore = inject(LabWorkflowFacade);
+  private readonly catalogueApi = inject(CatalogueApiService);
+  private readonly _allTests = signal<LabTest[]>([]);
+  readonly catalogueLoading = signal(true);
+  readonly catalogueError = signal('');
 
   constructor() {
+    this.loadCatalogue();
     // Discard the unsafe legacy cross-session state, then restore only the
     // tab-scoped workflow created by an explicit registration/selection.
     try {
@@ -158,12 +164,30 @@ export class PatientFlowFacade {
   readonly activeOrderId = signal<string | null>(null);
 
   // ── Master test catalogue ─────────────────
-  readonly allTests  = LAB_TESTS;
-  readonly popularTests = LAB_TESTS.filter(t => POPULAR_IDS.includes(t.id));
-  readonly recentTests  = LAB_TESTS.filter(t => RECENT_IDS.includes(t.id));
+  get allTests(): LabTest[] { return this._allTests(); }
+  get popularTests(): LabTest[] { return this.allTests.filter(test => POPULAR_IDS.includes(test.id)); }
+  get recentTests(): LabTest[] { return this.allTests.filter(test => RECENT_IDS.includes(test.id)); }
   readonly testPackages: TestPackage[] = TEST_PACKAGES;
-  readonly doctors   = DOCTORS;
-  readonly categories = ['All','Haematology','Biochemistry','Endocrinology','Urine'];
+  readonly doctors = DOCTORS;
+  get categories(): string[] { return ['All', ...new Set(this.allTests.map(test => test.category))]; }
+
+  private loadCatalogue(): void {
+    this.catalogueApi.tests('', undefined, 200).subscribe({
+      next: response => {
+        this._allTests.set(response.data.items.filter(test => test.active).map(test => ({
+          id: test.id, name: test.name, category: test.category, price: test.pricePaise / 100,
+          tatHours: test.tatHours, tubeType: test.tubeType, sampleType: test.sampleType, prep: test.preparation,
+        })));
+        this.catalogueError.set('');
+        this.catalogueLoading.set(false);
+      },
+      error: error => {
+        this._allTests.set([]);
+        this.catalogueError.set(error instanceof Error ? error.message : 'Unable to load the local test catalogue.');
+        this.catalogueLoading.set(false);
+      },
+    });
+  }
 
   /** Ids commonly ordered alongside a given test id ("patients also order"). */
   relatedTo(testId: string): string[] {
