@@ -25,7 +25,7 @@
       <div class="det-grid">
         <div class="det-cell">
           <span class="det-cell-lbl">Sample ID</span>
-          <span class="det-cell-val lis-mono">{{ selectedSample()!.id }}</span>
+          <span class="det-cell-val lis-mono">{{ selectedSample()!.accessionNumber || selectedSample()!.id }}</span>
         </div>
         <div class="det-cell">
           <span class="det-cell-lbl">Collected</span>
