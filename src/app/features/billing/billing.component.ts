@@ -63,6 +63,7 @@ export class BillingComponent implements OnInit {
   invoiceBackendId = '';
   private pendingPaymentKey: string | null = null;
   private pendingPaymentSignature: string | null = null;
+  private navigateAfterBilling = false;
   showReceipt     = signal(false);
   invoiceId       = this.flow.generateInvoiceId();
 
@@ -226,6 +227,11 @@ export class BillingComponent implements OnInit {
     this.applyBackendInvoice(invoice);
     this.syncInvoiceProjection(invoice);
     this.saving.set(false);
+    if (this.navigateAfterBilling) {
+      this.navigateAfterBilling = false;
+      this.router.navigate(['/dashboard/collection']);
+      return;
+    }
     this.showReceipt.set(true);
     const minimumCollectionPayment = Math.min(100, invoice.totalPaise / 100);
     if (invoice.paidPaise / 100 < minimumCollectionPayment) {
@@ -332,15 +338,15 @@ export class BillingComponent implements OnInit {
   }
 
   proceedToSample(): void {
+    if (!this.invoiceReady() || !this.invoiceBackendId || this.saving()) return;
     if (this.discountPct() > 0 && !this.discountReason()) return;
-    this.saving.set(true);
-    try {
-      this.saveInvoice();
-      this.router.navigate(['/dashboard/collection']);
-    } catch (error) {
-      this.saving.set(false);
-      window.alert(error instanceof Error ? error.message : 'Unable to save invoice.');
+    const minimumCollectionPayment = Math.min(100, this.grandTotal());
+    if (this.advance() < minimumCollectionPayment) {
+      window.alert(`Receive at least ₹${minimumCollectionPayment.toFixed(2)} before starting sample collection.`);
+      return;
     }
+    this.navigateAfterBilling = true;
+    this.confirmPayment();
   }
 
   // Invoice and payment persistence now belongs to the local billing API; the workflow store is a temporary read projection.
