@@ -121,10 +121,10 @@ export class LabWorkflowMockService {
     return `${prefix}-${stamp}-${random}`;
   }
 
-  createVisit(patient: {id:string; firstName:string; lastName:string; ageYears?:string; gender?:string; mobile?:string; refDoctor?:string}): MockVisit {
+  createVisit(patient: {id:string; firstName:string; lastName:string; ageYears?:string; gender?:string; mobile?:string; refDoctor?:string}, persistedVisitId?: string): MockVisit {
     const current = this.state();
     const visit: MockVisit = {
-      id: this.id('VIS'), patientId: patient.id,
+      id: persistedVisitId ?? this.id('VIS'), patientId: patient.id,
       patientName: `${patient.firstName} ${patient.lastName}`.trim(),
       ageYears: patient.ageYears, gender: patient.gender, mobile: patient.mobile, refDoctor: patient.refDoctor,
       createdAt: new Date().toISOString(), status: 'registered'
