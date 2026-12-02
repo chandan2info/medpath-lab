@@ -1,0 +1,10 @@
+package com.medpath.lis.auth.api.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
+
+public record SetupRequest(
+        @NotBlank @Size(min = 3, max = 40) String username,
+        @NotBlank @Size(min = 2, max = 80) String displayName,
+        @NotBlank @Size(min = 12, max = 128) String password
+) {}
