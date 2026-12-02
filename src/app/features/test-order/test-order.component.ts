@@ -1,5 +1,5 @@
 // Test selection page. Each catalogue tab switches the content shown in the list.
-import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, ElementRef, ViewChild, HostListener, DestroyRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, computed, effect, inject, OnInit, ElementRef, ViewChild, HostListener, DestroyRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TitleCasePipe, DatePipe } from '@angular/common';
@@ -50,10 +50,11 @@ export class TestOrderComponent implements OnInit {
   feedbackMessage = signal('');
   feedbackKind = signal<'warning' | 'success' | 'error'>('warning');
   draftsOpen = signal(false);
-  autoSaveState = signal<'idle' | 'saved' | 'error'>('idle');
+  autoSaveState = signal<'idle' | 'saving' | 'saved' | 'error'>('idle');
   highlightedIndex = signal(-1);
 
   constructor() {
+    effect(() => this.autoSaveState.set(this.flow.draftSyncState()));
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const search = params.get('search');
       if (search) {
@@ -165,7 +166,7 @@ export class TestOrderComponent implements OnInit {
 
   isSelected(id: string): boolean { return this.flow.selectedIds().has(id); }
   toggle(test: LabTest): void {
-    try { this.flow.toggleTest(test.id); this.markAutoSaved(); }
+    try { this.flow.toggleTest(test.id); }
     catch (error) { this.autoSaveState.set('error'); this.showFeedback(error instanceof Error ? error.message : 'Autosave failed.', 'error'); }
   }
 
@@ -220,7 +221,6 @@ export class TestOrderComponent implements OnInit {
     for (const id of pkg.testIds) {
       if (!this.flow.selectedIds().has(id)) this.flow.toggleTest(id);
     }
-    this.markAutoSaved();
   }
 
   isPackageSelected(pkg: TestPackage): boolean {
