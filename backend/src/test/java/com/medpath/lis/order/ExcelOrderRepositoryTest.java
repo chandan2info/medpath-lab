@@ -1,12 +1,12 @@
 package com.medpath.lis.order;
 
-import com.medpath.lis.catalog.repository.ExcelTestCatalogRepository;
+import com.medpath.lis.catalog.repository.infrastructure.excel.ExcelTestCatalogRepository;
 import com.medpath.lis.order.domain.model.OrderPlacement;
-import com.medpath.lis.order.repository.ExcelOrderRepository;
+import com.medpath.lis.order.repository.infrastructure.excel.ExcelOrderRepository;
 import com.medpath.lis.patient.domain.model.PatientRegistration;
-import com.medpath.lis.patient.repository.ExcelPatientRepository;
+import com.medpath.lis.patient.repository.infrastructure.excel.ExcelPatientRepository;
 import com.medpath.lis.visit.domain.model.VisitRegistration;
-import com.medpath.lis.visit.repository.ExcelVisitRepository;
+import com.medpath.lis.visit.repository.infrastructure.excel.ExcelVisitRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
