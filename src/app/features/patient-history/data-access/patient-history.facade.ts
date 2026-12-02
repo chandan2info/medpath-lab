@@ -85,7 +85,9 @@ export class PatientHistoryFacade {
       .sort((a,b) => b.revision - a.revision)[0]).filter((value): value is NonNullable<typeof value> => !!value);
     const result = [...latestResults].sort((a,b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
     const reports = [...(item.reports ?? [])].sort((a,b) => b.createdAt.localeCompare(a.createdAt));
-    const report = reports[0];
+    const currentResultIds = new Set(latestResults.map(resultSet => resultSet.id));
+    const currentReports = reports.filter(report => currentResultIds.has(report.resultSetId));
+    const report = currentReports[0] ?? reports[0];
     const invoice = item.invoice;
     const tests = order.testIds.map(id => testNames.get(id) ?? id);
     const date = new Date(order.createdAt);
@@ -101,7 +103,8 @@ export class PatientHistoryFacade {
       value.classification === 'critical_low' || value.classification === 'critical_high'));
     const allApproved = latestResults.length > 0 && latestResults.length === specimens.length &&
       latestResults.every(resultSet => resultSet.status === 'approved');
-    const keyFinding = reports.length ? 'Report available'
+    const keyFinding = currentReports.length ? 'Report available'
+      : reports.length ? 'Previous report available — current results are not yet finalized'
       : latestResults.some(resultSet => resultSet.status === 'submitted') ? 'Awaiting result validation'
       : latestResults.some(resultSet => resultSet.status === 'returned') ? 'Results returned for correction'
       : allApproved ? 'Results validated — report not generated'
@@ -124,7 +127,7 @@ export class PatientHistoryFacade {
       dateValue, invoiceId: invoice?.invoiceNumber ?? order.orderCode, orderId: order.id,
       tests, refDoctor: visit?.referringDoctor || 'Not recorded', amount: order.totalPaise / 100,
       keyFinding, hasCritical,
-      resultStatus: reports.length || allApproved ? 'Completed' : 'Pending',
+      resultStatus: currentReports.length || allApproved ? 'Completed' : 'Pending',
       paymentStatus: invoice?.status === 'paid' ? 'Paid' : invoice?.status === 'partial' ? 'Partial' : 'Unpaid',
       reports: reports.length ? reports.map(report => ({
         name: tests.join(', '), status: report.status === 'finalized' ? 'Dispatched' as const : 'Generated' as const,
