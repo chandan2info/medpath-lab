@@ -1,0 +1,140 @@
+package com.medpath.lis.auth.service.impl;
+
+import com.medpath.lis.auth.constants.AuthConstants;
+import com.medpath.lis.auth.constants.UserRole;
+import com.medpath.lis.auth.domain.model.MedPathUser;
+import com.medpath.lis.auth.repository.UserRepository;
+import com.medpath.lis.auth.security.LocalTokenService;
+import com.medpath.lis.auth.service.StaffService;
+import com.medpath.lis.auth.validation.PasswordPolicyValidator;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+@Service
+public class StaffServiceImpl implements StaffService {
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+    private final PasswordPolicyValidator passwordValidator;
+    private final LocalTokenService tokenService;
+
+    public StaffServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                            PasswordPolicyValidator passwordValidator, LocalTokenService tokenService) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.passwordValidator = passwordValidator;
+        this.tokenService = tokenService;
+    }
+
+    @Override
+    public List<MedPathUser> findAll() {
+        return userRepository.findAll().stream()
+                .sorted(Comparator.comparing(MedPathUser::username))
+                .toList();
+    }
+
+    @Override
+    public synchronized MedPathUser create(String username, String displayName, String password, String role) {
+        String normalizedUsername = normalizeUsername(username);
+        validateRole(role);
+        passwordValidator.validate(password);
+        List<MedPathUser> users = userRepository.findAll();
+        if (users.stream().anyMatch(user -> user.username().equals(normalizedUsername))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with this username already exists.");
+        }
+        MedPathUser user = new MedPathUser(UUID.randomUUID(), normalizedUsername, displayName.trim(),
+                role, passwordEncoder.encode(password), true);
+        users.add(user);
+        userRepository.saveAll(users);
+        return user;
+    }
+
+    @Override
+    public synchronized MedPathUser updateRole(UUID userId, String role, MedPathUser actor) {
+        validateRole(role);
+        MedPathUser target = findById(userId);
+        if (target.id().equals(actor.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot change your own administrator role.");
+        }
+        List<MedPathUser> users = userRepository.findAll();
+        if (isLastEnabledAdministrator(users, target)
+                && !AuthConstants.ADMINISTRATOR_ROLE.equals(role)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "At least one enabled administrator must remain.");
+        }
+        MedPathUser updated = new MedPathUser(target.id(), target.username(), target.displayName(),
+                role, target.passwordHash(), target.enabled());
+        replace(users, updated);
+        userRepository.saveAll(users);
+        tokenService.revokeAllForUser(userId);
+        return updated;
+    }
+
+    @Override
+    public synchronized MedPathUser updateStatus(UUID userId, boolean enabled, MedPathUser actor) {
+        MedPathUser target = findById(userId);
+        if (target.id().equals(actor.id()) && !enabled) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot disable your own account.");
+        }
+        List<MedPathUser> users = userRepository.findAll();
+        if (!enabled && isLastEnabledAdministrator(users, target)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "At least one enabled administrator must remain.");
+        }
+        MedPathUser updated = new MedPathUser(target.id(), target.username(), target.displayName(),
+                target.role(), target.passwordHash(), enabled);
+        replace(users, updated);
+        userRepository.saveAll(users);
+        if (!enabled) tokenService.revokeAllForUser(userId);
+        return updated;
+    }
+
+    @Override
+    public synchronized void resetPassword(UUID userId, String password, MedPathUser actor) {
+        MedPathUser target = findById(userId);
+        if (target.id().equals(actor.id())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Use the signed-in account password workflow for your own password.");
+        }
+        passwordValidator.validate(password);
+        List<MedPathUser> users = userRepository.findAll();
+        MedPathUser updated = new MedPathUser(target.id(), target.username(), target.displayName(),
+                target.role(), passwordEncoder.encode(password), target.enabled());
+        replace(users, updated);
+        userRepository.saveAll(users);
+        tokenService.revokeAllForUser(userId);
+    }
+
+    private MedPathUser findById(UUID userId) {
+        return userRepository.findAll().stream().filter(user -> user.id().equals(userId)).findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff account was not found."));
+    }
+
+    private boolean isLastEnabledAdministrator(List<MedPathUser> users, MedPathUser target) {
+        return target.enabled() && AuthConstants.ADMINISTRATOR_ROLE.equals(target.role())
+                && users.stream().filter(MedPathUser::enabled)
+                .filter(user -> AuthConstants.ADMINISTRATOR_ROLE.equals(user.role())).count() <= 1;
+    }
+
+    private void replace(List<MedPathUser> users, MedPathUser updated) {
+        int index = -1;
+        for (int i = 0; i < users.size(); i++) {
+            if (users.get(i).id().equals(updated.id())) { index = i; break; }
+        }
+        if (index < 0) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Staff account was not found.");
+        users.set(index, updated);
+    }
+
+    private void validateRole(String role) {
+        if (!UserRole.isSupported(role)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported staff role.");
+        }
+    }
+
+    private String normalizeUsername(String username) {
+        return username.trim().toLowerCase(Locale.ROOT);
+    }
+}
