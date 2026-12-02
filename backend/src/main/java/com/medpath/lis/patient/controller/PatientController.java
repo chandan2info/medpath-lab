@@ -37,8 +37,9 @@ public class PatientController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('PATIENT_REGISTER')")
-    public ApiEnvelope<PatientDto> create(@Valid @RequestBody CreatePatientRequest request) {
-        return ApiEnvelope.of(patients.create(request));
+    public ApiEnvelope<PatientDto> create(@Valid @RequestBody CreatePatientRequest request,
+            @RequestHeader("Idempotency-Key") String idempotencyKey) {
+        return ApiEnvelope.of(patients.create(request, idempotencyKey));
     }
 
     @PatchMapping("/{id}")
