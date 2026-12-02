@@ -82,4 +82,49 @@ class ExcelOrderRepositoryTest {
         assertThrows(ExcelOrderRepository.InvalidOrderException.class,
                 () -> orders.create(new OrderPlacement(visit.id(), List.of("CBC"), "routine", 20001)));
     }
+    
+    @Test
+    void persistsUpdatesConfirmsCancelsAndDeletesExcelDrafts() {
+        ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
+        var patient = patients.create(new PatientRegistration("Asha","Sharma","1990-04-12","female",
+                "9876543210","","",""));
+        ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patients);
+        var visit = visits.create(new VisitRegistration(patient.id(),"Walk-in","","","At lab counter",
+                "","","","","",""));
+        ExcelOrderRepository orders = new ExcelOrderRepository(tempDirectory.toString(), visits,
+                new ExcelTestCatalogRepository(tempDirectory.toString()));
+
+        var draft = orders.createDraft(new OrderPlacement(visit.id(), List.of("CBC"), "routine", 0), "draft-create");
+        assertEquals("draft", draft.status());
+        var updated = orders.updateDraft(draft.id(),
+                new OrderPlacement(visit.id(), List.of("CBC", "ESR"), "urgent", 1000), draft.version(), "draft-update");
+        assertEquals(2, updated.testIds().size());
+        assertEquals(2, updated.version());
+
+        var confirmed = orders.changeStatus(updated.id(), "placed", updated.version(), "draft-confirm", "");
+        assertEquals("placed", confirmed.status());
+        var cancelled = orders.changeStatus(confirmed.id(), "cancelled", confirmed.version(), "draft-cancel", "Patient requested cancellation");
+        assertEquals("cancelled", cancelled.status());
+        assertTrue(orders.findById(cancelled.id()).isPresent());
+    }
+
+    @Test
+    void deletesOnlyDraftOrdersAndChecksVersion() {
+        ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
+        var patient = patients.create(new PatientRegistration("Asha","Sharma","1990-04-12","female",
+                "9876543210","","",""));
+        ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patients);
+        var visit = visits.create(new VisitRegistration(patient.id(),"Walk-in","","","At lab counter",
+                "","","","","",""));
+        ExcelOrderRepository orders = new ExcelOrderRepository(tempDirectory.toString(), visits,
+                new ExcelTestCatalogRepository(tempDirectory.toString()));
+
+        var draft = orders.createDraft(new OrderPlacement(visit.id(), List.of("CBC"), "routine", 0), "draft-delete");
+        assertThrows(ExcelOrderRepository.InvalidOrderException.class,
+                () -> orders.deleteDraft(draft.id(), draft.version() + 1));
+        assertTrue(orders.deleteDraft(draft.id(), draft.version()));
+        assertTrue(orders.findById(draft.id()).isEmpty());
+    }
+
+
 }
