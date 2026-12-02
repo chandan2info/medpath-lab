@@ -9,6 +9,10 @@ import com.medpath.lis.order.model.dto.CreateOrderRequest;
 import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.order.model.dto.OrderReviewDto;
 import com.medpath.lis.order.service.OrderService;
+import com.medpath.lis.catalog.service.TestCatalogService;
+import com.medpath.lis.catalog.domain.model.TestDefinition;
+import java.util.ArrayList;
+import java.util.List;
 import com.medpath.lis.common.exception.ResourceNotFoundException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -19,7 +23,8 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/orders")
 public class OrderController {
     private final OrderService orders;
-    public OrderController(OrderService orders) { this.orders = orders; }
+    private final TestCatalogService catalog;
+    public OrderController(OrderService orders, TestCatalogService catalog) { this.orders = orders; this.catalog = catalog; }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -64,7 +69,22 @@ public class OrderController {
     public ApiEnvelope<OrderReviewDto> review(@PathVariable String orderId) {
         OrderDto order = toDto(orders.findById(orderId).orElseThrow(
                 () -> new ResourceNotFoundException("Order not found: " + orderId)));
-        return ApiEnvelope.of(new OrderReviewDto(order, java.util.List.of()));
+        List<OrderReviewDto.ReviewAlertDto> alerts = new ArrayList<>();
+        for (TestDefinition test : catalog.findActive()) {
+            if (!order.testIds().contains(test.id())) continue;
+            String preparation = test.preparation();
+            if (preparation != null && !preparation.isBlank() && !"None".equalsIgnoreCase(preparation.trim())) {
+                boolean fasting = preparation.toLowerCase(java.util.Locale.ROOT).contains("fasting");
+                alerts.add(new OrderReviewDto.ReviewAlertDto(
+                        "preparation-" + test.id(), fasting ? "action" : "warning",
+                        test.name() + ": " + preparation, false));
+            }
+        }
+        if ("stat".equals(order.priority())) {
+            alerts.add(new OrderReviewDto.ReviewAlertDto("stat-processing", "action",
+                    "STAT processing selected. Prioritize this order for immediate processing.", false));
+        }
+        return ApiEnvelope.of(new OrderReviewDto(order, alerts));
     }
 
     @DeleteMapping("/{orderId}")
