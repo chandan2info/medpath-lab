@@ -1,4 +1,4 @@
-import { Component, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { UserSessionService } from '../../core/services/user-session.service';
@@ -15,12 +15,24 @@ const REMEMBERED_USERNAME_KEY = 'medpath.lis.rememberedUsername';
     templateUrl: './lis-landing.component.html',
     styleUrl: './lis-landing.component.css',
 })
-export class LisLandingComponent {
+export class LisLandingComponent implements OnInit {
   private readonly themeService = inject(ThemeService);
 
   username = '';
   password = '';
   remember = false;
+  displayName = '';
+  confirmPassword = '';
+  setupRequired = signal<boolean | null>(null);
+  setupStatusLoading = signal(true);
+  setupStatusError = signal(false);
+  setupError = signal(false);
+  setupErrorMessage = signal('Unable to complete administrator setup. Please try again.');
+  setupLoading = signal(false);
+  setupUsernameError = signal(false);
+  displayNameError = signal(false);
+  setupPasswordError = signal(false);
+  confirmPasswordError = signal(false);
   showPw   = signal(false);
   loginError = signal(false);
   loginErrorMessage = signal('Invalid username or password.');
@@ -66,6 +78,54 @@ export class LisLandingComponent {
     if (rememberedUsername) {
       this.username = rememberedUsername;
       this.remember = true;
+    }
+  }
+
+  ngOnInit(): void {
+    void this.loadSetupStatus();
+  }
+
+  async loadSetupStatus(): Promise<void> {
+    this.setupStatusLoading.set(true);
+    this.setupStatusError.set(false);
+    try {
+      this.setupRequired.set(await this.session.checkInitialSetup());
+    } catch {
+      this.setupRequired.set(null);
+      this.setupStatusError.set(true);
+    } finally {
+      this.setupStatusLoading.set(false);
+    }
+  }
+
+  async setupInitialAdministrator(): Promise<void> {
+    const usernameInvalid = this.username.trim().length < 3 || this.username.trim().length > 40;
+    const displayNameInvalid = this.displayName.trim().length < 2 || this.displayName.trim().length > 80;
+    const passwordInvalid = this.password.length < 12 || this.password.length > 128;
+    const confirmationInvalid = this.confirmPassword !== this.password || this.confirmPassword.length === 0;
+    this.setupUsernameError.set(usernameInvalid);
+    this.displayNameError.set(displayNameInvalid);
+    this.setupPasswordError.set(passwordInvalid);
+    this.confirmPasswordError.set(confirmationInvalid);
+    if (usernameInvalid || displayNameInvalid || passwordInvalid || confirmationInvalid || this.setupLoading()) return;
+
+    this.setupError.set(false);
+    this.setupLoading.set(true);
+    try {
+      await this.session.setupInitialAdministrator(this.username, this.displayName, this.password);
+      await this.router.navigate(['/dashboard/home']);
+    } catch (error: any) {
+      const status = error?.status;
+      this.setupErrorMessage.set(
+        status === 0 ? 'Unable to reach the MedPath server. Check the connection and try again.'
+          : status === 409 ? 'Administrator setup has already been completed. Refreshing setup status…'
+          : status === 400 ? 'Please check the details. Username, display name or password may not meet the requirements.'
+          : 'Administrator setup failed. Please try again or contact support.'
+      );
+      this.setupError.set(true);
+      if (status === 409) await this.loadSetupStatus();
+    } finally {
+      this.setupLoading.set(false);
     }
   }
 
