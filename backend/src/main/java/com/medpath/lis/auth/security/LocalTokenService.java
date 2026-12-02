@@ -1,7 +1,9 @@
 package com.medpath.lis.auth.security;
 
+import com.medpath.lis.auth.constants.AuthConstants;
 import com.medpath.lis.auth.domain.model.MedPathUser;
-
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
@@ -12,8 +14,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 
 @Service
 public class LocalTokenService {
@@ -51,6 +51,13 @@ public class LocalTokenService {
     public void revokeAllForUser(UUID userId) {
         sessions.entrySet().removeIf(entry -> entry.getValue().user().id().equals(userId));
         log.info("Revoked active sessions for userId={}", userId);
+    }
+
+    public void revokeAllForNonAdministrators() {
+        int before = sessions.size();
+        sessions.entrySet().removeIf(entry ->
+                !AuthConstants.ADMINISTRATOR_ROLE.equals(entry.getValue().user().role()));
+        log.info("Revoked non-administrator sessions: count={}", before - sessions.size());
     }
 
     public void revoke(String token) {
