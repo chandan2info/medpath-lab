@@ -14,7 +14,6 @@ import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade
 import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
 import { ResultFlag, Sample } from '../../shared/models/lis.models';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
-import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
 import { ResultEntryFacade, MockOrderedTest, MockParameter, NoteDraft, NotificationDraft, TestFilter, TestStatus, flagFromValue } from '../results/data-access/result-entry.facade';
 
 const EMPTY_ORDERED_TEST: MockOrderedTest = {
@@ -38,7 +37,6 @@ export class ResultEntryComponent implements OnInit {
   protected readonly flow = inject(PatientFlowFacade);
   private readonly sampleSvc = inject(SampleTrackingFacade);
   private readonly resultData = inject(ResultEntryFacade);
-  private readonly workflowStore = inject(LabWorkflowFacade);
 
   readonly isQueueView = computed(() => !this.sampleId());
   readonly queueSearch = signal('');
@@ -94,13 +92,11 @@ export class ResultEntryComponent implements OnInit {
   });
 
   private queueState(sample: Sample, workflowStatus?: string): ResultQueueState {
-    const resultStatus = this.workflowStore.results().find(result => result.sampleId === sample.id)?.status;
-    const reportStatus = this.workflowStore.reports().find(report => report.sampleId === sample.id)?.status;
-    if (resultStatus === 'rejected') return 'RETURNED';
-    if (resultStatus === 'awaiting-validation') return 'VALIDATION';
-    if (resultStatus === 'validated') return reportStatus === 'dispatched' ? 'DISPATCHED' : reportStatus === 'generated' ? 'REPORT_READY' : 'VALIDATED';
-    if (workflowStatus === 'SUBMITTED_FOR_VALIDATION') return 'VALIDATION';
-    if (workflowStatus === 'DRAFT') return 'DRAFT';
+    const saved = this.resultData.getSavedRecord(sample.id);
+    if (saved?.resultStatus === 'returned') return 'RETURNED';
+    if (saved?.resultStatus === 'submitted' || saved?.workflowStatus === 'SUBMITTED_FOR_VALIDATION') return 'VALIDATION';
+    if (saved?.resultStatus === 'approved') return 'VALIDATED';
+    if (saved?.resultStatus === 'draft' || workflowStatus === 'DRAFT') return 'DRAFT';
     return sample.status === 'ready' || sample.status === 'critical' ? 'READY' : 'NOT_READY';
   }
 
@@ -134,8 +130,7 @@ export class ResultEntryComponent implements OnInit {
   readonly correctionNote = computed(() => {
     const sampleId = this.sampleId();
     if (!sampleId) return '';
-    const result = this.workflowStore.results().find(item => item.sampleId === sampleId && item.status === 'rejected');
-    return result?.reviewNote ?? '';
+    return this.resultData.getSavedRecord(sampleId)?.reviewNote ?? '';
   });
   readonly collectedLabel = computed(() => {
     const collectedAt = this.sample()?.collectedAt?.trim();
@@ -221,7 +216,7 @@ export class ResultEntryComponent implements OnInit {
   readonly notificationDraft = signal<NotificationDraft | null>(null);
   readonly showCriticalDetails = signal(false);
   readonly showDemoNotice = signal(false);
-  readonly demoNoticeMessage = signal('Mock workflow action saved locally for this sample. Backend API is not connected yet.');
+  readonly demoNoticeMessage = signal('Result workflow actions are saved to the local result workbook.');
   readonly demoSavedState = signal<'idle' | 'unsaved'>('idle');
   readonly expandedRight = signal(true);
 
@@ -281,8 +276,7 @@ export class ResultEntryComponent implements OnInit {
     if(!routeSampleId) return;
     const sample=this.sample();
     if(!sample){this.router.navigate(['/dashboard/tracking']);return;}
-    const returnedForCorrection = this.workflowStore.results().some(result => result.sampleId === sample.id && result.status === 'rejected');
-    if(sample.status !== 'ready' && sample.status !== 'critical' && !returnedForCorrection){
+    if(sample.status !== 'ready' && sample.status !== 'critical'){
       this.router.navigate(['/dashboard/tracking']);
       return;
     }
@@ -301,31 +295,34 @@ export class ResultEntryComponent implements OnInit {
   }
 
   private persistResults(submit=false):void {
-    const sampleId=this.sample()?.id;if(!sampleId)return;
-    const record={sampleId,tests:this.tests(),workflowStatus:'DRAFT' as const,updatedAt:new Date().toISOString()};
+    const sampleId=this.sample()?.id;
+    if(!sampleId)return;
+    const existing=this.resultData.getSavedRecord(sampleId);
+    const record={
+      sampleId,
+      resultSetId:existing?.resultSetId,
+      revision:existing?.revision,
+      version:existing?.version,
+      resultStatus:existing?.resultStatus,
+      reviewNote:existing?.reviewNote,
+      tests:this.tests(),
+      workflowStatus:'DRAFT' as const,
+      updatedAt:new Date().toISOString(),
+    };
     const request=submit?this.resultData.submitForValidation(record):this.resultData.saveDraft(record);
     request.subscribe({
       next:()=>{
-        const values = Object.fromEntries(this.tests().flatMap(test => test.parameters.map(parameter => [`${test.id}.${parameter.id}`, parameter.value])));
-        try {
-          const parameterLabels = Object.fromEntries(this.tests().flatMap(test => test.parameters.map(parameter => [`${test.id}.${parameter.id}`, parameter.name])));
-          const parameterDetails = Object.fromEntries(this.tests().flatMap(test => test.parameters.map(parameter => [`${test.id}.${parameter.id}`, {
-            unit: parameter.unit, range: parameter.range, flag: parameter.flag, method: parameter.method,
-          }])));
-          this.workflowStore.saveResults(sampleId, values, parameterLabels, parameterDetails);
-          if (submit) {
-            this.workflowStore.submitResults(sampleId);
-            this.showDemoNotice.set(false);
-            this.showSubmissionDialog.set(true);
-          }
-          this.demoSavedState.set('idle');
-        } catch (error) {
-          this.demoSavedState.set('unsaved');
-          this.demoNoticeMessage.set(error instanceof Error ? error.message : 'Unable to update workflow status.');
-          this.showDemoNotice.set(true);
+        this.demoSavedState.set('idle');
+        if(submit){
+          this.showDemoNotice.set(false);
+          this.showSubmissionDialog.set(true);
         }
       },
-      error:()=>{this.demoSavedState.set('unsaved');this.demoNoticeMessage.set('Unable to save results. Please retry.');this.showDemoNotice.set(true);}
+      error:error=>{
+        this.demoSavedState.set('unsaved');
+        this.demoNoticeMessage.set(error instanceof Error ? error.message : 'Unable to save results to the local result workbook. Please retry.');
+        this.showDemoNotice.set(true);
+      }
     });
   }
   previousTest(): void {
@@ -429,7 +426,7 @@ export class ResultEntryComponent implements OnInit {
     this.moreMenuId.set(null);
   }
   clearResult(parameter: MockParameter): void {
-    const confirmed = window.confirm(`Clear the result for "${parameter.name}"? This demo action only changes local mock data.`);
+    const confirmed = window.confirm(`Clear the result for "${parameter.name}"? This action clears the current unsaved result value.`);
     if (!confirmed) return;
     this.updateParameter(parameter.id, { value: '' });
     this.persistResults();
@@ -446,30 +443,12 @@ export class ResultEntryComponent implements OnInit {
   closeNotification(): void { this.showNotificationDialog.set(false); }
   updateRecipient(value: string): void { this.notificationDraft.update(d => d ? {...d, recipient:value}:null); }
   confirmNotificationDemo(): void {
-    const draft=this.notificationDraft();
-    const sampleId=this.sample()?.id;
-    const parameter=this.tests().flatMap(test=>test.parameters).find(item=>item.id===draft?.parameterId);
-    if(draft&&sampleId&&parameter){
-      this.resultData.recordNotification({
-        sampleId,
-        tests:this.tests(),
-        workflowStatus:'DRAFT',
-        updatedAt:new Date().toISOString(),
-      },{
-        parameterId:parameter.id,
-        parameterName:parameter.name,
-        value:parameter.value,
-        unit:parameter.unit,
-        recipient:draft.recipient,
-        channel:draft.channel,
-      }).subscribe({error:()=>{this.demoNoticeMessage.set('Unable to record notification. Please retry.');this.showDemoNotice.set(true);}});
-    }
     this.showNotificationDialog.set(false);
     this.notificationDraft.set(null);
-    this.demoNoticeMessage.set('Critical result notification recorded locally for this sample.');
+    this.demoNoticeMessage.set('Critical-result notification delivery is not connected yet. The result itself remains saved in the local result workbook.');
     this.showDemoNotice.set(true);
   }
-  saveDraft(): void { this.persistResults(); this.demoSavedState.set('idle'); this.demoNoticeMessage.set('Result draft saved locally for this sample.'); this.showDemoNotice.set(true); }
+  saveDraft(): void { this.persistResults(); this.demoNoticeMessage.set('Result draft saved to the local result workbook.'); this.showDemoNotice.set(true); }
   validateDemo(): void {
     const incomplete=this.tests().filter(test=>test.parameters.some(parameter=>!parameter.value.trim()));
     if(incomplete.length){this.demoNoticeMessage.set('Complete all required parameters before submitting for validation.');this.showDemoNotice.set(true);return;}
@@ -479,28 +458,6 @@ export class ResultEntryComponent implements OnInit {
   goToValidationQueue(): void {
     this.showSubmissionDialog.set(false);
     this.router.navigate(['/dashboard/validation']);
-  }
-  submitReviewDemo(): void {
-    const sampleId = this.sample()?.id;
-    if (!sampleId) return;
-    try {
-      this.workflowStore.reviewResults(sampleId, 'Demo Pathologist', true, 'Approved in local mock validation workflow.');
-      this.demoNoticeMessage.set('Results validated locally. The report can now be generated.');
-    } catch (error) {
-      this.demoNoticeMessage.set(error instanceof Error ? error.message : 'Unable to validate results.');
-    }
-    this.showDemoNotice.set(true);
-  }
-  finalizeDemo(): void {
-    const sampleId = this.sample()?.id;
-    if (!sampleId) return;
-    try {
-      const report = this.workflowStore.generateReport(sampleId);
-      this.demoNoticeMessage.set(`Report ${report.id} generated from validated results.`);
-    } catch (error) {
-      this.demoNoticeMessage.set(error instanceof Error ? error.message : 'Unable to generate report.');
-    }
-    this.showDemoNotice.set(true);
   }
   toggleCriticalDetails(): void { this.showCriticalDetails.update(v => !v); }
 }

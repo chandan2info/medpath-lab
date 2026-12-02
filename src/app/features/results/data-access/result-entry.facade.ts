@@ -240,7 +240,8 @@ export class ResultEntryFacade {
       parameters: test.parameters.map(parameter => ({
         ...parameter, value: '', flag: 'unavailable',
         // Do not pre-populate synthetic demo results or treat demo reference intervals as clinical values.
-        range: parameter.range || 'Not configured',
+        range: 'Not configured', method: 'Not configured', previousValue: undefined,
+        note: undefined, criticalLow: undefined, criticalHigh: undefined,
       })),
     }));
   }
