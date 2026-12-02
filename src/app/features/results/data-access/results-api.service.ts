@@ -6,6 +6,7 @@ import { IdempotencyKeyService } from '../../../core/http/idempotency-key.servic
 import { ApiUrlService } from '../../../core/http/api-url.service';
 
 export interface ResultValueDto {
+  id?: string;
   analyteId: string;
   valueKind: 'numeric' | 'text' | 'boolean' | 'coded';
   valueNumeric?: number;
@@ -24,10 +25,15 @@ export interface ResultSetDto {
   status: 'draft' | 'submitted' | 'approved' | 'returned' | 'superseded';
   version: number;
   values: ResultValueDto[];
+  createdAt?: string;
+  updatedAt?: string;
+  submittedAt?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewNote?: string;
 }
 
 export interface SaveResultDraftRequestDto {
-  expectedVersion?: number;
   values: ResultValueDto[];
 }
 
@@ -47,14 +53,13 @@ export class ResultsApiService {
     );
   }
 
-  saveDraft(specimenId: string, request: SaveResultDraftRequestDto): Observable<ApiEnvelope<ResultSetDto>> {
-    const headers = request.expectedVersion === undefined ? undefined : { 'If-Match': `"${request.expectedVersion}"` };
+  saveDraft(specimenId: string, request: SaveResultDraftRequestDto, expectedVersion?: number): Observable<ApiEnvelope<ResultSetDto>> {
+    const headers = expectedVersion === undefined ? undefined : { 'If-Match': `"${expectedVersion}"` };
     return this.http.put<ApiEnvelope<ResultSetDto>>(
       this.urls.endpoint(`results/workspaces/${encodeURIComponent(specimenId)}/draft`), request,
       headers ? { headers } : {},
     );
   }
-
   submit(resultSetId: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<ResultSetDto>> {
     return this.http.post<ApiEnvelope<ResultSetDto>>(this.urls.endpoint(`results/${encodeURIComponent(resultSetId)}/submit`), {}, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },

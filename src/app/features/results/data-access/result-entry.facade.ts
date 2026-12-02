@@ -200,9 +200,8 @@ export class ResultEntryFacade {
 
   saveDraft(record: ResultEntryRecord): Observable<ResultEntryRecord> {
     return this.api.saveDraft(record.sampleId, {
-      expectedVersion: record.version,
       values: this.toValues(record.tests),
-    }).pipe(
+    }, record.version).pipe(
       map(response => this.fromDto(record.sampleId, record.tests, response.data)),
       tap(saved => this.cache.set(record.sampleId, saved)),
     );
