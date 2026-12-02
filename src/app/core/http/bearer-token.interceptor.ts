@@ -1,11 +1,13 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
+import { Router } from '@angular/router';
 import { catchError, throwError } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { AuthTokenService } from '../services/auth-token.service';
 
 export const bearerTokenInterceptor: HttpInterceptorFn = (request, next) => {
   const tokenStore = inject(AuthTokenService);
+  const router = inject(Router);
   const token = tokenStore.get();
   const apiBase = new URL(environment.apiUrl, typeof location !== 'undefined' ? location.origin : 'http://localhost');
   const requestUrl = new URL(request.url, apiBase);
@@ -15,8 +17,9 @@ export const bearerTokenInterceptor: HttpInterceptorFn = (request, next) => {
     : request;
 
   return next(outgoing).pipe(catchError(error => {
-    if (error instanceof HttpErrorResponse && error.status === 401 && isApiRequest) {
+    if (error instanceof HttpErrorResponse && error.status === 401 && isApiRequest && token) {
       tokenStore.invalidate();
+      void router.navigateByUrl('/lis-home');
     }
     return throwError(() => error);
   }));
