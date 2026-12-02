@@ -16,7 +16,7 @@ public class BillingServiceImpl implements BillingService {
     public BillingServiceImpl(BillingRepository repository) { this.repository = repository; }
 
     @Override public InvoiceDto issueInvoice(String orderId) { return repository.issueInvoice(orderId); }
-    @Override public InvoiceDto findInvoice(String id) { return repository.findInvoice(id).orElseThrow(BillingRepository.InvoiceNotFoundException::new); }
+    @Override public InvoiceDto findInvoice(String id) { return repository.findInvoice(id).orElseThrow(BillingService.InvoiceNotFoundException::new); }
     @Override public InvoiceDto recordPayment(String invoiceId, CreatePaymentRequest request, String key) { return repository.recordPayment(invoiceId, request, key); }
     @Override public List<PaymentDto> paymentHistory(String invoiceId) { return repository.paymentHistory(invoiceId); }
 }

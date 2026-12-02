@@ -31,7 +31,7 @@ public class BillingController {
     @GetMapping("/invoices/{invoiceId}")
     @PreAuthorize("hasAuthority('BILLING_READ')")
     public ApiEnvelope<InvoiceDto> getInvoice(@PathVariable String invoiceId){
-        return ApiEnvelope.of(billing.findInvoice(invoiceId).orElseThrow(BillingService.UnknownInvoiceException::new));
+        return ApiEnvelope.of(billing.findInvoice(invoiceId));
     }
 
     @PostMapping("/invoices/{invoiceId}/payments")
