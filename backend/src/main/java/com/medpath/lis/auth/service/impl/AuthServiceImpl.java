@@ -96,7 +96,8 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthService.UserProfile currentUser(MedPathUser user) {
-        return new AuthService.UserProfile(user.id().toString(), user.username(), user.displayName(), user.role(),\n                RolePermissions.forRole(user.role()).stream().map(Enum::name).sorted().toList());
+        return new AuthService.UserProfile(user.id().toString(), user.username(), user.displayName(), user.role(),
+                RolePermissions.forRole(user.role()).stream().map(Enum::name).sorted().toList());
     }
 
     private AuthService.AuthSession createSession(MedPathUser user) {
