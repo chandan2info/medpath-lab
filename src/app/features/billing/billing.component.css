@@ -3514,3 +3514,34 @@ select.settlement-input {
     padding: 8px 10px max(8px, env(safe-area-inset-bottom, 0px)) !important;
   }
 }
+
+
+/* Mobile Billing — Tests Ordered must grow with its rows. Keep vertical
+   scrolling on the page (not inside this card), avoiding nested swipe traps. */
+@media (max-width: 767px) {
+  .bill-main > [aria-label="Ordered tests"] {
+    display: flex !important;
+    flex-direction: column;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .bill-main > [aria-label="Ordered tests"] .tests-list {
+    display: flex;
+    flex-direction: column;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    overscroll-behavior: auto !important;
+    -webkit-overflow-scrolling: auto;
+    touch-action: pan-y;
+  }
+
+  .bill-main > [aria-label="Ordered tests"] .bill-test-row {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+}
