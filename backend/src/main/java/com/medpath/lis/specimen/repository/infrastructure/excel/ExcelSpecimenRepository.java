@@ -87,7 +87,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         long minimum=Math.min(10000,invoice.totalPaise());
         if(invoice.paidPaise()<minimum)throw new PaymentRequiredException();
         Set<String> completed=new HashSet<>();
-        request.checklist().stream().filter(ChecklistItemRequest::completed).map(ChecklistItemRequest::item).forEach(completed::add);
+        request.checklist().stream().filter(ChecklistCompletion::completed).map(ChecklistCompletion::item).forEach(completed::add);
         if(!completed.containsAll(REQUIRED_CHECKLIST))throw new InvalidSpecimenTransitionException("Complete all required collection checklist items before saving.");
         Instant collectedAt;
         try{collectedAt=Instant.parse(request.collectedAt());}

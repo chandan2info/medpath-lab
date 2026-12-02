@@ -7,8 +7,9 @@ import com.medpath.lis.order.domain.model.OrderPlacement;
 import com.medpath.lis.order.repository.ExcelOrderRepository;
 import com.medpath.lis.patient.domain.model.PatientRegistration;
 import com.medpath.lis.patient.repository.ExcelPatientRepository;
-import com.medpath.lis.specimen.model.dto.ChecklistItemRequest;
-import com.medpath.lis.specimen.model.dto.CreateCollectionRequest;
+import com.medpath.lis.specimen.domain.model.ChecklistCompletion;
+import com.medpath.lis.specimen.domain.model.SpecimenCollection;
+
 import com.medpath.lis.specimen.repository.ExcelSpecimenRepository;
 import com.medpath.lis.visit.domain.model.VisitRegistration;
 import com.medpath.lis.visit.repository.ExcelVisitRepository;
@@ -37,8 +38,8 @@ class ExcelSpecimenRepositoryTest {
         var invoice = billing.issueInvoice(order.id());
         billing.recordPayment(invoice.id(), new PaymentRecording(10000, "cash", ""), "pay-1");
         ExcelSpecimenRepository specimens = new ExcelSpecimenRepository(tempDirectory.toString(), orders, catalog, patients, billing);
-        var request = new CreateCollectionRequest(order.id(), Instant.now().toString(), List.of(
-                new ChecklistItemRequest("identity", true), new ChecklistItemRequest("barcode", true),
+        var request = new SpecimenCollection(order.id(), Instant.now().toString(), List.of(
+                new ChecklistCompletion("identity", true), new ChecklistItemRequest("barcode", true),
                 new ChecklistItemRequest("mixed", true), new ChecklistItemRequest("sealed", true),
                 new ChecklistItemRequest("consent", true)), "", "Operator", "fasting", "Lab");
         var sample = specimens.collect(request, "collect-1").getFirst();
