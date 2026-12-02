@@ -47,11 +47,11 @@ export class TopbarComponent {
 
     const patients: SearchResult[] = this.patientApiResults();
     const currentPatient = this.flow.patient();
-    if (currentPatient && [currentPatient.firstName, currentPatient.lastName, currentPatient.id, currentPatient.mobile]
+    if (currentPatient && [currentPatient.firstName, currentPatient.lastName, currentPatient.patientCode ?? '', currentPatient.id, currentPatient.mobile]
       .some(value => value.toLowerCase().includes(query)) && !patients.some(item => item.id === currentPatient.id)) {
       patients.unshift({
-        id: currentPatient.id, kind: 'Patient', title: `${currentPatient.firstName} ${currentPatient.lastName}`,
-        subtitle: `${currentPatient.id} · ${currentPatient.mobile}`, route: '/dashboard/registration',
+        id: currentPatient.patientCode || currentPatient.id, kind: 'Patient', title: `${currentPatient.firstName} ${currentPatient.lastName}`,
+        subtitle: `${currentPatient.patientCode || currentPatient.id} · ${currentPatient.mobile}`, route: '/dashboard/registration',
       });
     }
 
@@ -95,7 +95,7 @@ export class TopbarComponent {
   private toSearchResult(patient: PatientDto): SearchResult {
     const name = `${patient.givenName} ${patient.familyName}`.trim();
     return {
-      id: patient.id,
+      id: patient.patientCode || patient.id,
       kind: 'Patient',
       title: name,
       subtitle: `${patient.patientCode} · ${patient.mobile || 'No mobile'}`,
