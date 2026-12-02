@@ -40,7 +40,7 @@
   <div class="sidebar-nav" role="list">
     @for (entry of nav; track $index) {
       @if (isSection(entry)) {
-        @if (!sidebar.collapsed()) {
+        @if (!sidebar.collapsed() && (entry.caption !== 'Administration' || session.hasPermission('STAFF_MANAGE'))) {
           <div class="nav-caption" role="presentation">{{ entry.caption }}</div>
         }
       } @else if (entry.label !== 'Staff Management' || session.hasPermission('STAFF_MANAGE')) {
