@@ -165,11 +165,13 @@ export class BillingComponent implements OnInit {
         const current = currentResponse.data;
         if (current.totalPaise !== Math.round(this.grandTotal() * 100)) {
           this.saving.set(false);
+          this.navigateAfterBilling = false;
           this.billingError.set('The order total has changed. Reload the invoice before taking payment.');
           return;
         }
         if (requestedPaidPaise < current.paidPaise) {
           this.saving.set(false);
+          this.navigateAfterBilling = false;
           this.billingError.set('Recorded payments cannot be reduced here. Use the payment reversal workflow.');
           return;
         }
@@ -198,12 +200,14 @@ export class BillingComponent implements OnInit {
           },
           error: error => {
             this.saving.set(false);
+          this.navigateAfterBilling = false;
             this.billingError.set(this.apiErrors.normalize(error).message);
           },
         });
       },
       error: error => {
         this.saving.set(false);
+          this.navigateAfterBilling = false;
         this.billingError.set(this.apiErrors.normalize(error).message);
       },
     });
