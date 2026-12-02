@@ -1,4 +1,4 @@
-package com.medpath.lis.specimen.model;
+package com.medpath.lis.specimen.model.dto;
 
 import java.util.Map;
 

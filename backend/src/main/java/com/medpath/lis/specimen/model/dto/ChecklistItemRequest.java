@@ -1,4 +1,4 @@
-package com.medpath.lis.specimen.model;
+package com.medpath.lis.specimen.model.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
