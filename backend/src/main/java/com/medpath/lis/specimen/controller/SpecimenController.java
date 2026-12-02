@@ -52,6 +52,13 @@ public class SpecimenController {
         return ApiEnvelope.of(specimens.transition(sampleId,"start-processing",parseVersion(ifMatch),key,""));
     }
 
+    @PostMapping("/{sampleId}/results-entered")
+    @PreAuthorize("hasAuthority('SAMPLE_PROCESS')")
+    public ApiEnvelope<SpecimenDto> resultsEntered(@PathVariable String sampleId,
+            @RequestHeader("If-Match") String ifMatch,@RequestHeader("Idempotency-Key") String key){
+        return ApiEnvelope.of(specimens.transition(sampleId,"results-entered",parseVersion(ifMatch),key,""));
+    }
+
     @PostMapping("/{sampleId}/reject")
     @PreAuthorize("hasAuthority('SAMPLE_COLLECT')")
     public ApiEnvelope<SpecimenDto> reject(@PathVariable String sampleId,@RequestBody Map<String,String> request,
