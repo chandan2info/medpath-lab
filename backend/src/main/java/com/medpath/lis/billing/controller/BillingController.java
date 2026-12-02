@@ -1,5 +1,8 @@
 package com.medpath.lis.billing.controller;
 
+import com.medpath.lis.billing.domain.model.Invoice;
+import com.medpath.lis.billing.domain.model.Payment;
+import com.medpath.lis.billing.domain.model.PaymentRecording;
 import com.medpath.lis.billing.model.dto.CreateInvoiceRequest;
 import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
 import com.medpath.lis.billing.model.dto.InvoiceDto;
@@ -16,32 +19,48 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/billing")
 public class BillingController {
     private final BillingService billing;
-    public BillingController(BillingService billing){this.billing=billing;}
+
+    public BillingController(BillingService billing) {
+        this.billing = billing;
+    }
 
     @PostMapping("/invoices")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('BILLING_CREATE')")
-    public ApiEnvelope<InvoiceDto> issueInvoice(@Valid @RequestBody CreateInvoiceRequest request){
-        return ApiEnvelope.of(billing.issueInvoice(request.orderId()));
+    public ApiEnvelope<InvoiceDto> issueInvoice(@Valid @RequestBody CreateInvoiceRequest request) {
+        return ApiEnvelope.of(toDto(billing.issueInvoice(request.orderId())));
     }
 
     @GetMapping("/invoices/{invoiceId}")
     @PreAuthorize("hasAuthority('BILLING_READ')")
-    public ApiEnvelope<InvoiceDto> getInvoice(@PathVariable String invoiceId){
-        return ApiEnvelope.of(billing.findInvoice(invoiceId));
+    public ApiEnvelope<InvoiceDto> getInvoice(@PathVariable String invoiceId) {
+        return ApiEnvelope.of(toDto(billing.findInvoice(invoiceId)));
     }
 
     @PostMapping("/invoices/{invoiceId}/payments")
     @PreAuthorize("hasAuthority('BILLING_CREATE')")
     public ApiEnvelope<InvoiceDto> recordPayment(@PathVariable String invoiceId,
             @Valid @RequestBody CreatePaymentRequest request,
-            @RequestHeader("Idempotency-Key") String idempotencyKey){
-        return ApiEnvelope.of(billing.recordPayment(invoiceId,request,idempotencyKey));
+            @RequestHeader("Idempotency-Key") String idempotencyKey) {
+        PaymentRecording recording = new PaymentRecording(
+                request.amountPaise(), request.method(), request.providerReference());
+        return ApiEnvelope.of(toDto(billing.recordPayment(invoiceId, recording, idempotencyKey)));
     }
 
     @GetMapping("/invoices/{invoiceId}/payments")
     @PreAuthorize("hasAuthority('BILLING_READ')")
-    public ApiEnvelope<PageResponse<PaymentDto>> paymentHistory(@PathVariable String invoiceId){
-        return ApiEnvelope.of(new PageResponse<>(billing.paymentHistory(invoiceId), ""));
+    public ApiEnvelope<PageResponse<PaymentDto>> paymentHistory(@PathVariable String invoiceId) {
+        return ApiEnvelope.of(new PageResponse<>(
+                billing.paymentHistory(invoiceId).stream().map(this::toDto).toList(), ""));
+    }
+
+    private InvoiceDto toDto(Invoice invoice) {
+        return new InvoiceDto(invoice.id(), invoice.invoiceNumber(), invoice.orderId(), invoice.currency(),
+                invoice.totalPaise(), invoice.paidPaise(), invoice.balancePaise(), invoice.status(), invoice.version());
+    }
+
+    private PaymentDto toDto(Payment payment) {
+        return new PaymentDto(payment.id(), payment.amountPaise(), payment.currency(), payment.method(),
+                payment.status(), payment.providerReference(), payment.recordedAt());
     }
 }
