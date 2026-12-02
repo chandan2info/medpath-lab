@@ -12,6 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -44,7 +45,7 @@ public class StaffServiceImpl implements StaffService {
         String normalizedUsername = normalizeUsername(username);
         validateRole(role);
         passwordValidator.validate(password);
-        List<MedPathUser> users = userRepository.findAll();
+        List<MedPathUser> users = new ArrayList<>(userRepository.findAll());
         if (users.stream().anyMatch(user -> user.username().equals(normalizedUsername))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with this username already exists.");
         }
