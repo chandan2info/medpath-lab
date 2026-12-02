@@ -4,7 +4,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medpath.lis.billing.model.dto.InvoiceDto;
 import com.medpath.lis.billing.repository.BillingRepository;
-import com.medpath.lis.catalog.model.dto.TestCatalogDto;
+import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.order.repository.OrderRepository;
@@ -49,7 +49,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     public synchronized CollectionPlanDto collectionPlan(String orderId){
         OrderDto order=orders.findById(orderId).orElseThrow(UnknownOrderException::new);
         List<CollectionRequirementDto> requirements=order.testIds().stream().map(id->{
-            TestCatalogDto test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
+            TestDefinition test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
             return new CollectionRequirementDto(test.id(),test.sampleType(),test.tubeType(),
                     List.of("identity","barcode","mixed","sealed","consent"));
         }).toList();

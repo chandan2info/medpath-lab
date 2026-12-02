@@ -5,7 +5,7 @@ import com.medpath.lis.visit.repository.VisitRepository;
 
 import com.medpath.lis.order.repository.OrderRepository;
 
-import com.medpath.lis.catalog.model.dto.TestCatalogDto;
+import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.order.model.dto.CreateOrderRequest;
 import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.visit.model.dto.VisitDto;
@@ -41,9 +41,9 @@ public class ExcelOrderRepository implements OrderRepository {
         VisitDto visit=visits.findById(request.visitId()).orElseThrow(()->new UnknownVisitException());
         List<String> ids=request.testIds().stream().map(String::trim).distinct().toList();
         if(ids.size()!=request.testIds().size()) throw new InvalidOrderException("Duplicate test IDs are not allowed.");
-        List<TestCatalogDto> tests=ids.stream().map(id->catalog.findById(id)
+        List<TestDefinition> tests=ids.stream().map(id->catalog.findById(id)
                 .orElseThrow(()->new UnknownTestException("Unknown or inactive test: "+id))).toList();
-        long subtotal=tests.stream().mapToLong(TestCatalogDto::pricePaise).sum();
+        long subtotal=tests.stream().mapToLong(TestDefinition::pricePaise).sum();
         if(request.discountPaise()>subtotal) throw new InvalidOrderException("Discount cannot exceed the order subtotal.");
         String priority=request.priority().trim().toLowerCase(Locale.ROOT);
         if(!Set.of("routine","urgent","stat").contains(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
