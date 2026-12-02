@@ -135,8 +135,8 @@ public class ExcelBillingRepository implements BillingRepository {
     private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}
     private String clean(String value){return value==null?"":value.trim();}
     private record WorkbookData(List<List<String>> invoices,List<List<String>> payments){}
-    public static class UnknownOrderException extends RuntimeException{public UnknownOrderException(){super("The test order does not exist.");}}
-    public static class UnknownInvoiceException extends RuntimeException{public UnknownInvoiceException(){super("The invoice does not exist.");}}
-    public static class InvalidPaymentException extends RuntimeException{public InvalidPaymentException(String message){super(message);}}
-    public static class BillingWorkbookException extends RuntimeException{public BillingWorkbookException(String message,Throwable cause){super(message,cause);}}
+    public static class UnknownOrderException extends com.medpath.lis.common.exception.ResourceNotFoundException{public UnknownOrderException(){super("The test order does not exist.");}}
+    public static class UnknownInvoiceException extends com.medpath.lis.common.exception.ResourceNotFoundException{public UnknownInvoiceException(){super("The invoice does not exist.");}}
+    public static class InvalidPaymentException extends com.medpath.lis.common.exception.BusinessValidationException{public InvalidPaymentException(String message){super(message);}}
+    public static class BillingWorkbookException extends com.medpath.lis.common.exception.LocalStorageException{public BillingWorkbookException(String message,Throwable cause){super(message,cause);}}
 }
