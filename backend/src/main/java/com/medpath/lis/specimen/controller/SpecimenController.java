@@ -1,15 +1,13 @@
 package com.medpath.lis.specimen.controller;
 
 import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.common.api.PageResponse;
 import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.service.SpecimenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/samples")
@@ -20,16 +18,16 @@ public class SpecimenController {
     @PostMapping("/collections")
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('SAMPLE_COLLECT')")
-    public ApiEnvelope<List<SpecimenDto>> collect(@Valid @RequestBody CreateCollectionRequest request,
+    public ApiEnvelope<java.util.List<SpecimenDto>> collect(@Valid @RequestBody CreateCollectionRequest request,
             @RequestHeader("Idempotency-Key") String idempotencyKey){
         return ApiEnvelope.of(specimens.collect(request,idempotencyKey));
     }
 
     @GetMapping("/queue")
     @PreAuthorize("hasAuthority('SAMPLE_READ')")
-    public ApiEnvelope<Map<String,Object>> queue(@RequestParam(required=false) String status,
+    public ApiEnvelope<PageResponse<SpecimenDto>> queue(@RequestParam(required=false) String status,
             @RequestParam(required=false) String priority,@RequestParam(required=false) String query){
-        return ApiEnvelope.of(Map.of("items",specimens.queue(status,priority,query),"nextCursor",""));
+        return ApiEnvelope.of(new PageResponse<>(specimens.queue(status,priority,query), ""));
     }
 
     @GetMapping("/{sampleId}")
@@ -61,23 +59,23 @@ public class SpecimenController {
 
     @PostMapping("/{sampleId}/reject")
     @PreAuthorize("hasAuthority('SAMPLE_COLLECT')")
-    public ApiEnvelope<SpecimenDto> reject(@PathVariable String sampleId,@RequestBody Map<String,String> request,
+    public ApiEnvelope<SpecimenDto> reject(@PathVariable String sampleId,@Valid @RequestBody SpecimenReasonRequest request,
             @RequestHeader("If-Match") String ifMatch,@RequestHeader("Idempotency-Key") String key){
-        return ApiEnvelope.of(specimens.transition(sampleId,"reject",parseVersion(ifMatch),key,request.get("reason")));
+        return ApiEnvelope.of(specimens.transition(sampleId,"reject",parseVersion(ifMatch),key,request.reason()));
     }
 
     @PostMapping("/{sampleId}/recollect")
     @PreAuthorize("hasAuthority('SAMPLE_COLLECT')")
-    public ApiEnvelope<SpecimenDto> recollect(@PathVariable String sampleId,@RequestBody Map<String,String> request,
+    public ApiEnvelope<SpecimenDto> recollect(@PathVariable String sampleId,@Valid @RequestBody SpecimenReasonRequest request,
             @RequestHeader("Idempotency-Key") String key){
         SpecimenDto current=specimens.findById(sampleId).orElseThrow(SpecimenService.SpecimenNotFoundException::new);
-        return ApiEnvelope.of(specimens.transition(sampleId,"recollect",current.version(),key,request.get("reason")));
+        return ApiEnvelope.of(specimens.transition(sampleId,"recollect",current.version(),key,request.reason()));
     }
 
     @GetMapping("/{sampleId}/events")
     @PreAuthorize("hasAuthority('SAMPLE_READ')")
-    public ApiEnvelope<Map<String,Object>> events(@PathVariable String sampleId){
-        return ApiEnvelope.of(Map.of("items",specimens.events(sampleId),"nextCursor",""));
+    public ApiEnvelope<PageResponse<SpecimenEventDto>> events(@PathVariable String sampleId){
+        return ApiEnvelope.of(new PageResponse<>(specimens.events(sampleId), ""));
     }
 
     @GetMapping("/{sampleId}/labels")
@@ -88,15 +86,17 @@ public class SpecimenController {
 
     @PostMapping("/{sampleId}/labels/reprints")
     @PreAuthorize("hasAuthority('SAMPLE_COLLECT')")
-    public ApiEnvelope<SpecimenLabelDto> reprint(@PathVariable String sampleId,@RequestBody Map<String,Object> request,
+    public ApiEnvelope<SpecimenLabelDto> reprint(@PathVariable String sampleId,
+            @Valid @RequestBody ReprintSpecimenLabelRequest request,
             @RequestHeader("Idempotency-Key") String key){
-        int version=((Number)request.getOrDefault("labelVersion",1)).intValue();
-        return ApiEnvelope.of(specimens.reprintLabel(sampleId,version,String.valueOf(request.getOrDefault("reason","")),key));
+        int version=request.labelVersion()==null?1:request.labelVersion();
+        String reason=request.reason()==null?"":request.reason();
+        return ApiEnvelope.of(specimens.reprintLabel(sampleId,version,reason,key));
     }
 
     private long parseVersion(String value){
         if(value==null||value.isBlank())throw new IllegalArgumentException("If-Match version is required.");
-        try{return Long.parseLong(value.replace("\"","").trim());}
+        try{return Long.parseLong(value.replace("\"", "").trim());}
         catch(NumberFormatException ex){throw new IllegalArgumentException("Invalid If-Match version.");}
     }
 }
