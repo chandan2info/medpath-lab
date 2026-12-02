@@ -331,6 +331,25 @@ export class PatientFlowFacade {
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
   }
 
+  /** Register the backend-confirmed order in the current UI projection. */
+  registerBackendOrder(order: { id: string; visitId: string; patientId: string; testIds: string[]; priority: Priority; subtotalPaise: number; discountPaise: number; totalPaise: number }): void {
+    const patient = this._patient();
+    if (!patient || patient.id !== order.patientId || this.activeVisitId() !== order.visitId) {
+      throw new Error('The returned order does not match the active patient visit.');
+    }
+    this.workflowStore.createOrder({
+      visitId: order.visitId,
+      patientId: order.patientId,
+      testIds: order.testIds,
+      priority: order.priority,
+      subtotal: order.subtotalPaise / 100,
+      discount: order.discountPaise / 100,
+      total: order.totalPaise / 100,
+    }, order.id);
+    this.activeOrderId.set(order.id);
+    this.persistActiveWorkflow();
+  }
+
   ensureWorkflowOrder(): string {
     const patient = this._patient();
     if (!patient) throw new Error('Register or select a patient before creating an order.');
