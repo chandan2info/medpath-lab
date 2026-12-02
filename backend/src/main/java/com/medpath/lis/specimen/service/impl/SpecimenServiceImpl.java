@@ -43,7 +43,10 @@ public class SpecimenServiceImpl implements SpecimenService {
         SpecimenLabel label = repository.label(id);
         return new SpecimenLabelDto(label.barcode(), label.labelVersion(), label.fields());
     }
-    @Override public Map<String, Object> reprintLabel(String id, int version, String reason, String key) { return repository.reprintLabel(id, version, reason, key); }
+    @Override public SpecimenLabelDto reprintLabel(String id, int version, String reason, String key) {
+        SpecimenLabel label = repository.reprintLabel(id, version, reason, key);
+        return new SpecimenLabelDto(label.barcode(), label.labelVersion(), label.fields());
+    }
     
     private SpecimenDto toDto(Specimen specimen) {
         List<SpecimenGroupDto> groups = specimen.specimenGroups().stream()
