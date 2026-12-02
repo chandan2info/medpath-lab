@@ -7592,3 +7592,89 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
 .pc-container.lis-app-shell:has(.receipt-overlay) > .pc-main-content {
   overflow: visible !important;
 }
+
+
+/* Global browser-print rules for the report preview.
+   These must live in the global stylesheet: component-scoped print selectors
+   cannot reliably hide sibling layout components such as mobile navigation. */
+@media print {
+  html,
+  body {
+    background: #fff !important;
+    overflow: visible !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  app-mobile-tab-bar,
+  app-mobile-tab-bar .mobile-tab-bar,
+  app-mobile-tab-bar .mobile-more-layer,
+  .mobile-tab-bar,
+  .mobile-more-layer,
+  app-sidebar,
+  .pc-sidebar,
+  .pc-header,
+  .lis-topbar,
+  .pc-mobile-nav {
+    display: none !important;
+    visibility: hidden !important;
+    height: 0 !important;
+    min-height: 0 !important;
+    max-height: 0 !important;
+  }
+
+  app-report-preview {
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+  }
+
+  app-report-preview .rp-shell,
+  app-report-preview .rp-canvas,
+  app-report-preview .rp-sheet-scroll,
+  app-report-preview .rp-sheet-scaler {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    transform: none !important;
+    background: #fff !important;
+  }
+
+  app-report-preview #rpt-sheet-preview,
+  app-report-preview #rpt-sheet-preview * {
+    visibility: visible !important;
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    forced-color-adjust: none !important;
+  }
+
+  app-report-preview #rpt-sheet-preview .rpt-hdr,
+  app-report-preview #rpt-sheet-preview .rpt-test-hdr {
+    background: linear-gradient(135deg, var(--rpt-band-bg, #085041), var(--rpt-band-bg-2, #12946f)) !important;
+    color: var(--rpt-band-text, #fff) !important;
+  }
+
+  app-report-preview #rpt-sheet-preview .rpt-hdr-logo {
+    background: var(--rpt-band-bg-2, #12946f) !important;
+  }
+
+  app-report-preview #rpt-sheet-preview .rpt-lab-name,
+  app-report-preview #rpt-sheet-preview .rpt-lab-tag,
+  app-report-preview #rpt-sheet-preview .rpt-lab-addr,
+  app-report-preview #rpt-sheet-preview .rpt-report-date,
+  app-report-preview #rpt-sheet-preview .rpt-test-hdr-left,
+  app-report-preview #rpt-sheet-preview .rpt-test-hdr-id {
+    color: var(--rpt-band-text, #fff) !important;
+  }
+
+  app-report-preview #rpt-sheet-preview .rpt-patient-grid,
+  app-report-preview #rpt-sheet-preview .rpt-footer,
+  app-report-preview #rpt-sheet-preview .rpt-tbl th {
+    background: var(--rpt-tint-bg, #f0faf6) !important;
+    border-color: var(--rpt-tint-border, #75c9b1) !important;
+  }
+}
