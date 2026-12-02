@@ -12,7 +12,7 @@ public interface BillingService {
     Invoice recordPayment(String invoiceId, PaymentRecording request, String key);
     List<Payment> paymentHistory(String invoiceId);
 
-    class InvoiceNotFoundException extends RuntimeException {
+    class InvoiceNotFoundException extends com.medpath.lis.common.exception.ResourceNotFoundException {
         public InvoiceNotFoundException() {
             super("The invoice does not exist.");
         }
