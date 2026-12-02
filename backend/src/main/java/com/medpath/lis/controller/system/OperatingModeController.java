@@ -1,5 +1,6 @@
 package com.medpath.lis.controller.system;
 
+import com.medpath.lis.auth.domain.model.MedPathUser;
 import com.medpath.lis.constants.AppConstants;
 import com.medpath.lis.settings.model.dto.OperatingModeRequest;
 import com.medpath.lis.settings.model.dto.OperatingModeResponse;
@@ -29,7 +30,8 @@ public class OperatingModeController {
     @ResponseStatus(HttpStatus.OK)
     public OperatingModeResponse update(@Valid @RequestBody OperatingModeRequest request,
                                         Authentication authentication) {
+        MedPathUser actor = (MedPathUser) authentication.getPrincipal();
         return OperatingModeResponse.from(operatingModeService.setMultiStaffEnabled(
-                request.multiStaffEnabled(), authentication.getName()));
+                request.multiStaffEnabled(), actor.username()));
     }
 }
