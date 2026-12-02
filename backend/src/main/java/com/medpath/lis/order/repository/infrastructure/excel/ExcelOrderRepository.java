@@ -1,5 +1,7 @@
 package com.medpath.lis.order.repository.infrastructure.excel;
 
+import com.medpath.lis.order.domain.model.OrderPriority;
+
 import com.medpath.lis.common.constants.StorageConstants;
 
 import com.medpath.lis.common.constants.IdentifierFormatConstants;
@@ -56,7 +58,7 @@ public class ExcelOrderRepository implements OrderRepository {
         long subtotal=tests.stream().mapToLong(TestDefinition::pricePaise).sum();
         if(request.discountPaise()>subtotal) throw new InvalidOrderException("Discount cannot exceed the order subtotal.");
         String priority=request.priority().trim().toLowerCase(Locale.ROOT);
-        if(!OrderConstants.ALLOWED_PRIORITIES.contains(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
+        if(!OrderPriority.isSupported(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
         long total=subtotal-request.discountPaise();
         List<List<String>> rows=readRows();
         String testIdValue=String.join(",",ids);
