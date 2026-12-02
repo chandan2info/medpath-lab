@@ -2,6 +2,8 @@ package com.medpath.lis.patient.controller;
 
 import com.medpath.lis.common.api.ApiEnvelope;
 import com.medpath.lis.common.api.PageResponse;
+import com.medpath.lis.patient.domain.model.Patient;
+import com.medpath.lis.patient.domain.model.PatientRegistration;
 import com.medpath.lis.patient.model.dto.CreatePatientRequest;
 import com.medpath.lis.patient.model.dto.PatientDto;
 import com.medpath.lis.patient.service.PatientService;
@@ -14,19 +16,23 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/patients")
 public class PatientController {
     private final PatientService patients;
-    public PatientController(PatientService patients) { this.patients = patients; }
+
+    public PatientController(PatientService patients) {
+        this.patients = patients;
+    }
 
     @GetMapping
     @PreAuthorize("hasAuthority('PATIENT_READ')")
     public ApiEnvelope<PageResponse<PatientDto>> search(@RequestParam(defaultValue = "") String query,
                                                          @RequestParam(defaultValue = "20") int limit) {
-        return ApiEnvelope.of(new PageResponse<>(patients.search(query, limit), ""));
+        return ApiEnvelope.of(new PageResponse<>(
+                patients.search(query, limit).stream().map(this::toDto).toList(), ""));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('PATIENT_READ')")
     public ApiEnvelope<PatientDto> get(@PathVariable String id) {
-        return ApiEnvelope.of(patients.findById(id).orElseThrow(PatientNotFoundException::new));
+        return ApiEnvelope.of(toDto(patients.findById(id).orElseThrow(PatientNotFoundException::new)));
     }
 
     @PostMapping
@@ -34,7 +40,7 @@ public class PatientController {
     @PreAuthorize("hasAuthority('PATIENT_REGISTER')")
     public ApiEnvelope<PatientDto> create(@Valid @RequestBody CreatePatientRequest request,
             @RequestHeader("Idempotency-Key") String idempotencyKey) {
-        return ApiEnvelope.of(patients.create(request, idempotencyKey));
+        return ApiEnvelope.of(toDto(patients.create(toRegistration(request), idempotencyKey)));
     }
 
     @PatchMapping("/{id}")
@@ -43,7 +49,20 @@ public class PatientController {
             @Valid @RequestBody CreatePatientRequest request,
             @RequestHeader(value = "If-Match") String ifMatch) {
         long version = parseVersion(ifMatch);
-        return ApiEnvelope.of(patients.update(id, request, version).orElseThrow(PatientNotFoundException::new));
+        Patient updated = patients.update(id, toRegistration(request), version)
+                .orElseThrow(PatientNotFoundException::new);
+        return ApiEnvelope.of(toDto(updated));
+    }
+
+    private PatientRegistration toRegistration(CreatePatientRequest request) {
+        return new PatientRegistration(request.givenName(), request.familyName(), request.dateOfBirth(),
+                request.administrativeSex(), request.mobile(), request.email(), request.bloodGroup(), request.address());
+    }
+
+    private PatientDto toDto(Patient patient) {
+        return new PatientDto(patient.id(), patient.patientCode(), patient.givenName(), patient.familyName(),
+                patient.dateOfBirth(), patient.administrativeSex(), patient.mobile(), patient.email(),
+                patient.bloodGroup(), patient.address(), patient.version());
     }
 
     private long parseVersion(String value) {
