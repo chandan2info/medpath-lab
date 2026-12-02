@@ -4,6 +4,10 @@ import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
 import com.medpath.lis.common.exception.UserStorageException;
 import com.medpath.lis.patient.repository.ExcelPatientRepository;
+import com.medpath.lis.visit.repository.ExcelVisitRepository;
+import com.medpath.lis.catalog.repository.ExcelTestCatalogRepository;
+import com.medpath.lis.order.repository.ExcelOrderRepository;
+import com.medpath.lis.billing.repository.ExcelBillingRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -53,4 +57,26 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
                 "A local data storage error occurred.");
     }
+    @ExceptionHandler({ExcelVisitRepository.UnknownPatientException.class, ExcelOrderRepository.UnknownVisitException.class,
+            ExcelBillingRepository.UnknownOrderException.class, ExcelBillingRepository.UnknownInvoiceException.class})
+    ProblemDetail handleWorkflowNotFound(RuntimeException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+    }
+
+    @ExceptionHandler({ExcelVisitRepository.VisitWorkbookException.class,
+            ExcelTestCatalogRepository.TestCatalogWorkbookException.class,
+            ExcelOrderRepository.OrderWorkbookException.class,
+            ExcelBillingRepository.BillingWorkbookException.class})
+    ProblemDetail handleWorkflowWorkbookFailure(RuntimeException exception) {
+        log.error("Local LIS workbook operation failed", exception);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.INTERNAL_SERVER_ERROR,
+                "A local LIS data storage error occurred. No successful save was confirmed.");
+    }
+
+    @ExceptionHandler({ExcelOrderRepository.UnknownTestException.class, ExcelOrderRepository.InvalidOrderException.class,
+            ExcelBillingRepository.InvalidPaymentException.class})
+    ProblemDetail handleWorkflowValidation(RuntimeException exception) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
 }
