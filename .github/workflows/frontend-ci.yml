@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - feature/local-first-storage-phase-1
+      - feature/local-first-multistaff-disabled
     paths:
       - "src/**"
       - "package.json"
