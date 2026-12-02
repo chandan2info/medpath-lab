@@ -58,7 +58,15 @@
       }
     } @else {
       @if (visibleTests().length===0) {
-        <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-search-off"></i>No tests match “{{ testQuery() }}”</div>
+        @if (activeView() === 'recent' && recentLoading()) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading recent tests…</div>
+        } @else if (activeView() === 'recent' && recentError()) {
+          <div class="empty-tests" role="alert"><i class="ti ti-alert-circle"></i>{{ recentError() }}</div>
+        } @else if (activeView() === 'recent' && recentTestIds().length === 0) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-history"></i>No previous tests found for this patient.</div>
+        } @else {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-search-off"></i>No tests match “{{ testQuery() }}”</div>
+        }
       }
       @for (t of visibleTests(); track t.id; let i = $index) {
         <button type="button" class="test-row" [class.test-row--selected]="isSelected(t.id)" [class.test-row--highlighted]="highlightedIndex() === i" (click)="toggle(t)" [attr.aria-pressed]="isSelected(t.id)">

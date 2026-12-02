@@ -164,7 +164,6 @@ export class PatientFlowFacade {
   // ── Master test catalogue ─────────────────
   get allTests(): LabTest[] { return this._allTests(); }
   get popularTests(): LabTest[] { return this.allTests.filter(test => POPULAR_IDS.includes(test.id)); }
-  get recentTests(): LabTest[] { return this.allTests.filter(test => RECENT_IDS.includes(test.id)); }
   readonly testPackages: TestPackage[] = TEST_PACKAGES;
   readonly doctors = DOCTORS;
   get categories(): string[] { return ['All', ...new Set(this.allTests.map(test => test.category))]; }

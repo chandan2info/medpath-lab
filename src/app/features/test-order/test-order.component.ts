@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PatientFlowFacade } from './data-access/patient-flow.facade';
+import { PatientHistoryApiService } from '../patient-history/data-access/patient-history-api.service';
 import { LabTest, TestPackage } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
@@ -21,6 +22,13 @@ type CatalogueView = 'catalogue' | 'packages' | 'recent' | 'favorites';
 })
 export class TestOrderComponent implements OnInit {
   protected readonly flow = inject(PatientFlowFacade);
+  private readonly patientHistoryApi = inject(PatientHistoryApiService);
+  readonly recentTestIds = signal<string[]>([]);
+  readonly recentLoading = signal(false);
+  readonly recentError = signal('');
+  readonly recentTests = computed(() => this.recentTestIds()
+    .map(id => this.flow.allTests.find(test => test.id === id))
+    .filter((test): test is LabTest => !!test));
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   @ViewChild('searchInput') searchInputRef?: ElementRef<HTMLInputElement>;
@@ -81,7 +89,7 @@ export class TestOrderComponent implements OnInit {
     const q = this.testQuery().trim().toLowerCase();
     let source: LabTest[];
     switch (view) {
-      case 'recent': source = this.flow.recentTests; break;
+      case 'recent': return this.recentTests().filter(test => this.matchesTest(test, q));
       case 'favorites': source = this.flow.popularTests; break;
       case 'catalogue':
       default: return this.filteredTests();
@@ -93,7 +101,30 @@ export class TestOrderComponent implements OnInit {
   get hasTests(): boolean { return this.flow.selectedIds().size > 0; }
 
   ngOnInit(): void {
-    if (!this.flow.patient()) this.router.navigate(['/dashboard/registration']);
+    const patient = this.flow.patient();
+    if (!patient) {
+      this.router.navigate(['/dashboard/registration']);
+      return;
+    }
+    this.recentLoading.set(true);
+    this.patientHistoryApi.get(patient.id).pipe(takeUntilDestroyed()).subscribe({
+      next: response => {
+        const ordered = [...response.data.orders].sort((a, b) => b.order.createdAt.localeCompare(a.order.createdAt));
+        const seen = new Set<string>();
+        const ids = ordered.flatMap(item => item.order.testIds).filter(id => {
+          if (seen.has(id)) return false;
+          seen.add(id);
+          return true;
+        });
+        this.recentTestIds.set(ids);
+        this.recentError.set('');
+        this.recentLoading.set(false);
+      },
+      error: error => {
+        this.recentError.set(error instanceof Error ? error.message : 'Unable to load this patient’s recent tests.');
+        this.recentLoading.set(false);
+      },
+    });
   }
 
   setView(view: CatalogueView): void {
