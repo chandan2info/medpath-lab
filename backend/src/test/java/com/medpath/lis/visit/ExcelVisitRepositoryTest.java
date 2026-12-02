@@ -39,6 +39,24 @@ class ExcelVisitRepositoryTest {
     }
 
     @Test
+    void reusesVisitForSameIdempotencyKeyAndRejectsChangedPayload() {
+        ExcelPatientRepository patientRepository = new ExcelPatientRepository(tempDirectory.toString());
+        PatientDto patient = patientRepository.create(new CreatePatientRequest(
+                "Asha", "Sharma", "1990-04-12", "female", "9876543210", "", "", ""));
+        ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patientRepository);
+        CreateVisitRequest request = new CreateVisitRequest(patient.id(), "Walk-in", "Self", "Unknown",
+                "At lab counter", "Routine", "", "", "", "", "");
+
+        VisitDto first = visits.create(request, "visit-key");
+        VisitDto retry = visits.create(request, "visit-key");
+
+        assertEquals(first.id(), retry.id());
+        assertThrows(IllegalArgumentException.class, () -> visits.create(
+                new CreateVisitRequest(patient.id(), "Appointment", "Self", "Unknown",
+                        "At lab counter", "Routine", "", "", "", "", ""), "visit-key"));
+    }
+
+    @Test
     void rejectsVisitForUnknownPatient() {
         ExcelPatientRepository patientRepository = new ExcelPatientRepository(tempDirectory.toString());
         ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patientRepository);
