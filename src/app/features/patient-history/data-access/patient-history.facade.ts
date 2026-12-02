@@ -17,7 +17,6 @@ export interface HistoryVisitRecord {
   resultStatus: 'Completed' | 'Pending'; paymentStatus: 'Paid' | 'Partial' | 'Unpaid';
   reports: { name: string; status: 'Generated' | 'Dispatched' | 'Pending'; reportId?: string }[];
   results: { parameter: string; value: number; unit: string; reference: string; date: string }[];
-  orderId: string; sampleId: string | null; reportId: string | null; invoiceRecordId: string | null;
 }
 export interface HistoryPatientRecord {
   id: string; patientCode: string; name: string; firstName: string; lastName: string;
@@ -124,7 +123,7 @@ export class PatientHistoryFacade {
       } : undefined,
       visitId: order.visitId, orderId: order.id, testIds: [...order.testIds], priority: order.priority, visitType: visit?.visitType || 'Walk-in',
       fastingStatus: visit?.fastingStatus || 'Unknown',
-      dateValue, invoiceId: invoice?.invoiceNumber ?? order.orderCode, orderId: order.id,
+      dateValue, invoiceId: invoice?.invoiceNumber ?? order.orderCode,
       tests, refDoctor: visit?.referringDoctor || 'Not recorded', amount: order.totalPaise / 100,
       keyFinding, hasCritical,
       resultStatus: currentReports.length || allApproved ? 'Completed' : 'Pending',
