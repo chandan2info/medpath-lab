@@ -49,6 +49,26 @@ class ExcelOrderRepositoryTest {
     }
 
     @Test
+    void reusesOrderForSameIdempotencyKeyAndRejectsChangedPayload() {
+        ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
+        var patient = patients.create(new CreatePatientRequest("Asha","Sharma","1990-04-12","female",
+                "9876543210","","",""));
+        ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patients);
+        var visit = visits.create(new CreateVisitRequest(patient.id(),"Walk-in","","","At lab counter",
+                "","","","","",""));
+        ExcelOrderRepository orders = new ExcelOrderRepository(tempDirectory.toString(), visits,
+                new ExcelTestCatalogRepository(tempDirectory.toString()));
+        CreateOrderRequest request = new CreateOrderRequest(visit.id(), List.of("CBC"), "routine", 0);
+
+        var first = orders.create(request, "order-key");
+        var retry = orders.create(request, "order-key");
+
+        assertEquals(first.id(), retry.id());
+        assertThrows(ExcelOrderRepository.InvalidOrderException.class, () -> orders.create(
+                new CreateOrderRequest(visit.id(), List.of("ESR"), "routine", 0), "order-key"));
+    }
+
+    @Test
     void rejectsDiscountAboveCatalogSubtotal() {
         ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
         var patient = patients.create(new CreatePatientRequest("Asha","Sharma","1990-04-12","female",
