@@ -10,6 +10,7 @@ import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
 import com.medpath.lis.settings.repository.infrastructure.json.JsonOperatingModeSettingsRepository;
 import com.medpath.lis.settings.service.OperatingModeService;
+import com.medpath.lis.settings.service.impl.OperatingModeServiceImpl;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,7 +26,7 @@ class AuthServiceTest {
     @TempDir Path tempDir;
 
     private OperatingModeService mode(JsonMapper mapper, LocalTokenService tokens) {
-        return new OperatingModeService(new JsonOperatingModeSettingsRepository(mapper, tempDir.toString()), tokens);
+        return new OperatingModeServiceImpl(new JsonOperatingModeSettingsRepository(mapper, tempDir.toString()), tokens);
     }
 
     private AuthServiceImpl service(JsonFileUserRepository repository, JsonMapper mapper, LocalTokenService tokens) {
