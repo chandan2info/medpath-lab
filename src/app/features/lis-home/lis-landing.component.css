@@ -1111,3 +1111,39 @@
     padding: 22px 16px;
   }
 }
+
+
+/* First-run administrator setup states */
+.lp-setup-status {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  min-height:54px;
+  color:var(--hero-body);
+  font-size:13px;
+}
+.lp-spinner--visible {
+  display:inline-block;
+  width:18px;
+  height:18px;
+  flex:0 0 18px;
+  border:2px solid rgba(29,158,117,0.22);
+  border-top-color:var(--lis-primary, #1D9E75);
+  border-radius:50%;
+  animation:lpSetupSpin 0.75s linear infinite;
+}
+.lp-setup-help {
+  margin:0 0 16px;
+  color:var(--hero-body);
+  font-size:11px;
+  line-height:1.55;
+}
+.lp-login-card .lp-field input[maxlength="40"],
+.lp-login-card .lp-field input[maxlength="80"],
+.lp-login-card .lp-field input[maxlength="128"] {
+  background:#EAF0FF;
+}
+@keyframes lpSetupSpin {
+  to { transform:rotate(360deg); }
+}
