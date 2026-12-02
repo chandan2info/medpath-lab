@@ -658,3 +658,76 @@
     page-break-inside: avoid;
   }
 }
+
+
+/* Keep the selected report template palette in browser Print / Reprint.
+   Do not replace the configured template colors with a generic teal/grey
+   palette: use the same report CSS tokens as the on-screen and PDF preview. */
+@media print {
+  #rpt-sheet-preview,
+  #rpt-sheet-preview * {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+    forced-color-adjust: none !important;
+  }
+
+  #rpt-sheet-preview .rpt-hdr,
+  #rpt-sheet-preview .rpt-test-hdr {
+    background: linear-gradient(
+      135deg,
+      var(--rpt-band-bg, #087f68),
+      var(--rpt-band-bg-2, #0f9f83)
+    ) !important;
+    color: var(--rpt-band-text, #ffffff) !important;
+  }
+
+  #rpt-sheet-preview .rpt-hdr-logo {
+    background: var(--rpt-band-bg-2, #0f9f83) !important;
+  }
+
+  #rpt-sheet-preview .rpt-lab-name,
+  #rpt-sheet-preview .rpt-lab-tag,
+  #rpt-sheet-preview .rpt-lab-addr,
+  #rpt-sheet-preview .rpt-report-date,
+  #rpt-sheet-preview .rpt-test-hdr-left,
+  #rpt-sheet-preview .rpt-test-hdr-id {
+    color: var(--rpt-band-text, #ffffff) !important;
+  }
+
+  #rpt-sheet-preview .rpt-patient-grid,
+  #rpt-sheet-preview .rpt-footer,
+  #rpt-sheet-preview .rpt-tbl th {
+    background: var(--rpt-tint-bg, #e8f6f1) !important;
+    border-color: var(--rpt-tint-border, #75c9b1) !important;
+  }
+
+  #rpt-sheet-preview .rpt-pf-label,
+  #rpt-sheet-preview .rpt-qr-text,
+  #rpt-sheet-preview .rpt-sig-pre,
+  #rpt-sheet-preview .rpt-sig-role,
+  #rpt-sheet-preview .rpt-sig-reg {
+    color: var(--rpt-tint-label, #287765) !important;
+  }
+
+  #rpt-sheet-preview .rpt-pf-val,
+  #rpt-sheet-preview .rpt-sig-name {
+    color: var(--rpt-tint-strong, #164e43) !important;
+  }
+
+  #rpt-sheet-preview .rpt-row-critical {
+    background: #fff1f1 !important;
+  }
+
+  #rpt-sheet-preview .rpt-val-normal {
+    color: #166534 !important;
+  }
+
+  #rpt-sheet-preview .rpt-val-high,
+  #rpt-sheet-preview .rpt-val-low {
+    color: #92400e !important;
+  }
+
+  #rpt-sheet-preview .rpt-val-critical {
+    color: #991b1b !important;
+  }
+}
