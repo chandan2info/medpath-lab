@@ -247,9 +247,27 @@ export class PatientFlowFacade {
   private persistActiveDraft(onSaved?: () => void, onError?: (error: unknown) => void): void {
     const patient = this._patient();
     const visitId = this.activeVisitId();
-    if (!patient || !visitId || (this._selected().size === 0 && !this.activeDraftId())) return;
+    if (!patient || !visitId) return;
     if (this.draftSaving) { this.draftDirty = true; return; }
-    if (this._selected().size === 0) return;
+    if (this._selected().size === 0) {
+      const draftId = this.activeDraftId();
+      if (!draftId) return;
+      const draft = this.orderDrafts().find(item => item.id === draftId);
+      const deleteDraft = (version: number) => this.orderApi.deleteDraft(draftId, version).subscribe({
+        next: () => {
+          this.orderDrafts.update(items => items.filter(item => item.id !== draftId));
+          this.activeDraftId.set(null);
+          this.persistActiveWorkflow();
+        },
+        error: error => onError?.(error),
+      });
+      if (draft) deleteDraft(draft.version);
+      else this.orderApi.get(draftId).subscribe({
+        next: response => deleteDraft(response.data.version),
+        error: error => onError?.(error),
+      });
+      return;
+    }
     this.draftSaving = true;
     this.draftDirty = false;
     const existing = this.orderDrafts().find(draft => draft.id === this.activeDraftId());
