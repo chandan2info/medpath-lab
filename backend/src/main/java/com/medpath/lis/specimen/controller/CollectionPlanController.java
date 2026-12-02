@@ -2,6 +2,7 @@ package com.medpath.lis.specimen.controller;
 
 import com.medpath.lis.common.api.ApiEnvelope;
 import com.medpath.lis.specimen.model.dto.CollectionPlanDto;
+import com.medpath.lis.specimen.model.dto.CollectionRequirementDto;
 import com.medpath.lis.specimen.service.SpecimenService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -15,6 +16,11 @@ public class CollectionPlanController {
     @GetMapping("/{orderId}/collection-plan")
     @PreAuthorize("hasAuthority('SAMPLE_READ')")
     public ApiEnvelope<CollectionPlanDto> plan(@PathVariable String orderId){
-        return ApiEnvelope.of(specimens.collectionPlan(orderId));
+        var plan = specimens.collectionPlan(orderId);
+        var requirements = plan.requirements().stream()
+                .map(item -> new CollectionRequirementDto(item.orderItemId(), item.specimenType(),
+                        item.containerType(), item.checklist()))
+                .toList();
+        return ApiEnvelope.of(new CollectionPlanDto(plan.orderId(), requirements));
     }
 }
