@@ -1,11 +1,11 @@
 package com.medpath.lis.order;
 
 import com.medpath.lis.catalog.repository.ExcelTestCatalogRepository;
-import com.medpath.lis.order.model.CreateOrderRequest;
+import com.medpath.lis.order.model.dto.CreateOrderRequest;
 import com.medpath.lis.order.repository.ExcelOrderRepository;
-import com.medpath.lis.patient.model.CreatePatientRequest;
+import com.medpath.lis.patient.model.dto.CreatePatientRequest;
 import com.medpath.lis.patient.repository.ExcelPatientRepository;
-import com.medpath.lis.visit.model.CreateVisitRequest;
+import com.medpath.lis.visit.model.dto.CreateVisitRequest;
 import com.medpath.lis.visit.repository.ExcelVisitRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
