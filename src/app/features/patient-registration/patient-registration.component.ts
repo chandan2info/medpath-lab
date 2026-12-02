@@ -319,7 +319,7 @@ export class PatientRegistrationComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: response => {
-          const match = response.data.items.find(patient => patient.mobile === mobile);
+          const match = response.data.items.find(patient => patient.mobile === mobile && patient.id !== this.selectedExistingPatientId());
           this.duplicateMatch.set(match ? this.toKnownPatient(match) : null);
         },
         error: () => this.apiError.set('Patient records could not be checked. Confirm the backend is running and try again.')
