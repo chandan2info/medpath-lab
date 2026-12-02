@@ -95,6 +95,7 @@
     </section>
   </div>
 
+  @if(errorMessage()){<div class="dup-banner" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{errorMessage()}}</span></div>}
   <section class="lis-card order-bottom-bar">
     <div class="order-total-inline">
       <div><span>Tests</span><strong>{{flow.selectedTests().length}}</strong></div>
