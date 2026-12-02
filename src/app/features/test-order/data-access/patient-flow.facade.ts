@@ -9,7 +9,9 @@ import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-wo
 import { LabTest, Priority, PaymentMode, TestPackage } from '../../../shared/models/lis.models';
 
 export interface RegisteredPatient {
-  id: string;           // PAT-2406-NNNN
+  id: string;           // Backend patient ID
+  patientCode?: string;
+  version?: number;
   firstName: string;
   lastName: string;
   dob: string;
@@ -112,6 +114,8 @@ const DOCTORS = [
 // Replace with a real lookup API call in production.
 export interface KnownPatientRecord {
   id: string;
+  patientCode?: string;
+  version: number;
   name: string;
   firstName: string;
   lastName: string;
@@ -124,35 +128,6 @@ export interface KnownPatientRecord {
   registeredLabel: string;
 }
 
-const KNOWN_PATIENTS: KnownPatientRecord[] = [
-  {
-    id: 'PAT-DEMO-1004', name: 'Test Patient 1004', firstName: 'Test', lastName: 'Patient 1004',
-    mobile: '9876501004', dob: '1992-04-18', gender: 'Female', bloodGroup: 'O+',
-    email: 'test.patient1004@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
-  },
-  {
-    id: 'PAT-DEMO-1005', name: 'Test Patient 1005', firstName: 'Test', lastName: 'Patient 1005',
-    mobile: '9876501005', dob: '1987-09-02', gender: 'Male', bloodGroup: 'A+',
-    email: 'test.patient1005@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
-  },
-  {
-    id: 'PAT-DEMO-1006', name: 'Test Patient 1006', firstName: 'Test', lastName: 'Patient 1006',
-    mobile: '9876501006', dob: '2001-01-27', gender: 'Female', bloodGroup: 'B+',
-    email: 'test.patient1006@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
-  },
-  {
-    id: 'PAT-DEMO-1007', name: 'Test Patient 1007', firstName: 'Test', lastName: 'Patient 1007',
-    mobile: '9876501007', dob: '1978-06-11', gender: 'Male', bloodGroup: 'AB+',
-    email: 'test.patient1007@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
-  },
-  {
-    id: 'PAT-DEMO-1008', name: 'Test Patient 1008', firstName: 'Test', lastName: 'Patient 1008',
-    mobile: '9876501008', dob: '1996-12-05', gender: 'Female', bloodGroup: 'O-',
-    email: 'test.patient1008@example.com', address: 'Bengaluru', registeredLabel: 'Demo directory',
-  },
-];
-
-const PATIENT_DIRECTORY_KEY = 'medpath.patient-directory.demo.v2';
 const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
 
 interface PersistedActiveFlow {
@@ -320,7 +295,6 @@ export class PatientFlowFacade {
     this.activeDraftId.set(null);
     this._discountPct.set(0);
     this._payMode.set('cash');
-    this.upsertPatientRecord(pat);
     this.persistActiveWorkflow();
     return pat;
   }
@@ -402,69 +376,6 @@ export class PatientFlowFacade {
     const mm  = String(new Date().getMonth() + 1).padStart(2, '0');
     const yy  = String(new Date().getFullYear()).slice(2);
     return `INV-${yy}${mm}-0${seq}`;
-  }
-
-  // Looks up an existing patient by mobile number so the
-  // registration form can warn about possible duplicates.
-  findByMobile(mobile: string): KnownPatientRecord | null {
-    if (!mobile || mobile.length !== 10) return null;
-    return this.readPatientDirectory().find(p => p.mobile === mobile) ?? null;
-  }
-
-  searchPatients(query: string): KnownPatientRecord[] {
-    const q = query.trim().toLowerCase();
-    if (q.length < 2) return [];
-    const known = this.readPatientDirectory().filter(p =>
-      p.id.toLowerCase().includes(q) ||
-      p.name.toLowerCase().includes(q) ||
-      p.mobile.includes(q)
-    );
-    const active = this._patient();
-    if (active && [active.id, active.firstName, active.lastName, active.mobile]
-      .some(value => value.toLowerCase().includes(q)) && !known.some(patient => patient.id === active.id)) {
-      known.unshift({
-        id: active.id, name: `${active.firstName} ${active.lastName}`.trim(),
-        firstName: active.firstName, lastName: active.lastName, mobile: active.mobile,
-        dob: active.dob, gender: active.gender, bloodGroup: active.bloodGroup,
-        email: active.email, address: active.address, registeredLabel: 'Current workflow patient',
-      });
-    }
-    return known;
-  }
-
-  private readPatientDirectory(): KnownPatientRecord[] {
-    try {
-      localStorage.removeItem('medpath.patient-directory.v1');
-      const raw = localStorage.getItem(PATIENT_DIRECTORY_KEY);
-      const saved = raw ? JSON.parse(raw) as KnownPatientRecord[] : [];
-      const byId = new Map<string, KnownPatientRecord>();
-      const visitRecords: KnownPatientRecord[] = this.workflowStore.visits().map(visit => {
-        const [firstName = '', ...lastNameParts] = visit.patientName.trim().split(/\s+/);
-        return {
-          id: visit.patientId, name: visit.patientName, firstName,
-          lastName: lastNameParts.join(' '), mobile: visit.mobile ?? '', dob: '',
-          gender: visit.gender ?? 'Not recorded', bloodGroup: 'Not recorded',
-          email: '', address: '', registeredLabel: 'Recovered from visit history',
-        };
-      });
-      for (const patient of [...KNOWN_PATIENTS, ...visitRecords, ...(Array.isArray(saved) ? saved : [])]) byId.set(patient.id, patient);
-      return [...byId.values()];
-    } catch { return [...KNOWN_PATIENTS]; }
-  }
-
-  private upsertPatientRecord(patient: RegisteredPatient): void {
-    const record: KnownPatientRecord = {
-      id: patient.id,
-      name: `${patient.firstName} ${patient.lastName}`.trim(),
-      firstName: patient.firstName, lastName: patient.lastName,
-      mobile: patient.mobile, dob: patient.dob, gender: patient.gender,
-      bloodGroup: patient.bloodGroup, email: patient.email, address: patient.address,
-      registeredLabel: 'Registered today',
-    };
-    try {
-      const directory = this.readPatientDirectory().filter(item => item.id !== record.id && item.mobile !== record.mobile);
-      localStorage.setItem(PATIENT_DIRECTORY_KEY, JSON.stringify([record, ...directory]));
-    } catch { /* Keep the in-memory active patient usable if storage is unavailable. */ }
   }
 
   private persistActiveWorkflow(): void {
