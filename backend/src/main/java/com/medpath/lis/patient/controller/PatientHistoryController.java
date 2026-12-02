@@ -44,6 +44,7 @@ public class PatientHistoryController {
         List<Visit> patientVisits=visits.findByPatientId(patientId);
         List<PatientHistoryOrder> historyOrders=patientVisits.stream()
                 .flatMap(visit->orders.findByVisitId(visit.id()).stream())
+                .filter(order -> !"draft".equals(order.status()))
                 .map(order->{
                     Invoice invoice=billing.findByOrderId(order.id()).orElse(null);
                     List<Payment> payments=invoice==null?List.of():billing.paymentHistory(invoice.id());
