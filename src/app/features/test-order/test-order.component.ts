@@ -107,6 +107,7 @@ export class TestOrderComponent implements OnInit {
       this.router.navigate(['/dashboard/registration']);
       return;
     }
+    this.flow.loadOrderDrafts();
     this.recentLoading.set(true);
     this.patientHistoryApi.get(patient.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
@@ -193,8 +194,9 @@ export class TestOrderComponent implements OnInit {
     if (!draft) return;
     const patientName = `${draft.patient.firstName} ${draft.patient.lastName}`.trim();
     if (!window.confirm(`Delete the saved order draft for ${patientName}? This cannot be undone.`)) return;
-    this.flow.deleteOrderDraft(id);
-    this.showFeedback('Draft deleted.', 'success');
+    this.flow.deleteOrderDraft(id,
+      () => this.showFeedback('Draft deleted from the local Excel workbook.', 'success'),
+      error => this.showFeedback(error instanceof Error ? error.message : 'Unable to delete the draft.', 'error'));
   }
 
   draftUpdatedLabel(value: string): string {
@@ -270,17 +272,19 @@ export class TestOrderComponent implements OnInit {
 
     this.savingDraft.set(true);
     this.draftSaved.set(false);
-    try {
-      this.flow.saveOrderDraft();
-      this.draftSaved.set(true);
-      this.markAutoSaved();
-      this.showFeedback('Order draft saved on this device. You can continue selecting tests.', 'success');
-      window.setTimeout(() => this.draftSaved.set(false), 3200);
-    } catch (error) {
-      this.showFeedback(error instanceof Error ? error.message : 'Unable to save the draft. Please try again.', 'error');
-    } finally {
-      this.savingDraft.set(false);
-    }
+    this.flow.saveOrderDraft(
+      () => {
+        this.savingDraft.set(false);
+        this.draftSaved.set(true);
+        this.markAutoSaved();
+        this.showFeedback('Order draft saved to the local Excel workbook.', 'success');
+        window.setTimeout(() => this.draftSaved.set(false), 3200);
+      },
+      error => {
+        this.savingDraft.set(false);
+        this.showFeedback(error instanceof Error ? error.message : 'Unable to save the draft. Please try again.', 'error');
+      },
+    );
   }
 
   get patientInitials(): string {
