@@ -4,7 +4,13 @@ import { PatientApiService } from '../../patient-registration/data-access/patien
 import { CatalogueApiService } from '../../test-order/data-access/catalogue-api.service';
 import { PatientHistoryApiService, PatientHistoryOrderDto, PatientHistoryResponseDto } from './patient-history-api.service';
 
+export interface HistoryInvoiceRecord {
+  id: string; orderId: string; total: number; amountReceived: number; balanceDue: number;
+  paymentMode: string; payments: Array<{ id: string; amount: number; mode: string; recordedAt: string }>;
+  status: 'paid' | 'partial' | 'unpaid'; createdAt: string;
+}
 export interface HistoryVisitRecord {
+  invoiceRecord?: HistoryInvoiceRecord;
   date: string; time: string; dateValue: string; invoiceId: string; tests: string[];
   refDoctor: string; amount: number; keyFinding: string; hasCritical: boolean;
   resultStatus: 'Completed' | 'Pending'; paymentStatus: 'Paid' | 'Partial' | 'Unpaid';
@@ -88,6 +94,14 @@ export class PatientHistoryFacade {
     return {
       date: Number.isNaN(date.getTime()) ? 'Not available' : date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}),
       time: Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),
+      invoiceRecord: invoice ? {
+        id: invoice.invoiceNumber, orderId: order.id, total: invoice.totalPaise / 100,
+        amountReceived: invoice.paidPaise / 100, balanceDue: invoice.balancePaise / 100,
+        paymentMode: item.payments.at(-1)?.method ?? 'Not recorded',
+        payments: item.payments.map(payment => ({ id: payment.id, amount: payment.amountPaise / 100, mode: payment.method, recordedAt: payment.recordedAt })),
+        status: invoice.status === 'paid' ? 'paid' : invoice.status === 'partial' ? 'partial' : 'unpaid',
+        createdAt: order.createdAt,
+      } : undefined,
       dateValue, invoiceId: invoice?.invoiceNumber ?? order.orderCode, orderId: order.id,
       tests, refDoctor: visit?.referringDoctor || 'Not recorded', amount: order.totalPaise / 100,
       keyFinding: report ? 'Report available'
