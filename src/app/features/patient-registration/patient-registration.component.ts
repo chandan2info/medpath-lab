@@ -39,6 +39,8 @@ export class PatientRegistrationComponent implements OnInit {
   private readonly visitApi = inject(VisitApiService);
   private readonly idempotency = inject(IdempotencyKeyService);
   private pendingCreatedPatient: PatientDto | null = null;
+  private pendingPatientKey: string | null = null;
+  private pendingPatientSignature: string | null = null;
   private pendingVisitKey: string | null = null;
   private pendingVisitSignature: string | null = null;
   private patientSearchRequestId = 0;
@@ -607,10 +609,17 @@ export class PatientRegistrationComponent implements OnInit {
       return;
     }
 
-    this.patientApi.create(request).pipe(
+    const patientSignature = JSON.stringify(request);
+    if (!this.pendingPatientKey || this.pendingPatientSignature !== patientSignature) {
+      this.pendingPatientKey = this.idempotency.create();
+      this.pendingPatientSignature = patientSignature;
+    }
+    this.patientApi.create(request, this.pendingPatientKey).pipe(
       takeUntilDestroyed(this.destroyRef),
     ).subscribe({
       next: response => {
+        this.pendingPatientKey = null;
+        this.pendingPatientSignature = null;
         this.pendingCreatedPatient = response.data;
         this.continueWithPatient(response.data);
       },
