@@ -7,6 +7,7 @@ import com.medpath.lis.auth.repository.UserRepository;
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.auth.service.StaffService;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
+import com.medpath.lis.settings.service.OperatingModeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -27,24 +28,27 @@ public class StaffServiceImpl implements StaffService {
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyValidator passwordValidator;
     private final LocalTokenService tokenService;
+    private final OperatingModeService operatingModeService;
 
     public StaffServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                            PasswordPolicyValidator passwordValidator, LocalTokenService tokenService) {
+                            PasswordPolicyValidator passwordValidator, LocalTokenService tokenService,
+                            OperatingModeService operatingModeService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.passwordValidator = passwordValidator;
         this.tokenService = tokenService;
+        this.operatingModeService = operatingModeService;
     }
 
     @Override
     public List<MedPathUser> findAll() {
-        return userRepository.findAll().stream()
-                .sorted(Comparator.comparing(MedPathUser::username))
-                .toList();
+        ensureMultiStaffEnabled();
+        return userRepository.findAll().stream().sorted(Comparator.comparing(MedPathUser::username)).toList();
     }
 
     @Override
     public synchronized MedPathUser create(String username, String displayName, String password, String role) {
+        ensureMultiStaffEnabled();
         String normalizedUsername = normalizeUsername(username);
         validateRole(role);
         passwordValidator.validate(password);
@@ -62,14 +66,14 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     public synchronized MedPathUser updateRole(UUID userId, String role, MedPathUser actor) {
+        ensureMultiStaffEnabled();
         validateRole(role);
         MedPathUser target = findById(userId);
         if (target.id().equals(actor.id())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot change your own administrator role.");
         }
         List<MedPathUser> users = new ArrayList<>(userRepository.findAll());
-        if (isLastEnabledAdministrator(users, target)
-                && !AuthConstants.ADMINISTRATOR_ROLE.equals(role)) {
+        if (isLastEnabledAdministrator(users, target) && !AuthConstants.ADMINISTRATOR_ROLE.equals(role)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "At least one enabled administrator must remain.");
         }
         MedPathUser updated = new MedPathUser(target.id(), target.username(), target.displayName(),
@@ -83,6 +87,7 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     public synchronized MedPathUser updateStatus(UUID userId, boolean enabled, MedPathUser actor) {
+        ensureMultiStaffEnabled();
         MedPathUser target = findById(userId);
         if (target.id().equals(actor.id()) && !enabled) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot disable your own account.");
@@ -102,9 +107,11 @@ public class StaffServiceImpl implements StaffService {
 
     @Override
     public synchronized void resetPassword(UUID userId, String password, MedPathUser actor) {
+        ensureMultiStaffEnabled();
         MedPathUser target = findById(userId);
         if (target.id().equals(actor.id())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Use the signed-in account password workflow for your own password.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Use the signed-in account password workflow for your own password.");
         }
         passwordValidator.validate(password);
         List<MedPathUser> users = new ArrayList<>(userRepository.findAll());
@@ -114,6 +121,13 @@ public class StaffServiceImpl implements StaffService {
         userRepository.saveAll(users);
         tokenService.revokeAllForUser(userId);
         log.info("Staff password reset: username={}, userId={}", updated.username(), userId);
+    }
+
+    private void ensureMultiStaffEnabled() {
+        if (!operatingModeService.isMultiStaffEnabled()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Staff management is unavailable while Single-Operator Mode is active.");
+        }
     }
 
     private MedPathUser findById(UUID userId) {
