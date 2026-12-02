@@ -3,7 +3,7 @@ package com.medpath.lis.auth;
 import com.medpath.lis.auth.infrastructure.persistence.JsonFileUserRepository;
 import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
-import com.medpath.lis.auth.service.AuthService;
+import com.medpath.lis.auth.application.AuthService;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
