@@ -61,16 +61,29 @@ export class ReviewOrderComponent implements OnInit{
     }
     const draft=matches.find(order=>order.status==='draft');
     if(draft){
-     this.orderApi.review(draft.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next:review=>{
-       this.orderApi.confirm(review.data.order.id,review.data.order.version,this.idempotency.create())
-        .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-         next:confirmed=>this.attachOrderAndContinue(confirmed.data),
+     const reviewAndConfirm=()=>{
+      this.orderApi.get(draft.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+       next:latest=>{
+        this.orderApi.review(latest.data.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+         next:review=>{
+          this.orderApi.confirm(review.data.order.id,review.data.order.version,this.idempotency.create())
+           .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next:confirmed=>this.attachOrderAndContinue(confirmed.data),
+            error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
+           });
+         },
          error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
         });
-      },
-      error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
-     });
+       },
+       error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
+      });
+     };
+     if(this.flow.activeDraftId()===draft.id){
+      this.flow.saveOrderDraft(
+       reviewAndConfirm,
+       error=>{this.saving.set(false);this.errorMessage.set(error instanceof Error?error.message:this.apiErrors.normalize(error).message);},
+      );
+     }else reviewAndConfirm();
      return;
     }
     if(saveDraftIfMissing){
