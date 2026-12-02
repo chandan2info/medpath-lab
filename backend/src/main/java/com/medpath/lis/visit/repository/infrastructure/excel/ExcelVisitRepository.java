@@ -2,7 +2,7 @@ package com.medpath.lis.visit.repository.infrastructure.excel;
 
 import com.medpath.lis.visit.repository.VisitRepository;
 
-import com.medpath.lis.patient.repository.ExcelPatientRepository;
+import com.medpath.lis.patient.repository.PatientRepository;
 import com.medpath.lis.visit.model.CreateVisitRequest;
 import com.medpath.lis.visit.model.VisitDto;
 import org.apache.poi.ss.usermodel.*;
@@ -26,11 +26,11 @@ public class ExcelVisitRepository implements VisitRepository {
     };
 
     private final Path workbookPath;
-    private final ExcelPatientRepository patients;
+    private final PatientRepository patients;
 
     public ExcelVisitRepository(
             @Value("${medpath.storage.root:./MedPath_Data}") String root,
-            ExcelPatientRepository patients) {
+            PatientRepository patients) {
         this.workbookPath = Path.of(root).toAbsolutePath().normalize()
                 .resolve("Data").resolve("Visits.xlsx");
         this.patients = patients;
