@@ -5,6 +5,7 @@ import { PatientFlowFacade, KnownPatientRecord } from '../test-order/data-access
 import { StatusPillComponent } from '../../shared/components/status-pill/status-pill.component';
 import { DashboardFacade } from '../dashboard/data-access/dashboard.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
+import { PatientApiService, PatientDto } from '../patient-registration/data-access/patient-api.service';
 
 @Component({
   selector: 'app-lis-home',
@@ -19,6 +20,9 @@ export class LisHomeComponent {
   protected readonly session = inject(UserSessionService);
   private readonly router = inject(Router);
   protected readonly patientFlow = inject(PatientFlowFacade);
+  private readonly patientApi = inject(PatientApiService);
+  protected readonly patientSearchError = signal('');
+  private patientSearchRequestId = 0;
 
   protected readonly patientSearchQuery = signal('');
   protected readonly patientSearchResults = signal<KnownPatientRecord[]>([]);
@@ -60,7 +64,43 @@ export class LisHomeComponent {
   searchPatients(query: string): void {
     this.patientSearchQuery.set(query);
     this.searchAttempted.set(query.trim().length >= 2);
-    this.patientSearchResults.set(this.patientFlow.searchPatients(query));
+    this.patientSearchError.set('');
+    const normalized = query.trim();
+    if (normalized.length < 2) {
+      this.patientSearchResults.set([]);
+      return;
+    }
+    const requestId = ++this.patientSearchRequestId;
+    this.patientApi.search({ query: normalized, limit: 50 }).subscribe({
+      next: response => {
+        if (requestId !== this.patientSearchRequestId) return;
+        this.patientSearchResults.set((response.data?.items ?? []).map(patient => this.toKnownPatientRecord(patient)));
+      },
+      error: () => {
+        if (requestId !== this.patientSearchRequestId) return;
+        this.patientSearchResults.set([]);
+        this.patientSearchError.set('Patient search is unavailable. Check the local service and retry.');
+      },
+    });
+  }
+
+  private toKnownPatientRecord(patient: PatientDto): KnownPatientRecord {
+    const gender = (patient.administrativeSex || 'unknown').toLowerCase();
+    return {
+      id: patient.id,
+      patientCode: patient.patientCode,
+      version: patient.version,
+      name: `${patient.givenName} ${patient.familyName}`.trim(),
+      firstName: patient.givenName,
+      lastName: patient.familyName,
+      mobile: patient.mobile || '',
+      dob: patient.dateOfBirth || '',
+      gender: gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : gender === 'other' ? 'Other' : 'Unknown',
+      bloodGroup: patient.bloodGroup || 'Unknown',
+      email: patient.email || '',
+      address: patient.address || '',
+      registeredLabel: 'Excel patient master',
+    };
   }
 
   clearPatientSearch(): void {
@@ -79,6 +119,8 @@ export class LisHomeComponent {
 
   selectPatient(patient: KnownPatientRecord): void {
     this.patientFlow.registerPatient({
+      patientCode: patient.patientCode,
+      version: patient.version,
       firstName: patient.firstName,
       lastName: patient.lastName,
       dob: patient.dob || '',
