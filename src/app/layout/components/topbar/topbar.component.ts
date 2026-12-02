@@ -48,7 +48,7 @@ export class TopbarComponent {
     const patients: SearchResult[] = this.patientApiResults();
     const currentPatient = this.flow.patient();
     if (currentPatient && [currentPatient.firstName, currentPatient.lastName, currentPatient.patientCode ?? '', currentPatient.id, currentPatient.mobile]
-      .some(value => value.toLowerCase().includes(query)) && !patients.some(item => item.id === currentPatient.id)) {
+      .some(value => value.toLowerCase().includes(query)) && !patients.some(item => item.id === currentPatient.id || item.id === currentPatient.patientCode)) {
       patients.unshift({
         id: currentPatient.patientCode || currentPatient.id, kind: 'Patient', title: `${currentPatient.firstName} ${currentPatient.lastName}`,
         subtitle: `${currentPatient.patientCode || currentPatient.id} · ${currentPatient.mobile}`, route: '/dashboard/registration',
