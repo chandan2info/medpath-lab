@@ -1,5 +1,7 @@
 package com.medpath.lis.catalog.repository.infrastructure.excel;
 
+import com.medpath.lis.catalog.constants.CatalogConstants;
+
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 
 import com.medpath.lis.catalog.domain.model.TestDefinition;
@@ -65,7 +67,7 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
 
     private List<List<String>> readRows() {
         try (InputStream in = Files.newInputStream(workbookPath); Workbook workbook = new XSSFWorkbook(in)) {
-            Sheet sheet = workbook.getSheet("Tests");
+            Sheet sheet = workbook.getSheet(CatalogConstants.WORKSHEET_NAME);
             if (sheet == null) return List.of();
             List<List<String>> rows = new ArrayList<>();
             for (int i=1;i<=sheet.getLastRowNum();i++) {
@@ -84,7 +86,7 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
             Path temp=Files.createTempFile(workbookPath.getParent(),"test-master-",".xlsx.tmp");
             try {
                 try(Workbook workbook=new XSSFWorkbook();OutputStream out=Files.newOutputStream(temp)) {
-                    Sheet sheet=workbook.createSheet("Tests"); Row header=sheet.createRow(0);
+                    Sheet sheet=workbook.createSheet(CatalogConstants.WORKSHEET_NAME); Row header=sheet.createRow(0);
                     for(int c=0;c<HEADERS.length;c++) header.createCell(c).setCellValue(HEADERS[c]);
                     int i=1;
                     for(List<String> values:rows){Row row=sheet.createRow(i++);for(int c=0;c<HEADERS.length;c++)row.createCell(c).setCellValue(values.get(c));}
