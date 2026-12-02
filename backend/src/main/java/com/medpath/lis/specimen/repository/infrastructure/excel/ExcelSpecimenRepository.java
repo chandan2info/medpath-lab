@@ -41,7 +41,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
             "testIds","priority","status","collectedAt","statusChangedAt","collector","fastingStatus","collectionSite",
             "notes","checklistJson","groupsJson","version","labelVersion"};
     private static final String[] EVENT_HEADERS={"id","sampleId","type","occurredAt","actorId","reason","idempotencyKey","labelVersion"};
-    private static final Set<String> REQUIRED_CHECKLIST=SpecimenConstants.REQUIRED_CHECKLIST_ITEMS;
+    private static final Set<String> REQUIRED_CHECKLIST=SpecimenConstants.REQUIRED_CHECKLIST;
     private final Path workbookPath;
     private final OrderRepository orders;
     private final TestCatalogRepository catalog;
@@ -117,7 +117,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
                 SpecimenConstants.STATUS_COLLECTED,timestamp,timestamp,clean(request.collectorName()),clean(request.fastingStatus()),
                 clean(request.collectionSite()),clean(request.notes()),writeJson(checklist),writeJson(groups),"1","1"));
         data.samples().add(row);
-        data.events().add(event(id,SpecimenConstants.STATUS_COLLECTED,timestamp,"",idempotencyKey,1));
+        data.events().add(event(id,SpecimenConstants.ACTION_COLLECTED,timestamp,"",idempotencyKey,1));
         writeWorkbook(data);
         return List.of(toDomain(row));
     }
