@@ -5,6 +5,21 @@ import { ApiEnvelope } from '../../../core/http/api-response.models';
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 import { ApiUrlService } from '../../../core/http/api-url.service';
 
+export interface BackendOrderDto {
+  id: string;
+  orderCode: string;
+  visitId: string;
+  patientId: string;
+  testIds: string[];
+  priority: 'routine' | 'urgent' | 'stat';
+  subtotalPaise: number;
+  discountPaise: number;
+  totalPaise: number;
+  status: string;
+  createdAt: string;
+  version: number;
+}
+
 export interface OrderItemRequestDto {
   testId: string;
   testVersion: number;
@@ -44,6 +59,12 @@ export class OrderApiService {
   private readonly http = inject(HttpClient);
   private readonly urls = inject(ApiUrlService);
   private readonly idempotency = inject(IdempotencyKeyService);
+
+  createForVisit(request: { visitId: string; testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint('orders'), request, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
 
   createVisit(request: CreateVisitRequestDto, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<VisitDto>> {
     return this.http.post<ApiEnvelope<VisitDto>>(this.urls.endpoint('visits'), request, {
