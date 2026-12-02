@@ -81,9 +81,6 @@ export class PatientApiService {
     });
   }
 
-  checkDuplicates(request: Pick<CreatePatientRequest, 'givenName' | 'familyName' | 'dateOfBirth' | 'mobile'>): Observable<ApiEnvelope<PatientDto[]>> {
-    return this.http.post<ApiEnvelope<PatientDto[]>>(this.urls.endpoint('patients/duplicate-check'), request);
-  }
 
   deactivate(patientId: string, reason: string, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<PatientDto>> {
     return this.http.post<ApiEnvelope<PatientDto>>(
