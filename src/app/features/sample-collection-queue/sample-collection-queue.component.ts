@@ -22,7 +22,7 @@ interface QueueRow {
   styleUrl: './sample-collection-queue.component.css',
 })
 export class SampleCollectionQueueComponent implements OnInit {
-  private readonly history = inject(PatientHistoryFacade);
+  readonly history = inject(PatientHistoryFacade);
   private readonly flow = inject(PatientFlowFacade);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
