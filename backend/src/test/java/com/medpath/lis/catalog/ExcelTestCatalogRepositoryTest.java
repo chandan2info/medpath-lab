@@ -1,6 +1,6 @@
 package com.medpath.lis.catalog;
 
-import com.medpath.lis.catalog.repository.ExcelTestCatalogRepository;
+import com.medpath.lis.catalog.repository.infrastructure.excel.ExcelTestCatalogRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import java.nio.file.Path;
