@@ -10,7 +10,6 @@ import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.order.repository.OrderRepository;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
-import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.domain.model.Specimen;
 import com.medpath.lis.specimen.domain.model.SpecimenEvent;
 import com.medpath.lis.specimen.domain.model.SpecimenGroup;
