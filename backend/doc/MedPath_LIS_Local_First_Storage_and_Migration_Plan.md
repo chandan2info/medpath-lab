@@ -305,7 +305,13 @@ documented rollback/recovery procedure.
     - Existing-patient edits use the returned workbook version through the `If-Match` precondition; backend patient UUIDs are passed into the existing workflow.
     - API failures are surfaced in the UI; no mock registration fallback remains. The browser demo patient directory is no longer read or written, and its legacy keys are cleared during startup.
     - Verification: backend `mvn clean verify` passed in [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46905378746); Angular development build passed in [Frontend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46905971531).
--   [ ] Connect visits and test orders.
+-   [x] Connect visits and test orders.
+    - Patient registration now creates a visit through the authenticated local API and stores it in `Data/Visits.xlsx`.
+    - The test master is initialized in `Configuration/Test_Master.xlsx`; the backend calculates order prices from this workbook rather than trusting prices sent by Angular.
+    - Reviewed test orders are saved through the local API to `Data/Test_Orders.xlsx`; patient, visit and order IDs are retained across the registration-to-billing transition.
+    - Backend repository tests cover visit creation, unknown-patient rejection, test-catalog initialization, server-side price calculation and discount validation.
+    - Verification: [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46907393827) and [Angular CI](https://github.com/chandan2info/medpath-lab/actions/runs/46907374818) passed.
+    - Transitional limitation: downstream billing, payment, sample, result and report screens still use the browser workflow projection. These are not yet considered migrated to Excel-backed APIs.
 -   [ ] Connect billing and payments.
 -   [ ] Connect sample collection and tracking.
 -   [ ] Connect result entry and validation.
