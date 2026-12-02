@@ -454,8 +454,9 @@ export class SettingsComponent implements OnInit {
   readonly modeSaving = signal(false);
   readonly modeError = signal('');
   readonly pendingMode = signal<boolean | null>(null);
-  readonly canManageOperatingMode = () => this.session.profile()?.role === 'ADMINISTRATOR'
-    && this.session.hasPermission('SETTINGS_MANAGE');
+  canManageOperatingMode(): boolean {
+    return this.session.profile()?.role === 'ADMINISTRATOR' && this.session.hasPermission('SETTINGS_MANAGE');
+  }
 
   async ngOnInit(): Promise<void> {
     if (!this.canManageOperatingMode()) return;
