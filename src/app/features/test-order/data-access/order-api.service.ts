@@ -78,5 +78,44 @@ export class OrderApiService {
     });
   }
 
+  createDraft(request: { visitId: string; testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint('orders/drafts'), request, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  get(orderId: string): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.get<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`));
+  }
+
+  updateDraft(orderId: string, request: { testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.patch<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`), request, {
+      headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  review(orderId: string): Observable<ApiEnvelope<{ order: BackendOrderDto; alerts: Array<{ code: string; severity: 'action' | 'warning' | 'info'; message: string; blocking: boolean }> }>> {
+    return this.http.get<ApiEnvelope<{ order: BackendOrderDto; alerts: Array<{ code: string; severity: 'action' | 'warning' | 'info'; message: string; blocking: boolean }> }>>(
+      this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/review`),
+    );
+  }
+
+  deleteDraft(orderId: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<{ id: string; deleted: true }>> {
+    return this.http.delete<ApiEnvelope<{ id: string; deleted: true }>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`), {
+      headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  confirm(orderId: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/confirm`), {}, {
+      headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
+  cancel(orderId: string, reason: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/cancel`), { reason }, {
+      headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
+    });
+  }
 
 }
