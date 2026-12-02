@@ -3,6 +3,8 @@ package com.medpath.lis.settings;
 import com.medpath.lis.auth.domain.model.MedPathUser;
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.common.exception.UserStorageException;
+import com.medpath.lis.settings.domain.model.OperatingModeSettings;
+import com.medpath.lis.settings.repository.OperatingModeSettingsRepository;
 import com.medpath.lis.settings.repository.infrastructure.json.JsonOperatingModeSettingsRepository;
 import com.medpath.lis.settings.service.OperatingModeService;
 import tools.jackson.databind.json.JsonMapper;
@@ -10,8 +12,6 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import java.nio.file.Files;
-import java.io.IOException;
-import java.nio.file.Path;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -59,14 +59,25 @@ class OperatingModeServiceTest {
     }
 
     @Test
-    void failedSettingsWriteKeepsPreviousEffectiveMode() throws IOException {
-        Path blockedRoot = tempDir.resolve("blocked-root");
-        Files.writeString(blockedRoot, "not a directory");
-        var repository = new JsonOperatingModeSettingsRepository(JsonMapper.builder().build(), blockedRoot.toString());
-        var service = new OperatingModeService(repository, new LocalTokenService());
+    void failedSettingsWriteKeepsPreviousEffectiveMode() {
+        OperatingModeSettings initial = OperatingModeSettings.defaults();
+        OperatingModeSettingsRepository failingRepository = new OperatingModeSettingsRepository() {
+            @Override
+            public OperatingModeSettings load() {
+                return initial;
+            }
+
+            @Override
+            public void save(OperatingModeSettings settings) {
+                throw new UserStorageException("Simulated settings write failure.",
+                        new IllegalStateException("Storage unavailable."));
+            }
+        };
+        var service = new OperatingModeService(failingRepository, new LocalTokenService());
 
         assertThatThrownBy(() -> service.setMultiStaffEnabled(true, "admin"))
-                .isInstanceOf(UserStorageException.class);
+                .isInstanceOf(UserStorageException.class)
+                .hasMessage("Simulated settings write failure.");
         assertThat(service.isMultiStaffEnabled()).isFalse();
     }
 }
