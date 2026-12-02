@@ -416,9 +416,23 @@
         Are you sure you want to mark report <strong>{{ report.id }}</strong> as dispatched?
       </p>
 
+      <div class="report-confirm-fields">
+        <label for="report-dispatch-channel">Delivery channel</label>
+        <select id="report-dispatch-channel" [value]="dispatchChannel()" (change)="dispatchChannel.set($any($event.target).value)">
+          <option value="print">Print / handover</option>
+          <option value="portal">Portal</option>
+          <option value="email">Email record</option>
+          <option value="sms">SMS record</option>
+        </select>
+        @if (dispatchChannel() === 'email' || dispatchChannel() === 'sms') {
+          <label for="report-dispatch-recipient">Recipient reference</label>
+          <input id="report-dispatch-recipient" type="text" [value]="dispatchRecipientRef()" (input)="dispatchRecipientRef.set($any($event.target).value)" placeholder="Email address or mobile reference">
+        }
+        @if (dispatchError()) { <p class="report-dispatch-error" role="alert">{{ dispatchError() }}</p> }
+      </div>
       <div class="report-confirm-notice">
         <i class="ti ti-info-circle" aria-hidden="true"></i>
-        <span>This is a demo action and updates the local mock data only.</span>
+        <span>Dispatch is recorded in the local report register. Email and SMS are recorded only; this does not send a message.</span>
       </div>
 
       <div class="report-confirm-actions">

@@ -13,6 +13,18 @@ export interface ReportDto {
   status: 'generated' | 'finalized' | 'superseded' | 'void';
   contentHash?: string;
   createdAt: string;
+  sampleId?: string;
+  patientId?: string;
+  patientName?: string;
+  dateOfBirth?: string;
+  administrativeSex?: string;
+  accessionNumber?: string;
+  collectedAt?: string;
+  orderId?: string;
+  testIds?: string[];
+  values?: Array<ResultValueDto>;
+  reviewedBy?: string;
+  specimenTypes?: string[];
 }
 
 @Injectable({ providedIn: 'root' })

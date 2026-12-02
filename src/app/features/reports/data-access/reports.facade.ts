@@ -1,7 +1,7 @@
-import { Injectable, computed, inject } from '@angular/core';
-import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, map, tap } from 'rxjs';
+import { ReportsApiService, ReportDto } from './reports-api.service';
 import { PatientFlowFacade } from '../../test-order/data-access/patient-flow.facade';
-import { createDemoTests, flagFromValue } from '../../results/data-access/result-entry.facade';
 
 export type ReportStatus = 'pending' | 'generated' | 'dispatched';
 export type ResultFlag = 'high' | 'low' | 'critical' | 'normal' | 'unavailable';
@@ -14,16 +14,15 @@ export interface ResultRow {
   ref: string;
   flag: ResultFlag;
 }
-
 export interface ReportRow {
   id: string;
+  version: number;
   patientName: string;
   patientId: string;
   test: string;
   date: string;
   status: ReportStatus;
 }
-
 export interface ReportDetail {
   patientAgeSex: string;
   collectedOn: string;
@@ -41,103 +40,102 @@ export interface ReportDetail {
   qualification: string;
 }
 
-/**
- * Reports data boundary. Rows are joined from the live local workflow store;
- * replace this provider with API calls when the backend is available.
- */
+/** API-backed report register and report detail projection. */
 @Injectable({ providedIn: 'root' })
 export class ReportsFacade {
-  private readonly workflowStore = inject(LabWorkflowFacade);
+  private readonly api = inject(ReportsApiService);
   private readonly patientFlow = inject(PatientFlowFacade);
-  readonly reports = computed(() => this.workflowStore.reports()
-    .map(report => this.joinWorkflowReport(report.id))
-    .filter((joined): joined is NonNullable<ReturnType<ReportsFacade['joinWorkflowReport']>> => !!joined)
-    .map(joined => this.workflowRow(joined)));
+  private readonly records = signal<ReportDto[]>([]);
+  readonly reports = computed<ReportRow[]>(() => this.records().map(report => this.toRow(report)));
+
+  refresh(): Observable<void> {
+    return this.api.list({ limit: 100 }).pipe(
+      tap(response => this.records.set(response.data.items)),
+      map(() => undefined),
+    );
+  }
 
   getReportDetail(reportId: string): ReportDetail | null {
-    const joined = this.joinWorkflowReport(reportId);
-    return joined ? this.workflowDetail(joined) : null;
+    const report = this.records().find(item => item.id === reportId);
+    return report ? this.toDetail(report) : null;
   }
 
-  markAsDispatched(reportId: string): void {
-    const report = this.workflowStore.reports().find(item => item.id === reportId);
-    if (report && report.status !== 'dispatched') this.workflowStore.dispatchReport(reportId, 'reports');
+  markAsDispatched(reportId: string, version: number, channel: 'portal' | 'email' | 'sms' | 'print', recipientRef = ''): Observable<void> {
+    return this.api.recordDelivery(reportId, version, channel, recipientRef || undefined).pipe(
+      map(() => undefined),
+      tap(() => this.refresh().subscribe({ error: () => undefined })),
+    );
   }
 
-  private joinWorkflowReport(reportId: string) {
-    const report = this.workflowStore.reports().find(item => item.id === reportId);
-    if (!report) return null;
-    const sample = this.workflowStore.samples().find(item => item.id === report.sampleId);
-    const result = this.workflowStore.results().find(item => item.id === report.resultId && item.sampleId === report.sampleId);
-    const visit = sample && this.workflowStore.visits().find(item => item.id === sample.visitId && item.patientId === sample.patientId);
-    const order = sample && this.workflowStore.orders().find(item => item.id === sample.orderId && item.visitId === sample.visitId);
-    return sample && result && visit && order ? { report, sample, result, visit, order } : null;
+  content(reportId: string, version: number): Observable<Blob> {
+    return this.api.content(reportId, version);
   }
 
-  private workflowRow(joined: NonNullable<ReturnType<ReportsFacade['joinWorkflowReport']>>): ReportRow {
-    const testNames = joined.order.testIds.map(id => this.patientFlow.allTests.find(test => test.id === id)?.name ?? id);
+  private toRow(report: ReportDto): ReportRow {
+    const testNames = (report.testIds ?? []).map(id => this.patientFlow.allTests.find(test => test.id === id)?.name ?? id);
     return {
-      id: joined.report.id,
-      patientName: joined.visit.patientName,
-      patientId: joined.visit.patientId,
-      test: testNames.join(', '),
-      date: this.formatDate(joined.report.generatedAt),
-      status: joined.report.status,
+      id: report.id, version: report.version,
+      patientName: report.patientName ?? 'Unknown patient',
+      patientId: report.patientId ?? 'Not available',
+      test: testNames.join(', ') || 'Not available',
+      date: this.formatDate(report.createdAt),
+      status: report.status === 'finalized' ? 'dispatched' : report.status === 'void' ? 'pending' : 'generated',
     };
   }
 
-  private workflowDetail(joined: NonNullable<ReturnType<ReportsFacade['joinWorkflowReport']>>): ReportDetail {
-    const testDetails = joined.order.testIds.map(id => this.patientFlow.allTests.find(test => test.id === id));
-    const recordedAge = Number.parseInt(joined.visit.ageYears ?? '', 10);
-    const profileTests = createDemoTests(
-      joined.order.testIds,
-      this.patientFlow.allTests,
-      joined.sample.gender ?? joined.visit.gender?.toLowerCase(),
-      joined.sample.dob,
-      joined.sample.collectedAt,
-      Number.isFinite(recordedAge) ? recordedAge : undefined,
-    );
-    const profileParameters = new Map<string, (typeof profileTests)[number]['parameters'][number]>(profileTests.flatMap(test => test.parameters.map(parameter => [`${test.id}.${parameter.id}`, parameter] as [string, typeof parameter])));
-    const rows: ResultRow[] = Object.entries(joined.result.values).map(([key, value]) => {
-      const storedDetails = joined.result.parameterDetails?.[key];
-      const configuredDetails = profileParameters.get(key);
-      const details = storedDetails ?? configuredDetails;
-      const rawRange = details?.range?.trim() ?? '';
-      const range = /^(configured range|as per lab reference)$/i.test(rawRange) ? '' : rawRange;
-      const hasNumericRange = /[0-9]/.test(range);
-      return ({
-      name: joined.result.parameterLabels?.[key] || key,
-      method: details?.method,
-      result: value || 'Not available',
-      unit: details?.unit || 'Not available',
-      ref: range || 'Not available',
-      flag: storedDetails?.flag ?? (hasNumericRange ? flagFromValue(value, range, configuredDetails?.criticalLow, configuredDetails?.criticalHigh) : 'unavailable'),
-    });
-    });
-    const dateTime = (value: string) => new Date(value).toLocaleString('en-GB', {
-      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-    });
+  private toDetail(report: ReportDto): ReportDetail {
+    const testNames = (report.testIds ?? []).map(id => this.patientFlow.allTests.find(test => test.id === id)?.name ?? id);
+    const values = report.values ?? [];
+    const rows: ResultRow[] = values.map(value => ({
+      name: value.analyteId,
+      method: undefined,
+      result: value.valueKind === 'numeric' ? String(value.valueNumeric ?? 'Not available')
+        : value.valueKind === 'boolean' ? String(value.valueBoolean ?? 'Not available')
+        : value.valueText ?? value.valueCode ?? 'Not available',
+      unit: value.unit || 'Not configured',
+      ref: value.referenceText || 'Not configured',
+      flag: value.classification === 'critical_low' || value.classification === 'critical_high' ? 'critical'
+        : value.classification === 'high' ? 'high'
+        : value.classification === 'low' ? 'low'
+        : value.classification === 'normal' ? 'normal' : 'unavailable',
+    }));
     return {
-      patientAgeSex: `${joined.visit.ageYears || 'Not available'} / ${joined.visit.gender || 'Not available'}`,
-      collectedOn: dateTime(joined.sample.collectedAt),
-      referredBy: joined.visit.refDoctor || 'Not recorded',
-      reportedOn: dateTime(joined.report.generatedAt),
-      testTitle: testDetails.map(test => test?.name).filter(Boolean).join(' + ') || 'Not available',
-      testNames: joined.order.testIds.map(id => this.patientFlow.allTests.find(test => test.id === id)?.name ?? id),
-      sampleId: joined.sample.id,
-      note: 'Illustrative demo values and reference intervals only. Verify against the laboratory validated method and patient-specific reference intervals before clinical use.',
-      specimen: joined.sample.specimenGroups.map(group => group.sampleType).filter(Boolean).join(', ') || 'Not available',
-      fasting: joined.sample.fastingStatus === 'fasting' ? 'Fasting'
-        : joined.sample.fastingStatus === 'non-fasting' ? 'Non-fasting'
-        : joined.sample.fastingStatus === 'post-meal' ? 'Post-meal' : 'Not recorded',
-      groupTitle: [...new Set(testDetails.map(test => test?.category).filter(Boolean))].join(' · ') || 'Not available',
+      patientAgeSex: `${this.age(report.dateOfBirth)} / ${report.administrativeSex || 'Not recorded'}`,
+      collectedOn: this.formatDateTime(report.collectedAt),
+      referredBy: 'Not recorded',
+      reportedOn: this.formatDateTime(report.createdAt),
+      testTitle: testNames.join(' + ') || 'Not available',
+      testNames,
+      sampleId: report.sampleId ?? '',
+      note: 'Result values and reference intervals are displayed as saved in the approved result set.',
+      specimen: (report.specimenTypes ?? []).join(', ') || 'Not recorded',
+      fasting: 'Not recorded',
+      groupTitle: [...new Set(testNames.map(name => this.patientFlow.allTests.find(test => test.name === name)?.category).filter(Boolean))].join(' · ') || 'Not available',
       rows,
-      authorisedBy: joined.result.reviewer || 'Not available',
+      authorisedBy: report.reviewedBy || 'Not available',
       qualification: 'Not available',
     };
   }
 
-  private formatDate(value: string): string {
-    return new Date(value).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  private age(dob?: string): string {
+    if (!dob) return 'Age not recorded';
+    const birth = new Date(`${dob}T00:00:00`);
+    if (Number.isNaN(birth.getTime())) return 'Age not recorded';
+    const now = new Date();
+    let years = now.getFullYear() - birth.getFullYear();
+    if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) years--;
+    return `${years} years`;
+  }
+  private formatDate(value?: string): string {
+    if (!value) return 'Not available';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+  }
+  private formatDateTime(value?: string): string {
+    if (!value) return 'Not available';
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? value : date.toLocaleString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+    });
   }
 }

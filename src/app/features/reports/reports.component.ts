@@ -1,4 +1,5 @@
-import { Component, signal, computed, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, signal, computed, ChangeDetectionStrategy, inject, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportsFacade } from './data-access/reports.facade';
 import type { ReportRow } from './data-access/reports.facade';
 import { RouterLink } from '@angular/router';
@@ -16,12 +17,16 @@ type ReportStatusFilter = 'all' | 'pending' | 'generated' | 'dispatched';
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.css',
 })
-export class ReportsComponent {
+export class ReportsComponent implements OnInit {
   private readonly reportsData = inject(ReportsFacade);
   private readonly pdfPreferences = inject(PdfPreferencesService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly customPdfSettings = this.pdfPreferences.customSettingsEnabled;
   reports = this.reportsData.reports;
-  selected = signal<ReportRow | null>(this.reports()[0] ?? null);
+  selected = signal<ReportRow | null>(null);
+  dispatchChannel = signal<'portal' | 'email' | 'sms' | 'print'>('print');
+  dispatchRecipientRef = signal('');
+  dispatchError = signal('');
   mobileView = signal<'list' | 'preview'>('list');
   previewExpanded = signal(false);
   testListExpanded = signal(false);
@@ -35,6 +40,13 @@ export class ReportsComponent {
   statusFilter = signal<ReportStatusFilter>('all');
   page = signal(1);
   readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
+
+  ngOnInit(): void {
+    this.reportsData.refresh().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => this.selectFirstVisible(),
+      error: error => { this.dispatchError.set(error instanceof Error ? error.message : 'Unable to load reports from the local report register.'); },
+    });
+  }
   pageSize = signal<number>(7);
 
   selectedDetail = computed(() => {
@@ -113,6 +125,9 @@ export class ReportsComponent {
   markAsDispatched(): void {
     const report = this.selected();
     if (!report || report.status === 'dispatched') return;
+    this.dispatchError.set('');
+    this.dispatchRecipientRef.set('');
+    this.dispatchChannel.set('print');
     this.showDispatchConfirm.set(true);
   }
 
@@ -127,14 +142,21 @@ export class ReportsComponent {
       return;
     }
 
-    this.reportsData.markAsDispatched(report.id);
-    this.showDispatchConfirm.set(false);
-    const updated = this.reports().find(item => item.id === report.id) ?? null;
-    if (this.statusFilter() === 'pending') {
-      this.selectFirstVisible();
-    } else {
-      this.selected.set(updated);
+    if ((this.dispatchChannel() === 'email' || this.dispatchChannel() === 'sms') && !this.dispatchRecipientRef().trim()) {
+      this.dispatchError.set('Enter a recipient reference before recording email or SMS dispatch.');
+      return;
     }
+    this.reportsData.markAsDispatched(report.id, report.version, this.dispatchChannel(), this.dispatchRecipientRef().trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.showDispatchConfirm.set(false);
+          const updated = this.reports().find(item => item.id === report.id) ?? null;
+          if (this.statusFilter() === 'pending') this.selectFirstVisible();
+          else this.selected.set(updated);
+        },
+        error: error => this.dispatchError.set(error instanceof Error ? error.message : 'Unable to record report dispatch.'),
+      });
   }
 
   private selectFirstVisible(): void {
