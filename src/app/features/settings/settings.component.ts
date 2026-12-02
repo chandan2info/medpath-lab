@@ -1,4 +1,8 @@
-import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { UserSessionService } from '../../core/services/user-session.service';
 import { ThemeService, Palette } from '../../core/services/theme.service';
 import { CursorPreferenceService } from '../../core/services/cursor-preference.service';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
@@ -225,6 +229,19 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     :host { display:block; }
     .page-header { margin-bottom:14px; }
     .page-title { font-size:20px; font-weight:500; color:var(--text-primary); margin:0; }
+    .operating-mode-card { grid-column:1 / -1; }
+    .operating-mode-row { margin-top:0; padding-top:0; border-top:0; }
+    .mode-feedback { margin:14px 0 0; font-size:12px; }
+    .mode-feedback-error { color:var(--danger,#dc2626); }
+    .mode-confirm { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; background:rgba(15,23,42,.48); }
+    .mode-confirm-panel { width:min(440px,100%); padding:24px; border:1px solid var(--border); border-radius:16px; background:var(--bg-surface); box-shadow:0 18px 55px rgba(0,0,0,.22); }
+    .mode-confirm-panel h3 { margin:0 0 10px; color:var(--text-primary); font-size:17px; font-weight:650; }
+    .mode-confirm-panel p { margin:0; color:var(--text-secondary); font-size:13px; line-height:1.55; }
+    .mode-confirm-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
+    .mode-confirm-actions button { min-height:38px; padding:0 14px; border:1px solid var(--border); border-radius:9px; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+    .mode-confirm-cancel { background:var(--bg-surface-alt); color:var(--text-primary); }
+    .mode-confirm-submit { background:var(--primary-deeper); border-color:var(--primary-deeper) !important; color:#fff; }
+    .mode-confirm-actions button:disabled { opacity:.55; cursor:not-allowed; }
     .settings-layout {
       display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px;
       align-items:stretch;
@@ -429,7 +446,61 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     }
   `]
 })
-export class SettingsComponent {
+export class SettingsComponent implements OnInit {
+  private readonly http = inject(HttpClient);
+  readonly session = inject(UserSessionService);
+  readonly operatingMode = signal(false);
+  readonly modeLoading = signal(false);
+  readonly modeSaving = signal(false);
+  readonly modeError = signal('');
+  readonly pendingMode = signal<boolean | null>(null);
+  readonly canManageOperatingMode = () => this.session.profile()?.role === 'ADMINISTRATOR'
+    && this.session.hasPermission('SETTINGS_MANAGE');
+
+  async ngOnInit(): Promise<void> {
+    if (!this.canManageOperatingMode()) return;
+    this.modeLoading.set(true);
+    try {
+      const result = await firstValueFrom(this.http.get<{ multiStaffEnabled: boolean }>(
+        environment.apiUrl + '/system/settings/operating-mode'
+      ));
+      this.operatingMode.set(result.multiStaffEnabled);
+    } catch (error: any) {
+      this.modeError.set(error?.status === 0
+        ? 'Unable to connect to the server. Operating mode could not be loaded.'
+        : error?.status === 403 ? 'You do not have permission to manage operating mode.'
+        : 'Operating mode could not be loaded. Please refresh and try again.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.modeLoading.set(false); }
+  }
+
+  requestModeChange(): void {
+    if (!this.modeSaving()) this.pendingMode.set(!this.operatingMode());
+  }
+  cancelModeChange(): void { this.pendingMode.set(null); }
+
+  async confirmModeChange(): Promise<void> {
+    const nextMode = this.pendingMode();
+    if (nextMode === null || this.modeSaving()) return;
+    this.modeSaving.set(true);
+    this.modeError.set('');
+    try {
+      const result = await firstValueFrom(this.http.put<{ multiStaffEnabled: boolean }>(
+        environment.apiUrl + '/system/settings/operating-mode', { multiStaffEnabled: nextMode }
+      ));
+      this.operatingMode.set(result.multiStaffEnabled);
+      this.pendingMode.set(null);
+      await this.session.refreshProfile();
+    } catch (error: any) {
+      this.modeError.set(error?.status === 0
+        ? 'The server is unavailable. The operating mode was not changed.'
+        : error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : error?.status === 403 ? 'Only an administrator with settings permission can change this mode.'
+        : 'The operating mode could not be changed. Please try again.');
+      if (error?.status === 401) await this.session.logout();
+      if (error?.status === 403) this.pendingMode.set(null);
+    } finally { this.modeSaving.set(false); }
+  }
   readonly interactionEffectsExpanded = signal(false);
   readonly interactions = inject(InteractionPreferencesService);
 
