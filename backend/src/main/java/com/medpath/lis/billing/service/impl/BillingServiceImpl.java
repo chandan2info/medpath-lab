@@ -6,34 +6,16 @@ import com.medpath.lis.billing.domain.model.PaymentRecording;
 import com.medpath.lis.billing.repository.BillingRepository;
 import com.medpath.lis.billing.service.BillingService;
 import org.springframework.stereotype.Service;
-
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class BillingServiceImpl implements BillingService {
     private final BillingRepository repository;
-
-    public BillingServiceImpl(BillingRepository repository) {
-        this.repository = repository;
-    }
-
-    @Override
-    public Invoice issueInvoice(String orderId) {
-        return repository.issueInvoice(orderId);
-    }
-
-    @Override
-    public Invoice findInvoice(String id) {
-        return repository.findInvoice(id).orElseThrow(BillingService.InvoiceNotFoundException::new);
-    }
-
-    @Override
-    public Invoice recordPayment(String invoiceId, PaymentRecording request, String key) {
-        return repository.recordPayment(invoiceId, request, key);
-    }
-
-    @Override
-    public List<Payment> paymentHistory(String invoiceId) {
-        return repository.paymentHistory(invoiceId);
-    }
+    public BillingServiceImpl(BillingRepository repository) { this.repository = repository; }
+    @Override public Invoice issueInvoice(String orderId) { return repository.issueInvoice(orderId); }
+    @Override public Invoice findInvoice(String id) { return repository.findInvoice(id).orElseThrow(BillingService.InvoiceNotFoundException::new); }
+    @Override public Optional<Invoice> findByOrderId(String orderId) { return repository.findByOrderId(orderId); }
+    @Override public Invoice recordPayment(String invoiceId, PaymentRecording request, String key) { return repository.recordPayment(invoiceId, request, key); }
+    @Override public List<Payment> paymentHistory(String invoiceId) { return repository.paymentHistory(invoiceId); }
 }
