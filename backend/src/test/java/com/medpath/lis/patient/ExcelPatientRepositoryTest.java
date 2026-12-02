@@ -23,7 +23,7 @@ class ExcelPatientRepositoryTest {
     void createsAndReadsPatientFromWorkbook() {
         ExcelPatientRepository repository = repository();
         Patient created = repository.create(request("9876543210"));
-        PatientDto loaded = repository.findById(created.id()).orElseThrow();
+        Patient loaded = repository.findById(created.id()).orElseThrow();
         assertEquals(created.patientCode(), loaded.patientCode());
         assertEquals("Asha", loaded.givenName());
         assertEquals("O+", loaded.bloodGroup());
@@ -35,8 +35,8 @@ class ExcelPatientRepositoryTest {
     @Test
     void returnsSamePatientForSameIdempotencyKeyAndRejectsChangedPayload() {
         ExcelPatientRepository repository = repository();
-        PatientDto first = repository.create(request("9876543210"), "patient-key");
-        PatientDto retry = repository.create(request("9876543210"), "patient-key");
+        Patient first = repository.create(request("9876543210"), "patient-key");
+        Patient retry = repository.create(request("9876543210"), "patient-key");
         assertEquals(first.id(), retry.id());
         assertThrows(IllegalArgumentException.class, () -> repository.create(request("9876543211"), "patient-key"));
     }
@@ -51,8 +51,8 @@ class ExcelPatientRepositoryTest {
     @Test
     void updatesPatientWithExpectedVersion() {
         ExcelPatientRepository repository = repository();
-        PatientDto created = repository.create(request("9876543210"));
-        PatientDto updated = repository.update(created.id(),
+        Patient created = repository.create(request("9876543210"));
+        Patient updated = repository.update(created.id(),
                 new CreatePatientRequest("Asha", "Verma", "1990-04-12", "female",
                         "9876543210", "asha@example.com", "O+", "Whitefield"),
                 created.version()).orElseThrow();
