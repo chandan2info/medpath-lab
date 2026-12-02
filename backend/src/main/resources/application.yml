@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: medpath-lis-backend
+
+server:
+  address: 127.0.0.1
+  port: 8081
+  shutdown: graceful
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+medpath:
+  storage:
+    mode: LOCAL_EXCEL
+    root: ${MEDPATH_DATA_DIR:./MedPath_Data}
