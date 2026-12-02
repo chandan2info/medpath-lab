@@ -39,6 +39,17 @@ class ExcelPatientRepositoryTest {
     }
 
     @Test
+    void returnsSamePatientForSameIdempotencyKeyAndRejectsChangedPayload() {
+        ExcelPatientRepository repository = repository();
+        PatientDto first = repository.create(request("9876543210"), "patient-key");
+        PatientDto retry = repository.create(request("9876543210"), "patient-key");
+
+        assertEquals(first.id(), retry.id());
+        assertThrows(IllegalArgumentException.class,
+                () -> repository.create(request("9876543211"), "patient-key"));
+    }
+
+    @Test
     void rejectsDuplicateMobileNumber() {
         ExcelPatientRepository repository = repository();
         repository.create(request("9876543210"));
