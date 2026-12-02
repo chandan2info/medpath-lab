@@ -132,6 +132,12 @@ export const routes: Routes = [
         title: 'Analytics — MedPath LIS',
       },
       {
+        path: 'staff',
+        loadComponent: () =>
+          import('./features/staff-management/staff-management.component').then(m => m.StaffManagementComponent),
+        title: 'Staff Management — MedPath LIS',
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings.component').then(m => m.SettingsComponent),
