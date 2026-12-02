@@ -1,4 +1,4 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, effect } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
@@ -47,6 +47,12 @@ export class UserSessionService {
   readonly permissions = this._permissions.asReadonly();
 
   constructor(private readonly http: HttpClient, private readonly tokenStore: AuthTokenService) {
+    effect(() => {
+      if (this.tokenStore.invalidated()) {
+        this.clearProfile();
+        this.lastActivityAt = 0;
+      }
+    });
     if (typeof window !== 'undefined') {
       for (const eventName of ['pointerdown', 'keydown', 'touchstart']) {
         window.addEventListener(eventName, () => this.recordActivity(), { passive: true });
