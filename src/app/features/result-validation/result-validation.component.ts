@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { MockResultRecord, MockLabSample, MockVisit, MockLabOrder } from '../../features/workflow/data-access/lab-workflow.facade';
 import { ResultValidationFacade } from '../results/data-access/result-validation.facade';
 import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
+import { UserSessionService } from '../../core/services/user-session.service';
 
 type ValidationTab = 'pending' | 'validated' | 'returned';
 interface ValidationItem {
@@ -24,6 +25,10 @@ interface ValidationItem {
 export class ResultValidationComponent {
   private readonly data = inject(ResultValidationFacade);
   private readonly sampleTracking = inject(SampleTrackingFacade);
+  private readonly session = inject(UserSessionService);
+  readonly canValidate = computed(() => this.session.hasPermission('RESULT_VALIDATE'));
+  readonly canGenerateReport = computed(() => this.session.hasPermission('REPORT_GENERATE'));
+  readonly currentReviewer = computed(() => this.session.profile()?.displayName || this.session.profile()?.username || '');
   readonly activeTab = signal<ValidationTab>('pending');
   readonly searchTerm = signal('');
   readonly priorityFilter = signal('all');
@@ -117,13 +122,17 @@ export class ResultValidationComponent {
   }
 
   approve(): void {
+    if (!this.canValidate()) {
+      this.showNotice('You do not have permission to validate results. Ask an authorized Pathologist.', 'error');
+      return;
+    }
     const item = this.selectedItem();
     if (!item) return;
 
     // Approval is the clinical decision. Persist it first and never roll it
     // back just because the downstream report-generation step fails.
     try {
-      this.data.approve(item.sample.id, 'Demo Pathologist', this.reviewNote().trim());
+      this.data.approve(item.sample.id, this.currentReviewer() || 'Authorized reviewer', this.reviewNote().trim());
       this.sampleTracking.updateStatus(item.sample.id, 'ready');
     } catch (error) {
       this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error');
@@ -148,6 +157,10 @@ export class ResultValidationComponent {
   }
 
   reject(): void {
+    if (!this.canValidate()) {
+      this.showNotice('You do not have permission to return results for correction. Ask an authorized Pathologist.', 'error');
+      return;
+    }
     const item = this.selectedItem();
     const note = this.reviewNote().trim();
     if (!item) return;
@@ -157,7 +170,7 @@ export class ResultValidationComponent {
       return;
     }
     try {
-      this.data.returnForCorrection(item.sample.id, 'Demo Pathologist', note);
+      this.data.returnForCorrection(item.sample.id, this.currentReviewer() || 'Authorized reviewer', note);
       // The sample was already marked ready before result entry. Keep that
       // specimen state intact; changing it through the collection workflow
       // would incorrectly restart or reject the specimen lifecycle.
@@ -169,6 +182,10 @@ export class ResultValidationComponent {
   }
 
   generateReport(sampleId: string): void {
+    if (!this.canGenerateReport()) {
+      this.showNotice('You do not have permission to generate reports.', 'error');
+      return;
+    }
     try {
       const report = this.data.generateReport(sampleId);
       this.showNotice(`Report ${report.id} generated successfully.`, 'success');
