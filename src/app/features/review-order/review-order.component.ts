@@ -98,7 +98,6 @@ export class ReviewOrderComponent implements OnInit{
    this.errorMessage.set(error instanceof Error?error.message:'The saved order could not be attached to the active workflow.');
   }
  }
- }
  private createBackendOrder(orderRequest:{visitId:string;testIds:string[];priority:'routine'|'urgent'|'stat';discountPaise:number}):void{
   const signature=JSON.stringify(orderRequest);
   if(!this.pendingOrderKey||this.pendingOrderSignature!==signature){
