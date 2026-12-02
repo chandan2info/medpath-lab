@@ -22,7 +22,6 @@ import { FormsModule } from '@angular/forms';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { Priority } from '../../shared/models/lis.models';
 import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
-import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
 import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
@@ -109,7 +108,6 @@ export class SampleCollectionComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly sampleTracking = inject(SampleTrackingFacade);
-  private readonly workflowStore = inject(LabWorkflowFacade);
   private readonly specimenApi = inject(SpecimenApiService);
   private readonly apiErrors = inject(ApiErrorService);
   private readonly destroyRef = inject(DestroyRef);
@@ -399,30 +397,9 @@ export class SampleCollectionComponent implements OnInit {
             tests: [...tube.tests],
           })),
         }, persisted.id);
-        this.workflowStore.createSample({
-          id: persisted.id,
-          orderId,
-          visitId,
-          patientId: patient.id,
-          patientName: `${patient.firstName} ${patient.lastName}`.trim(),
-          gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
-          dob: patient.dob,
-          testIds: orderedTests.map(test => test.id),
-          priority: this.flow.priority(),
-          collectedAt: collectedDate.toISOString(),
-          collector: this.collectorName().trim(),
-          checklist: CHECKLIST_ITEMS.map(item => item.id),
-          fastingStatus: this.toFastingStatus(this.patientCondition()),
-          notes: this.notes().trim(),
-          specimenGroups: orderedTests.reduce((groups, test) => {
-            const key = test.tubeType;
-            const group = groups.find(item => item.tubeType === key);
-            if (group) group.testIds.push(test.id);
-            else groups.push({ tubeType: key, sampleType: test.sampleType, testIds: [test.id] });
-            return groups;
-          }, [] as Array<{tubeType:string;sampleType:string;testIds:string[]}>)
-        });
+
         this.createdSampleId.set(sample.id);
+        this.sampleTracking.loadSamples().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
         this.collectedAt.set(collectedDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
         this.collected.set(true);
         this.savingCollection.set(false);

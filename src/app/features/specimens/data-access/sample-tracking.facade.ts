@@ -1,7 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, map, switchMap, tap, finalize } from 'rxjs';
 import { Sample } from '../../../shared/models/lis.models';
-import { LabWorkflowFacade, MockSampleStatus } from '../../../features/workflow/data-access/lab-workflow.facade';
 import { SpecimenApiService, SpecimenDto } from './specimen-api.service';
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 
@@ -9,7 +8,6 @@ export type SpecimenAction = 'receive' | 'start-processing' | 'results-entered' 
 
 @Injectable({ providedIn: 'root' })
 export class SampleTrackingFacade {
-  private readonly workflowStore = inject(LabWorkflowFacade);
   private readonly specimenApi = inject(SpecimenApiService);
   private readonly idempotency = inject(IdempotencyKeyService);
   private readonly _samples = signal<Sample[]>([]);
@@ -52,7 +50,9 @@ export class SampleTrackingFacade {
       const sequence = Number(sample.id.slice(prefix.length));
       return Number.isInteger(sequence) ? Math.max(value, sequence) : value;
     }, 0);
-    return { ...input, id: persistedSampleId ?? `${prefix}${String(highest + 1).padStart(3, '0')}` };
+    const sample = { ...input, id: persistedSampleId ?? `${prefix}${String(highest + 1).padStart(3, '0')}` };
+    this._samples.update(current => [sample, ...current.filter(item => item.id !== sample.id)]);
+    return sample;
   }
 
   transition(sampleId: string, action: SpecimenAction, reason = ''): Observable<Sample | undefined> {
@@ -76,20 +76,6 @@ export class SampleTrackingFacade {
         this.pendingActionSignatures.delete(sampleId);
         const sample = this.toTrackingSample(response.data);
         this._samples.update(current => [sample, ...current.filter(item => item.id !== sample.id)]);
-        const workflowStatus: Record<string, MockSampleStatus> = {
-          collected: 'collected',
-          received: 'received',
-          processing: 'processing',
-          results_entered: 'results-entered',
-          awaiting_validation: 'awaiting-validation',
-          validated: 'validated',
-          rejected: 'rejected',
-        };
-        const nextStatus = workflowStatus[response.data.status];
-        if (nextStatus) {
-          try { this.workflowStore.updateSampleStatus(response.data.id, nextStatus); }
-          catch { /* The backend register remains authoritative if no local projection exists. */ }
-        }
         return sample;
       }),
     );

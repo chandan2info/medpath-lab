@@ -314,8 +314,8 @@ export class PatientFlowFacade {
     const yy  = String(new Date().getFullYear()).slice(2);
     const pat: RegisteredPatient = { ...data, id: existingPatientId ?? `PAT-${yy}${mm}-0${seq}` };
     this._patient.set(pat);
-    const visit = this.workflowStore.createVisit(pat, persistedVisitId);
-    this.activeVisitId.set(visit.id);
+    if (!persistedVisitId) throw new Error('A backend-confirmed visit ID is required.');
+    this.activeVisitId.set(persistedVisitId);
     this.activeOrderId.set(null);
     this._selected.set(new Set());          // reset tests for new patient
     this.activeDraftId.set(null);
@@ -361,15 +361,9 @@ export class PatientFlowFacade {
     if (!patient || patient.id !== order.patientId || this.activeVisitId() !== order.visitId) {
       throw new Error('The returned order does not match the active patient visit.');
     }
-    this.workflowStore.createOrder({
-      visitId: order.visitId,
-      patientId: order.patientId,
-      testIds: order.testIds,
-      priority: order.priority,
-      subtotal: order.subtotalPaise / 100,
-      discount: order.discountPaise / 100,
-      total: order.totalPaise / 100,
-    }, order.id);
+    this._selected.set(new Set(order.testIds));
+    this._priority.set(order.priority);
+    this._discountPct.set(order.subtotalPaise > 0 ? Math.round(order.discountPaise / order.subtotalPaise * 100) : 0);
     this.activeOrderId.set(order.id);
     this.persistActiveWorkflow();
   }
@@ -392,7 +386,23 @@ export class PatientFlowFacade {
     return order.id;
   }
 
-  /** Restore a billed visit from the persisted workflow records before opening collection. */
+  /** Hydrate a saved backend visit/order before entering specimen collection. */
+  restoreBackendWorkflow(patient: RegisteredPatient, visitId: string, orderId: string,
+      testIds: string[], priority: Priority, paidAmount: number): boolean {
+    const selected = testIds.filter(id => this.allTests.some(test => test.id === id));
+    if (!patient.id || !visitId || !orderId || selected.length === 0 || paidAmount < 0) return false;
+    this._patient.set({ ...patient });
+    this._selected.set(new Set(selected));
+    this._priority.set(priority);
+    this.activeVisitId.set(visitId);
+    this.activeOrderId.set(orderId);
+    this._discountPct.set(0);
+    this._payMode.set('cash');
+    this.persistActiveWorkflow();
+    return true;
+  }
+
+  /** Legacy local-demo restoration; new collection entry uses restoreBackendWorkflow. */
   restoreVisitWorkflow(visitId: string): boolean {
     const visit = this.workflowStore.visits().find(item => item.id === visitId);
     const order = this.workflowStore.orders().find(item => item.visitId === visitId);

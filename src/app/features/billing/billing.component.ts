@@ -9,7 +9,6 @@ import { Router, RouterLink } from '@angular/router';
 import { NgClass, DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
-import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
 import { PaymentMode } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
@@ -28,7 +27,6 @@ import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 export class BillingComponent implements OnInit {
   protected readonly flow   = inject(PatientFlowFacade);
   private   readonly router = inject(Router);
-  private readonly workflowStore = inject(LabWorkflowFacade);
   private readonly billingApi = inject(BillingApiService);
   private readonly apiErrors = inject(ApiErrorService);
   private readonly idempotency = inject(IdempotencyKeyService);
@@ -94,7 +92,6 @@ export class BillingComponent implements OnInit {
         next: response => {
           this.applyBackendInvoice(response.data);
           this.invoiceReady.set(true);
-          this.syncInvoiceProjection(response.data);
         },
         error: error => this.billingError.set(this.apiErrors.normalize(error).message),
       });
@@ -229,7 +226,6 @@ export class BillingComponent implements OnInit {
 
   private finishBilling(invoice: InvoiceDto): void {
     this.applyBackendInvoice(invoice);
-    this.syncInvoiceProjection(invoice);
     this.saving.set(false);
     if (this.navigateAfterBilling) {
       this.navigateAfterBilling = false;
@@ -243,15 +239,6 @@ export class BillingComponent implements OnInit {
     }
   }
 
-  private syncInvoiceProjection(invoice: InvoiceDto): void {
-    this.workflowStore.recordInvoice({
-      id: invoice.id,
-      orderId: invoice.orderId,
-      total: invoice.totalPaise / 100,
-      amountReceived: invoice.paidPaise / 100,
-      paymentMode: this.payMode(),
-    });
-  }
 
   printReceipt(): void {
     const patient = this.patient;
@@ -353,7 +340,7 @@ export class BillingComponent implements OnInit {
     this.confirmPayment();
   }
 
-  // Invoice and payment persistence now belongs to the local billing API; the workflow store is a temporary read projection.
+  // Invoice and payment state are read directly from the Excel-backed billing API.
 
   get patientInitials(): string {
     const p = this.patient;

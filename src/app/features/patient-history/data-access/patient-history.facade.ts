@@ -11,6 +11,7 @@ export interface HistoryInvoiceRecord {
 }
 export interface HistoryVisitRecord {
   invoiceRecord?: HistoryInvoiceRecord;
+  visitId: string; priority: string; visitType: string; fastingStatus: string;
   date: string; time: string; dateValue: string; invoiceId: string; tests: string[];
   refDoctor: string; amount: number; keyFinding: string; hasCritical: boolean;
   resultStatus: 'Completed' | 'Pending'; paymentStatus: 'Paid' | 'Partial' | 'Unpaid';
@@ -19,7 +20,8 @@ export interface HistoryVisitRecord {
   orderId: string; sampleId: string | null; reportId: string | null; invoiceRecordId: string | null;
 }
 export interface HistoryPatientRecord {
-  id: string; name: string; age: number; sex: string; mobile: string;
+  id: string; patientCode: string; name: string; firstName: string; lastName: string;
+  dob: string; age: number; sex: string; mobile: string; bloodGroup: string; email: string; address: string;
   initials: string; avatarClass: string; visits: HistoryVisitRecord[];
 }
 
@@ -66,8 +68,10 @@ export class PatientHistoryFacade {
     const visits: HistoryVisitRecord[] = history.orders.map(item => this.toVisit(item, history, testNames));
     visits.sort((a,b) => b.dateValue.localeCompare(a.dateValue));
     return {
-      id: patient.id, name, age, sex: patient.administrativeSex || 'Not recorded',
-      mobile: patient.mobile ? '+91 ' + patient.mobile : 'Mobile not recorded',
+      id: patient.id, patientCode: patient.patientCode, name,
+      firstName: patient.givenName || '', lastName: patient.familyName || '', dob: patient.dateOfBirth || '',
+      age, sex: patient.administrativeSex || 'Not recorded',
+      mobile: patient.mobile || '', bloodGroup: 'Unknown', email: '', address: '',
       initials: initials || 'P', avatarClass: 'av-t', visits,
     };
   }
@@ -102,6 +106,8 @@ export class PatientHistoryFacade {
         status: invoice.status === 'paid' ? 'paid' : invoice.status === 'partial' ? 'partial' : 'unpaid',
         createdAt: order.createdAt,
       } : undefined,
+      visitId: order.visitId, priority: order.priority, visitType: visit?.visitType || 'Walk-in',
+      fastingStatus: visit?.fastingStatus || 'Unknown',
       dateValue, invoiceId: invoice?.invoiceNumber ?? order.orderCode, orderId: order.id,
       tests, refDoctor: visit?.referringDoctor || 'Not recorded', amount: order.totalPaise / 100,
       keyFinding: report ? 'Report available'
