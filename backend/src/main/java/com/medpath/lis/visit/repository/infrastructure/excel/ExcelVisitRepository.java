@@ -1,5 +1,8 @@
 package com.medpath.lis.visit.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.IdentifierFormatConstants;
+import com.medpath.lis.visit.constants.VisitConstants;
+
 import com.medpath.lis.patient.repository.PatientRepository;
 import com.medpath.lis.patient.domain.model.Patient;
 
@@ -17,7 +20,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Repository
@@ -61,7 +63,7 @@ public class ExcelVisitRepository implements VisitRepository {
                 throw new IllegalArgumentException("Idempotency key was reused with different visit details.");
             return toDto(prior);
         }
-        String prefix = "VIS-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
+        String prefix = VisitConstants.VISIT_CODE_PREFIX + YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER);
         int sequence = rows.stream().map(row -> row.get(1))
                 .filter(code -> code.startsWith(prefix))
                 .mapToInt(code -> {
@@ -75,7 +77,7 @@ public class ExcelVisitRepository implements VisitRepository {
                 clean(request.referringDoctor()), clean(request.fastingStatus()), clean(request.collectionMethod()),
                 clean(request.clinicalNotes()), clean(request.medications()), clean(request.collectionAddress()),
                 clean(request.collectionDate()), clean(request.collectionTime()), clean(request.collectionInstructions()),
-                "registered", createdAt, 1);
+                VisitConstants.STATUS_REGISTERED, createdAt, 1);
         rows.add(new ArrayList<>(List.of(id, code, visit.patientId(), visit.visitType(), visit.referringDoctor(),
                 visit.fastingStatus(), visit.collectionMethod(), visit.clinicalNotes(), visit.medications(),
                 visit.collectionAddress(), visit.collectionDate(), visit.collectionTime(), visit.collectionInstructions(),
@@ -96,7 +98,7 @@ public class ExcelVisitRepository implements VisitRepository {
     private List<List<String>> readRows() {
         if (!Files.exists(workbookPath)) return new ArrayList<>();
         try (InputStream in = Files.newInputStream(workbookPath); Workbook workbook = new XSSFWorkbook(in)) {
-            Sheet sheet = workbook.getSheet("Visits");
+            Sheet sheet = workbook.getSheet(VisitConstants.WORKSHEET_NAME);
             if (sheet == null) return new ArrayList<>();
             List<List<String>> rows = new ArrayList<>();
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
@@ -118,7 +120,7 @@ public class ExcelVisitRepository implements VisitRepository {
             Path temp = Files.createTempFile(workbookPath.getParent(), "visits-", ".xlsx.tmp");
             try {
                 try (Workbook workbook = new XSSFWorkbook(); OutputStream out = Files.newOutputStream(temp)) {
-                    Sheet sheet = workbook.createSheet("Visits");
+                    Sheet sheet = workbook.createSheet(VisitConstants.WORKSHEET_NAME);
                     Row header = sheet.createRow(0);
                     for (int c = 0; c < HEADERS.length; c++) header.createCell(c).setCellValue(HEADERS[c]);
                     int index = 1;
