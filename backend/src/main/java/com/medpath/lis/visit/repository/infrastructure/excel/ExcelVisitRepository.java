@@ -82,12 +82,12 @@ public class ExcelVisitRepository implements VisitRepository {
     }
 
     public synchronized List<Visit> findByPatientId(String patientId) {
-        return readRows().stream().filter(row -> row.get(2).equals(patientId)).map(this::toDomain).toList();
+        return readRows().stream().filter(row -> row.get(2).equals(patientId)).map(this::toDto).toList();
     }
 
     public synchronized Optional<Visit> findById(String id) {
         return readRows().stream().filter(row -> row.get(0).equals(id) || row.get(1).equalsIgnoreCase(id))
-                .map(this::toDomain).findFirst();
+                .map(this::toDto).findFirst();
     }
 
     private List<List<String>> readRows() {
