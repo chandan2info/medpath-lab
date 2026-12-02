@@ -24,6 +24,8 @@ The service binds to loopback only (127.0.0.1) on port 8081.
 ## Endpoints
 
 - GET /api/v1/system/info — application mode and service status
+- GET /api/v1/system/settings/operating-mode — read the current operating mode (Administrator only)
+- PUT /api/v1/system/settings/operating-mode — enable or disable Multi-Staff Mode at runtime (Administrator only)
 - GET /actuator/health — process health
 - GET /api/v1/auth/setup-status — whether first-run administrator setup is required
 - POST /api/v1/auth/setup — create the initial administrator (only when no user exists)
@@ -90,6 +92,16 @@ Role boundaries:
 
 These are the initial default role grants. The current backend has implemented the permission catalogue, role mapping, authority injection and permission exposure through `/auth/me`. Clinical workflow endpoints are not yet implemented in this backend, so their enforcement must be added as those controllers/services are introduced. Permission changes should be treated as security-sensitive configuration and audited before production use.
 
+## Operating mode: Single-Operator and Multi-Staff
+
+The application starts in **Single-Operator Mode** when no settings file exists. The initial Administrator can operate all LIS workflows using the Administrator role; no staff accounts are required. The current setting is stored in `<MEDPATH_DATA_DIR>/System/settings.json` with a schema version and is retained across backend restarts.
+
+Only an authenticated Administrator with `SETTINGS_MANAGE` can read or change the operating mode. Use `GET /api/v1/system/settings/operating-mode` to read the setting and `PUT` with `{\"multiStaffEnabled\": true}` or `{\"multiStaffEnabled\": false}` to switch it. No code change or redeployment is required.
+
+When Multi-Staff Mode is disabled, staff account login and staff management are blocked. Existing staff records are preserved; they are not deleted or modified. Active non-Administrator sessions are revoked when the switch is turned off, and the bearer-token filter checks the mode on every authenticated request as a second enforcement layer. Re-enabling Multi-Staff Mode makes still-enabled staff accounts eligible to sign in again. Administrator access remains available in either mode.
+
+The switch controls account-based multi-user operation only. It does not bypass authentication, grant extra clinical permissions, or replace endpoint-level authorization. Future clinical workflow endpoints must continue enforcing their specific permission authorities. Settings changes are logged with the acting username; durable audit storage remains future work.
+
 ## Local security store
 
 User records are stored separately from Excel clinical data at:
@@ -129,7 +141,7 @@ com.medpath.lis
 │   ├── security/                       # Bearer filter and local token service
 │   ├── validation/                     # Password policy
 │   └── constants/                      # Auth-specific constants
-├── controller/system/                  # System endpoints
+├── settings/                           # Runtime settings and operating-mode feature switch\n│   ├── controller DTOs are kept in model/dto equivalents by module\n│   ├── domain/model/                    # Persisted settings model\n│   ├── repository/                      # Settings persistence contract and JSON adapter\n│   └── service/                         # Operating-mode application service\n├── controller/system/                  # System endpoints
 └── common/
     ├── api/                            # Global REST exception mapping
     └── exception/                      # Shared application exceptions
