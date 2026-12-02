@@ -9,7 +9,8 @@ import com.medpath.lis.visit.domain.model.VisitRegistration;
 import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.medpath.lis.common.config.StorageProperties;
 import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
@@ -30,12 +31,14 @@ public class ExcelVisitRepository implements VisitRepository {
     private final Path workbookPath;
     private final PatientRepository patients;
 
-    public ExcelVisitRepository(
-            @Value("${medpath.storage.root:./MedPath_Data}") String root,
-            PatientRepository patients) {
-        this.workbookPath = Path.of(root).toAbsolutePath().normalize()
-                .resolve("Data").resolve("Visits.xlsx");
+    @Autowired
+    public ExcelVisitRepository(StorageProperties storage, PatientRepository patients) {
+        this.workbookPath = storage.resolve("Data", "Visits.xlsx");
         this.patients = patients;
+    }
+
+    public ExcelVisitRepository(String root, PatientRepository patients) {
+        this(new StorageProperties(root), patients);
     }
 
     public synchronized Visit create(VisitRegistration request) { return create(request, UUID.randomUUID().toString()); }
