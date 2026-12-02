@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiEnvelope } from '../../../core/http/api-response.models';
+import { ApiEnvelope, CursorPage } from '../../../core/http/api-response.models';
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 import { ApiUrlService } from '../../../core/http/api-url.service';
 
@@ -59,6 +59,12 @@ export class OrderApiService {
   private readonly http = inject(HttpClient);
   private readonly urls = inject(ApiUrlService);
   private readonly idempotency = inject(IdempotencyKeyService);
+
+  byVisit(visitId: string): Observable<ApiEnvelope<CursorPage<BackendOrderDto>>> {
+    return this.http.get<ApiEnvelope<CursorPage<BackendOrderDto>>>(this.urls.endpoint('orders'), {
+      params: { visitId },
+    });
+  }
 
   createForVisit(request: { visitId: string; testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
     return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint('orders'), request, {

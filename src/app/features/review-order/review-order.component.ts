@@ -35,16 +35,46 @@ export class ReviewOrderComponent implements OnInit{
   if(!this.flow.selectedTests().length||this.saving())return;
   const visitId=this.flow.activeVisitId();
   if(!visitId){this.errorMessage.set('The active patient visit is missing. Return to registration and retry.');return;}
-  const existingOrderId=this.flow.activeOrderId();
-  if(existingOrderId){this.router.navigate(['/dashboard/billing/new']);return;}
-  this.saving.set(true);
-  this.errorMessage.set('');
   const orderRequest={
    visitId,
    testIds:this.flow.selectedTests().map(test=>test.id),
    priority:this.flow.priority(),
    discountPaise:Math.round(this.flow.discountAmt()*100),
   };
+  this.saving.set(true);
+  this.errorMessage.set('');
+  // Reconcile against the Excel-backed visit orders before creating. This
+  // prevents a second order when the first request succeeded but the UI
+  // navigated away or was refreshed before its response was applied.
+  this.orderApi.byVisit(visitId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+   next:response=>{
+    const requestedTests=[...orderRequest.testIds].sort();
+    const existing=response.data.items
+     .filter(order=>order.status!=='cancelled')
+     .sort((a,b)=>b.createdAt.localeCompare(a.createdAt))
+     .find(order=>order.priority===orderRequest.priority
+       && order.discountPaise===orderRequest.discountPaise
+       && [...order.testIds].sort().join('|')===requestedTests.join('|'));
+    if(existing){
+     try{
+      this.flow.registerBackendOrder(existing);
+      this.saving.set(false);
+      this.router.navigate(['/dashboard/billing/new']);
+     }catch(error){
+      this.saving.set(false);
+      this.errorMessage.set(error instanceof Error?error.message:'The saved order could not be restored.');
+     }
+     return;
+    }
+    this.createBackendOrder(orderRequest);
+   },
+   error:error=>{
+    this.saving.set(false);
+    this.errorMessage.set(this.apiErrors.normalize(error).message);
+   },
+  });
+ }
+ private createBackendOrder(orderRequest:{visitId:string;testIds:string[];priority:'routine'|'urgent'|'stat';discountPaise:number}):void{
   const signature=JSON.stringify(orderRequest);
   if(!this.pendingOrderKey||this.pendingOrderSignature!==signature){
    this.pendingOrderKey=this.idempotency.create();
