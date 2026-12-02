@@ -18,6 +18,45 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </div>
 
     <div class="settings-layout">
+    @if (canManageOperatingMode()) {
+      <section class="settings-card operating-mode-card" aria-labelledby="operating-mode-heading">
+        <div class="settings-card-head">
+          <i class="ti ti-users settings-card-icon" aria-hidden="true"></i>
+          <div>
+            <h2 id="operating-mode-heading" class="settings-card-title">Operating mode</h2>
+            <p class="settings-card-sub">Choose whether this lab runs with one operator or multiple staff accounts. This setting is managed by an administrator.</p>
+          </div>
+        </div>
+        <div class="mode-row operating-mode-row">
+          <div class="mode-row-text">
+            <span class="theme-label">{{ operatingMode() ? 'Multi-Staff Mode' : 'Single-Operator Mode' }}</span>
+            <span class="theme-desc">{{ operatingMode() ? 'Staff can sign in with their own role-based accounts.' : 'The lab runs with one administrator account.' }}</span>
+          </div>
+          <div class="mode-switch-control">
+            <button type="button" class="mode-switch" role="switch" aria-label="Enable Multi-Staff Mode"
+              [disabled]="modeLoading() || modeSaving()" [class.is-on]="operatingMode()"
+              [attr.aria-checked]="operatingMode()" (click)="requestModeChange()">
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            </button>
+            <span class="switch-state">{{ modeLoading() ? 'Loading' : operatingMode() ? 'On' : 'Off' }}</span>
+          </div>
+        </div>
+        @if (modeError()) { <p class="mode-feedback mode-feedback-error" role="alert">{{ modeError() }}</p> }
+        @if (pendingMode() !== null) {
+          <div class="mode-confirm" role="dialog" aria-modal="true" aria-labelledby="mode-confirm-title">
+            <div class="mode-confirm-panel">
+              <h3 id="mode-confirm-title">{{ pendingMode() ? 'Enable Multi-Staff Mode?' : 'Disable Multi-Staff Mode?' }}</h3>
+              <p>{{ pendingMode() ? 'Staff accounts and role-based permissions will become available. Continue only if staff access is ready to be configured.' : 'Non-administrator sessions will be revoked. Staff will need to sign in again after Multi-Staff Mode is disabled.' }}</p>
+              <div class="mode-confirm-actions">
+                <button type="button" class="mode-confirm-cancel" [disabled]="modeSaving()" (click)="cancelModeChange()">Cancel</button>
+                <button type="button" class="mode-confirm-submit" [disabled]="modeSaving()" (click)="confirmModeChange()">{{ modeSaving() ? 'Saving…' : 'Confirm change' }}</button>
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
     <section class="settings-card appearance-card" aria-labelledby="appearance-heading">
       <div class="settings-card-head">
         <i class="ti ti-palette settings-card-icon" aria-hidden="true"></i>
