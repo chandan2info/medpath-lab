@@ -2,15 +2,15 @@ package com.medpath.lis.specimen.controller;
 
 import com.medpath.lis.patient.model.ApiEnvelope;
 import com.medpath.lis.specimen.model.CollectionPlanDto;
-import com.medpath.lis.specimen.repository.ExcelSpecimenRepository;
+import com.medpath.lis.specimen.service.SpecimenService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/orders")
 public class CollectionPlanController {
-    private final ExcelSpecimenRepository specimens;
-    public CollectionPlanController(ExcelSpecimenRepository specimens){this.specimens=specimens;}
+    private final SpecimenService specimens;
+    public CollectionPlanController(SpecimenService specimens){this.specimens=specimens;}
 
     @GetMapping("/{orderId}/collection-plan")
     @PreAuthorize("hasAuthority('SAMPLE_READ')")
