@@ -253,18 +253,20 @@ export class PatientFlowFacade {
       const draftId = this.activeDraftId();
       if (!draftId) return;
       const draft = this.orderDrafts().find(item => item.id === draftId);
+      this.draftSaving = true;
       const deleteDraft = (version: number) => this.orderApi.deleteDraft(draftId, version).subscribe({
         next: () => {
           this.orderDrafts.update(items => items.filter(item => item.id !== draftId));
           this.activeDraftId.set(null);
           this.persistActiveWorkflow();
+          this.draftSaving = false;
         },
-        error: error => onError?.(error),
+        error: error => { this.draftSaving = false; onError?.(error); },
       });
       if (draft) deleteDraft(draft.version);
       else this.orderApi.get(draftId).subscribe({
         next: response => deleteDraft(response.data.version),
-        error: error => onError?.(error),
+        error: error => { this.draftSaving = false; onError?.(error); },
       });
       return;
     }
