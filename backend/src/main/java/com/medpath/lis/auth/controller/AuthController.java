@@ -1,5 +1,7 @@
 package com.medpath.lis.auth.controller;
 
+import com.medpath.lis.constants.AppConstants;
+
 import com.medpath.lis.auth.model.dto.AuthResponse;
 import com.medpath.lis.auth.model.dto.LoginRequest;
 import com.medpath.lis.auth.model.dto.SetupRequest;
@@ -13,7 +15,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping(AppConstants.API_V1_BASE_PATH + "/auth")
 public class AuthController {
     private final AuthService authService;
 
