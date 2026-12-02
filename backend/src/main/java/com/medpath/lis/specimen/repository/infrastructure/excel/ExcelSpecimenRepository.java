@@ -175,7 +175,6 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
                 .findFirst().orElseThrow(SpecimenNotFoundException::new);
         if(clean(reason).isBlank())throw new InvalidSpecimenTransitionException("A label reprint reason is required.");
         int current=Integer.parseInt(row.get(18));
-        if(labelVersion!=current)throw new StaleSpecimenVersionException();
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidSpecimenTransitionException("Idempotency-Key is required.");
         Optional<List<String>> duplicate=data.events().stream().filter(event->event.get(6).equals(idempotencyKey)).findFirst();
         if(duplicate.isPresent()) {
@@ -184,6 +183,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused for a different label reprint.");
             return currentLabel(row);
         }
+        if(labelVersion!=current)throw new StaleSpecimenVersionException();
         int next=current+1;row.set(18,Integer.toString(next));
         String reprintId=UUID.randomUUID().toString(),now=Instant.now().toString();
         data.events().add(new ArrayList<>(List.of(reprintId,id,"label-reprinted",now,"",clean(reason),idempotencyKey,Integer.toString(next))));
