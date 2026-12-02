@@ -9,6 +9,7 @@ import com.medpath.lis.order.model.dto.CreateOrderRequest;
 import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.order.model.dto.OrderReviewDto;
 import com.medpath.lis.order.service.OrderService;
+import com.medpath.lis.common.exception.ResourceNotFoundException;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,7 +47,7 @@ public class OrderController {
     @PreAuthorize("hasAuthority('ORDER_READ')")
     public ApiEnvelope<OrderDto> get(@PathVariable String orderId) {
         return ApiEnvelope.of(toDto(orders.findById(orderId).orElseThrow(
-                () -> new com.medpath.lis.order.repository.infrastructure.excel.ExcelOrderRepository.UnknownOrderException(orderId))));
+                () -> new ResourceNotFoundException("Order not found: " + orderId))));
     }
 
     @PatchMapping("/{orderId}")
@@ -62,7 +63,7 @@ public class OrderController {
     @PreAuthorize("hasAuthority('ORDER_READ')")
     public ApiEnvelope<OrderReviewDto> review(@PathVariable String orderId) {
         OrderDto order = toDto(orders.findById(orderId).orElseThrow(
-                () -> new com.medpath.lis.order.repository.infrastructure.excel.ExcelOrderRepository.UnknownOrderException(orderId)));
+                () -> new ResourceNotFoundException("Order not found: " + orderId)));
         return ApiEnvelope.of(new OrderReviewDto(order, java.util.List.of()));
     }
 
@@ -80,7 +81,7 @@ public class OrderController {
     public ApiEnvelope<OrderDto> confirm(@PathVariable String orderId,
             @RequestHeader("If-Match") String ifMatch,
             @RequestHeader("Idempotency-Key") String key) {
-        return ApiEnvelope.of(toDto(orders.changeStatus(orderId, "placed", parseVersion(ifMatch), key)));
+        return ApiEnvelope.of(toDto(orders.changeStatus(orderId, "placed", parseVersion(ifMatch), key, "")));
     }
 
     @PostMapping("/{orderId}/cancel")
@@ -89,7 +90,7 @@ public class OrderController {
             @Valid @RequestBody CancelOrderRequest request,
             @RequestHeader("If-Match") String ifMatch,
             @RequestHeader("Idempotency-Key") String key) {
-        return ApiEnvelope.of(toDto(orders.changeStatus(orderId, "cancelled", parseVersion(ifMatch), key)));
+        return ApiEnvelope.of(toDto(orders.changeStatus(orderId, "cancelled", parseVersion(ifMatch), key, request.reason())));
     }
 
     private OrderPlacement toPlacement(CreateOrderRequest request) {
