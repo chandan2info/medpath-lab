@@ -1,7 +1,7 @@
 package com.medpath.lis.patient.controller;
 
 import com.medpath.lis.patient.model.*;
-import com.medpath.lis.patient.repository.ExcelPatientRepository;
+import com.medpath.lis.patient.repository.PatientRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -13,8 +13,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/patients")
 public class PatientController {
-    private final ExcelPatientRepository patients;
-    public PatientController(ExcelPatientRepository patients) { this.patients = patients; }
+    private final PatientRepository patients;
+    public PatientController(PatientRepository patients) { this.patients = patients; }
 
     @GetMapping
     @PreAuthorize("hasAuthority('PATIENT_READ')")
