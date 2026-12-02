@@ -51,7 +51,7 @@ public class PatientController {
     }
 
     private long parseVersion(String value) {
-        if (value == null || value.isBlank()) return 1;
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("If-Match version is required.");
         try { return Long.parseLong(value.replace("\"", "").trim()); }
         catch (NumberFormatException ex) { throw new IllegalArgumentException("Invalid If-Match version."); }
     }
