@@ -21,8 +21,9 @@ public class OrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('ORDER_CREATE')")
-    public ApiEnvelope<OrderDto> create(@Valid @RequestBody CreateOrderRequest request){
-        return ApiEnvelope.of(orders.create(request));
+    public ApiEnvelope<OrderDto> create(@Valid @RequestBody CreateOrderRequest request,
+            @RequestHeader("Idempotency-Key") String idempotencyKey){
+        return ApiEnvelope.of(orders.create(request,idempotencyKey));
     }
 
     @GetMapping
