@@ -5,7 +5,7 @@ import com.medpath.lis.patient.domain.model.Patient;
 
 import com.medpath.lis.visit.repository.VisitRepository;
 
-import com.medpath.lis.visit.model.dto.VisitRegistration;
+import com.medpath.lis.visit.domain.model.VisitRegistration;
 import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;

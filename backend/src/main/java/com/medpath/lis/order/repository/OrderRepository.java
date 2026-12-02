@@ -1,7 +1,7 @@
 package com.medpath.lis.order.repository;
 
 import com.medpath.lis.order.domain.model.LabOrder;
-import com.medpath.lis.order.model.dto.OrderPlacement;
+import com.medpath.lis.order.domain.model.OrderPlacement;
 import java.util.List;
 import java.util.Optional;
 

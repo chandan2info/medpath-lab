@@ -4,7 +4,7 @@ import com.medpath.lis.order.repository.OrderRepository;
 
 import com.medpath.lis.billing.repository.BillingRepository;
 
-import com.medpath.lis.billing.model.dto.PaymentRecording;
+import com.medpath.lis.billing.domain.model.PaymentRecording;
 import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.domain.model.Payment;
 import com.medpath.lis.order.domain.model.LabOrder;

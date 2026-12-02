@@ -1,7 +1,7 @@
 package com.medpath.lis.visit.repository;
 
 import com.medpath.lis.visit.domain.model.Visit;
-import com.medpath.lis.visit.model.dto.VisitRegistration;
+import com.medpath.lis.visit.domain.model.VisitRegistration;
 import java.util.List;
 import java.util.Optional;
 

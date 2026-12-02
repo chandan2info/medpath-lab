@@ -2,7 +2,7 @@ package com.medpath.lis.billing.repository;
 
 import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.domain.model.Payment;
-import com.medpath.lis.billing.model.dto.PaymentRecording;
+import com.medpath.lis.billing.domain.model.PaymentRecording;
 import java.util.List;
 import java.util.Optional;
 

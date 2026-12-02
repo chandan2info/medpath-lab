@@ -1,6 +1,6 @@
 package com.medpath.lis.patient.repository.infrastructure.excel;
 
-import com.medpath.lis.patient.model.dto.PatientRegistration;
+import com.medpath.lis.patient.domain.model.PatientRegistration;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
 import org.apache.poi.ss.usermodel.*;

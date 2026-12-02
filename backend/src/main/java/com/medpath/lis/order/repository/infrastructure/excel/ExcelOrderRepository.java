@@ -6,7 +6,7 @@ import com.medpath.lis.visit.repository.VisitRepository;
 import com.medpath.lis.order.repository.OrderRepository;
 
 import com.medpath.lis.catalog.domain.model.TestDefinition;
-import com.medpath.lis.order.model.dto.OrderPlacement;
+import com.medpath.lis.order.domain.model.OrderPlacement;
 import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;

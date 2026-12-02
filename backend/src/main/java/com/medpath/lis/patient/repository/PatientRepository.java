@@ -1,7 +1,7 @@
 package com.medpath.lis.patient.repository;
 
 import com.medpath.lis.patient.domain.model.Patient;
-import com.medpath.lis.patient.model.dto.PatientRegistration;
+import com.medpath.lis.patient.domain.model.PatientRegistration;
 import java.util.List;
 import java.util.Optional;
 
