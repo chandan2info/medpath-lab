@@ -9,9 +9,12 @@ import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class LocalTokenService {
+    private static final Logger log = LoggerFactory.getLogger(LocalTokenService.class);
     public static final long IDLE_TIMEOUT_SECONDS = Duration.ofMinutes(30).toSeconds();
 
     public record Session(MedPathUser user, Instant lastActivityAt) {}
@@ -24,6 +27,7 @@ public class LocalTokenService {
         secureRandom.nextBytes(bytes);
         String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
         sessions.put(token, new Session(user, Instant.now()));
+        log.debug("Issued local session: username={}, userId={}", user.username(), user.id());
         return token;
     }
 
@@ -33,6 +37,8 @@ public class LocalTokenService {
         Instant now = Instant.now();
         if (now.isAfter(session.lastActivityAt().plusSeconds(IDLE_TIMEOUT_SECONDS))) {
             sessions.remove(token);
+            log.info("Local session expired due to inactivity: username={}, userId={}",
+                    session.user().username(), session.user().id());
             return Optional.empty();
         }
         sessions.put(token, new Session(session.user(), now));
@@ -40,6 +46,12 @@ public class LocalTokenService {
     }
 
     public void revoke(String token) {
-        if (token != null && !token.isBlank()) sessions.remove(token);
+        if (token != null && !token.isBlank()) {
+            Session removed = sessions.remove(token);
+            if (removed != null) {
+                log.debug("Revoked local session: username={}, userId={}",
+                        removed.user().username(), removed.user().id());
+            }
+        }
     }
 }
