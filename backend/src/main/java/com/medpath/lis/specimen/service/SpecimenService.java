@@ -20,7 +20,7 @@ public interface SpecimenService {
     SpecimenLabel label(String id);
     SpecimenLabel reprintLabel(String id, int version, String reason, String idempotencyKey);
 
-    class SpecimenNotFoundException extends RuntimeException {
+    class SpecimenNotFoundException extends com.medpath.lis.common.exception.ResourceNotFoundException {
         public SpecimenNotFoundException() {
             super("The specimen does not exist.");
         }
