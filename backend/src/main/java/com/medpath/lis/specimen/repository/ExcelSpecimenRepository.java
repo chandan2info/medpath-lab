@@ -64,7 +64,9 @@ public class ExcelSpecimenRepository {
             if(!event.get(2).equals("collected"))throw new InvalidSpecimenTransitionException("Idempotency key was already used for another specimen action.");
             List<String> prior=data.samples().stream().filter(row->row.get(0).equals(event.get(1))).findFirst()
                     .orElseThrow(SpecimenNotFoundException::new);
-            if(!prior.get(3).equals(request.orderId()))throw new InvalidSpecimenTransitionException("Idempotency key was already used for another order.");
+            if(!prior.get(3).equals(request.orderId()) || !prior.get(9).equals(request.collectedAt()) ||
+                    !prior.get(11).equals(clean(request.collectorName())) || !prior.get(14).equals(clean(request.notes())))
+                throw new InvalidSpecimenTransitionException("Idempotency key was reused with different collection details.");
             return List.of(toDto(prior));
         }
         OrderDto order=orders.findById(request.orderId()).orElseThrow(UnknownOrderException::new);
@@ -119,8 +121,8 @@ public class ExcelSpecimenRepository {
         Optional<List<String>> duplicate=data.events().stream().filter(row->row.get(6).equals(idempotencyKey)).findFirst();
         if(duplicate.isPresent()){
             List<String> event=duplicate.get();
-            if(!event.get(1).equals(id)||!event.get(2).equals(action))
-                throw new InvalidSpecimenTransitionException("Idempotency key was reused for a different specimen action.");
+            if(!event.get(1).equals(id)||!event.get(2).equals(action)||!event.get(5).equals(clean(reason)))
+                throw new InvalidSpecimenTransitionException("Idempotency key was reused for different specimen action details.");
             return data.samples().stream().filter(row->row.get(0).equals(id)).findFirst().map(this::toDto).orElseThrow(SpecimenNotFoundException::new);
         }
         List<String> row=data.samples().stream().filter(value->value.get(0).equals(id)||value.get(1).equalsIgnoreCase(id))
@@ -163,7 +165,12 @@ public class ExcelSpecimenRepository {
         if(labelVersion!=current)throw new StaleSpecimenVersionException();
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidSpecimenTransitionException("Idempotency-Key is required.");
         Optional<List<String>> duplicate=data.events().stream().filter(event->event.get(6).equals(idempotencyKey)).findFirst();
-        if(duplicate.isPresent())return Map.of("reprintId",duplicate.get().get(0),"labelVersion",current);
+        if(duplicate.isPresent()) {
+            List<String> prior=duplicate.get();
+            if(!prior.get(1).equals(id)||!prior.get(2).equals("label-reprinted")||!prior.get(5).equals(clean(reason)))
+                throw new InvalidSpecimenTransitionException("Idempotency key was reused for a different label reprint.");
+            return Map.of("reprintId",prior.get(0),"labelVersion",Integer.parseInt(prior.get(7)));
+        }
         int next=current+1;row.set(18,Integer.toString(next));
         String reprintId=UUID.randomUUID().toString(),now=Instant.now().toString();
         data.events().add(new ArrayList<>(List.of(reprintId,id,"label-reprinted",now,"",clean(reason),idempotencyKey,Integer.toString(next))));
