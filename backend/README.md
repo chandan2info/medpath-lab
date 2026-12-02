@@ -63,7 +63,7 @@ User records are stored separately from Excel clinical data at:
 
 Only BCrypt password hashes are persisted, never plaintext passwords. On POSIX filesystems the file is restricted to owner read/write permissions. On Windows, protect the containing directory using restrictive NTFS ACLs.
 
-The initial implementation supports first-run Administrator creation and login. Staff account administration, role assignment, failed-login throttling, password recovery and audit events are subsequent authentication tasks.
+The current implementation supports first-run Administrator creation and login. Staff account administration, role assignment, failed-login throttling, password recovery and durable audit events remain subsequent authentication tasks.
 
 ## Configuration
 
@@ -71,8 +71,43 @@ The initial storage mode is LOCAL_EXCEL. The default data directory is ./MedPath
 
 Set MEDPATH_DATA_DIR to override the data root.
 
+## Backend package architecture
+
+The backend is structured as a modular monolith with dependency inversion at the persistence boundary:
+
+```text
+com.medpath.lis
+├── api/system/                         # System endpoints
+├── auth/
+│   ├── api/                            # Thin REST controllers
+│   │   └── dto/                        # Request/response contracts
+│   ├── service/                        # Authentication use cases and business rules
+│   ├── domain/
+│   │   ├── model/                      # User domain model
+│   │   └── repository/                 # Repository port (interface)
+│   ├── infrastructure/
+│   │   └── persistence/                # JSON file repository adapter
+│   ├── validation/                     # Password policy
+│   └── constants/                      # Auth-specific constants
+├── common/api/                         # Central REST exception mapping
+├── auth/                               # Token filter and local session service
+└── config/                             # Spring Security and infrastructure config
+```
+
+### Design principles
+
+- **Single Responsibility:** controllers map HTTP; application services execute use cases; repositories persist data; validators enforce input policies.
+- **Open/Closed and Dependency Inversion:** `AuthService` depends on `UserRepository`, not JSON files. A future PostgreSQL adapter can implement the same port.
+- **Interface Segregation:** the user persistence port exposes only operations needed by authentication.
+- **DTO boundary:** API request/response records prevent persistence/domain objects and password hashes from leaking into HTTP contracts.
+- **Centralized error mapping:** `GlobalExceptionHandler` maps application/storage failures to consistent HTTP responses.
+- **Adapter pattern:** `JsonFileUserRepository` adapts local JSON persistence to the domain repository port.
+- **Constructor injection:** dependencies are explicit and testable.
+
+Avoid creating interfaces for every class without a real substitution or testing need. Keep the backend a modular monolith until independent deployment is justified.
+
 ## Architecture direction
 
-The backend starts as a modular monolith. Keep domain modules and storage adapters separated behind interfaces so a future PostgreSQL provider or service extraction can be introduced without coupling Angular screens to storage implementation details.
+Keep domain modules and storage adapters separated behind interfaces so a future PostgreSQL provider or service extraction can be introduced without coupling Angular screens to storage implementation details.
 
 The service is configured to bind to localhost only. Do not expose it beyond the local machine or use it for production clinical data until the remaining security controls and full integration tests are complete.
