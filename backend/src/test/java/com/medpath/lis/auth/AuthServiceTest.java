@@ -1,9 +1,12 @@
 package com.medpath.lis.auth;
 
-import com.medpath.lis.auth.infrastructure.persistence.JsonFileUserRepository;
+import com.medpath.lis.auth.repository.infrastructure.json.JsonFileUserRepository;
+import com.medpath.lis.auth.service.AuthService;
+import com.medpath.lis.auth.service.impl.AuthServiceImpl;
+import com.medpath.lis.auth.security.LocalTokenService;
+
 import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
-import com.medpath.lis.auth.application.AuthService;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
@@ -24,7 +27,7 @@ class AuthServiceTest {
     void createsAdministratorHashesPasswordAndCanAuthenticateAfterRepositoryReload() throws Exception {
         var mapper = JsonMapper.builder().build();
         var repository = new JsonFileUserRepository(mapper, tempDir.toString());
-        var service = new AuthService(repository, new BCryptPasswordEncoder(4),
+        var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
                 new PasswordPolicyValidator(), new LocalTokenService());
 
         assertThat(service.isInitialSetupRequired()).isTrue();
