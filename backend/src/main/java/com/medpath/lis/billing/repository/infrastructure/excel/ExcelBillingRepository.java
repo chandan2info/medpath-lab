@@ -1,5 +1,7 @@
 package com.medpath.lis.billing.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.StorageConstants;
+
 import com.medpath.lis.billing.constants.BillingConstants;
 import com.medpath.lis.common.constants.IdentifierFormatConstants;
 
@@ -32,7 +34,7 @@ public class ExcelBillingRepository implements BillingRepository {
 
     @Autowired
     public ExcelBillingRepository(StorageProperties storage, OrderRepository orders) {
-        this.workbookPath = storage.resolve("Data", "Billing.xlsx");
+        this.workbookPath = storage.resolve(StorageConstants.DATA_DIRECTORY, BillingConstants.WORKBOOK_FILE_NAME);
         this.orders = orders;
     }
 
