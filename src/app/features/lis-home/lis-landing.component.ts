@@ -104,7 +104,7 @@ export class LisLandingComponent {
     this.identityApi.login(normalizedUsername, this.password).subscribe({
       next: response => {
         const displayName = response.displayName || response.username;
-        const initials = displayName.split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+        const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
         const operator: Operator = {
           name: displayName,
           initials: initials || 'OP',
