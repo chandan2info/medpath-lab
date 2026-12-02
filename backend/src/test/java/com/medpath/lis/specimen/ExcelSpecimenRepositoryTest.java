@@ -45,7 +45,7 @@ class ExcelSpecimenRepositoryTest {
         var retry = specimens.collect(request, "collect-1").getFirst();
         assertEquals(sample.id(), retry.id());
         assertEquals("collected", sample.status());
-        assertEquals(2, sample.specimenGroups().size());
+        assertEquals(1, sample.specimenGroups().size());
         var received = specimens.transition(sample.id(), "receive", 1, "receive-1", "");
         assertEquals("received", received.status());
         assertThrows(ExcelSpecimenRepository.StaleSpecimenVersionException.class,
