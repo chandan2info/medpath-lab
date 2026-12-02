@@ -1,10 +1,10 @@
 package com.medpath.lis.settings.repository.infrastructure.json;
 
 import com.medpath.lis.common.exception.UserStorageException;
-import com.medpath.lis.constants.AppConstants;
+import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.settings.domain.model.OperatingModeSettings;
 import com.medpath.lis.settings.repository.OperatingModeSettingsRepository;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -23,11 +23,15 @@ public class JsonOperatingModeSettingsRepository implements OperatingModeSetting
     private final Path settingsFile;
     private volatile OperatingModeSettings cached;
 
-    public JsonOperatingModeSettingsRepository(JsonMapper mapper,
-            @Value("${medpath.storage.root:" + AppConstants.DEFAULT_DATA_DIRECTORY + "}") String dataRoot) {
+    @Autowired
+    public JsonOperatingModeSettingsRepository(JsonMapper mapper, StorageProperties storage) {
         this.mapper = mapper;
-        this.settingsFile = Path.of(dataRoot).resolve("System/settings.json").toAbsolutePath().normalize();
+        this.settingsFile = storage.resolve("System", "settings.json");
         this.cached = readFromDisk();
+    }
+
+    public JsonOperatingModeSettingsRepository(JsonMapper mapper, String dataRoot) {
+        this(mapper, new StorageProperties(dataRoot));
     }
 
     @Override
