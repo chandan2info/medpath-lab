@@ -3306,3 +3306,50 @@ select.settlement-input {
     min-height: 44px;
   }
 }
+
+
+/* Invoice Created / Payment Recorded: top-align the oversized receipt on
+   phones so its first content is never clipped by flex centering. Keep the
+   action group docked inside the scrollable card above the mobile tab bar. */
+@media (max-width: 767px) {
+  .receipt-overlay {
+    align-items: flex-start !important;
+    justify-content: center !important;
+    padding: max(12px, env(safe-area-inset-top, 0px)) 12px
+      max(12px, env(safe-area-inset-bottom, 0px)) !important;
+    overflow-y: auto !important;
+    overscroll-behavior-y: contain;
+  }
+
+  .receipt-card {
+    flex: 0 0 auto !important;
+    width: min(100%, 440px) !important;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)) !important;
+    height: auto !important;
+    margin: 0 auto !important;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    scroll-padding-bottom: 112px;
+  }
+
+  .receipt-actions {
+    position: sticky !important;
+    bottom: -1px;
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 8px !important;
+    margin: 12px -2px -2px;
+    padding: 10px 2px max(8px, env(safe-area-inset-bottom, 0px)) !important;
+    background: var(--card-bg, #1e293b) !important;
+    box-shadow: 0 -8px 16px rgba(0, 0, 0, 0.12);
+    z-index: 5 !important;
+  }
+
+  .receipt-actions .receipt-btn {
+    display: flex !important;
+    width: 100% !important;
+    min-height: 48px !important;
+    flex: 0 0 auto !important;
+    white-space: normal;
+  }
+}
