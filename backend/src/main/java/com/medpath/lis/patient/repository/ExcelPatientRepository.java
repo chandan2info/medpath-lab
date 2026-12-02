@@ -71,7 +71,6 @@ public class ExcelPatientRepository {
         PatientDto dto = new PatientDto(UUID.randomUUID().toString(), code, clean(request.givenName()),
                 clean(request.familyName()), clean(request.dateOfBirth()), clean(request.administrativeSex()),
                 mobile, clean(request.email()), clean(request.bloodGroup()), clean(request.address()), 1);
-        List<List<String>> rows = readRows();
         List<String> row = new ArrayList<>(List.of(dto.id(), dto.patientCode(), dto.givenName(), dto.familyName(),
                 dto.dateOfBirth(), dto.administrativeSex(), dto.mobile(), dto.email(), dto.bloodGroup(), dto.address(), "1",
                 java.time.Instant.now().toString(), java.time.Instant.now().toString(), idempotencyKey));
