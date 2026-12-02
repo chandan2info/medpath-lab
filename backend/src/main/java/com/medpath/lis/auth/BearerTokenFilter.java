@@ -12,9 +12,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Component
 public class BearerTokenFilter extends OncePerRequestFilter {
+    private static final Logger log = LoggerFactory.getLogger(BearerTokenFilter.class);
     private final LocalTokenService tokenService;
 
     public BearerTokenFilter(LocalTokenService tokenService) {
@@ -27,12 +30,16 @@ public class BearerTokenFilter extends OncePerRequestFilter {
     ) throws ServletException, IOException {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
-            tokenService.authenticate(header.substring(7)).ifPresent(user -> {
+            var user = tokenService.authenticate(header.substring(7));
+            if (user.isPresent()) {
+                var authenticatedUser = user.get();
                 var authentication = new UsernamePasswordAuthenticationToken(
-                        user, null, List.of(new SimpleGrantedAuthority("ROLE_" + user.role()))
+                        authenticatedUser, null, List.of(new SimpleGrantedAuthority("ROLE_" + authenticatedUser.role()))
                 );
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-            });
+            } else {
+                log.debug("Rejected invalid or expired bearer token for path={}", request.getRequestURI());
+            }
         }
         chain.doFilter(request, response);
     }
