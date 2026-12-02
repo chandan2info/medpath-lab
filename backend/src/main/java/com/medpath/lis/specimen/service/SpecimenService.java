@@ -1,6 +1,6 @@
 package com.medpath.lis.specimen.service;
 
-import com.medpath.lis.specimen.model.*;
+import com.medpath.lis.specimen.model.dto.*;
 import java.util.List;
 import java.util.Optional;
 

@@ -1,7 +1,7 @@
 package com.medpath.lis.specimen.controller;
 
-import com.medpath.lis.patient.model.ApiEnvelope;
-import com.medpath.lis.specimen.model.*;
+import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.service.SpecimenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;

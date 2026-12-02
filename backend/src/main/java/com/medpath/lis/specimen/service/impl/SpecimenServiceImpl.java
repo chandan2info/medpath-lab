@@ -1,6 +1,6 @@
 package com.medpath.lis.specimen.service.impl;
 
-import com.medpath.lis.specimen.model.*;
+import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
 import com.medpath.lis.specimen.service.SpecimenService;
 import org.springframework.stereotype.Service;
