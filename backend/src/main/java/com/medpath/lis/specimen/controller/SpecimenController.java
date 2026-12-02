@@ -88,7 +88,7 @@ public class SpecimenController {
 
     @PostMapping("/{sampleId}/labels/reprints")
     @PreAuthorize("hasAuthority('SAMPLE_COLLECT')")
-    public ApiEnvelope<Map<String,Object>> reprint(@PathVariable String sampleId,@RequestBody Map<String,Object> request,
+    public ApiEnvelope<SpecimenLabelDto> reprint(@PathVariable String sampleId,@RequestBody Map<String,Object> request,
             @RequestHeader("Idempotency-Key") String key){
         int version=((Number)request.getOrDefault("labelVersion",1)).intValue();
         return ApiEnvelope.of(specimens.reprintLabel(sampleId,version,String.valueOf(request.getOrDefault("reason","")),key));
