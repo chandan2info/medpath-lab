@@ -169,7 +169,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
                 "patientId",row.get(4),"collectedAt",row.get(9),"barcode",row.get(2)));
     }
 
-    public synchronized Map<String,Object> reprintLabel(String id,int labelVersion,String reason,String idempotencyKey){
+    public synchronized SpecimenLabel reprintLabel(String id,int labelVersion,String reason,String idempotencyKey){
         WorkbookData data=readWorkbook();
         List<String> row=data.samples().stream().filter(value->value.get(0).equals(id)||value.get(1).equalsIgnoreCase(id))
                 .findFirst().orElseThrow(SpecimenNotFoundException::new);
@@ -182,13 +182,19 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
             List<String> prior=duplicate.get();
             if(!prior.get(1).equals(id)||!prior.get(2).equals("label-reprinted")||!prior.get(5).equals(clean(reason)))
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused for a different label reprint.");
-            return Map.of("reprintId",prior.get(0),"labelVersion",Integer.parseInt(prior.get(7)));
+            return currentLabel(row);
         }
         int next=current+1;row.set(18,Integer.toString(next));
         String reprintId=UUID.randomUUID().toString(),now=Instant.now().toString();
         data.events().add(new ArrayList<>(List.of(reprintId,id,"label-reprinted",now,"",clean(reason),idempotencyKey,Integer.toString(next))));
         writeWorkbook(data);
-        return Map.of("reprintId",reprintId,"labelVersion",next);
+        return currentLabel(row);
+    }
+
+    private SpecimenLabel currentLabel(List<String> row){
+        return new SpecimenLabel(row.get(2),Integer.parseInt(row.get(18)),Map.of(
+                "accessionNumber",row.get(1),"patientName",row.get(5),"patientId",row.get(4),
+                "collectedAt",row.get(9),"barcode",row.get(2)));
     }
 
     private List<SpecimenGroup> buildGroups(List<String> testIds){
