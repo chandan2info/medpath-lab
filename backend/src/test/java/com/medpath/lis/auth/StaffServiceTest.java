@@ -7,6 +7,7 @@ import com.medpath.lis.auth.service.impl.StaffServiceImpl;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
 import com.medpath.lis.settings.repository.infrastructure.json.JsonOperatingModeSettingsRepository;
 import com.medpath.lis.settings.service.OperatingModeService;
+import com.medpath.lis.settings.service.impl.OperatingModeServiceImpl;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -29,7 +30,7 @@ class StaffServiceTest {
     }
 
     private OperatingModeService mode(LocalTokenService tokens) {
-        return new OperatingModeService(
+        return new OperatingModeServiceImpl(
                 new JsonOperatingModeSettingsRepository(JsonMapper.builder().build(), tempDir.toString()), tokens);
     }
 
