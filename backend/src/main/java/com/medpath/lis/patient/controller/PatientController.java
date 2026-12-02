@@ -1,9 +1,9 @@
 package com.medpath.lis.patient.controller;
 
 import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.common.api.PageResponse;
 import com.medpath.lis.patient.model.dto.CreatePatientRequest;
 import com.medpath.lis.patient.model.dto.PatientDto;
-import java.util.Map;
 import com.medpath.lis.patient.service.PatientService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -18,9 +18,9 @@ public class PatientController {
 
     @GetMapping
     @PreAuthorize("hasAuthority('PATIENT_READ')")
-    public ApiEnvelope<Map<String, Object>> search(@RequestParam(defaultValue = "") String query,
-                                                    @RequestParam(defaultValue = "20") int limit) {
-        return ApiEnvelope.of(Map.of("items", patients.search(query, limit), "nextCursor", ""));
+    public ApiEnvelope<PageResponse<PatientDto>> search(@RequestParam(defaultValue = "") String query,
+                                                         @RequestParam(defaultValue = "20") int limit) {
+        return ApiEnvelope.of(new PageResponse<>(patients.search(query, limit), ""));
     }
 
     @GetMapping("/{id}")
