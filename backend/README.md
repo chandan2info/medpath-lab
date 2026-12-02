@@ -30,6 +30,11 @@ The service binds to loopback only (127.0.0.1) on port 8081.
 - POST /api/v1/auth/login — authenticate and receive a short-lived bearer token
 - POST /api/v1/auth/logout — revoke the current bearer token
 - GET /api/v1/auth/me — return the authenticated user (requires bearer token)
+- GET /api/v1/staff — list staff accounts (Administrator only)
+- POST /api/v1/staff — create a staff account (Administrator only)
+- PATCH /api/v1/staff/{userId}/role — update a staff role (Administrator only)
+- PATCH /api/v1/staff/{userId}/status — enable or disable an account (Administrator only)
+- PUT /api/v1/staff/{userId}/password — reset another staff member’s password (Administrator only)
 
 ### First-run administrator setup
 
@@ -63,7 +68,7 @@ User records are stored separately from Excel clinical data at:
 
 Only BCrypt password hashes are persisted, never plaintext passwords. On POSIX filesystems the file is restricted to owner read/write permissions. On Windows, protect the containing directory using restrictive NTFS ACLs.
 
-The current implementation supports first-run Administrator creation and login. Staff account administration, role assignment, failed-login throttling, password recovery and durable audit events remain subsequent authentication tasks.
+Staff roles currently supported: ADMINISTRATOR, RECEPTIONIST, LAB_TECHNICIAN, PATHOLOGIST and BILLING_OPERATOR. Staff management is restricted to Administrators. The service prevents disabling or demoting the last enabled Administrator, prevents an Administrator from disabling or changing their own role, and revokes a staff member’s active sessions after account disablement, role changes or password resets. Five consecutive failed login attempts trigger a 15-minute in-memory lockout. Lockout counters and sessions reset when the backend restarts. Durable audit events, self-service password change/recovery, and persistent lockout tracking are not yet implemented.
 
 ## Configuration
 
