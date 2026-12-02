@@ -1,0 +1,16 @@
+package com.medpath.lis.specimen.repository;
+
+import com.medpath.lis.specimen.model.*;
+import java.util.List;
+import java.util.Optional;
+
+public interface SpecimenRepository {
+    CollectionPlanDto collectionPlan(String orderId);
+    List<SpecimenDto> collect(CreateCollectionRequest request, String idempotencyKey);
+    List<SpecimenDto> queue(String status, String priority, String query);
+    Optional<SpecimenDto> findById(String sampleId);
+    SpecimenDto transition(String sampleId, String action, long expectedVersion, String idempotencyKey, String reason);
+    List<SpecimenEventDto> events(String sampleId);
+    SpecimenLabelDto label(String sampleId);
+    Object reprintLabel(String sampleId, int labelVersion, String reason, String idempotencyKey);
+}
