@@ -40,6 +40,7 @@ public class SecurityConfig {
                                 "/api/v1/system/info",
                                 "/actuator/health"
                         ).permitAll()
+                        .requestMatchers("/api/v1/staff/**").hasRole("ADMINISTRATOR")
                         .requestMatchers("/api/v1/auth/me", "/api/v1/auth/logout").authenticated()
                         .anyRequest().authenticated()
                 )
