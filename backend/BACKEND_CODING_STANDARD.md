@@ -23,7 +23,9 @@ The following principles are mandatory:
 
 ## 2. Standard module structure
 
-Every business module should follow the same package conventions. The Auth module is a reference for separating domain, repository, service, implementation, security, and validation concerns. Resource modules should use the API/DTO structure below.
+Follow the package conventions already established by the Auth and resource modules. The standard describes responsibilities and naming; it does not require every module to contain every package.
+
+The current codebase uses `controller` for HTTP endpoints, `model/dto` for transport data, `domain/model` for domain types, `repository` for persistence contracts, `repository/infrastructure/<technology>` for persistence adapters, and `service/impl` for application service implementations. New code should follow this established layout rather than introducing a parallel `api/dto/request` and `api/dto/response` convention.
 
 Example:
 
@@ -36,24 +38,28 @@ com.medpath.lis
 │   └── util/
 ├── auth/
 │   ├── constants/
-│   ├── domain/model/
+│   ├── controller/
+│   ├── domain/
+│   │   └── model/
+│   ├── model/
+│   │   └── dto/
 │   ├── repository/
 │   ├── security/
 │   ├── service/
-│   │   └── impl/
 │   └── validation/
 ├── patient/
-│   ├── api/
+│   ├── constants/                         (when module-owned constants exist)
+│   ├── controller/
+│   ├── domain/
+│   │   └── model/
+│   ├── model/
 │   │   └── dto/
-│   │       ├── request/
-│   │       └── response/
-│   ├── constants/
-│   ├── domain/model/
 │   ├── repository/
-│   │   └── infrastructure/excel/
+│   │   └── infrastructure/
+│   │       └── excel/
 │   ├── service/
 │   │   └── impl/
-│   └── validation/
+│   └── validation/                        (when reusable module validation exists)
 ├── catalog/
 ├── visit/
 ├── order/
@@ -63,22 +69,25 @@ com.medpath.lis
 └── reports/
 ```
 
+Persistence adapter subpackages should describe the actual technology, for example `repository.infrastructure.excel` or `repository.infrastructure.json`. Keep repository interfaces/contracts in `repository`. The `service` package contains application service contracts; implementations belong in `service.impl` when the module uses that separation.
+
 Package responsibilities:
 
 | Package | Responsibility |
 |---|---|
-| `api` | REST controllers and HTTP boundary |
-| `api.dto.request` | Validated incoming request contracts |
-| `api.dto.response` | Outgoing response contracts |
-| `constants` | Stable module-specific constants |
-| `domain.model` | Domain entities, value objects, and domain rules |
+| `controller` | REST controllers and HTTP boundary |
+| `model.dto` | Request and response data-transfer contracts used at the application/API boundary; use clear type names to distinguish requests and responses |
+| `domain.model` | Domain entities, value objects, enums, and domain rules |
+| `constants` | Stable module-owned constants; create only when needed |
 | `service` | Application service/use-case interfaces |
 | `service.impl` | Application service implementations |
 | `repository` | Persistence ports/contracts |
 | `repository.infrastructure.excel` | Excel-backed repository adapters |
+| `repository.infrastructure.json` | JSON-file repository adapters, where explicitly permitted |
+| `security` | Authentication and authorization infrastructure/policies |
 | `validation` | Reusable module-specific validation |
 
-Do not create empty packages or classes just to match the diagram. Add a package when the module has a real responsibility for it. Keep naming consistent across modules.
+Do not create empty packages or classes just to match the diagram. Add a package when the module has a real responsibility for it. Keep package names consistent with this convention. Do not rename existing packages solely to make them resemble a different architecture diagram; package migrations require a separate change with updated imports and tests.
 
 ## 3. Layer responsibilities and dependency rules
 
