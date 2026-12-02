@@ -7,6 +7,7 @@ import com.medpath.lis.settings.domain.model.OperatingModeSettings;
 import com.medpath.lis.settings.repository.OperatingModeSettingsRepository;
 import com.medpath.lis.settings.repository.infrastructure.json.JsonOperatingModeSettingsRepository;
 import com.medpath.lis.settings.service.OperatingModeService;
+import com.medpath.lis.settings.service.impl.OperatingModeServiceImpl;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -27,7 +28,7 @@ class OperatingModeServiceTest {
         var mapper = JsonMapper.builder().build();
         var tokens = new LocalTokenService();
         var repository = new JsonOperatingModeSettingsRepository(mapper, tempDir.toString());
-        var service = new OperatingModeService(repository, tokens);
+        var service = new OperatingModeServiceImpl(repository, tokens);
 
         assertThat(service.isMultiStaffEnabled()).isFalse();
         service.setMultiStaffEnabled(true, "admin");
