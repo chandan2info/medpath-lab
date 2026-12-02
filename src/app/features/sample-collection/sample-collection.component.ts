@@ -27,6 +27,7 @@ import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
 import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
+import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 
 const TUBE_COLORS: Record<string, string> = {
   'EDTA (Purple top)': '#9F4BA8',
@@ -112,6 +113,9 @@ export class SampleCollectionComponent implements OnInit {
   private readonly specimenApi = inject(SpecimenApiService);
   private readonly apiErrors = inject(ApiErrorService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly idempotency = inject(IdempotencyKeyService);
+  private pendingCollectionKey: string | null = null;
+  private pendingCollectionSignature: string | null = null;
   readonly createdSampleId = signal<string | null>(null);
   readonly previewTube = signal<{ id: string; color: string; label: string; tests: string[] } | null>(null);
   private readonly initialCollectionDateTime = this.toDateTimeLocal(new Date());
@@ -350,7 +354,7 @@ export class SampleCollectionComponent implements OnInit {
     this.savingCollection.set(true);
     this.collectionError.set('');
     const collectedDate = new Date(this.collectionDateTime());
-    this.specimenApi.collect({
+    const collectionRequest = {
       orderId,
       collectedAt: collectedDate.toISOString(),
       checklist: CHECKLIST_ITEMS.map(item => ({ item: item.id, completed: this._checked().has(item.id) })),
@@ -358,8 +362,16 @@ export class SampleCollectionComponent implements OnInit {
       collectorName: this.collectorName().trim(),
       fastingStatus: this.toFastingStatus(this.patientCondition()),
       collectionSite: this.collectionSite() || 'Lab counter',
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    };
+    const collectionSignature = JSON.stringify(collectionRequest);
+    if (!this.pendingCollectionKey || this.pendingCollectionSignature !== collectionSignature) {
+      this.pendingCollectionKey = this.idempotency.create();
+      this.pendingCollectionSignature = collectionSignature;
+    }
+    this.specimenApi.collect(collectionRequest, this.pendingCollectionKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
+        this.pendingCollectionKey = null;
+        this.pendingCollectionSignature = null;
         const persisted = response.data?.[0];
         if (!persisted) {
           this.savingCollection.set(false);
