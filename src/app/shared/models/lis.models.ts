@@ -49,6 +49,7 @@ export interface TestOrder {
 
 export interface Sample {
   id: string;
+  accessionNumber?: string;
   patientId: string;
   patientName: string;
   dob?: string;
