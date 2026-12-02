@@ -6,7 +6,7 @@ import com.medpath.lis.auth.api.dto.SetupRequest;
 import com.medpath.lis.auth.api.dto.SetupStatusResponse;
 import com.medpath.lis.auth.api.dto.UserProfileResponse;
 import com.medpath.lis.auth.domain.model.MedPathUser;
-import com.medpath.lis.auth.service.AuthService;
+import com.medpath.lis.auth.application.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
