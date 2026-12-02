@@ -150,10 +150,10 @@ public class ExcelVisitRepository implements VisitRepository {
 
     private String clean(String value) { return value == null ? "" : value.trim(); }
 
-    public static class UnknownPatientException extends RuntimeException {
+    public static class UnknownPatientException extends com.medpath.lis.common.exception.ResourceNotFoundException {
         public UnknownPatientException(String message) { super(message); }
     }
-    public static class VisitWorkbookException extends RuntimeException {
+    public static class VisitWorkbookException extends com.medpath.lis.common.exception.LocalStorageException {
         public VisitWorkbookException(String message, Throwable cause) { super(message, cause); }
     }
 }
