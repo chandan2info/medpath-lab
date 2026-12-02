@@ -316,6 +316,9 @@ export class ResultEntryComponent implements OnInit {
         if(submit){
           this.showDemoNotice.set(false);
           this.showSubmissionDialog.set(true);
+        } else {
+          this.demoNoticeMessage.set('Result draft saved to the local result workbook.');
+          this.showDemoNotice.set(true);
         }
       },
       error:error=>{
@@ -375,15 +378,16 @@ export class ResultEntryComponent implements OnInit {
   }
 
   openQueueSample(sample: Sample): void {
-    const returnedForCorrection = this.workflowStore.results().some(result => result.sampleId === sample.id && result.status === 'rejected');
+    const saved = this.resultData.getSavedRecord(sample.id);
+    const returnedForCorrection = saved?.resultStatus === 'returned';
     if (sample.status !== 'ready' && sample.status !== 'critical' && !returnedForCorrection) return;
+    if (saved?.resultStatus === 'submitted' || saved?.resultStatus === 'approved') return;
     this.router.navigate(['/dashboard/results', sample.id]);
   }
 
   updateResult(parameterId: string, value: string): void {
     this.updateParameter(parameterId, { value });
     this.demoSavedState.set('unsaved');
-    this.persistResults();
   }
   private updateParameter(parameterId: string, patch: Partial<MockParameter>): void {
     this.tests.update(tests => tests.map(test => test.id !== this.selectedTestId() ? test : {
@@ -448,7 +452,7 @@ export class ResultEntryComponent implements OnInit {
     this.demoNoticeMessage.set('Critical-result notification delivery is not connected yet. The result itself remains saved in the local result workbook.');
     this.showDemoNotice.set(true);
   }
-  saveDraft(): void { this.persistResults(); this.demoNoticeMessage.set('Result draft saved to the local result workbook.'); this.showDemoNotice.set(true); }
+  saveDraft(): void { this.persistResults(); }
   validateDemo(): void {
     const incomplete=this.tests().filter(test=>test.parameters.some(parameter=>!parameter.value.trim()));
     if(incomplete.length){this.demoNoticeMessage.set('Complete all required parameters before submitting for validation.');this.showDemoNotice.set(true);return;}

@@ -172,8 +172,12 @@ export class ResultEntryFacade {
   refreshIndex(): Observable<void> {
     return this.api.list().pipe(
       tap(response => {
-        for (const result of response.data.items) {
-          this.cache.set(result.specimenId, this.indexRecord(result));
+        for (const result of [...response.data.items].reverse()) {
+          const current = this.cache.get(result.specimenId);
+          if (!current || (result.revision > (current.revision ?? 0)) ||
+              (result.revision === current.revision && result.version >= (current.version ?? 0))) {
+            this.cache.set(result.specimenId, this.indexRecord(result));
+          }
         }
       }),
       map(() => undefined),

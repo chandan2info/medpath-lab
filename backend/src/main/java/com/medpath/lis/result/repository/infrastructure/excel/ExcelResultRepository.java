@@ -42,7 +42,7 @@ public class ExcelResultRepository implements ResultRepository {
         return read().results().stream().filter(r -> r.specimenId().equals(specimenId))
                 .max(Comparator.comparingInt(LabResultSet::revision)).orElseGet(() -> {
                     String now = Instant.now().toString();
-                    return new LabResultSet(UUID.randomUUID().toString(), specimenId, 1, ResultConstants.DRAFT, 1,
+                    return new LabResultSet(UUID.randomUUID().toString(), specimenId, 1, ResultConstants.DRAFT, 0,
                             List.of(), now, now, "", "", "", "");
                 });
     }
