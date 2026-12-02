@@ -43,7 +43,7 @@
         @if (!sidebar.collapsed()) {
           <div class="nav-caption" role="presentation">{{ entry.caption }}</div>
         }
-      } @else {
+      } @else if (entry.label !== 'Staff Management' || session.hasPermission('STAFF_MANAGE')) {
         <div class="nav-item" role="listitem">
           <a
             [routerLink]="entry.route"
