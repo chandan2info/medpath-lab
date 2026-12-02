@@ -3,7 +3,7 @@ package com.medpath.lis.visit.controller;
 import com.medpath.lis.patient.model.ApiEnvelope;
 import com.medpath.lis.visit.model.CreateVisitRequest;
 import com.medpath.lis.visit.model.VisitDto;
-import com.medpath.lis.visit.repository.ExcelVisitRepository;
+import com.medpath.lis.visit.service.VisitService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -15,9 +15,9 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/visits")
 public class VisitController {
-    private final ExcelVisitRepository visits;
+    private final VisitService visits;
 
-    public VisitController(ExcelVisitRepository visits) { this.visits = visits; }
+    public VisitController(VisitService visits) { this.visits = visits; }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
