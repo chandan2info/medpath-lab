@@ -2,6 +2,7 @@ package com.medpath.lis.specimen.repository;
 
 import com.medpath.lis.specimen.model.*;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public interface SpecimenRepository {
@@ -12,5 +13,5 @@ public interface SpecimenRepository {
     SpecimenDto transition(String sampleId, String action, long expectedVersion, String idempotencyKey, String reason);
     List<SpecimenEventDto> events(String sampleId);
     SpecimenLabelDto label(String sampleId);
-    Object reprintLabel(String sampleId, int labelVersion, String reason, String idempotencyKey);
+    Map<String, Object> reprintLabel(String sampleId, int labelVersion, String reason, String idempotencyKey);
 }
