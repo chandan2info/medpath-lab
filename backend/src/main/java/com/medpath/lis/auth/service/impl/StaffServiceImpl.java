@@ -63,7 +63,7 @@ public class StaffServiceImpl implements StaffService {
         if (target.id().equals(actor.id())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot change your own administrator role.");
         }
-        List<MedPathUser> users = userRepository.findAll();
+        List<MedPathUser> users = new ArrayList<>(userRepository.findAll());
         if (isLastEnabledAdministrator(users, target)
                 && !AuthConstants.ADMINISTRATOR_ROLE.equals(role)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "At least one enabled administrator must remain.");
@@ -82,7 +82,7 @@ public class StaffServiceImpl implements StaffService {
         if (target.id().equals(actor.id()) && !enabled) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "You cannot disable your own account.");
         }
-        List<MedPathUser> users = userRepository.findAll();
+        List<MedPathUser> users = new ArrayList<>(userRepository.findAll());
         if (!enabled && isLastEnabledAdministrator(users, target)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "At least one enabled administrator must remain.");
         }
@@ -101,7 +101,7 @@ public class StaffServiceImpl implements StaffService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Use the signed-in account password workflow for your own password.");
         }
         passwordValidator.validate(password);
-        List<MedPathUser> users = userRepository.findAll();
+        List<MedPathUser> users = new ArrayList<>(userRepository.findAll());
         MedPathUser updated = new MedPathUser(target.id(), target.username(), target.displayName(),
                 target.role(), passwordEncoder.encode(password), target.enabled());
         replace(users, updated);
