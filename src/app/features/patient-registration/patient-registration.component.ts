@@ -317,12 +317,13 @@ export class PatientRegistrationComponent implements OnInit {
   onMobileChange(): void {
     this.duplicateDismissed.set(false);
     this.duplicateMatch.set(null);
+    this.registrationError.set('');
+    const requestId = ++this.mobileCheckRequestId;
     const mobile = String(this.form.get('mobile')?.value ?? '').trim();
     if (!this.form.get('mobile')?.valid) {
       this.mobileCheckLoading.set(false);
       return;
     }
-    const requestId = ++this.mobileCheckRequestId;
     this.mobileCheckLoading.set(true);
     this.patientApi.search({ query: mobile, limit: 50 }).pipe(
       takeUntilDestroyed(this.destroyRef),
@@ -347,6 +348,7 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   searchExistingPatients(query: string): void {
+    const requestId = ++this.patientSearchRequestId;
     this.patientSearchQuery.set(query);
     this.searchAttempted.set(query.trim().length >= 2);
     this.selectedExistingPatient.set(null);
@@ -358,7 +360,6 @@ export class PatientRegistrationComponent implements OnInit {
       this.searchLoading.set(false);
       return;
     }
-    const requestId = ++this.patientSearchRequestId;
     this.searchLoading.set(true);
     this.patientApi.search({ query: normalized, limit: 50 }).pipe(
       takeUntilDestroyed(this.destroyRef),
@@ -394,6 +395,8 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   selectExistingPatient(patient: KnownPatientRecord): void {
+    this.patientSearchRequestId++;
+    this.searchLoading.set(false);
     this.showExistingPatientSearch.set(true);
     this.selectedExistingPatient.set(patient);
     this.selectedExistingPatientId.set(patient.id);
@@ -488,6 +491,9 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   startNewPatientRegistration(): void {
+    this.patientSearchRequestId++;
+    this.mobileCheckRequestId++;
+    this.searchLoading.set(false);
     this.showExistingPatientSearch.set(false);
     this.patientSearchQuery.set('');
     this.selectedExistingPatient.set(null);
@@ -506,6 +512,8 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   clearExistingPatientSelection(): void {
+    this.patientSearchRequestId++;
+    this.searchLoading.set(false);
     this.showExistingPatientSearch.set(true);
     this.selectedExistingPatient.set(null);
     this.selectedExistingPatientId.set(null);
