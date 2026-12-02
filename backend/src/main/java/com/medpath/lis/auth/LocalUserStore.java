@@ -75,7 +75,7 @@ public class LocalUserStore {
                 return;
             }
             users = mapper.readValue(usersFile.toFile(), new TypeReference<>() {});
-        } catch (IOException exception) {
+        } catch (tools.jackson.core.JacksonException exception) {
             throw new IllegalStateException("Unable to read the local user security store.", exception);
         }
     }
