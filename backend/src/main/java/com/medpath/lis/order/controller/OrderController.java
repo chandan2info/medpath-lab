@@ -64,6 +64,7 @@ public class OrderController {
         return ApiEnvelope.of(toDto(orders.updateDraft(orderId, toPlacement(request), parseVersion(ifMatch), key)));
     }
 
+    /** Returns the persisted order snapshot with preparation alerts derived from the active test catalogue. */
     @GetMapping("/{orderId}/review")
     @PreAuthorize("hasAuthority('ORDER_READ')")
     public ApiEnvelope<OrderReviewDto> review(@PathVariable String orderId) {
