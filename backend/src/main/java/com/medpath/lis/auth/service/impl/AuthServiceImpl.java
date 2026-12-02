@@ -4,6 +4,7 @@ import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
 
 import com.medpath.lis.auth.security.LocalTokenService;
+import com.medpath.lis.auth.security.LoginAttemptTracker;
 import com.medpath.lis.auth.service.AuthService;
 import com.medpath.lis.auth.constants.AuthConstants;
 import com.medpath.lis.auth.domain.model.MedPathUser;
@@ -28,13 +29,16 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyValidator passwordValidator;
     private final LocalTokenService tokenService;
+    private final LoginAttemptTracker loginAttemptTracker;
 
     public AuthServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       PasswordPolicyValidator passwordValidator, LocalTokenService tokenService) {
+                       PasswordPolicyValidator passwordValidator, LocalTokenService tokenService,
+                       LoginAttemptTracker loginAttemptTracker) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.passwordValidator = passwordValidator;
         this.tokenService = tokenService;
+        this.loginAttemptTracker = loginAttemptTracker;
     }
 
     @Override
@@ -58,17 +62,26 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthService.AuthSession login(String username, String rawPassword) {
+        String normalizedUsername = normalizeUsername(username);
+        if (loginAttemptTracker.isLocked(normalizedUsername)) {
+            log.warn("Authentication rejected while temporary lockout is active: username={}",
+                    safeUsername(username));
+            throw new InvalidCredentialsException();
+        }
+
         Optional<MedPathUser> user = userRepository.findAll().stream()
                 .filter(MedPathUser::enabled)
-                .filter(candidate -> candidate.username().equals(normalizeUsername(username)))
+                .filter(candidate -> candidate.username().equals(normalizedUsername))
                 .filter(candidate -> passwordEncoder.matches(rawPassword, candidate.passwordHash()))
                 .findFirst();
 
         if (user.isEmpty()) {
+            loginAttemptTracker.recordFailure(normalizedUsername);
             log.warn("Authentication failed: username={}", safeUsername(username));
             throw new InvalidCredentialsException();
         }
         MedPathUser authenticatedUser = user.get();
+        loginAttemptTracker.recordSuccess(normalizedUsername);
         log.info("Authentication successful: username={}, userId={}",
                 authenticatedUser.username(), authenticatedUser.id());
         return createSession(authenticatedUser);
