@@ -411,7 +411,8 @@ export class PatientFlowFacade {
       this._patient.set(saved.patient);
       this.activeVisitId.set(saved.visitId);
       this.activeOrderId.set(saved.orderId);
-      this._selected.set(new Set(saved.selectedTestIds.filter(id => this.allTests.some(test => test.id === id))));
+      // Catalogue loads asynchronously; retain saved IDs until the API catalogue arrives.
+      this._selected.set(new Set(saved.selectedTestIds));
       this._priority.set(saved.priority ?? 'routine');
       this.activeDraftId.set(saved.activeDraftId ?? null);
     } catch {
