@@ -46,7 +46,11 @@ public class ExcelVisitRepository {
         if (duplicate.isPresent()) {
             List<String> prior = duplicate.get();
             if (!prior.get(2).equals(request.patientId()) || !prior.get(3).equals(clean(request.visitType())) ||
-                    !prior.get(6).equals(clean(request.collectionMethod())) || !prior.get(7).equals(clean(request.clinicalNotes())))
+                    !prior.get(4).equals(clean(request.referringDoctor())) || !prior.get(5).equals(clean(request.fastingStatus())) ||
+                    !prior.get(6).equals(clean(request.collectionMethod())) || !prior.get(7).equals(clean(request.clinicalNotes())) ||
+                    !prior.get(8).equals(clean(request.medications())) || !prior.get(9).equals(clean(request.collectionAddress())) ||
+                    !prior.get(10).equals(clean(request.collectionDate())) || !prior.get(11).equals(clean(request.collectionTime())) ||
+                    !prior.get(12).equals(clean(request.collectionInstructions())))
                 throw new IllegalArgumentException("Idempotency key was reused with different visit details.");
             return toDto(prior);
         }
