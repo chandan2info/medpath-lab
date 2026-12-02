@@ -68,7 +68,7 @@ MedPath_Data/
 
 **Data organisation rules**
 
--   Keep the patient master in one stable location; do not duplicate
+-   Keep the patient master in one stable location (`Data/Patients.xlsx`); do not duplicate
     patients each month.
 -   Assign stable unique IDs to patients, visits, orders, invoices,
     payments, samples, results and reports.
@@ -312,7 +312,14 @@ documented rollback/recovery procedure.
     - Backend repository tests cover visit creation, unknown-patient rejection, test-catalog initialization, server-side price calculation and discount validation.
     - Verification: [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46907393827) and [Angular CI](https://github.com/chandan2info/medpath-lab/actions/runs/46907374818) passed.
     - Transitional limitation: downstream billing, payment, sample, result and report screens still use the browser workflow projection. These are not yet considered migrated to Excel-backed APIs.
--   [ ] Connect billing and payments.
+-   [x] Connect billing and payments.
+    - Invoices are created from backend order totals and stored in `Data/Billing.xlsx`.
+    - The same workbook contains separate `Invoices` and `Payments` sheets so an invoice/payment update can be written as one atomic workbook replacement.
+    - Payment recording validates the outstanding balance, stores an idempotency key and rejects retries that reuse a key with different payment details.
+    - Angular loads the invoice from the backend, records only the additional amount due, and requires the minimum collection payment before advancing to sample collection.
+    - Backend tests cover invoice idempotency, partial/final payment, overpayment rejection and unsupported payment methods.
+    - Verification: [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46908375997) and [Angular CI](https://github.com/chandan2info/medpath-lab/actions/runs/46908284211) passed.
+    - Transitional limitation: billing dashboards and downstream sample/result/report screens still consume a browser workflow projection; the backend billing workbook is the authoritative invoice/payment record.
 -   [ ] Connect sample collection and tracking.
 -   [ ] Connect result entry and validation.
 -   [ ] Connect report generation, dispatch and patient history.
