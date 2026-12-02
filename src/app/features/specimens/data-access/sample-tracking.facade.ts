@@ -18,7 +18,7 @@ export class SampleTrackingFacade {
   }
 
   /** Collection assigns the same accession ID to the tracking and workflow records. */
-  createFromCollection(input: Omit<Sample, 'id'>): Sample {
+  createFromCollection(input: Omit<Sample, 'id'>, persistedSampleId?: string): Sample {
     const now = new Date();
     const datePart = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, '0')}`;
     const prefix = `SMP-${datePart}-`;
@@ -27,7 +27,7 @@ export class SampleTrackingFacade {
       const sequence = Number(sample.id.slice(prefix.length));
       return Number.isInteger(sequence) ? Math.max(value, sequence) : value;
     }, 0);
-    return { ...input, id:`${prefix}${String(highest + 1).padStart(3, '0')}` };
+    return { ...input, id:persistedSampleId ?? `${prefix}${String(highest + 1).padStart(3, '0')}` };
   }
 
   updateStatus(sampleId: string, status: Sample['status']): Sample | undefined {
