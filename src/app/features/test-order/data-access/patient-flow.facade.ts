@@ -253,6 +253,22 @@ export class PatientFlowFacade {
     this.draftSaving = true;
     this.draftDirty = false;
     const existing = this.orderDrafts().find(draft => draft.id === this.activeDraftId());
+    if (this.activeDraftId() && !existing) {
+      this.draftSaving = true;
+      this.orderApi.get(this.activeDraftId()!).subscribe({
+        next: response => {
+          this.orderDrafts.update(drafts => [this.toDraft(response.data, patient), ...drafts.filter(draft => draft.id !== response.data.id)]);
+          this.draftSaving = false;
+          this.persistActiveDraft(onSaved, onError);
+        },
+        error: error => {
+          this.draftSaving = false;
+          this.activeDraftId.set(null);
+          this.persistActiveDraft(onSaved, onError);
+        },
+      });
+      return;
+    }
     const request = {
       visitId, testIds: [...this._selected()], priority: this._priority(),
       discountPaise: Math.round(this.discountAmt() * 100),
