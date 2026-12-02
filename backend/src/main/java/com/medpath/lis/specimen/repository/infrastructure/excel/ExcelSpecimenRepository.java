@@ -272,12 +272,12 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     private String clean(String value){return value==null?"":value.trim();}
     private record WorkbookData(List<List<String>> samples,List<List<String>> events){}
 
-    public static class UnknownOrderException extends RuntimeException{public UnknownOrderException(){super("The test order does not exist.");}}
-    public static class UnknownPatientException extends RuntimeException{public UnknownPatientException(){super("The patient does not exist.");}}
-    public static class PaymentRequiredException extends RuntimeException{public PaymentRequiredException(){super("Record the minimum required payment before collecting specimens.");}}
-    public static class SpecimenNotFoundException extends RuntimeException{public SpecimenNotFoundException(){super("The specimen does not exist.");}}
-    public static class UnknownTestException extends RuntimeException{public UnknownTestException(String id){super("Unknown or inactive test: "+id);}}
-    public static class InvalidSpecimenTransitionException extends RuntimeException{public InvalidSpecimenTransitionException(String message){super(message);}}
-    public static class StaleSpecimenVersionException extends RuntimeException{public StaleSpecimenVersionException(){super("The specimen has changed. Reload it before retrying.");}}
-    public static class SpecimenWorkbookException extends RuntimeException{public SpecimenWorkbookException(String message,Throwable cause){super(message,cause);}}
+    public static class UnknownOrderException extends com.medpath.lis.common.exception.ResourceNotFoundException{public UnknownOrderException(){super("The test order does not exist.");}}
+    public static class UnknownPatientException extends com.medpath.lis.common.exception.ResourceNotFoundException{public UnknownPatientException(){super("The patient does not exist.");}}
+    public static class PaymentRequiredException extends com.medpath.lis.common.exception.BusinessConflictException{public PaymentRequiredException(){super("Record the minimum required payment before collecting specimens.");}}
+    public static class SpecimenNotFoundException extends com.medpath.lis.common.exception.ResourceNotFoundException{public SpecimenNotFoundException(){super("The specimen does not exist.");}}
+    public static class UnknownTestException extends com.medpath.lis.common.exception.BusinessValidationException{public UnknownTestException(String id){super("Unknown or inactive test: "+id);}}
+    public static class InvalidSpecimenTransitionException extends com.medpath.lis.common.exception.BusinessValidationException{public InvalidSpecimenTransitionException(String message){super(message);}}
+    public static class StaleSpecimenVersionException extends com.medpath.lis.common.exception.BusinessConflictException{public StaleSpecimenVersionException(){super("The specimen has changed. Reload it before retrying.");}}
+    public static class SpecimenWorkbookException extends com.medpath.lis.common.exception.LocalStorageException{public SpecimenWorkbookException(String message,Throwable cause){super(message,cause);}}
 }
