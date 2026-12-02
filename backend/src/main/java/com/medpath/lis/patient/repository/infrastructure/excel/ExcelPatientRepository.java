@@ -1,7 +1,7 @@
 package com.medpath.lis.patient.repository.infrastructure.excel;
 
 import com.medpath.lis.patient.model.dto.CreatePatientRequest;
-import com.medpath.lis.patient.model.dto.PatientDto;
+import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -41,7 +41,7 @@ public class ExcelPatientRepository implements PatientRepository {
         }
     }
 
-    public synchronized PatientDto create(CreatePatientRequest request) { return create(request, UUID.randomUUID().toString()); }
+    public synchronized Patient create(CreatePatientRequest request) { return create(request, UUID.randomUUID().toString()); }
 
     public synchronized PatientDto create(CreatePatientRequest request, String idempotencyKey) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) throw new IllegalArgumentException("Idempotency-Key is required.");
@@ -54,7 +54,7 @@ public class ExcelPatientRepository implements PatientRepository {
                     !prior.get(6).equals(clean(request.mobile())) || !prior.get(7).equals(clean(request.email())) ||
                     !prior.get(8).equals(clean(request.bloodGroup())) || !prior.get(9).equals(clean(request.address())))
                 throw new IllegalArgumentException("Idempotency key was reused with different patient details.");
-            return toDto(prior);
+            return toDomain(prior);
         }
         List<PatientDto> patients = rows.stream().map(this::toDto).toList();
         String mobile = clean(request.mobile());

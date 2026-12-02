@@ -1,7 +1,7 @@
 package com.medpath.lis.patient;
 
 import com.medpath.lis.patient.model.dto.CreatePatientRequest;
-import com.medpath.lis.patient.model.dto.PatientDto;
+import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.infrastructure.excel.ExcelPatientRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -22,7 +22,7 @@ class ExcelPatientRepositoryTest {
     @Test
     void createsAndReadsPatientFromWorkbook() {
         ExcelPatientRepository repository = repository();
-        PatientDto created = repository.create(request("9876543210"));
+        Patient created = repository.create(request("9876543210"));
         PatientDto loaded = repository.findById(created.id()).orElseThrow();
         assertEquals(created.patientCode(), loaded.patientCode());
         assertEquals("Asha", loaded.givenName());

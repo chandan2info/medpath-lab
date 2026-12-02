@@ -8,7 +8,7 @@ import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.order.repository.OrderRepository;
-import com.medpath.lis.patient.model.dto.PatientDto;
+import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
 import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
@@ -84,7 +84,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         Instant collectedAt;
         try{collectedAt=Instant.parse(request.collectedAt());}
         catch(RuntimeException ex){throw new InvalidSpecimenTransitionException("collectedAt must be a valid ISO-8601 timestamp.");}
-        PatientDto patient=patients.findById(order.patientId()).orElseThrow(UnknownPatientException::new);
+        Patient patient=patients.findById(order.patientId()).orElseThrow(UnknownPatientException::new);
         List<SpecimenGroupDto> groups=buildGroups(order.testIds());
         String prefix="SMP-"+YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
         int sequence=data.samples().stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))

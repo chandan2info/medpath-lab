@@ -1,6 +1,7 @@
 package com.medpath.lis.visit.repository.infrastructure.excel;
 
 import com.medpath.lis.patient.repository.PatientRepository;
+import com.medpath.lis.patient.domain.model.Patient;
 
 import com.medpath.lis.visit.repository.VisitRepository;
 

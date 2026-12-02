@@ -1,7 +1,7 @@
 package com.medpath.lis.visit;
 
 import com.medpath.lis.patient.model.dto.CreatePatientRequest;
-import com.medpath.lis.patient.model.dto.PatientDto;
+import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.ExcelPatientRepository;
 import com.medpath.lis.visit.model.dto.CreateVisitRequest;
 import com.medpath.lis.visit.model.dto.VisitDto;
@@ -20,7 +20,7 @@ class ExcelVisitRepositoryTest {
     @Test
     void createsAndReadsVisitFromWorkbookForExistingPatient() {
         ExcelPatientRepository patientRepository = new ExcelPatientRepository(tempDirectory.toString());
-        PatientDto patient = patientRepository.create(new CreatePatientRequest(
+        Patient patient = patientRepository.create(new CreatePatientRequest(
                 "Asha", "Sharma", "1990-04-12", "female", "9876543210",
                 "asha@example.com", "O+", "Bengaluru"));
         ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patientRepository);
