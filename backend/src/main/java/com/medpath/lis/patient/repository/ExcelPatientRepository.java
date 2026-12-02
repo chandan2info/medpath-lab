@@ -17,7 +17,7 @@ import java.util.*;
 @Repository
 public class ExcelPatientRepository {
     private static final String[] HEADERS = {
-            "id","patientCode","givenName","familyName","dateOfBirth","administrativeSex","mobile","email","bloodGroup","address","version","createdAt","updatedAt"
+            "id","patientCode","givenName","familyName","dateOfBirth","administrativeSex","mobile","email","bloodGroup","address","version","createdAt","updatedAt","idempotencyKey"
     };
     private final Path workbookPath;
     private final Path legacyWorkbookPath;
@@ -43,8 +43,22 @@ public class ExcelPatientRepository {
         }
     }
 
-    public synchronized PatientDto create(CreatePatientRequest request) {
-        List<PatientDto> patients = findAll();
+    public synchronized PatientDto create(CreatePatientRequest request) { return create(request, UUID.randomUUID().toString()); }
+
+    public synchronized PatientDto create(CreatePatientRequest request, String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) throw new IllegalArgumentException("Idempotency-Key is required.");
+        List<List<String>> rows = readRows();
+        Optional<List<String>> duplicate = rows.stream().filter(row -> row.size() > 13 && row.get(13).equals(idempotencyKey)).findFirst();
+        if (duplicate.isPresent()) {
+            List<String> prior = duplicate.get();
+            if (!prior.get(2).equals(clean(request.givenName())) || !prior.get(3).equals(clean(request.familyName())) ||
+                    !prior.get(4).equals(clean(request.dateOfBirth())) || !prior.get(5).equals(clean(request.administrativeSex())) ||
+                    !prior.get(6).equals(clean(request.mobile())) || !prior.get(7).equals(clean(request.email())) ||
+                    !prior.get(8).equals(clean(request.bloodGroup())) || !prior.get(9).equals(clean(request.address())))
+                throw new IllegalArgumentException("Idempotency key was reused with different patient details.");
+            return toDto(prior);
+        }
+        List<PatientDto> patients = rows.stream().map(this::toDto).toList();
         String mobile = clean(request.mobile());
         if (!mobile.isBlank() && patients.stream().anyMatch(p -> mobile.equals(p.mobile()))) {
             throw new DuplicatePatientException("A patient with this mobile number already exists.");
@@ -60,7 +74,7 @@ public class ExcelPatientRepository {
         List<List<String>> rows = readRows();
         List<String> row = new ArrayList<>(List.of(dto.id(), dto.patientCode(), dto.givenName(), dto.familyName(),
                 dto.dateOfBirth(), dto.administrativeSex(), dto.mobile(), dto.email(), dto.bloodGroup(), dto.address(), "1",
-                java.time.Instant.now().toString(), java.time.Instant.now().toString()));
+                java.time.Instant.now().toString(), java.time.Instant.now().toString(), idempotencyKey));
         rows.add(row);
         writeRows(rows);
         return dto;
