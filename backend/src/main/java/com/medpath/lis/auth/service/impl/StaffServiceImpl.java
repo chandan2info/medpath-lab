@@ -7,7 +7,9 @@ import com.medpath.lis.auth.repository.UserRepository;
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.auth.service.StaffService;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
-import org.slf4j.Logger;\nimport org.slf4j.LoggerFactory;\nimport org.springframework.http.HttpStatus;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -19,7 +21,8 @@ import java.util.Locale;
 import java.util.UUID;
 
 @Service
-public class StaffServiceImpl implements StaffService {\n    private static final Logger log = LoggerFactory.getLogger(StaffServiceImpl.class);
+public class StaffServiceImpl implements StaffService {
+    private static final Logger log = LoggerFactory.getLogger(StaffServiceImpl.class);
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyValidator passwordValidator;
