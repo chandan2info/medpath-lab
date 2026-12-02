@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { environment } from '../environments/environment';
 
 export const routes: Routes = [
   {
@@ -131,6 +132,11 @@ export const routes: Routes = [
             .then(m => m.AnalyticsComponent),
         title: 'Analytics — MedPath LIS',
       },
+      ...(environment.features.multiStaff ? [{
+        path: 'staff',
+        loadComponent: () => import('./features/staff-management/staff-management.component').then(m => m.StaffManagementComponent),
+        title: 'Staff Management — MedPath LIS',
+      }] : []),
       {
         path: 'settings',
         loadComponent: () =>

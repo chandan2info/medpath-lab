@@ -64,11 +64,11 @@ export class UserChipComponent {
     if (this.open()) this.open.set(false);
   }
 
-  signOut(): void {
+  async signOut(): Promise<void> {
     this.close();
     this.patientFlow.clearActiveWorkflow();
-    this.session.logout();
-    this.router.navigateByUrl('/lis-home');
+    await this.session.logout();
+    await this.router.navigateByUrl('/lis-home');
   }
 
   /** Close on outside click. */

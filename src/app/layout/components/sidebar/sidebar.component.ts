@@ -8,6 +8,8 @@ import { NavigationService } from '../../../core/services/navigation.service';
 import { UserChipComponent } from '../../../shared/components/user-chip/user-chip.component';
 import { NavBadges } from '../../../shared/models/lis.models';
 import { Subscription } from 'rxjs';
+import { UserSessionService } from '../../../core/services/user-session.service';
+import { environment } from '../../../../environments/environment';
 
 interface NavSection { caption: string; }
 interface NavLink {
@@ -37,6 +39,9 @@ const NAV: NavEntry[] = [
   { label: 'Result Validation',    route: '/dashboard/validation',  icon: 'clipboard-check' },
   { label: 'Reports',              route: '/dashboard/reports',     icon: 'file-text',    badge: 'reports'  },
 
+  { caption: 'Administration' },
+  { label: 'Staff Management', route: '/dashboard/staff', icon: 'users' },
+
   { caption: 'Records' },
   { label: 'Patient History',      route: '/dashboard/history',      icon: 'history'       },
   { label: 'Analytics',            route: '/dashboard/analytics',    icon: 'chart-bar'     },
@@ -53,6 +58,8 @@ const NAV: NavEntry[] = [
 })
 export class SidebarComponent implements OnInit, OnDestroy {
   protected readonly sidebar   = inject(SidebarService);
+  protected readonly session = inject(UserSessionService);
+  protected readonly multiStaffEnabled = environment.features.multiStaff;
   protected readonly nav$      = inject(NavigationService);
   protected readonly nav       = NAV;
   protected readonly isSection = isSection;

@@ -1,8 +1,7 @@
 import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { UserSessionService, Operator } from '../../core/services/user-session.service';
-import { IdentityApiService } from '../../core/auth/identity-api.service';
+import { UserSessionService } from '../../core/services/user-session.service';
 import { ThemeService } from '../../core/services/theme.service';
 
 /** localStorage key used to remember the last username when "Remember me" is checked. */
@@ -18,18 +17,25 @@ const REMEMBERED_USERNAME_KEY = 'medpath.lis.rememberedUsername';
 })
 export class LisLandingComponent implements OnInit {
   private readonly themeService = inject(ThemeService);
-  private readonly identityApi = inject(IdentityApiService);
 
   username = '';
-  displayName = '';
-  setupRequired = signal(false);
-  setupStatusLoading = signal(true);
-  displayNameError = signal(false);
   password = '';
   remember = false;
+  displayName = '';
+  confirmPassword = '';
+  setupRequired = signal<boolean | null>(null);
+  setupStatusLoading = signal(true);
+  setupStatusError = signal(false);
+  setupError = signal(false);
+  setupErrorMessage = signal('Unable to complete administrator setup. Please try again.');
+  setupLoading = signal(false);
+  setupUsernameError = signal(false);
+  displayNameError = signal(false);
+  setupPasswordError = signal(false);
+  confirmPasswordError = signal(false);
   showPw   = signal(false);
   loginError = signal(false);
-  loginErrorMessage = signal('Unable to sign in. Check your credentials and try again.');
+  loginErrorMessage = signal('Invalid username or password.');
   usernameError = signal(false);
   passwordError = signal(false);
   loginLoading = signal(false);
@@ -76,10 +82,51 @@ export class LisLandingComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.identityApi.setupStatus().subscribe({
-      next: status => { this.setupRequired.set(status.setupRequired); this.setupStatusLoading.set(false); },
-      error: () => this.setupStatusLoading.set(false),
-    });
+    void this.loadSetupStatus();
+  }
+
+  async loadSetupStatus(): Promise<void> {
+    this.setupStatusLoading.set(true);
+    this.setupStatusError.set(false);
+    try {
+      this.setupRequired.set(await this.session.checkInitialSetup());
+    } catch {
+      this.setupRequired.set(null);
+      this.setupStatusError.set(true);
+    } finally {
+      this.setupStatusLoading.set(false);
+    }
+  }
+
+  async setupInitialAdministrator(): Promise<void> {
+    const usernameInvalid = this.username.trim().length < 3 || this.username.trim().length > 40;
+    const displayNameInvalid = this.displayName.trim().length < 2 || this.displayName.trim().length > 80;
+    const passwordInvalid = this.password.length < 5 || this.password.length > 128;
+    const confirmationInvalid = this.confirmPassword !== this.password || this.confirmPassword.length === 0;
+    this.setupUsernameError.set(usernameInvalid);
+    this.displayNameError.set(displayNameInvalid);
+    this.setupPasswordError.set(passwordInvalid);
+    this.confirmPasswordError.set(confirmationInvalid);
+    if (usernameInvalid || displayNameInvalid || passwordInvalid || confirmationInvalid || this.setupLoading()) return;
+
+    this.setupError.set(false);
+    this.setupLoading.set(true);
+    try {
+      await this.session.setupInitialAdministrator(this.username, this.displayName, this.password);
+      await this.router.navigate(['/dashboard/home']);
+    } catch (error: any) {
+      const status = error?.status;
+      this.setupErrorMessage.set(
+        status === 0 ? 'Unable to reach the MedPath server. Check the connection and try again.'
+          : status === 409 ? 'Administrator setup has already been completed. Refreshing setup status…'
+          : status === 400 ? 'Please check the details. Username, display name or password may not meet the requirements.'
+          : 'Administrator setup failed. Please try again or contact support.'
+      );
+      this.setupError.set(true);
+      if (status === 409) await this.loadSetupStatus();
+    } finally {
+      this.setupLoading.set(false);
+    }
   }
 
   scrollToLogin(): void {
@@ -102,47 +149,31 @@ export class LisLandingComponent implements OnInit {
   }
 
 
-  login(): void {
-    const normalizedUsername = this.username.trim();
-    const normalizedDisplayName = this.displayName.trim();
-    const usernameEmpty = normalizedUsername === '';
+  async login(): Promise<void> {
+    const usernameEmpty = this.username.trim() === '';
     const passwordEmpty = this.password.trim() === '';
-    const displayNameEmpty = this.setupRequired() && normalizedDisplayName === '';
     this.usernameError.set(usernameEmpty);
     this.passwordError.set(passwordEmpty);
-    this.displayNameError.set(displayNameEmpty);
-    if (usernameEmpty || passwordEmpty || displayNameEmpty || this.setupStatusLoading()) return;
+    if (usernameEmpty || passwordEmpty || this.loginLoading()) return;
 
     this.loginError.set(false);
     this.loginLoading.set(true);
-    const request = this.setupRequired()
-      ? this.identityApi.setup(normalizedUsername, normalizedDisplayName, this.password)
-      : this.identityApi.login(normalizedUsername, this.password);
-    request.subscribe({
-      next: response => {
-        const displayName = response.displayName || response.username;
-        const initials = displayName.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
-        const operator: Operator = {
-          name: displayName,
-          initials: initials || 'OP',
-          role: response.role.replace(/_/g, ' '),
-          labName: 'MedPath Diagnostics',
-        };
-        this.session.setAuthenticatedSession(response.accessToken, operator);
-        if (this.remember) localStorage.setItem(REMEMBERED_USERNAME_KEY, normalizedUsername);
-        else localStorage.removeItem(REMEMBERED_USERNAME_KEY);
-        this.loginLoading.set(false);
-        this.router.navigate(['/dashboard/home']);
-      },
-      error: error => {
-        this.loginLoading.set(false);
-        this.loginErrorMessage.set(error?.status === 0
-          ? 'Cannot reach the local MedPath service. Start the backend and retry.'
-          : this.setupRequired()
-            ? 'Administrator setup failed. Check the details and try again.'
-            : 'Sign-in failed. Check your username and password.');
-        this.loginError.set(true);
-      },
-    });
+    try {
+      await this.session.login(this.username, this.password);
+      if (this.remember) localStorage.setItem(REMEMBERED_USERNAME_KEY, this.username);
+      else localStorage.removeItem(REMEMBERED_USERNAME_KEY);
+      await this.router.navigate(['/dashboard/home']);
+    } catch (error: any) {
+      const status = error?.status;
+      this.loginErrorMessage.set(
+        status === 0 ? 'Unable to reach the MedPath server. Check the connection and try again.'
+          : status === 401 ? 'Invalid username or password.'
+          : status === 403 ? 'Your account is not permitted to sign in.'
+          : 'Sign-in failed. Please try again or contact your administrator.'
+      );
+      this.loginError.set(true);
+    } finally {
+      this.loginLoading.set(false);
+    }
   }
 }

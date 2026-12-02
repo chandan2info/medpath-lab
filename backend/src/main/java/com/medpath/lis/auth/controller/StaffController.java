@@ -8,6 +8,7 @@ import com.medpath.lis.auth.model.dto.UpdateStaffRoleRequest;
 import com.medpath.lis.auth.model.dto.UpdateStaffStatusRequest;
 import com.medpath.lis.auth.service.StaffService;
 import jakarta.validation.Valid;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.UUID;
 
 @RestController
+@ConditionalOnProperty(prefix = "medpath.features.multi-staff", name = "enabled", havingValue = "true")
 @RequestMapping("/api/v1/staff")
 public class StaffController {
     private final StaffService staffService;

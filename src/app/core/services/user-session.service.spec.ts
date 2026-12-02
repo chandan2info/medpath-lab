@@ -1,0 +1,77 @@
+import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { UserSessionService } from './user-session.service';
+import { AuthTokenService } from './auth-token.service';
+
+describe('UserSessionService backend authentication', () => {
+  let http: HttpTestingController;
+  let session: UserSessionService;
+  let tokenStore: AuthTokenService;
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    http = TestBed.inject(HttpTestingController);
+    session = TestBed.inject(UserSessionService);
+    tokenStore = TestBed.inject(AuthTokenService);
+  });
+
+  afterEach(() => {
+    http.verify();
+    sessionStorage.clear();
+    TestBed.resetTestingModule();
+  });
+
+  it('authenticates against the API and loads the authoritative profile and permissions', async () => {
+    const login = session.login('admin', 'secret');
+    const loginRequest = http.expectOne('/api/v1/auth/login');
+    expect(loginRequest.request.method).toBe('POST');
+    expect(loginRequest.request.body).toEqual({ username: 'admin', password: 'secret' });
+    loginRequest.flush({
+      accessToken: 'short-lived-token', tokenType: 'Bearer', expiresInSeconds: 900,
+      userId: 'u-1', username: 'admin', displayName: 'Lab Admin', role: 'ADMINISTRATOR',
+    });
+
+    const profileRequest = http.expectOne('/api/v1/auth/me');
+    expect(profileRequest.request.headers.get('Authorization')).toBe('Bearer short-lived-token');
+    profileRequest.flush({
+      userId: 'u-1', username: 'admin', displayName: 'Lab Admin',
+      role: 'ADMINISTRATOR', permissions: ['SETTINGS_MANAGE', 'STAFF_MANAGE'],
+    });
+    await login;
+
+    expect(session.isLoggedIn()).toBeTrue();
+    expect(session.operator()?.name).toBe('Lab Admin');
+    expect(session.hasPermission('SETTINGS_MANAGE')).toBeTrue();
+    expect(session.hasPermission('PATIENT_REGISTER')).toBeFalse();
+    expect(tokenStore.get()).toBe('short-lived-token');
+  });
+
+  it('does not create a session when the backend rejects the credentials', async () => {
+    const login = session.login('admin', 'wrong');
+    http.expectOne('/api/v1/auth/login').flush({ message: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+    await expectAsync(login).toBeRejected();
+    expect(session.isLoggedIn()).toBeFalse();
+    expect(tokenStore.get()).toBeNull();
+  });
+
+  it('clears the active profile when the token is invalidated', async () => {
+    const login = session.login('admin', 'secret');
+    http.expectOne('/api/v1/auth/login').flush({
+      accessToken: 'expired-token', tokenType: 'Bearer', expiresInSeconds: 1,
+      userId: 'u-1', username: 'admin', displayName: 'Lab Admin', role: 'ADMINISTRATOR',
+    });
+    http.expectOne('/api/v1/auth/me').flush({
+      userId: 'u-1', username: 'admin', displayName: 'Lab Admin',
+      role: 'ADMINISTRATOR', permissions: ['SETTINGS_MANAGE'],
+    });
+    await login;
+
+    tokenStore.invalidate();
+    TestBed.flushEffects();
+    expect(session.isLoggedIn()).toBeFalse();
+    expect(session.operator()).toBeNull();
+    expect(session.hasPermission('SETTINGS_MANAGE')).toBeFalse();
+  });
+});

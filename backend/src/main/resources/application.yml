@@ -17,6 +17,9 @@ management:
       show-details: never
 
 medpath:
+  features:
+    multi-staff:
+      enabled: false
   storage:
     mode: LOCAL_EXCEL
     root: ${MEDPATH_DATA_DIR:./MedPath_Data}

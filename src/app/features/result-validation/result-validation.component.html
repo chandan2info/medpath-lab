@@ -111,12 +111,16 @@
               </td>
               <td class="action-cell">
                 @if (item.result.status === 'awaiting-validation') {
-                  <button type="button" class="btn-review" (click)="openReview(item)"><i class="ti ti-eye"></i> Review</button>
+                  <button type="button" class="btn-review" (click)="openReview(item)"><i class="ti ti-eye"></i> {{ canValidate() ? 'Review' : 'View results' }}</button>
                 } @else if (item.result.status === 'validated') {
                   @if (hasReport(item.sample.id)) {
                     <span class="report-created"><i class="ti ti-check"></i> Report created</span>
                   } @else {
+                    @if (canGenerateReport()) {
                     <button type="button" class="btn-report" (click)="generateReport(item.sample.id)"><i class="ti ti-file-plus"></i> Generate report</button>
+                  } @else {
+                    <span class="report-created">Awaiting authorized report generation</span>
+                  }
                   }
                 } @else {
                   <button type="button" class="btn-review" (click)="openReview(item)">View note</button>
@@ -192,9 +196,11 @@
         }
         <footer class="review-dialog-footer">
           <button type="button" class="btn-cancel" (click)="closeReview()">Close</button>
-          @if (item.result.status === 'awaiting-validation') {
+          @if (item.result.status === 'awaiting-validation' && canValidate()) {
             <button type="button" class="btn-return" (click)="reject()"><i class="ti ti-corner-up-left"></i> Return for correction</button>
             <button type="button" class="btn-approve" (click)="approve()"><i class="ti ti-shield-check"></i> Approve results</button>
+          } @else if (item.result.status === 'awaiting-validation') {
+            <span class="read-only-tag"><i class="ti ti-lock"></i> Read only — Pathologist validation required</span>
           }
         </footer>
       </section>
