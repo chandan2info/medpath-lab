@@ -133,10 +133,10 @@ export class LabWorkflowMockService {
     return visit;
   }
 
-  createOrder(input: Omit<MockLabOrder,'id'|'createdAt'>): MockLabOrder {
+  createOrder(input: Omit<MockLabOrder,'id'|'createdAt'>, persistedOrderId?: string): MockLabOrder {
     if (!input.testIds.length) throw new Error('At least one test is required to create an order.');
     const current = this.state();
-    const order: MockLabOrder = { ...input, id: this.id('ORD'), createdAt: new Date().toISOString() };
+    const order: MockLabOrder = { ...input, id: persistedOrderId ?? this.id('ORD'), createdAt: new Date().toISOString() };
     this.persist({
       ...current, orders: [order, ...current.orders],
       visits: current.visits.map(v => v.id === order.visitId ? { ...v, status: 'ordered' } : v)
