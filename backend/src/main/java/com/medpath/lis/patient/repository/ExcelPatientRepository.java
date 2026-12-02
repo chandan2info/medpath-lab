@@ -17,7 +17,7 @@ import java.util.*;
 @Repository
 public class ExcelPatientRepository {
     private static final String[] HEADERS = {
-            "id","patientCode","givenName","familyName","dateOfBirth","administrativeSex","mobile","email","version","createdAt","updatedAt"
+            "id","patientCode","givenName","familyName","dateOfBirth","administrativeSex","mobile","email","bloodGroup","address","version","createdAt","updatedAt"
     };
     private final Path workbookPath;
 
@@ -39,10 +39,10 @@ public class ExcelPatientRepository {
         String code = "PAT-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM")) + "-" + String.format("%05d", sequence);
         PatientDto dto = new PatientDto(UUID.randomUUID().toString(), code, clean(request.givenName()),
                 clean(request.familyName()), clean(request.dateOfBirth()), clean(request.administrativeSex()),
-                mobile, clean(request.email()), 1);
+                mobile, clean(request.email()), clean(request.bloodGroup()), clean(request.address()), 1);
         List<List<String>> rows = readRows();
         List<String> row = new ArrayList<>(List.of(dto.id(), dto.patientCode(), dto.givenName(), dto.familyName(),
-                dto.dateOfBirth(), dto.administrativeSex(), dto.mobile(), dto.email(), "1",
+                dto.dateOfBirth(), dto.administrativeSex(), dto.mobile(), dto.email(), dto.bloodGroup(), dto.address(), "1",
                 java.time.Instant.now().toString(), java.time.Instant.now().toString()));
         rows.add(row);
         writeRows(rows);
@@ -61,7 +61,7 @@ public class ExcelPatientRepository {
         List<List<String>> rows = readRows();
         for (List<String> row : rows) {
             if (row.get(0).equals(id) || row.get(1).equalsIgnoreCase(id)) {
-                long version = Long.parseLong(row.get(8));
+                long version = Long.parseLong(row.get(10));
                 if (version != expectedVersion) throw new StalePatientVersionException();
                 String mobile = clean(request.mobile());
                 if (!mobile.isBlank() && rows.stream().anyMatch(other -> other != row && mobile.equals(clean(other.get(6))))) {
@@ -69,8 +69,8 @@ public class ExcelPatientRepository {
                 }
                 row.set(2, clean(request.givenName())); row.set(3, clean(request.familyName()));
                 row.set(4, clean(request.dateOfBirth())); row.set(5, clean(request.administrativeSex()));
-                row.set(6, mobile); row.set(7, clean(request.email())); row.set(8, Long.toString(version + 1));
-                row.set(10, java.time.Instant.now().toString());
+                row.set(6, mobile); row.set(7, clean(request.email())); row.set(8, clean(request.bloodGroup())); row.set(9, clean(request.address())); row.set(10, Long.toString(version + 1));
+                row.set(12, java.time.Instant.now().toString());
                 writeRows(rows);
                 return Optional.of(toDto(row));
             }
@@ -117,7 +117,7 @@ public class ExcelPatientRepository {
     }
 
     private PatientDto toDto(List<String> r) {
-        return new PatientDto(r.get(0), r.get(1), r.get(2), r.get(3), r.get(4), r.get(5), r.get(6), r.get(7), Long.parseLong(r.get(8)));
+        return new PatientDto(r.get(0), r.get(1), r.get(2), r.get(3), r.get(4), r.get(5), r.get(6), r.get(7), r.get(8), r.get(9), Long.parseLong(r.get(10)));
     }
     private String cellText(Cell cell) { return cell == null ? "" : new DataFormatter().formatCellValue(cell).trim(); }
     private String clean(String value) { return value == null ? "" : value.trim(); }
