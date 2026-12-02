@@ -58,6 +58,38 @@ Authorization: Bearer <accessToken>
 
 Tokens are held in memory and expire after 30 minutes of inactivity. Restarting the backend invalidates all active tokens, requiring users to sign in again.
 
+
+## Initial LIS role-permission matrix
+
+The backend is the authorization source of truth. The authenticated `GET /api/v1/auth/me` response includes a sorted `permissions` array for the signed-in user. The Angular UI may use this list to hide or disable actions, but hiding UI controls is not security enforcement; each future backend workflow endpoint must enforce its permission server-side using Spring Security authorities (for example, `@PreAuthorize("hasAuthority('RESULT_VALIDATE')")`).
+
+| Capability | Administrator | Receptionist | Lab Technician | Pathologist | Billing Operator |
+|---|:---:|:---:|:---:|:---:|:---:|
+| Read patient records | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Register/update patients | ✓ | ✓ | — | — | — |
+| Read test catalogue | ✓ | ✓ | ✓ | ✓ | — |
+| Manage test catalogue | ✓ | — | — | — | — |
+| Read/create/update orders | ✓ | ✓ | ✓ (read) | ✓ (read) | ✓ (read) |
+| Read/create billing | ✓ | ✓ | — | — | ✓ |
+| Refund billing | ✓ | — | — | — | — |
+| Read/collect/process samples | ✓ | — | ✓ | ✓ (read) | — |
+| Read/enter results | ✓ | — | ✓ | ✓ (read) | — |
+| Validate results | ✓ | — | — | ✓ | — |
+| Read reports | ✓ | ✓ | ✓ | ✓ | — |
+| Generate/dispatch reports | ✓ | — | — | ✓ | — |
+| Manage staff | ✓ | — | — | — | — |
+| Manage settings | ✓ | — | — | — | — |
+| Read audit trail | ✓ | — | — | — | — |
+
+Role boundaries:
+- **Receptionist:** patient registration, order creation and billing intake; no clinical result entry or validation.
+- **Lab Technician:** sample workflow and result entry; cannot validate or dispatch reports.
+- **Pathologist:** result validation and report finalization/dispatch; no staff administration or billing refunds.
+- **Billing Operator:** billing operations only, with patient/order read access; no clinical workflow permissions.
+- **Administrator:** all permissions, including staff, settings and audit administration.
+
+These are the initial default role grants. The current backend has implemented the permission catalogue, role mapping, authority injection and permission exposure through `/auth/me`. Clinical workflow endpoints are not yet implemented in this backend, so their enforcement must be added as those controllers/services are introduced. Permission changes should be treated as security-sensitive configuration and audited before production use.
+
 ## Local security store
 
 User records are stored separately from Excel clinical data at:
