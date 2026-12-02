@@ -46,7 +46,7 @@ class AuthServiceTest {
 
         var reloadedRepository = new JsonFileUserRepository(mapper, tempDir.toString());
         var reloadedService = new AuthServiceImpl(reloadedRepository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService());
+                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
 
         assertThat(reloadedService.login("LABADMIN", "A-strong-test-password").username()).isEqualTo("labadmin");
         assertThatThrownBy(() -> reloadedService.login("labadmin", "wrong-password"))
@@ -57,7 +57,7 @@ class AuthServiceTest {
     void rejectsSecondInitialAdministrator() {
         var repository = new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
         var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService());
+                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
         service.setupInitialAdministrator("LabAdmin", "Lab Administrator", "A-strong-test-password");
 
         assertThatThrownBy(() -> service.setupInitialAdministrator(
@@ -66,10 +66,26 @@ class AuthServiceTest {
     }
 
     @Test
+    void temporarilyLocksLoginAfterFiveConsecutiveFailures() {
+        var repository = new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
+        var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
+                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
+        service.setupInitialAdministrator("LabAdmin", "Lab Administrator", "A-strong-test-password");
+
+        for (int attempt = 0; attempt < 5; attempt++) {
+            assertThatThrownBy(() -> service.login("labadmin", "wrong-password"))
+                    .isInstanceOf(InvalidCredentialsException.class);
+        }
+
+        assertThatThrownBy(() -> service.login("labadmin", "A-strong-test-password"))
+                .isInstanceOf(InvalidCredentialsException.class);
+    }
+
+    @Test
     void rejectsPasswordsThatExceedBcryptUtf8ByteLimit() {
         var repository = new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
         var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService());
+                new PasswordPolicyValidator(), new LocalTokenService(), new LoginAttemptTracker());
 
         assertThatThrownBy(() -> service.setupInitialAdministrator(
                 "LabAdmin", "Lab Administrator", "é".repeat(40)))
