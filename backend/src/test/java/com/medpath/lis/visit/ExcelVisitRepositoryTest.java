@@ -2,10 +2,10 @@ package com.medpath.lis.visit;
 
 import com.medpath.lis.patient.domain.model.PatientRegistration;
 import com.medpath.lis.patient.domain.model.Patient;
-import com.medpath.lis.patient.repository.ExcelPatientRepository;
+import com.medpath.lis.patient.repository.infrastructure.excel.ExcelPatientRepository;
 import com.medpath.lis.visit.domain.model.VisitRegistration;
 import com.medpath.lis.visit.domain.model.Visit;
-import com.medpath.lis.visit.repository.ExcelVisitRepository;
+import com.medpath.lis.visit.repository.infrastructure.excel.ExcelVisitRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
