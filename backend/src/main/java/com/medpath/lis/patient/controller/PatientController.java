@@ -1,37 +1,33 @@
 package com.medpath.lis.patient.controller;
 
-import com.medpath.lis.patient.model.*;
-import com.medpath.lis.patient.repository.PatientRepository;
+import com.medpath.lis.patient.model.ApiEnvelope;
+import com.medpath.lis.patient.model.CreatePatientRequest;
+import com.medpath.lis.patient.model.PatientDto;
+import java.util.Map;
+import com.medpath.lis.patient.service.PatientService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/patients")
 public class PatientController {
-    private final PatientRepository patients;
-    public PatientController(PatientRepository patients) { this.patients = patients; }
+    private final PatientService patients;
+    public PatientController(PatientService patients) { this.patients = patients; }
 
     @GetMapping
     @PreAuthorize("hasAuthority('PATIENT_READ')")
     public ApiEnvelope<Map<String, Object>> search(@RequestParam(defaultValue = "") String query,
                                                     @RequestParam(defaultValue = "20") int limit) {
-        String q = query.trim().toLowerCase();
-        List<PatientDto> found = patients.findAll().stream().filter(p ->
-                q.isBlank() || p.patientCode().toLowerCase().contains(q) ||
-                p.givenName().toLowerCase().contains(q) || p.familyName().toLowerCase().contains(q) ||
-                p.mobile().contains(q)).limit(Math.max(1, Math.min(limit, 100))).toList();
-        return ApiEnvelope.of(Map.of("items", found, "nextCursor", ""));
+        return ApiEnvelope.of(Map.of("items", patients.search(query, limit), "nextCursor", ""));
     }
 
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('PATIENT_READ')")
     public ApiEnvelope<PatientDto> get(@PathVariable String id) {
-        return ApiEnvelope.of(patients.findById(id).orElseThrow(() -> new PatientNotFoundException()));
+        return ApiEnvelope.of(patients.findById(id).orElseThrow(PatientNotFoundException::new));
     }
 
     @PostMapping
