@@ -1,5 +1,8 @@
 package com.medpath.lis.specimen.repository.infrastructure.excel;
 
+import com.medpath.lis.specimen.domain.model.SpecimenAction;
+import com.medpath.lis.specimen.domain.model.SpecimenStatus;
+
 import com.medpath.lis.common.constants.StorageConstants;
 
 import com.medpath.lis.common.constants.IdentifierFormatConstants;
@@ -82,7 +85,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         Optional<List<String>> duplicate=data.events().stream().filter(row->row.get(6).equals(idempotencyKey)).findFirst();
         if(duplicate.isPresent()){
             List<String> event=duplicate.get();
-            if(!event.get(2).equals(SpecimenConstants.ACTION_COLLECTED))throw new InvalidSpecimenTransitionException("Idempotency key was already used for another specimen action.");
+            if(!event.get(2).equals(SpecimenAction.COLLECTED.value()))throw new InvalidSpecimenTransitionException("Idempotency key was already used for another specimen action.");
             List<String> prior=data.samples().stream().filter(row->row.get(0).equals(event.get(1))).findFirst()
                     .orElseThrow(SpecimenNotFoundException::new);
             Set<String> retriedChecklist=new HashSet<>();
@@ -116,10 +119,10 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         List<String> checklist=REQUIRED_CHECKLIST.stream().sorted().toList();
         List<String> row=new ArrayList<>(List.of(id,accession,barcode,order.id(),order.patientId(),
                 (patient.givenName()+" "+patient.familyName()).trim(),String.join(",",order.testIds()),order.priority(),
-                SpecimenConstants.STATUS_COLLECTED,timestamp,timestamp,clean(request.collectorName()),clean(request.fastingStatus()),
+                SpecimenStatus.COLLECTED.value(),timestamp,timestamp,clean(request.collectorName()),clean(request.fastingStatus()),
                 clean(request.collectionSite()),clean(request.notes()),writeJson(checklist),writeJson(groups),"1","1"));
         data.samples().add(row);
-        data.events().add(event(id,SpecimenConstants.ACTION_COLLECTED,timestamp,"",idempotencyKey,1));
+        data.events().add(event(id,SpecimenAction.COLLECTED.value(),timestamp,"",idempotencyKey,1));
         writeWorkbook(data);
         return List.of(toDomain(row));
     }
@@ -154,12 +157,14 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
                 .findFirst().orElseThrow(SpecimenNotFoundException::new);
         long version=Long.parseLong(row.get(17));
         if(version!=expectedVersion)throw new StaleSpecimenVersionException();
-        String current=row.get(8),next=switch(action){
-            case SpecimenConstants.ACTION_RECEIVE->{if(!current.equals(SpecimenConstants.STATUS_COLLECTED))throw invalid(current,action);yield SpecimenConstants.STATUS_RECEIVED;}
-            case SpecimenConstants.ACTION_START_PROCESSING->{if(!current.equals(SpecimenConstants.STATUS_RECEIVED))throw invalid(current,action);yield SpecimenConstants.STATUS_PROCESSING;}
-            case SpecimenConstants.ACTION_RESULTS_ENTERED->{if(!current.equals(SpecimenConstants.STATUS_PROCESSING))throw invalid(current,action);yield SpecimenConstants.STATUS_RESULTS_ENTERED;}
-            case SpecimenConstants.ACTION_REJECT->{if(!SpecimenConstants.REJECTABLE_STATUSES.contains(current))throw invalid(current,action);if(clean(reason).isBlank())throw new InvalidSpecimenTransitionException("A rejection reason is required.");yield SpecimenConstants.STATUS_REJECTED;}
-            case SpecimenConstants.ACTION_RECOLLECT->{if(!current.equals(SpecimenConstants.STATUS_REJECTED))throw invalid(current,action);yield SpecimenConstants.STATUS_COLLECTED;}
+        String current=row.get(8);
+        SpecimenAction specimenAction=SpecimenAction.fromValue(action);
+        String next=switch(specimenAction){
+            case RECEIVE->{if(!current.equals(SpecimenStatus.COLLECTED.value()))throw invalid(current,action);yield SpecimenStatus.RECEIVED.value();}
+            case START_PROCESSING->{if(!current.equals(SpecimenStatus.RECEIVED.value()))throw invalid(current,action);yield SpecimenStatus.PROCESSING.value();}
+            case RESULTS_ENTERED->{if(!current.equals(SpecimenStatus.PROCESSING.value()))throw invalid(current,action);yield SpecimenStatus.RESULTS_ENTERED.value();}
+            case REJECT->{if(!SpecimenConstants.REJECTABLE_STATUSES.contains(current))throw invalid(current,action);if(clean(reason).isBlank())throw new InvalidSpecimenTransitionException("A rejection reason is required.");yield SpecimenStatus.REJECTED.value();}
+            case RECOLLECT->{if(!current.equals(SpecimenStatus.REJECTED.value()))throw invalid(current,action);yield SpecimenStatus.COLLECTED.value();}
             default->throw new InvalidSpecimenTransitionException("Unsupported specimen action.");
         };
         String now=Instant.now().toString();
@@ -192,14 +197,14 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         Optional<List<String>> duplicate=data.events().stream().filter(event->event.get(6).equals(idempotencyKey)).findFirst();
         if(duplicate.isPresent()) {
             List<String> prior=duplicate.get();
-            if(!prior.get(1).equals(id)||!prior.get(2).equals(SpecimenConstants.ACTION_LABEL_REPRINTED)||!prior.get(5).equals(clean(reason)))
+            if(!prior.get(1).equals(id)||!prior.get(2).equals(SpecimenAction.LABEL_REPRINTED.value())||!prior.get(5).equals(clean(reason)))
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused for a different label reprint.");
             return labelAtVersion(row, Integer.parseInt(prior.get(7)));
         }
         if(labelVersion!=current)throw new StaleSpecimenVersionException();
         int next=current+1;row.set(18,Integer.toString(next));
         String reprintId=UUID.randomUUID().toString(),now=Instant.now().toString();
-        data.events().add(new ArrayList<>(List.of(reprintId,id,SpecimenConstants.ACTION_LABEL_REPRINTED,now,"",clean(reason),idempotencyKey,Integer.toString(next))));
+        data.events().add(new ArrayList<>(List.of(reprintId,id,SpecimenAction.LABEL_REPRINTED.value(),now,"",clean(reason),idempotencyKey,Integer.toString(next))));
         writeWorkbook(data);
         return currentLabel(row);
     }
