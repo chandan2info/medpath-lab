@@ -56,7 +56,7 @@ public class ExcelOrderRepository implements OrderRepository {
             if(!prior.get(2).equals(visit.id())||!prior.get(4).equals(testIdValue)||
                     !prior.get(5).equals(priority)||!prior.get(7).equals(Long.toString(request.discountPaise())))
                 throw new InvalidOrderException("Idempotency key was reused with different order details.");
-            return toDto(prior);
+            return toDomain(prior);
         }
         String prefix="ORD-"+YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
         int sequence=rows.stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
@@ -97,7 +97,7 @@ public class ExcelOrderRepository implements OrderRepository {
         }catch(Exception ex){throw new OrderWorkbookException("Unable to save test-order workbook.",ex);}
     }
 
-    private LabOrder toDto(List<String> row){return new LabOrder(row.get(0),row.get(1),row.get(2),row.get(3),
+    private LabOrder toDomain(List<String> row){return new LabOrder(row.get(0),row.get(1),row.get(2),row.get(3),
             row.get(4).isBlank()?List.of():List.of(row.get(4).split(",")),row.get(5),Long.parseLong(row.get(6)),
             Long.parseLong(row.get(7)),Long.parseLong(row.get(8)),row.get(9),row.get(10),Long.parseLong(row.get(11)));}
     private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}

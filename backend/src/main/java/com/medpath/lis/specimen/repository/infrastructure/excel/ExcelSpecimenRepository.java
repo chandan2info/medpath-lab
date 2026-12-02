@@ -74,7 +74,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused with different collection details.");
             return List.of(toDto(prior));
         }
-        OrderDto order=orders.findById(request.orderId()).orElseThrow(UnknownOrderException::new);
+        LabOrder order=orders.findById(request.orderId()).orElseThrow(UnknownOrderException::new);
         InvoiceDto invoice=billing.findByOrderId(order.id()).orElseThrow(PaymentRequiredException::new);
         long minimum=Math.min(10000,invoice.totalPaise());
         if(invoice.paidPaise()<minimum)throw new PaymentRequiredException();
