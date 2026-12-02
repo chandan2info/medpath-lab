@@ -54,8 +54,9 @@ public class LocalUserStore {
                 passwordEncoder.encode(rawPassword),
                 true
         );
-        users = List.of(admin);
-        persist();
+        List<MedPathUser> initialUsers = List.of(admin);
+        persist(initialUsers);
+        users = initialUsers;
         return admin;
     }
 
@@ -79,19 +80,20 @@ public class LocalUserStore {
         }
     }
 
-    private void persist() {
+    private void persist(List<MedPathUser> usersToPersist) {
         try {
             Files.createDirectories(usersFile.getParent());
+            restrictDirectoryPermissions(usersFile.getParent());
             Path temporary = Files.createTempFile(usersFile.getParent(), "users-", ".tmp");
             try {
-                mapper.writerWithDefaultPrettyPrinter().writeValue(temporary.toFile(), users);
-                restrictPermissions(temporary);
+                mapper.writerWithDefaultPrettyPrinter().writeValue(temporary.toFile(), usersToPersist);
+                restrictFilePermissions(temporary);
                 try {
                     Files.move(temporary, usersFile, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
                 } catch (AtomicMoveNotSupportedException ignored) {
                     Files.move(temporary, usersFile, StandardCopyOption.REPLACE_EXISTING);
                 }
-                restrictPermissions(usersFile);
+                restrictFilePermissions(usersFile);
             } finally {
                 Files.deleteIfExists(temporary);
             }
@@ -100,7 +102,7 @@ public class LocalUserStore {
         }
     }
 
-    private void restrictPermissions(Path path) {
+    private void restrictFilePermissions(Path path) {
         try {
             Files.setPosixFilePermissions(path, EnumSet.of(
                     PosixFilePermission.OWNER_READ,
@@ -108,6 +110,18 @@ public class LocalUserStore {
             ));
         } catch (UnsupportedOperationException | IOException ignored) {
             // Windows uses inherited ACLs; installer-level folder ACLs must protect this file.
+        }
+    }
+
+    private void restrictDirectoryPermissions(Path path) {
+        try {
+            Files.setPosixFilePermissions(path, EnumSet.of(
+                    PosixFilePermission.OWNER_READ,
+                    PosixFilePermission.OWNER_WRITE,
+                    PosixFilePermission.OWNER_EXECUTE
+            ));
+        } catch (UnsupportedOperationException | IOException ignored) {
+            // Windows uses inherited ACLs; installer-level folder ACLs must protect this directory.
         }
     }
 
