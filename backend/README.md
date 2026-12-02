@@ -81,7 +81,7 @@ com.medpath.lis
 ├── auth/
 │   ├── api/                            # Thin REST controllers
 │   │   └── dto/                        # Request/response contracts
-│   ├── service/                        # Authentication use cases and business rules
+│   ├── application/                    # Authentication use cases and business rules
 │   ├── domain/
 │   │   ├── model/                      # User domain model
 │   │   └── repository/                 # Repository port (interface)
