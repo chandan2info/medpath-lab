@@ -1,5 +1,7 @@
 package com.medpath.lis.catalog.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.StorageConstants;
+
 import com.medpath.lis.catalog.constants.CatalogConstants;
 
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
@@ -23,7 +25,7 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
 
     @Autowired
     public ExcelTestCatalogRepository(StorageProperties storage) {
-        this.workbookPath = storage.resolve("Configuration", "Test_Master.xlsx");
+        this.workbookPath = storage.resolve(StorageConstants.CONFIGURATION_DIRECTORY, CatalogConstants.WORKBOOK_FILE_NAME);
     }
 
     public ExcelTestCatalogRepository(String root) {
