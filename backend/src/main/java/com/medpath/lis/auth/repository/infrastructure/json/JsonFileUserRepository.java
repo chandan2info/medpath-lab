@@ -1,5 +1,8 @@
 package com.medpath.lis.auth.repository.infrastructure.json;
 
+import com.medpath.lis.auth.constants.AuthConstants;
+import com.medpath.lis.common.constants.StorageConstants;
+
 import com.medpath.lis.auth.domain.model.MedPathUser;
 import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.common.exception.UserStorageException;
@@ -28,7 +31,7 @@ public class JsonFileUserRepository implements UserRepository {
     @Autowired
     public JsonFileUserRepository(JsonMapper mapper, StorageProperties storage) {
         this.mapper = mapper;
-        this.usersFile = storage.resolve("System", "security", "users.json");
+        this.usersFile = storage.resolve(StorageConstants.SYSTEM_DIRECTORY, StorageConstants.SECURITY_DIRECTORY, AuthConstants.USER_STORE_FILE_NAME);
         this.users = readFromDisk();
     }
 
