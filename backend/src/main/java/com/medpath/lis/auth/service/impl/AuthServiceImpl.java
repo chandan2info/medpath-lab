@@ -2,7 +2,6 @@ package com.medpath.lis.auth.service.impl;
 
 import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
-
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.auth.security.LoginAttemptTracker;
 import com.medpath.lis.auth.security.RolePermissions;
@@ -11,6 +10,7 @@ import com.medpath.lis.auth.constants.AuthConstants;
 import com.medpath.lis.auth.domain.model.MedPathUser;
 import com.medpath.lis.auth.repository.UserRepository;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
+import com.medpath.lis.settings.service.OperatingModeService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -21,25 +21,25 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 
-/** Application service for authentication use cases and business rules. */
 @Service
 public class AuthServiceImpl implements AuthService {
     private static final Logger log = LoggerFactory.getLogger(AuthServiceImpl.class);
-
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyValidator passwordValidator;
     private final LocalTokenService tokenService;
     private final LoginAttemptTracker loginAttemptTracker;
+    private final OperatingModeService operatingModeService;
 
     public AuthServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder,
-                       PasswordPolicyValidator passwordValidator, LocalTokenService tokenService,
-                       LoginAttemptTracker loginAttemptTracker) {
+                           PasswordPolicyValidator passwordValidator, LocalTokenService tokenService,
+                           LoginAttemptTracker loginAttemptTracker, OperatingModeService operatingModeService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.passwordValidator = passwordValidator;
         this.tokenService = tokenService;
         this.loginAttemptTracker = loginAttemptTracker;
+        this.operatingModeService = operatingModeService;
     }
 
     @Override
@@ -49,10 +49,9 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public synchronized AuthService.AuthSession setupInitialAdministrator(String username, String displayName,
-                                                                 String rawPassword) {
+                                                                           String rawPassword) {
         passwordValidator.validate(rawPassword);
         if (!userRepository.findAll().isEmpty()) throw new InitialSetupAlreadyCompletedException();
-
         MedPathUser administrator = new MedPathUser(UUID.randomUUID(), normalizeUsername(username),
                 displayName.trim(), AuthConstants.ADMINISTRATOR_ROLE, passwordEncoder.encode(rawPassword), true);
         userRepository.saveAll(List.of(administrator));
@@ -62,11 +61,10 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthService.AuthSession login(String username, String rawPassword) {
+    public AuthSession login(String username, String rawPassword) {
         String normalizedUsername = normalizeUsername(username);
         if (loginAttemptTracker.isLocked(normalizedUsername)) {
-            log.warn("Authentication rejected while temporary lockout is active: username={}",
-                    safeUsername(username));
+            log.warn("Authentication rejected while temporary lockout is active: username={}", safeUsername(username));
             throw new InvalidCredentialsException();
         }
 
@@ -81,7 +79,16 @@ public class AuthServiceImpl implements AuthService {
             log.warn("Authentication failed: username={}", safeUsername(username));
             throw new InvalidCredentialsException();
         }
+
         MedPathUser authenticatedUser = user.get();
+        if (!AuthConstants.ADMINISTRATOR_ROLE.equals(authenticatedUser.role())
+                && !operatingModeService.isMultiStaffEnabled()) {
+            loginAttemptTracker.recordFailure(normalizedUsername);
+            log.warn("Staff authentication rejected because Multi-Staff Mode is disabled: userId={}",
+                    authenticatedUser.id());
+            throw new InvalidCredentialsException();
+        }
+
         loginAttemptTracker.recordSuccess(normalizedUsername);
         log.info("Authentication successful: username={}, userId={}",
                 authenticatedUser.username(), authenticatedUser.id());
