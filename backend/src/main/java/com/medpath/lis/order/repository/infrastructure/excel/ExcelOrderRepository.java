@@ -8,7 +8,7 @@ import com.medpath.lis.order.repository.OrderRepository;
 import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.order.model.dto.CreateOrderRequest;
 import com.medpath.lis.order.model.dto.OrderDto;
-import com.medpath.lis.visit.model.dto.VisitDto;
+import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,7 +38,7 @@ public class ExcelOrderRepository implements OrderRepository {
 
     public synchronized OrderDto create(CreateOrderRequest request,String idempotencyKey){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidOrderException("Idempotency-Key is required.");
-        VisitDto visit=visits.findById(request.visitId()).orElseThrow(()->new UnknownVisitException());
+        Visit visit=visits.findById(request.visitId()).orElseThrow(()->new UnknownVisitException());
         List<String> ids=request.testIds().stream().map(String::trim).distinct().toList();
         if(ids.size()!=request.testIds().size()) throw new InvalidOrderException("Duplicate test IDs are not allowed.");
         List<TestDefinition> tests=ids.stream().map(id->catalog.findById(id)

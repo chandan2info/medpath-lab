@@ -4,7 +4,7 @@ import com.medpath.lis.patient.model.dto.CreatePatientRequest;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.ExcelPatientRepository;
 import com.medpath.lis.visit.model.dto.CreateVisitRequest;
-import com.medpath.lis.visit.model.dto.VisitDto;
+import com.medpath.lis.visit.domain.model.Visit;
 import com.medpath.lis.visit.repository.ExcelVisitRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,7 +25,7 @@ class ExcelVisitRepositoryTest {
                 "asha@example.com", "O+", "Bengaluru"));
         ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patientRepository);
 
-        VisitDto created = visits.create(new CreateVisitRequest(
+        Visit created = visits.create(new CreateVisitRequest(
                 patient.id(), "Walk-in", "Self / Walk-in", "Unknown", "At lab counter",
                 "Routine check", "", "", "", "", ""));
         var loaded = visits.findByPatientId(patient.id());
@@ -47,8 +47,8 @@ class ExcelVisitRepositoryTest {
         CreateVisitRequest request = new CreateVisitRequest(patient.id(), "Walk-in", "Self", "Unknown",
                 "At lab counter", "Routine", "", "", "", "", "");
 
-        VisitDto first = visits.create(request, "visit-key");
-        VisitDto retry = visits.create(request, "visit-key");
+        Visit first = visits.create(request, "visit-key");
+        Visit retry = visits.create(request, "visit-key");
 
         assertEquals(first.id(), retry.id());
         assertThrows(IllegalArgumentException.class, () -> visits.create(

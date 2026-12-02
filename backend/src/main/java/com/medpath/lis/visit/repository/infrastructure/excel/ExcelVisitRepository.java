@@ -6,7 +6,7 @@ import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.visit.repository.VisitRepository;
 
 import com.medpath.lis.visit.model.dto.CreateVisitRequest;
-import com.medpath.lis.visit.model.dto.VisitDto;
+import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -38,9 +38,9 @@ public class ExcelVisitRepository implements VisitRepository {
         this.patients = patients;
     }
 
-    public synchronized VisitDto create(CreateVisitRequest request) { return create(request, UUID.randomUUID().toString()); }
+    public synchronized Visit create(CreateVisitRequest request) { return create(request, UUID.randomUUID().toString()); }
 
-    public synchronized VisitDto create(CreateVisitRequest request, String idempotencyKey) {
+    public synchronized Visit create(CreateVisitRequest request, String idempotencyKey) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) throw new IllegalArgumentException("Idempotency-Key is required.");
         if (patients.findById(request.patientId()).isEmpty()) {
             throw new UnknownPatientException("The selected patient does not exist.");
@@ -68,7 +68,7 @@ public class ExcelVisitRepository implements VisitRepository {
         String id = UUID.randomUUID().toString();
         String code = prefix + "-" + String.format("%05d", sequence);
         String createdAt = java.time.Instant.now().toString();
-        VisitDto visit = new VisitDto(id, code, request.patientId(), clean(request.visitType()),
+        Visit visit = new Visit(id, code, request.patientId(), clean(request.visitType()),
                 clean(request.referringDoctor()), clean(request.fastingStatus()), clean(request.collectionMethod()),
                 clean(request.clinicalNotes()), clean(request.medications()), clean(request.collectionAddress()),
                 clean(request.collectionDate()), clean(request.collectionTime()), clean(request.collectionInstructions()),
@@ -81,13 +81,13 @@ public class ExcelVisitRepository implements VisitRepository {
         return visit;
     }
 
-    public synchronized List<VisitDto> findByPatientId(String patientId) {
-        return readRows().stream().filter(row -> row.get(2).equals(patientId)).map(this::toDto).toList();
+    public synchronized List<Visit> findByPatientId(String patientId) {
+        return readRows().stream().filter(row -> row.get(2).equals(patientId)).map(this::toDomain).toList();
     }
 
-    public synchronized Optional<VisitDto> findById(String id) {
+    public synchronized Optional<Visit> findById(String id) {
         return readRows().stream().filter(row -> row.get(0).equals(id) || row.get(1).equalsIgnoreCase(id))
-                .map(this::toDto).findFirst();
+                .map(this::toDomain).findFirst();
     }
 
     private List<List<String>> readRows() {
@@ -138,8 +138,8 @@ public class ExcelVisitRepository implements VisitRepository {
         }
     }
 
-    private VisitDto toDto(List<String> row) {
-        return new VisitDto(row.get(0), row.get(1), row.get(2), row.get(3), row.get(4), row.get(5),
+    private Visit toDto(List<String> row) {
+        return new Visit(row.get(0), row.get(1), row.get(2), row.get(3), row.get(4), row.get(5),
                 row.get(6), row.get(7), row.get(8), row.get(9), row.get(10), row.get(11), row.get(12),
                 row.get(13), row.get(14), Long.parseLong(row.get(15)));
     }
