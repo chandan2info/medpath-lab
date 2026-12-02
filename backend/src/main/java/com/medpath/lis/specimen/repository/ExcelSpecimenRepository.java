@@ -132,6 +132,7 @@ public class ExcelSpecimenRepository {
         String current=row.get(8),next=switch(action){
             case "receive"->{if(!current.equals("collected"))throw invalid(current,action);yield "received";}
             case "start-processing"->{if(!current.equals("received"))throw invalid(current,action);yield "processing";}
+            case "results-entered"->{if(!current.equals("processing"))throw invalid(current,action);yield "results_entered";}
             case "reject"->{if(!Set.of("collected","received","processing").contains(current))throw invalid(current,action);if(clean(reason).isBlank())throw new InvalidSpecimenTransitionException("A rejection reason is required.");yield "rejected";}
             case "recollect"->{if(!current.equals("rejected"))throw invalid(current,action);yield "collected";}
             default->throw new InvalidSpecimenTransitionException("Unsupported specimen action.");
