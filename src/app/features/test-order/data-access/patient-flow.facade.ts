@@ -122,6 +122,7 @@ export interface KnownPatientRecord {
   email: string;
   address: string;
   registeredLabel: string;
+  version?: number;
 }
 
 const KNOWN_PATIENTS: KnownPatientRecord[] = [
@@ -307,7 +308,7 @@ export class PatientFlowFacade {
   );
 
   // ── Actions ───────────────────────────────
-  registerPatient(data: Omit<RegisteredPatient, 'id'>, existingPatientId?: string): RegisteredPatient {
+  registerPatient(data: Omit<RegisteredPatient, 'id'>, existingPatientId?: string, persistDirectory = true): RegisteredPatient {
     const seq = String(Math.floor(Math.random() * 900) + 100);
     const mm  = String(new Date().getMonth() + 1).padStart(2, '0');
     const yy  = String(new Date().getFullYear()).slice(2);
@@ -320,7 +321,7 @@ export class PatientFlowFacade {
     this.activeDraftId.set(null);
     this._discountPct.set(0);
     this._payMode.set('cash');
-    this.upsertPatientRecord(pat);
+    if (persistDirectory) this.upsertPatientRecord(pat);
     this.persistActiveWorkflow();
     return pat;
   }
