@@ -123,7 +123,15 @@ public class ExcelOrderRepository implements OrderRepository {
         List<List<String>> rows = readRows();
         for (List<String> row : rows) {
             if (!row.get(0).equals(id)) continue;
-            if (row.get(12).equals(idempotencyKey)) return toDomain(row);
+            if (row.get(12).equals(idempotencyKey)) {
+                List<String> requestedIds = request.testIds().stream().map(String::trim).distinct().toList();
+                String requestedPriority = request.priority().trim().toLowerCase(Locale.ROOT);
+                if (!row.get(2).equals(request.visitId()) || !row.get(4).equals(String.join(",", requestedIds))
+                        || !row.get(5).equals(requestedPriority)
+                        || !row.get(7).equals(Long.toString(request.discountPaise())))
+                    throw new InvalidOrderException("Idempotency key was reused with different draft details.");
+                return toDomain(row);
+            }
             if (!"draft".equals(row.get(9))) throw new InvalidOrderException("Only draft orders can be updated.");
             long version = Long.parseLong(row.get(11));
             if (version != expectedVersion) throw new InvalidOrderException("Order version conflict. Reload the draft and retry.");
@@ -152,10 +160,14 @@ public class ExcelOrderRepository implements OrderRepository {
         List<List<String>> rows = readRows();
         for (List<String> row : rows) {
             if (!row.get(0).equals(id)) continue;
-            if (row.get(12).equals(idempotencyKey)) return toDomain(row);
+            if (row.get(12).equals(idempotencyKey)) {
+                if (!row.get(9).equals(status)) throw new InvalidOrderException("Idempotency key was reused for a different order transition.");
+                return toDomain(row);
+            }
             long version = Long.parseLong(row.get(11));
             if (version != expectedVersion) throw new InvalidOrderException("Order version conflict. Reload and retry.");
             String current = row.get(9);
+            if (!"placed".equals(status) && !"cancelled".equals(status)) throw new InvalidOrderException("Unsupported order status transition.");
             if ("placed".equals(status) && !"draft".equals(current)) throw new InvalidOrderException("Only draft orders can be confirmed.");
             if ("cancelled".equals(status) && !("draft".equals(current) || "placed".equals(current))) throw new InvalidOrderException("This order cannot be cancelled in its current state.");
             row.set(9, status); row.set(10, java.time.Instant.now().toString());
