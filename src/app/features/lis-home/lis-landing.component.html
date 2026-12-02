@@ -153,7 +153,7 @@
                 <input id="lp-setup-pass" [type]="showPw() ? 'text' : 'password'" [(ngModel)]="password" name="setupPassword"
                   placeholder=" " autocomplete="new-password" maxlength="128" aria-required="true"
                   (input)="setupPasswordError.set(false)" />
-                <label for="lp-setup-pass">Password (minimum 12 characters)</label>
+                <label for="lp-setup-pass">Password (minimum 5 characters)</label>
                 <button type="button" class="lp-field-icon lp-pw-eye"
                   (click)="togglePasswordVisibility()" [attr.aria-pressed]="showPw()"
                   [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'">
