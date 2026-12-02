@@ -17,6 +17,7 @@ export interface HistoryVisitRecord {
   resultStatus: 'Completed' | 'Pending'; paymentStatus: 'Paid' | 'Partial' | 'Unpaid';
   reports: { name: string; status: 'Generated' | 'Dispatched' | 'Pending'; reportId?: string }[];
   results: { parameter: string; value: number; unit: string; reference: string; date: string }[];
+  sampleId: string | null; reportId: string | null; invoiceRecordId: string | null;
 }
 export interface HistoryPatientRecord {
   id: string; patientCode: string; name: string; firstName: string; lastName: string;
