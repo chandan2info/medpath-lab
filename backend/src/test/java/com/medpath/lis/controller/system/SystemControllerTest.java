@@ -15,7 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest
-@TestPropertySource(properties = "medpath.features.multi-staff.enabled=true")
+@TestPropertySource(properties = "medpath.features.multi-staff.enabled=false")
 @AutoConfigureMockMvc
 class SystemControllerTest {
 
@@ -53,12 +53,12 @@ class SystemControllerTest {
     }
 
     @Test
-    void operatingModeSettingsAllowsUserWithSettingsPermission() throws Exception {
+    void operatingModeSettingsKeepsMultiStaffDisabledForPhaseOne() throws Exception {
         mockMvc.perform(get("/api/v1/system/settings/operating-mode")
                         .with(SecurityMockMvcRequestPostProcessors.user("admin")
                                 .authorities(new SimpleGrantedAuthority("SETTINGS_MANAGE"))))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.multiStaffEnabled").value(true));
+                .andExpect(jsonPath("$.multiStaffEnabled").value(false));
     }
 
     @Test
