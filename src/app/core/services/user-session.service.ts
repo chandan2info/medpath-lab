@@ -19,6 +19,10 @@ export interface UserProfile {
   permissions: string[];
 }
 
+interface SetupStatusResponse {
+  setupRequired: boolean;
+}
+
 interface AuthResponse {
   accessToken: string;
   tokenType: string;
@@ -58,6 +62,32 @@ export class UserSessionService {
         window.addEventListener(eventName, () => this.recordActivity(), { passive: true });
       }
       window.setInterval(() => this.expireIfIdle(), 30_000);
+    }
+  }
+
+  async checkInitialSetup(): Promise<boolean> {
+    const status = await firstValueFrom(this.http.get<SetupStatusResponse>(
+      `${environment.apiUrl}/auth/setup-status`
+    ));
+    return status.setupRequired === true;
+  }
+
+  async setupInitialAdministrator(username: string, displayName: string, password: string): Promise<void> {
+    const response = await firstValueFrom(this.http.post<AuthResponse>(
+      `${environment.apiUrl}/auth/setup`,
+      { username: username.trim(), displayName: displayName.trim(), password }
+    ));
+    if (!response?.accessToken || response.tokenType?.toLowerCase() !== 'bearer') {
+      throw new Error('The authentication server returned an invalid session.');
+    }
+    this.tokenStore.set(response.accessToken);
+    try {
+      await this.refreshProfile();
+      this.lastActivityAt = Date.now();
+    } catch (error) {
+      this.tokenStore.clear();
+      this.clearProfile();
+      throw error;
     }
   }
 
