@@ -1,5 +1,8 @@
 package com.medpath.lis.patient.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.IdentifierFormatConstants;
+import com.medpath.lis.patient.constants.PatientConstants;
+
 import com.medpath.lis.patient.domain.model.PatientRegistration;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
@@ -13,7 +16,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Repository
@@ -66,10 +68,10 @@ public class ExcelPatientRepository implements PatientRepository {
         if (!mobile.isBlank() && patients.stream().anyMatch(p -> mobile.equals(p.mobile())))
             throw new DuplicatePatientException("A patient with this mobile number already exists.");
         int sequence = patients.stream().map(Patient::patientCode)
-                .filter(code -> code != null && code.startsWith("PAT-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"))))
+                .filter(code -> code != null && code.startsWith(PatientConstants.PATIENT_CODE_PREFIX + YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER)))
                 .mapToInt(code -> { try { return Integer.parseInt(code.substring(code.lastIndexOf('-') + 1)); } catch (Exception ex) { return 0; } })
                 .max().orElse(0) + 1;
-        String code = "PAT-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM")) + "-" + String.format("%05d", sequence);
+        String code = PatientConstants.PATIENT_CODE_PREFIX + YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER) + "-" + String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT, sequence);
         Patient dto = new Patient(UUID.randomUUID().toString(), code, clean(request.givenName()),
                 clean(request.familyName()), clean(request.dateOfBirth()), clean(request.administrativeSex()),
                 mobile, clean(request.email()), clean(request.bloodGroup()), clean(request.address()), 1);
@@ -109,7 +111,7 @@ public class ExcelPatientRepository implements PatientRepository {
     private List<List<String>> readRows() {
         if (!Files.exists(workbookPath)) return new ArrayList<>();
         try (InputStream in = Files.newInputStream(workbookPath); Workbook workbook = new XSSFWorkbook(in)) {
-            Sheet sheet = workbook.getSheet("Patients");
+            Sheet sheet = workbook.getSheet(PatientConstants.WORKSHEET_NAME);
             if (sheet == null) return new ArrayList<>();
             List<List<String>> rows = new ArrayList<>();
             for (int i = 1; i <= sheet.getLastRowNum(); i++) {
@@ -128,7 +130,7 @@ public class ExcelPatientRepository implements PatientRepository {
             Path temp = Files.createTempFile(workbookPath.getParent(), "patients-", ".xlsx.tmp");
             try {
                 try (Workbook workbook = new XSSFWorkbook(); OutputStream out = Files.newOutputStream(temp)) {
-                    Sheet sheet = workbook.createSheet("Patients");
+                    Sheet sheet = workbook.createSheet(PatientConstants.WORKSHEET_NAME);
                     Row header = sheet.createRow(0);
                     for (int c = 0; c < HEADERS.length; c++) header.createCell(c).setCellValue(HEADERS[c]);
                     int index = 1;
