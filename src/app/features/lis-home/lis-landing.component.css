@@ -1147,3 +1147,64 @@
 @keyframes lpSetupSpin {
   to { transform:rotate(360deg); }
 }
+
+
+/* Dark-theme contrast for the light authentication card.
+   The card intentionally remains white in both themes, so its text and
+   form controls must use light-surface colors rather than page-level
+   dark-theme tokens (--hero-heading / --hero-body). */
+:host-context([data-theme="dark"]) .lp-login-card {
+  color: #1E293B;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-lc-title {
+  color: #172033;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-lc-sub,
+:host-context([data-theme="dark"]) .lp-login-card .lp-secure-row,
+:host-context([data-theme="dark"]) .lp-login-card .lp-setup-help,
+:host-context([data-theme="dark"]) .lp-login-card .lp-setup-status {
+  color: #64748B;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-field input {
+  color: #172033;
+  background: #F1F5F9;
+  border-color: #CBD5E1;
+  caret-color: #0F766E;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-field input::placeholder {
+  color: #64748B;
+  opacity: 1;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-field label,
+:host-context([data-theme="dark"]) .lp-login-card .lp-field-icon {
+  color: #64748B;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-field input:focus + label,
+:host-context([data-theme="dark"]) .lp-login-card .lp-field input:not(:placeholder-shown) + label {
+  color: #0F766E;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-field input:focus-visible {
+  border-color: #0F766E;
+  box-shadow: 0 0 0 3px rgba(15,118,110,0.16);
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-lc-icon {
+  background: #E6F7F2;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-lc-icon i,
+:host-context([data-theme="dark"]) .lp-login-card .lp-secure-row i {
+  color: #0F766E;
+}
+
+:host-context([data-theme="dark"]) .lp-login-card .lp-setup-status .lp-spinner--visible {
+  border-color: rgba(15,118,110,0.18);
+  border-top-color: #0F766E;
+}
