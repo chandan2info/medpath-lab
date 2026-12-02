@@ -25,4 +25,17 @@ class SystemControllerTest {
                 .andExpect(jsonPath("$.mode").value("local-first"))
                 .andExpect(jsonPath("$.status").value("running"));
     }
+
+    @Test
+    void rejectsCurrentUserRequestWithoutBearerTokenWithUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void rejectsInvalidBearerTokenWithUnauthorized() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me")
+                        .header("Authorization", "Bearer invalid-token"))
+                .andExpect(status().isUnauthorized());
+    }
 }
