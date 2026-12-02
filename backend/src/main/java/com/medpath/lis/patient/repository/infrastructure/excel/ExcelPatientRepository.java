@@ -1,7 +1,7 @@
 package com.medpath.lis.patient.repository.infrastructure.excel;
 
-import com.medpath.lis.patient.model.CreatePatientRequest;
-import com.medpath.lis.patient.model.PatientDto;
+import com.medpath.lis.patient.model.dto.CreatePatientRequest;
+import com.medpath.lis.patient.model.dto.PatientDto;
 import com.medpath.lis.patient.repository.PatientRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -34,11 +34,8 @@ public class ExcelPatientRepository implements PatientRepository {
         if (Files.exists(workbookPath) || !Files.exists(legacyWorkbookPath)) return;
         try {
             Files.createDirectories(workbookPath.getParent());
-            try {
-                Files.move(legacyWorkbookPath, workbookPath, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(legacyWorkbookPath, workbookPath);
-            }
+            try { Files.move(legacyWorkbookPath, workbookPath, StandardCopyOption.ATOMIC_MOVE); }
+            catch (AtomicMoveNotSupportedException ex) { Files.move(legacyWorkbookPath, workbookPath); }
         } catch (Exception ex) {
             throw new PatientWorkbookException("Unable to migrate the existing patient workbook to the standard data folder.", ex);
         }
@@ -61,9 +58,8 @@ public class ExcelPatientRepository implements PatientRepository {
         }
         List<PatientDto> patients = rows.stream().map(this::toDto).toList();
         String mobile = clean(request.mobile());
-        if (!mobile.isBlank() && patients.stream().anyMatch(p -> mobile.equals(p.mobile()))) {
+        if (!mobile.isBlank() && patients.stream().anyMatch(p -> mobile.equals(p.mobile())))
             throw new DuplicatePatientException("A patient with this mobile number already exists.");
-        }
         int sequence = patients.stream().map(PatientDto::patientCode)
                 .filter(code -> code != null && code.startsWith("PAT-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"))))
                 .mapToInt(code -> { try { return Integer.parseInt(code.substring(code.lastIndexOf('-') + 1)); } catch (Exception ex) { return 0; } })
@@ -72,18 +68,14 @@ public class ExcelPatientRepository implements PatientRepository {
         PatientDto dto = new PatientDto(UUID.randomUUID().toString(), code, clean(request.givenName()),
                 clean(request.familyName()), clean(request.dateOfBirth()), clean(request.administrativeSex()),
                 mobile, clean(request.email()), clean(request.bloodGroup()), clean(request.address()), 1);
-        List<String> row = new ArrayList<>(List.of(dto.id(), dto.patientCode(), dto.givenName(), dto.familyName(),
+        rows.add(new ArrayList<>(List.of(dto.id(), dto.patientCode(), dto.givenName(), dto.familyName(),
                 dto.dateOfBirth(), dto.administrativeSex(), dto.mobile(), dto.email(), dto.bloodGroup(), dto.address(), "1",
-                java.time.Instant.now().toString(), java.time.Instant.now().toString(), idempotencyKey));
-        rows.add(row);
+                java.time.Instant.now().toString(), java.time.Instant.now().toString(), idempotencyKey)));
         writeRows(rows);
         return dto;
     }
 
-    public synchronized List<PatientDto> findAll() {
-        return readRows().stream().map(this::toDto).toList();
-    }
-
+    public synchronized List<PatientDto> findAll() { return readRows().stream().map(this::toDto).toList(); }
     public synchronized Optional<PatientDto> findById(String id) {
         return findAll().stream().filter(p -> p.id().equals(id) || p.patientCode().equalsIgnoreCase(id)).findFirst();
     }
@@ -95,12 +87,12 @@ public class ExcelPatientRepository implements PatientRepository {
                 long version = Long.parseLong(row.get(10));
                 if (version != expectedVersion) throw new StalePatientVersionException();
                 String mobile = clean(request.mobile());
-                if (!mobile.isBlank() && rows.stream().anyMatch(other -> other != row && mobile.equals(clean(other.get(6))))) {
+                if (!mobile.isBlank() && rows.stream().anyMatch(other -> other != row && mobile.equals(clean(other.get(6)))))
                     throw new DuplicatePatientException("A patient with this mobile number already exists.");
-                }
                 row.set(2, clean(request.givenName())); row.set(3, clean(request.familyName()));
                 row.set(4, clean(request.dateOfBirth())); row.set(5, clean(request.administrativeSex()));
-                row.set(6, mobile); row.set(7, clean(request.email())); row.set(8, clean(request.bloodGroup())); row.set(9, clean(request.address())); row.set(10, Long.toString(version + 1));
+                row.set(6, mobile); row.set(7, clean(request.email())); row.set(8, clean(request.bloodGroup()));
+                row.set(9, clean(request.address())); row.set(10, Long.toString(version + 1));
                 row.set(12, java.time.Instant.now().toString());
                 writeRows(rows);
                 return Optional.of(toDto(row));

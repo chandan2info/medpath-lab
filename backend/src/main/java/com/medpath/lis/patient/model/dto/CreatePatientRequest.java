@@ -1,4 +1,4 @@
-package com.medpath.lis.patient.model;
+package com.medpath.lis.patient.model.dto;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;

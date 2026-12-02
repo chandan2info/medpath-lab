@@ -1,7 +1,7 @@
 package com.medpath.lis.patient.repository;
 
-import com.medpath.lis.patient.model.CreatePatientRequest;
-import com.medpath.lis.patient.model.PatientDto;
+import com.medpath.lis.patient.model.dto.CreatePatientRequest;
+import com.medpath.lis.patient.model.dto.PatientDto;
 import java.util.List;
 import java.util.Optional;
 

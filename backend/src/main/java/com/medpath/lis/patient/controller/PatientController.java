@@ -1,15 +1,14 @@
 package com.medpath.lis.patient.controller;
 
-import com.medpath.lis.patient.model.ApiEnvelope;
-import com.medpath.lis.patient.model.CreatePatientRequest;
-import com.medpath.lis.patient.model.PatientDto;
+import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.patient.model.dto.CreatePatientRequest;
+import com.medpath.lis.patient.model.dto.PatientDto;
 import java.util.Map;
 import com.medpath.lis.patient.service.PatientService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-
 
 @RestController
 @RequestMapping("/api/v1/patients")

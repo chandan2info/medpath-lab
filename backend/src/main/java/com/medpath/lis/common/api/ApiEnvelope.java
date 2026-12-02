@@ -1,4 +1,4 @@
-package com.medpath.lis.patient.model;
+package com.medpath.lis.common.api;
 
 import java.time.Instant;
 

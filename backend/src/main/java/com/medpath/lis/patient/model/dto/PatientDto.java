@@ -1,4 +1,4 @@
-package com.medpath.lis.patient.model;
+package com.medpath.lis.patient.model.dto;
 
 public record PatientDto(
         String id, String patientCode, String givenName, String familyName,
