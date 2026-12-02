@@ -1,0 +1,141 @@
+package com.medpath.lis.billing.repository.infrastructure.excel;
+
+import com.medpath.lis.billing.repository.BillingRepository;
+
+import com.medpath.lis.billing.model.CreatePaymentRequest;
+import com.medpath.lis.billing.model.InvoiceDto;
+import com.medpath.lis.billing.model.PaymentDto;
+import com.medpath.lis.order.model.OrderDto;
+import com.medpath.lis.order.repository.ExcelOrderRepository;
+import org.apache.poi.ss.usermodel.*;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Repository;
+
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.*;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+
+@Repository
+public class ExcelBillingRepository implements BillingRepository {
+    private static final String[] INVOICE_HEADERS={"id","invoiceNumber","orderId","totalPaise","paidPaise","balancePaise","status","version","createdAt"};
+    private static final String[] PAYMENT_HEADERS={"id","invoiceId","amountPaise","method","status","providerReference","recordedAt","idempotencyKey"};
+    private final Path workbookPath;
+    private final ExcelOrderRepository orders;
+
+    public ExcelBillingRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root,ExcelOrderRepository orders){
+        this.workbookPath=Path.of(root).toAbsolutePath().normalize().resolve("Data").resolve("Billing.xlsx");
+        this.orders=orders;
+    }
+
+    public synchronized InvoiceDto issueInvoice(String orderId){
+        OrderDto order=orders.findById(orderId).orElseThrow(()->new UnknownOrderException());
+        WorkbookData data=readWorkbook();
+        Optional<List<String>> existing=data.invoices().stream().filter(row->row.get(2).equals(order.id())).findFirst();
+        if(existing.isPresent())return toInvoice(existing.get());
+        String prefix="INV-"+YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
+        int sequence=data.invoices().stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
+                .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
+                .max().orElse(0)+1;
+        String id=UUID.randomUUID().toString(),number=prefix+"-"+String.format("%05d",sequence),created=java.time.Instant.now().toString();
+        List<String> row=new ArrayList<>(List.of(id,number,order.id(),Long.toString(order.totalPaise()),"0",
+                Long.toString(order.totalPaise()),"unpaid","1",created));
+        data.invoices().add(row);
+        writeWorkbook(data);
+        return toInvoice(row);
+    }
+
+    public synchronized Optional<InvoiceDto> findInvoice(String id){
+        return readWorkbook().invoices().stream().filter(row->row.get(0).equals(id)||row.get(1).equalsIgnoreCase(id))
+                .map(this::toInvoice).findFirst();
+    }
+
+    public synchronized Optional<InvoiceDto> findByOrderId(String orderId){
+        return readWorkbook().invoices().stream().filter(row->row.get(2).equals(orderId))
+                .map(this::toInvoice).findFirst();
+    }
+
+    public synchronized InvoiceDto recordPayment(String invoiceId,CreatePaymentRequest request,String idempotencyKey){
+        if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidPaymentException("Idempotency-Key is required.");
+        WorkbookData data=readWorkbook();
+        Optional<List<String>> duplicate=data.payments().stream().filter(row->row.get(7).equals(idempotencyKey)).findFirst();
+        if(duplicate.isPresent()){
+            List<String> prior=duplicate.get();
+            if(!prior.get(1).equals(invoiceId))throw new InvalidPaymentException("Idempotency key was already used for another invoice.");
+            if(!prior.get(2).equals(Long.toString(request.amountPaise())) ||
+                    !prior.get(3).equalsIgnoreCase(request.method().trim()) ||
+                    !prior.get(5).equals(clean(request.providerReference())))
+                throw new InvalidPaymentException("Idempotency key was reused with different payment details.");
+            return findInvoiceInRows(data.invoices(),invoiceId).map(this::toInvoice).orElseThrow(UnknownInvoiceException::new);
+        }
+        List<String> invoice=findInvoiceInRows(data.invoices(),invoiceId).orElseThrow(UnknownInvoiceException::new);
+        long total=Long.parseLong(invoice.get(3)),paid=Long.parseLong(invoice.get(4)),balance=Long.parseLong(invoice.get(5));
+        if(request.amountPaise()>balance)throw new InvalidPaymentException("Payment cannot exceed the outstanding invoice balance.");
+        String method=request.method().trim().toLowerCase(Locale.ROOT);
+        if(!Set.of("cash","upi","card","bank_transfer","credit","gateway").contains(method))
+            throw new InvalidPaymentException("Unsupported payment method.");
+        long nextPaid=Math.addExact(paid,request.amountPaise()),nextBalance=total-nextPaid;
+        String status=nextBalance==0?"paid":"partial";
+        String paymentId=UUID.randomUUID().toString(),recorded=java.time.Instant.now().toString();
+        data.payments().add(new ArrayList<>(List.of(paymentId,invoiceId,Long.toString(request.amountPaise()),method,
+                "settled",clean(request.providerReference()),recorded,idempotencyKey)));
+        invoice.set(4,Long.toString(nextPaid));invoice.set(5,Long.toString(nextBalance));invoice.set(6,status);
+        invoice.set(7,Long.toString(Long.parseLong(invoice.get(7))+1));
+        writeWorkbook(data);
+        return toInvoice(invoice);
+    }
+
+    public synchronized List<PaymentDto> paymentHistory(String invoiceId){
+        if(findInvoiceInRows(readWorkbook().invoices(),invoiceId).isEmpty())throw new UnknownInvoiceException();
+        return readWorkbook().payments().stream().filter(row->row.get(1).equals(invoiceId))
+                .map(row->new PaymentDto(row.get(0),Long.parseLong(row.get(2)),"INR",row.get(3),row.get(4),row.get(5),row.get(6))).toList();
+    }
+
+    private Optional<List<String>> findInvoiceInRows(List<List<String>> rows,String id){
+        return rows.stream().filter(row->row.get(0).equals(id)||row.get(1).equalsIgnoreCase(id)).findFirst();
+    }
+    private InvoiceDto toInvoice(List<String> row){
+        return new InvoiceDto(row.get(0),row.get(1),row.get(2),"INR",Long.parseLong(row.get(3)),
+                Long.parseLong(row.get(4)),Long.parseLong(row.get(5)),row.get(6),Long.parseLong(row.get(7)));
+    }
+
+    private WorkbookData readWorkbook(){
+        if(!Files.exists(workbookPath))return new WorkbookData(new ArrayList<>(),new ArrayList<>());
+        try(InputStream in=Files.newInputStream(workbookPath);Workbook workbook=new XSSFWorkbook(in)){
+            return new WorkbookData(readSheet(workbook.getSheet("Invoices"),INVOICE_HEADERS.length),
+                    readSheet(workbook.getSheet("Payments"),PAYMENT_HEADERS.length));
+        }catch(Exception ex){throw new BillingWorkbookException("Unable to read billing workbook.",ex);}
+    }
+    private List<List<String>> readSheet(Sheet sheet,int columns){
+        List<List<String>> rows=new ArrayList<>();if(sheet==null)return rows;
+        for(int i=1;i<=sheet.getLastRowNum();i++){Row row=sheet.getRow(i);if(row==null)continue;List<String> values=new ArrayList<>();for(int c=0;c<columns;c++)values.add(cellText(row.getCell(c)));if(!values.get(0).isBlank())rows.add(values);}
+        return rows;
+    }
+    private void writeWorkbook(WorkbookData data){
+        try{
+            Files.createDirectories(workbookPath.getParent());Path temp=Files.createTempFile(workbookPath.getParent(),"billing-",".xlsx.tmp");
+            try{
+                try(Workbook workbook=new XSSFWorkbook();OutputStream out=Files.newOutputStream(temp)){
+                    writeSheet(workbook,"Invoices",INVOICE_HEADERS,data.invoices());writeSheet(workbook,"Payments",PAYMENT_HEADERS,data.payments());workbook.write(out);
+                }
+                try{Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
+                catch(AtomicMoveNotSupportedException ex){Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING);}
+            }finally{Files.deleteIfExists(temp);}
+        }catch(Exception ex){throw new BillingWorkbookException("Unable to save billing workbook.",ex);}
+    }
+    private void writeSheet(Workbook workbook,String name,String[] headers,List<List<String>> rows){
+        Sheet sheet=workbook.createSheet(name);Row header=sheet.createRow(0);
+        for(int c=0;c<headers.length;c++)header.createCell(c).setCellValue(headers[c]);
+        int i=1;for(List<String> values:rows){Row row=sheet.createRow(i++);for(int c=0;c<headers.length;c++)row.createCell(c).setCellValue(c<values.size()?values.get(c):"");}
+    }
+    private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}
+    private String clean(String value){return value==null?"":value.trim();}
+    private record WorkbookData(List<List<String>> invoices,List<List<String>> payments){}
+    public static class UnknownOrderException extends RuntimeException{public UnknownOrderException(){super("The test order does not exist.");}}
+    public static class UnknownInvoiceException extends RuntimeException{public UnknownInvoiceException(){super("The invoice does not exist.");}}
+    public static class InvalidPaymentException extends RuntimeException{public InvalidPaymentException(String message){super(message);}}
+    public static class BillingWorkbookException extends RuntimeException{public BillingWorkbookException(String message,Throwable cause){super(message,cause);}}
+}
