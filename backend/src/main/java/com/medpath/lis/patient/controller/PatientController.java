@@ -71,6 +71,9 @@ public class PatientController {
         catch (NumberFormatException ex) { throw new IllegalArgumentException("Invalid If-Match version."); }
     }
 
-    @ResponseStatus(HttpStatus.NOT_FOUND)
-    static class PatientNotFoundException extends RuntimeException {}
+    static class PatientNotFoundException extends com.medpath.lis.common.exception.ResourceNotFoundException {
+        PatientNotFoundException() {
+            super("The patient does not exist.");
+        }
+    }
 }
