@@ -4,9 +4,9 @@ import com.medpath.lis.order.repository.OrderRepository;
 
 import com.medpath.lis.billing.repository.BillingRepository;
 
-import com.medpath.lis.billing.model.CreatePaymentRequest;
-import com.medpath.lis.billing.model.InvoiceDto;
-import com.medpath.lis.billing.model.PaymentDto;
+import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
+import com.medpath.lis.billing.model.dto.InvoiceDto;
+import com.medpath.lis.billing.model.dto.PaymentDto;
 import com.medpath.lis.order.model.OrderDto;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;

@@ -1,8 +1,8 @@
 package com.medpath.lis.billing.service.impl;
 
-import com.medpath.lis.billing.model.CreatePaymentRequest;
-import com.medpath.lis.billing.model.InvoiceDto;
-import com.medpath.lis.billing.model.PaymentDto;
+import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
+import com.medpath.lis.billing.model.dto.InvoiceDto;
+import com.medpath.lis.billing.model.dto.PaymentDto;
 import com.medpath.lis.billing.repository.BillingRepository;
 import com.medpath.lis.billing.service.BillingService;
 import org.springframework.stereotype.Service;

@@ -1,4 +1,4 @@
-package com.medpath.lis.billing.model;
+package com.medpath.lis.billing.model.dto;
 
 public record InvoiceDto(
         String id,String invoiceNumber,String orderId,String currency,

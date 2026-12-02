@@ -1,7 +1,7 @@
 package com.medpath.lis.billing.repository;
-import com.medpath.lis.billing.model.CreatePaymentRequest;
-import com.medpath.lis.billing.model.InvoiceDto;
-import com.medpath.lis.billing.model.PaymentDto;
+import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
+import com.medpath.lis.billing.model.dto.InvoiceDto;
+import com.medpath.lis.billing.model.dto.PaymentDto;
 import java.util.List;
 import java.util.Optional;
 /** Persistence port for invoices and payments. */

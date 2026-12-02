@@ -1,4 +1,4 @@
-package com.medpath.lis.billing.model;
+package com.medpath.lis.billing.model.dto;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Positive;
