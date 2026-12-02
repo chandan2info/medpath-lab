@@ -11,7 +11,8 @@ import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.medpath.lis.common.config.StorageProperties;
 import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
@@ -28,10 +29,15 @@ public class ExcelOrderRepository implements OrderRepository {
     private final VisitRepository visits;
     private final TestCatalogRepository catalog;
 
-    public ExcelOrderRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root,
-                                VisitRepository visits,TestCatalogRepository catalog){
-        this.workbookPath=Path.of(root).toAbsolutePath().normalize().resolve("Data").resolve("Test_Orders.xlsx");
-        this.visits=visits;this.catalog=catalog;
+    @Autowired
+    public ExcelOrderRepository(StorageProperties storage, VisitRepository visits, TestCatalogRepository catalog) {
+        this.workbookPath = storage.resolve("Data", "Test_Orders.xlsx");
+        this.visits = visits;
+        this.catalog = catalog;
+    }
+
+    public ExcelOrderRepository(String root, VisitRepository visits, TestCatalogRepository catalog) {
+        this(new StorageProperties(root), visits, catalog);
     }
 
     public synchronized LabOrder create(OrderPlacement request){ return create(request, UUID.randomUUID().toString()); }
