@@ -21,7 +21,8 @@ import com.medpath.lis.specimen.domain.model.SpecimenLabel;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.medpath.lis.common.config.StorageProperties;
 import org.springframework.stereotype.Repository;
 
 import java.io.InputStream;
@@ -46,11 +47,19 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     private final BillingRepository billing;
     private final ObjectMapper mapper=new ObjectMapper();
 
-    public ExcelSpecimenRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root,
-            OrderRepository orders,TestCatalogRepository catalog,PatientRepository patients,
-            BillingRepository billing){
-        this.workbookPath=Path.of(root).toAbsolutePath().normalize().resolve("Data").resolve("Samples.xlsx");
-        this.orders=orders;this.catalog=catalog;this.patients=patients;this.billing=billing;
+    @Autowired
+    public ExcelSpecimenRepository(StorageProperties storage, OrderRepository orders,
+            TestCatalogRepository catalog, PatientRepository patients, BillingRepository billing) {
+        this.workbookPath = storage.resolve("Data", "Samples.xlsx");
+        this.orders = orders;
+        this.catalog = catalog;
+        this.patients = patients;
+        this.billing = billing;
+    }
+
+    public ExcelSpecimenRepository(String root, OrderRepository orders, TestCatalogRepository catalog,
+            PatientRepository patients, BillingRepository billing) {
+        this(new StorageProperties(root), orders, catalog, patients, billing);
     }
 
     public synchronized CollectionPlan collectionPlan(String orderId){
