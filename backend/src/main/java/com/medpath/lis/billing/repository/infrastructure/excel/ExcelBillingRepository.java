@@ -6,7 +6,7 @@ import com.medpath.lis.billing.model.CreatePaymentRequest;
 import com.medpath.lis.billing.model.InvoiceDto;
 import com.medpath.lis.billing.model.PaymentDto;
 import com.medpath.lis.order.model.OrderDto;
-import com.medpath.lis.order.repository.ExcelOrderRepository;
+import com.medpath.lis.order.repository.OrderRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,9 +24,9 @@ public class ExcelBillingRepository implements BillingRepository {
     private static final String[] INVOICE_HEADERS={"id","invoiceNumber","orderId","totalPaise","paidPaise","balancePaise","status","version","createdAt"};
     private static final String[] PAYMENT_HEADERS={"id","invoiceId","amountPaise","method","status","providerReference","recordedAt","idempotencyKey"};
     private final Path workbookPath;
-    private final ExcelOrderRepository orders;
+    private final OrderRepository orders;
 
-    public ExcelBillingRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root,ExcelOrderRepository orders){
+    public ExcelBillingRepository(@Value("${medpath.storage.root:./MedPath_Data}") String root,OrderRepository orders){
         this.workbookPath=Path.of(root).toAbsolutePath().normalize().resolve("Data").resolve("Billing.xlsx");
         this.orders=orders;
     }
