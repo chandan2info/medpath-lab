@@ -20,7 +20,7 @@ import java.util.*;
 
 @Repository
 public class ExcelOrderRepository {
-    private static final String[] HEADERS={"id","orderCode","visitId","patientId","testIds","priority","subtotalPaise","discountPaise","totalPaise","status","createdAt","version"};
+    private static final String[] HEADERS={"id","orderCode","visitId","patientId","testIds","priority","subtotalPaise","discountPaise","totalPaise","status","createdAt","version","idempotencyKey"};
     private final Path workbookPath;
     private final ExcelVisitRepository visits;
     private final ExcelTestCatalogRepository catalog;
@@ -31,7 +31,10 @@ public class ExcelOrderRepository {
         this.visits=visits;this.catalog=catalog;
     }
 
-    public synchronized OrderDto create(CreateOrderRequest request){
+    public synchronized OrderDto create(CreateOrderRequest request){ return create(request, UUID.randomUUID().toString()); }
+
+    public synchronized OrderDto create(CreateOrderRequest request,String idempotencyKey){
+        if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidOrderException("Idempotency-Key is required.");
         VisitDto visit=visits.findById(request.visitId()).orElseThrow(()->new UnknownVisitException());
         List<String> ids=request.testIds().stream().map(String::trim).distinct().toList();
         if(ids.size()!=request.testIds().size()) throw new InvalidOrderException("Duplicate test IDs are not allowed.");
@@ -43,6 +46,15 @@ public class ExcelOrderRepository {
         if(!Set.of("routine","urgent","stat").contains(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
         long total=subtotal-request.discountPaise();
         List<List<String>> rows=readRows();
+        String testIdValue=String.join(",",ids);
+        Optional<List<String>> duplicate=rows.stream().filter(row->row.size()>12&&row.get(12).equals(idempotencyKey)).findFirst();
+        if(duplicate.isPresent()){
+            List<String> prior=duplicate.get();
+            if(!prior.get(2).equals(visit.id())||!prior.get(4).equals(testIdValue)||
+                    !prior.get(5).equals(priority)||!prior.get(7).equals(Long.toString(request.discountPaise())))
+                throw new InvalidOrderException("Idempotency key was reused with different order details.");
+            return toDto(prior);
+        }
         String prefix="ORD-"+YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
         int sequence=rows.stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
                 .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
@@ -50,7 +62,7 @@ public class ExcelOrderRepository {
         String id=UUID.randomUUID().toString(),code=prefix+"-"+String.format("%05d",sequence),created=java.time.Instant.now().toString();
         OrderDto order=new OrderDto(id,code,visit.id(),visit.patientId(),ids,priority,subtotal,request.discountPaise(),total,"placed",created,1);
         rows.add(new ArrayList<>(List.of(id,code,visit.id(),visit.patientId(),String.join(",",ids),priority,
-                Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"placed",created,"1")));
+                Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"placed",created,"1",idempotencyKey)));
         writeRows(rows);
         return order;
     }
