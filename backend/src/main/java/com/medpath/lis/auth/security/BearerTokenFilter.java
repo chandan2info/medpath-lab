@@ -1,6 +1,7 @@
 package com.medpath.lis.auth.security;
 
 import com.medpath.lis.auth.domain.model.MedPathUser;
+import com.medpath.lis.auth.constants.Permission;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -13,6 +14,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,8 +37,14 @@ public class BearerTokenFilter extends OncePerRequestFilter {
             var user = tokenService.authenticate(header.substring(7));
             if (user.isPresent()) {
                 var authenticatedUser = user.get();
+                List<SimpleGrantedAuthority> authorities = new ArrayList<>();
+                authorities.add(new SimpleGrantedAuthority("ROLE_" + authenticatedUser.role()));
+                RolePermissions.forRole(authenticatedUser.role()).stream()
+                        .map(Permission::name)
+                        .map(SimpleGrantedAuthority::new)
+                        .forEach(authorities::add);
                 var authentication = new UsernamePasswordAuthenticationToken(
-                        authenticatedUser, null, List.of(new SimpleGrantedAuthority("ROLE_" + authenticatedUser.role()))
+                        authenticatedUser, null, authorities
                 );
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } else {
