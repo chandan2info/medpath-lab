@@ -499,7 +499,7 @@ export class SettingsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    if (!this.canManageOperatingMode()) return;
+    if (!this.multiStaffEnabled || !this.canManageOperatingMode()) return;
     this.modeLoading.set(true);
     try {
       const result = await firstValueFrom(this.http.get<{ multiStaffEnabled: boolean }>(
