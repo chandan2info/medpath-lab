@@ -2,7 +2,7 @@ package com.medpath.lis.specimen.controller;
 
 import com.medpath.lis.patient.model.ApiEnvelope;
 import com.medpath.lis.specimen.model.*;
-import com.medpath.lis.specimen.repository.ExcelSpecimenRepository;
+import com.medpath.lis.specimen.service.SpecimenService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -14,8 +14,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/samples")
 public class SpecimenController {
-    private final ExcelSpecimenRepository specimens;
-    public SpecimenController(ExcelSpecimenRepository specimens){this.specimens=specimens;}
+    private final SpecimenService specimens;
+    public SpecimenController(SpecimenService specimens){this.specimens=specimens;}
 
     @PostMapping("/collections")
     @ResponseStatus(HttpStatus.CREATED)
@@ -35,7 +35,7 @@ public class SpecimenController {
     @GetMapping("/{sampleId}")
     @PreAuthorize("hasAuthority('SAMPLE_READ')")
     public ApiEnvelope<SpecimenDto> get(@PathVariable String sampleId){
-        return ApiEnvelope.of(specimens.findById(sampleId).orElseThrow(ExcelSpecimenRepository.SpecimenNotFoundException::new));
+        return ApiEnvelope.of(specimens.findById(sampleId).orElseThrow(SpecimenService.SpecimenNotFoundException::new));
     }
 
     @PostMapping("/{sampleId}/receive")
@@ -70,7 +70,7 @@ public class SpecimenController {
     @PreAuthorize("hasAuthority('SAMPLE_COLLECT')")
     public ApiEnvelope<SpecimenDto> recollect(@PathVariable String sampleId,@RequestBody Map<String,String> request,
             @RequestHeader("Idempotency-Key") String key){
-        SpecimenDto current=specimens.findById(sampleId).orElseThrow(ExcelSpecimenRepository.SpecimenNotFoundException::new);
+        SpecimenDto current=specimens.findById(sampleId).orElseThrow(SpecimenService.SpecimenNotFoundException::new);
         return ApiEnvelope.of(specimens.transition(sampleId,"recollect",current.version(),key,request.get("reason")));
     }
 
