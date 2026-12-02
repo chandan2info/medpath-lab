@@ -1,5 +1,7 @@
 package com.medpath.lis.specimen.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.StorageConstants;
+
 import com.medpath.lis.common.constants.IdentifierFormatConstants;
 import com.medpath.lis.specimen.constants.SpecimenConstants;
 
@@ -52,7 +54,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     @Autowired
     public ExcelSpecimenRepository(StorageProperties storage, OrderRepository orders,
             TestCatalogRepository catalog, PatientRepository patients, BillingRepository billing) {
-        this.workbookPath = storage.resolve("Data", "Samples.xlsx");
+        this.workbookPath = storage.resolve(StorageConstants.DATA_DIRECTORY, SpecimenConstants.WORKBOOK_FILE_NAME);
         this.orders = orders;
         this.catalog = catalog;
         this.patients = patients;
