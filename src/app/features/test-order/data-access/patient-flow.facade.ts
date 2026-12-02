@@ -109,9 +109,7 @@ const DOCTORS = [
   'Self / Walk-in',
 ];
 
-// Mock "already registered" directory — used only to demo
-// duplicate-patient detection on the registration form.
-// Replace with a real lookup API call in production.
+// Normalized patient-master record returned by the local patient API.
 export interface KnownPatientRecord {
   id: string;
   patientCode?: string;
