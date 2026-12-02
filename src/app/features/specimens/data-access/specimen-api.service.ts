@@ -74,7 +74,7 @@ export class SpecimenApiService {
     });
   }
 
-  transition(sampleId: string, action: 'receive' | 'start-processing', version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<SpecimenDto>> {
+  transition(sampleId: string, action: 'receive' | 'start-processing' | 'results-entered', version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<SpecimenDto>> {
     return this.http.post<ApiEnvelope<SpecimenDto>>(this.urls.endpoint(`samples/${encodeURIComponent(sampleId)}/${action}`), {}, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
     });
