@@ -106,7 +106,7 @@
           @if (loginError()) {
             <div class="lp-err-box" role="alert">
               <i class="ti ti-alert-circle" aria-hidden="true"></i>
-              Invalid username or password.
+              {{ loginErrorMessage() }}
             </div>
           }
 
@@ -161,20 +161,7 @@
             <i class="ti ti-shield-check" aria-hidden="true"></i>
             Secured · Single-user · MedPath LIS v2.4
           </div>
-          @if (showDemoHint) {
-            <div class="lp-demo-hint" role="note">
-              <i class="ti ti-info-circle" aria-hidden="true"></i>
-              Demo — username:
-              <button type="button" class="lp-demo-badge" (click)="fillDemoField('username', 'ravi.anand', 'lp-user')">ravi.anand</button>
-              password:
-              <button type="button" class="lp-demo-badge" (click)="fillDemoField('password', 'MedPath@2024', 'lp-pass')">MedPath&#64;2024</button>
-              <span class="lp-demo-separator">·</span>
-              Test login:
-              <button type="button" class="lp-demo-badge" (click)="fillDemoField('username', 'test', 'lp-user')">test</button>
-              /
-              <button type="button" class="lp-demo-badge" (click)="fillDemoField('password', 'test', 'lp-pass')">test</button>
-            </div>
-          }
+
         </div>
       </div>
     </header>
