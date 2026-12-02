@@ -21,14 +21,10 @@ import java.util.UUID;
 /** Application service for authentication use cases and business rules. */
 @Service
 public class AuthServiceImpl implements AuthService {
-    private static final Logger log = LoggerFactory.getLogger(AuthService.class);
+    private static final Logger log = LoggerFactory.getLogger(AuthServiceImpl.class);
 
     @Override
     public boolean isInitialSetupRequired() { return userRepository.findAll().isEmpty(); }
-
-    public record AuthSession(String accessToken, String tokenType, long expiresInSeconds,
-                              String userId, String username, String displayName, String role) {}
-    public record UserProfile(String userId, String username, String displayName, String role) {}
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -58,7 +54,7 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public AuthSession login(String username, String rawPassword) {
+    public AuthService.AuthSession login(String username, String rawPassword) {
         Optional<MedPathUser> user = userRepository.findAll().stream()
                 .filter(MedPathUser::enabled)
                 .filter(candidate -> candidate.username().equals(normalizeUsername(username)))
@@ -82,12 +78,12 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    public UserProfile currentUser(MedPathUser user) {
-        return new UserProfile(user.id().toString(), user.username(), user.displayName(), user.role());
+    public AuthService.UserProfile currentUser(MedPathUser user) {
+        return new AuthService.UserProfile(user.id().toString(), user.username(), user.displayName(), user.role());
     }
 
-    private AuthSession createSession(MedPathUser user) {
-        return new AuthSession(tokenService.issue(user), AuthConstants.BEARER_TOKEN_TYPE,
+    private AuthService.AuthSession createSession(MedPathUser user) {
+        return new AuthService.AuthSession(tokenService.issue(user), AuthConstants.BEARER_TOKEN_TYPE,
                 LocalTokenService.IDLE_TIMEOUT_SECONDS, user.id().toString(), user.username(),
                 user.displayName(), user.role());
     }
