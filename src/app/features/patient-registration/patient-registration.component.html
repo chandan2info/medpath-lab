@@ -162,6 +162,12 @@
 <!-- ── Form ──────────────────────────────────────────────── -->
 <div class="reg-form-wrap">
   <form [formGroup]="form" novalidate>
+    @if (apiError()) {
+      <div class="alert alert-danger d-flex align-items-start gap-2 mb-3" role="alert">
+        <i class="ti ti-alert-circle" aria-hidden="true"></i>
+        <span>{{ apiError() }}</span>
+      </div>
+    }
 
     <!-- ── Step 1: Demographics ─────────────────────────── -->
     @if (currentStep() === 1) {
