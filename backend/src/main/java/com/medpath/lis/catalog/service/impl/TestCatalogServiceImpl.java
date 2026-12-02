@@ -1,6 +1,6 @@
 package com.medpath.lis.catalog.service.impl;
 
-import com.medpath.lis.catalog.model.TestCatalogDto;
+import com.medpath.lis.catalog.model.dto.TestCatalogDto;
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.catalog.service.TestCatalogService;
 import org.springframework.stereotype.Service;

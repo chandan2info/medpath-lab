@@ -1,4 +1,4 @@
-package com.medpath.lis.catalog.model;
+package com.medpath.lis.catalog.model.dto;
 
 public record TestCatalogDto(
         String id, String name, String category, long pricePaise, int tatHours,

@@ -2,7 +2,7 @@ package com.medpath.lis.catalog.repository.infrastructure.excel;
 
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 
-import com.medpath.lis.catalog.model.TestCatalogDto;
+import com.medpath.lis.catalog.model.dto.TestCatalogDto;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
