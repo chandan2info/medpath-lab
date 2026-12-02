@@ -53,6 +53,7 @@ public class StaffServiceImpl implements StaffService {\n    private static fina
                 role, passwordEncoder.encode(password), true);
         users.add(user);
         userRepository.saveAll(users);
+        log.info("Staff account created: username={}, userId={}, role={}", user.username(), user.id(), user.role());
         return user;
     }
 
@@ -73,6 +74,7 @@ public class StaffServiceImpl implements StaffService {\n    private static fina
         replace(users, updated);
         userRepository.saveAll(users);
         tokenService.revokeAllForUser(userId);
+        log.info("Staff role updated: username={}, userId={}, role={}", updated.username(), userId, role);
         return updated;
     }
 
@@ -91,6 +93,7 @@ public class StaffServiceImpl implements StaffService {\n    private static fina
         replace(users, updated);
         userRepository.saveAll(users);
         if (!enabled) tokenService.revokeAllForUser(userId);
+        log.info("Staff account status updated: username={}, userId={}, enabled={}", updated.username(), userId, enabled);
         return updated;
     }
 
@@ -107,6 +110,7 @@ public class StaffServiceImpl implements StaffService {\n    private static fina
         replace(users, updated);
         userRepository.saveAll(users);
         tokenService.revokeAllForUser(userId);
+        log.info("Staff password reset: username={}, userId={}", updated.username(), userId);
     }
 
     private MedPathUser findById(UUID userId) {
