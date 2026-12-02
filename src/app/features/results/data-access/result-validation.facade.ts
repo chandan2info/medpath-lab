@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, forkJoin, map, tap } from 'rxjs';
-import { LabWorkflowFacade, MockLabSample, MockReport, MockResultRecord, MockSampleStatus } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { Observable, forkJoin, map, tap, finalize } from 'rxjs';
+import { MockLabOrder, MockLabSample, MockReport, MockResultRecord, MockSampleStatus, MockVisit } from '../../../features/workflow/data-access/lab-workflow.facade';
 import { ResultsApiService, ResultSetDto } from './results-api.service';
 import { SpecimenApiService, SpecimenDto } from '../../specimens/data-access/specimen-api.service';
 import { ReportsApiService, ReportDto } from '../../reports/data-access/reports-api.service';
@@ -17,8 +17,8 @@ export class ResultValidationFacade {
   readonly loading = signal(false);
   readonly error = signal('');
 
-  readonly visits = computed(() => []);
-  readonly orders = computed(() => []);
+  readonly visits = computed<MockVisit[]>(() => []);
+  readonly orders = computed<MockLabOrder[]>(() => []);
   readonly samples = this._samples.asReadonly();
   readonly results = this._results.asReadonly();
   readonly reports = this._reports.asReadonly();
@@ -44,7 +44,7 @@ export class ResultValidationFacade {
       }),
       map(() => undefined),
       tap({ error: error => this.error.set(error?.message || 'Unable to load result validation data from the local API.') }),
-      tap({ finalize: () => this.loading.set(false) }),
+      finalize(() => this.loading.set(false)),
     );
   }
 
