@@ -1,6 +1,8 @@
 package com.medpath.lis.auth;
 
 import com.medpath.lis.auth.infrastructure.persistence.JsonFileUserRepository;
+import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
+import com.medpath.lis.common.exception.InvalidCredentialsException;
 import com.medpath.lis.auth.service.AuthService;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
 import tools.jackson.databind.json.JsonMapper;
@@ -44,7 +46,7 @@ class AuthServiceTest {
 
         assertThat(reloadedService.login("LABADMIN", "A-strong-test-password").username()).isEqualTo("labadmin");
         assertThatThrownBy(() -> reloadedService.login("labadmin", "wrong-password"))
-                .isInstanceOf(com.medpath.lis.auth.service.InvalidCredentialsException.class);
+                .isInstanceOf(InvalidCredentialsException.class);
     }
 
     @Test
@@ -56,7 +58,7 @@ class AuthServiceTest {
 
         assertThatThrownBy(() -> service.setupInitialAdministrator(
                 "second", "Second Admin", "Another-strong-password"))
-                .isInstanceOf(com.medpath.lis.auth.service.InitialSetupAlreadyCompletedException.class);
+                .isInstanceOf(InitialSetupAlreadyCompletedException.class);
     }
 
     @Test
