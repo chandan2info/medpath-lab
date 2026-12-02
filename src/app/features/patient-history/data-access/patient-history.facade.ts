@@ -79,22 +79,36 @@ export class PatientHistoryFacade {
   private toVisit(item: PatientHistoryOrderDto, history: PatientHistoryResponseDto, testNames: Map<string,string>): HistoryVisitRecord {
     const order = item.order;
     const visit = history.visits.find(candidate => candidate.id === order.visitId);
-    const specimen = item.specimens[0];
-    const result = specimen ? item.results.filter(candidate => candidate.specimenId === specimen.id)
-      .sort((a,b) => b.revision - a.revision)[0] : undefined;
-    const report = result ? item.reports.find(candidate => candidate.resultSetId === result.id) : undefined;
+    const specimens = item.specimens ?? [];
+    const latestResults = specimens.map(specimen => item.results
+      .filter(candidate => candidate.specimenId === specimen.id)
+      .sort((a,b) => b.revision - a.revision)[0]).filter((value): value is NonNullable<typeof value> => !!value);
+    const result = [...latestResults].sort((a,b) => (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''))[0];
+    const reports = latestResults.flatMap(resultSet => item.reports.filter(report => report.resultSetId === resultSet.id))
+      .sort((a,b) => b.createdAt.localeCompare(a.createdAt));
+    const report = reports[0];
     const invoice = item.invoice;
     const tests = order.testIds.map(id => testNames.get(id) ?? id);
     const date = new Date(order.createdAt);
     const dateValue = Number.isNaN(date.getTime()) ? order.createdAt.slice(0,10) : date.toISOString().slice(0,10);
-    const results = (result?.values ?? []).filter(value => value.valueKind === 'numeric' && Number.isFinite(value.valueNumeric))
+    const results = latestResults.flatMap(resultSet => resultSet.values
+      .filter(value => value.valueKind === 'numeric' && Number.isFinite(value.valueNumeric))
       .map(value => ({
         parameter: value.analyteId, value: Number(value.valueNumeric), unit: value.unit ?? '',
         reference: value.referenceText ?? 'Not recorded',
-        date: date.toLocaleDateString('en-IN'),
-      }));
-    const hasCritical = (result?.values ?? []).some(value => value.classification === 'critical_low' || value.classification === 'critical_high');
-    const reportStatus = report?.status === 'finalized' ? 'Dispatched' as const : 'Generated' as const;
+        date: new Date(resultSet.updatedAt || order.createdAt).toLocaleDateString('en-IN'),
+      })));
+    const hasCritical = latestResults.some(resultSet => resultSet.values.some(value =>
+      value.classification === 'critical_low' || value.classification === 'critical_high'));
+    const allApproved = latestResults.length > 0 && latestResults.length === specimens.length &&
+      latestResults.every(resultSet => resultSet.status === 'approved');
+    const keyFinding = reports.length ? 'Report available'
+      : latestResults.some(resultSet => resultSet.status === 'submitted') ? 'Awaiting result validation'
+      : latestResults.some(resultSet => resultSet.status === 'returned') ? 'Results returned for correction'
+      : allApproved ? 'Results validated — report not generated'
+      : specimens.some(specimen => specimen.status === 'processing') ? 'Sample in testing'
+      : specimens.some(specimen => specimen.status === 'received') ? 'Sample received by the lab'
+      : specimens.length ? 'Sample collected' : 'Order created — sample not yet collected';
     return {
       date: Number.isNaN(date.getTime()) ? 'Not available' : date.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}),
       time: Number.isNaN(date.getTime()) ? '' : date.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'}),
@@ -110,19 +124,14 @@ export class PatientHistoryFacade {
       fastingStatus: visit?.fastingStatus || 'Unknown',
       dateValue, invoiceId: invoice?.invoiceNumber ?? order.orderCode, orderId: order.id,
       tests, refDoctor: visit?.referringDoctor || 'Not recorded', amount: order.totalPaise / 100,
-      keyFinding: report ? 'Report available'
-        : result?.status === 'approved' ? 'Results validated — report not generated'
-        : result?.status === 'submitted' ? 'Awaiting result validation'
-        : result?.status === 'returned' ? 'Results returned for correction'
-        : specimen?.status === 'processing' ? 'Sample in testing'
-        : specimen?.status === 'received' ? 'Sample received by the lab'
-        : specimen ? 'Sample collected' : 'Order created — sample not yet collected',
-      hasCritical,
-      resultStatus: report || result?.status === 'approved' ? 'Completed' : 'Pending',
+      keyFinding, hasCritical,
+      resultStatus: reports.length || allApproved ? 'Completed' : 'Pending',
       paymentStatus: invoice?.status === 'paid' ? 'Paid' : invoice?.status === 'partial' ? 'Partial' : 'Unpaid',
-      reports: report ? [{ name: tests.join(', '), status: reportStatus, reportId: report.id }]
-        : tests.map(test => ({ name: test, status: 'Pending' as const })),
-      results, sampleId: specimen?.id ?? null, reportId: report?.id ?? null, invoiceRecordId: invoice?.id ?? null,
+      reports: reports.length ? reports.map(report => ({
+        name: tests.join(', '), status: report.status === 'finalized' ? 'Dispatched' as const : 'Generated' as const,
+        reportId: report.id,
+      })) : tests.map(test => ({ name: test, status: 'Pending' as const })),
+      results, sampleId: specimens[0]?.id ?? null, reportId: report?.id ?? null, invoiceRecordId: invoice?.id ?? null,
     };
   }
 
