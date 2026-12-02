@@ -464,7 +464,7 @@ export class SampleCollectionComponent implements OnInit {
 
   ngOnInit(): void {
     const visitId = this.route.snapshot.paramMap.get('visitId');
-    if (visitId && !this.flow.restoreVisitWorkflow(visitId)) {
+    if (visitId && this.flow.activeVisitId() !== visitId && !this.flow.restoreVisitWorkflow(visitId)) {
       this.router.navigate(['/dashboard/collection']);
       return;
     }

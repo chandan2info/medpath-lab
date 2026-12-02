@@ -389,10 +389,9 @@ export class PatientFlowFacade {
   /** Hydrate a saved backend visit/order before entering specimen collection. */
   restoreBackendWorkflow(patient: RegisteredPatient, visitId: string, orderId: string,
       testIds: string[], priority: Priority, paidAmount: number): boolean {
-    const selected = testIds.filter(id => this.allTests.some(test => test.id === id));
-    if (!patient.id || !visitId || !orderId || selected.length === 0 || paidAmount < 0) return false;
+    if (!patient.id || !visitId || !orderId || testIds.length === 0 || paidAmount < 0) return false;
     this._patient.set({ ...patient });
-    this._selected.set(new Set(selected));
+    this._selected.set(new Set(testIds));
     this._priority.set(priority);
     this.activeVisitId.set(visitId);
     this.activeOrderId.set(orderId);

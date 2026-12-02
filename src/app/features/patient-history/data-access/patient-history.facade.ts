@@ -71,7 +71,7 @@ export class PatientHistoryFacade {
       id: patient.id, patientCode: patient.patientCode, name,
       firstName: patient.givenName || '', lastName: patient.familyName || '', dob: patient.dateOfBirth || '',
       age, sex: patient.administrativeSex || 'Not recorded',
-      mobile: patient.mobile || '', bloodGroup: 'Unknown', email: '', address: '',
+      mobile: patient.mobile || '', bloodGroup: patient.bloodGroup || 'Unknown', email: patient.email || '', address: patient.address || '',
       initials: initials || 'P', avatarClass: 'av-t', visits,
     };
   }

@@ -7,6 +7,7 @@ import { ApiUrlService } from '../../../core/http/api-url.service';
 export interface PatientHistoryPatientDto {
   id: string; patientCode: string; givenName: string; familyName: string;
   dateOfBirth?: string; administrativeSex?: string; mobile?: string;
+  bloodGroup?: string; email?: string; address?: string;
 }
 export interface PatientHistoryVisitDto {
   id: string; visitCode: string; patientId: string; visitType: string;
