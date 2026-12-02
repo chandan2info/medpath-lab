@@ -395,6 +395,10 @@ export class PatientFlowFacade {
     this._priority.set(order.priority);
     this._discountPct.set(order.subtotalPaise > 0 ? Math.round(order.discountPaise / order.subtotalPaise * 100) : 0);
     this.activeOrderId.set(order.id);
+    if (this.activeDraftId() === order.id) {
+      this.orderDrafts.update(drafts => drafts.filter(draft => draft.id !== order.id));
+      this.activeDraftId.set(null);
+    }
     this.persistActiveWorkflow();
   }
 
