@@ -14,7 +14,8 @@
 //   - full process timeline, not just 4 steps
 //  (For the lab-wide queue view, see Sample Tracking.)
 // ─────────────────────────────────────────────
-import { Component, signal, computed, inject, ChangeDetectionStrategy, HostListener, ElementRef, OnInit } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy, HostListener, ElementRef, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -24,6 +25,8 @@ import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.f
 import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
+import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
+import { ApiErrorService } from '../../core/http/api-error.service';
 
 const TUBE_COLORS: Record<string, string> = {
   'EDTA (Purple top)': '#9F4BA8',
@@ -94,6 +97,8 @@ export class SampleCollectionComponent implements OnInit {
   protected readonly timelineSteps  = TIMELINE_STEPS;
 
   collected   = signal(false);
+  savingCollection = signal(false);
+  collectionError = signal('');
   collectedAt = signal('');
   notes       = signal('');
   collectionDateTime = signal(this.toDateTimeLocal(new Date()));
@@ -104,6 +109,9 @@ export class SampleCollectionComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly sampleTracking = inject(SampleTrackingFacade);
   private readonly workflowStore = inject(LabWorkflowFacade);
+  private readonly specimenApi = inject(SpecimenApiService);
+  private readonly apiErrors = inject(ApiErrorService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly createdSampleId = signal<string | null>(null);
   readonly previewTube = signal<{ id: string; color: string; label: string; tests: string[] } | null>(null);
   private readonly initialCollectionDateTime = this.toDateTimeLocal(new Date());
@@ -327,64 +335,91 @@ export class SampleCollectionComponent implements OnInit {
   }
 
   markCollected(): void {
-    if (!this.collectionFormValid() || !this.allChecked() || this.collected()) return;
+    if (!this.collectionFormValid() || !this.allChecked() || this.collected() || this.savingCollection()) return;
     const patient = this.flow.patient();
     const orderedTests = this.flow.selectedTests();
     if (!patient || orderedTests.length === 0) return;
 
-    const orderId = this.flow.ensureWorkflowOrder();
+    const orderId = this.flow.activeOrderId();
     const visitId = this.flow.activeVisitId();
-    if (!visitId) throw new Error('Active visit is missing. Please return to Patient Workflow.');
+    if (!visitId || !orderId) {
+      this.collectionError.set('The saved patient visit or test order is missing. Return to billing and retry.');
+      return;
+    }
+
+    this.savingCollection.set(true);
+    this.collectionError.set('');
     const collectedDate = new Date(this.collectionDateTime());
-    const sample = this.sampleTracking.createFromCollection({
-      patientId: patient.id,
-      patientName: `${patient.firstName} ${patient.lastName}`.trim(),
-      dob: patient.dob,
-      gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
-      refDoctor: patient.refDoctor,
-      mobile: patient.mobile,
-      visitType: patient.visitType.toLowerCase().replace(/\s+/g, '-') as 'walk-in' | 'appointment' | 'home-visit',
-      fastingStatus: this.toFastingStatus(this.patientCondition()),
-      tests: orderedTests.map(test => test.id),
-      priority: this.flow.priority(),
-      status: 'pending',
-      collectedAt: collectedDate.toISOString(),
-      etaLabel: 'Pending',
-      tubes: this.currentPatientTubes().map(tube => ({
-        id: tube.id,
-        color: tube.color,
-        label: tube.label,
-        tests: [...tube.tests],
-      })),
-    });
-    this.workflowStore.createSample({
-      id: sample.id,
+    this.specimenApi.collect({
       orderId,
-      visitId,
-      patientId: patient.id,
-      patientName: `${patient.firstName} ${patient.lastName}`.trim(),
-      gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
-      dob: patient.dob,
-      testIds: orderedTests.map(test => test.id),
-      priority: this.flow.priority(),
       collectedAt: collectedDate.toISOString(),
-      collector: this.collectorName().trim(),
-      checklist: CHECKLIST_ITEMS.map(item => item.id),
-      fastingStatus: this.toFastingStatus(this.patientCondition()),
+      checklist: CHECKLIST_ITEMS.map(item => ({ item: item.id, completed: this._checked().has(item.id) })),
       notes: this.notes().trim(),
-      specimenGroups: orderedTests.reduce((groups, test) => {
-        const key = test.tubeType;
-        const group = groups.find(item => item.tubeType === key);
-        if (group) group.testIds.push(test.id);
-        else groups.push({ tubeType: key, sampleType: test.sampleType, testIds: [test.id] });
-        return groups;
-      }, [] as Array<{tubeType:string;sampleType:string;testIds:string[]}>)
+      collectorName: this.collectorName().trim(),
+      fastingStatus: this.toFastingStatus(this.patientCondition()),
+      collectionSite: this.collectionSite() || 'Lab counter',
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        const persisted = response.data?.[0];
+        if (!persisted) {
+          this.savingCollection.set(false);
+          this.collectionError.set('The local service did not return a specimen accession. Please retry.');
+          return;
+        }
+        const sample = this.sampleTracking.createFromCollection({
+          patientId: patient.id,
+          patientName: `${patient.firstName} ${patient.lastName}`.trim(),
+          dob: patient.dob,
+          gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
+          refDoctor: patient.refDoctor,
+          mobile: patient.mobile,
+          visitType: patient.visitType.toLowerCase().replace(/\\s+/g, '-') as 'walk-in' | 'appointment' | 'home-visit',
+          fastingStatus: this.toFastingStatus(this.patientCondition()),
+          tests: orderedTests.map(test => test.id),
+          priority: this.flow.priority(),
+          status: 'pending',
+          collectedAt: collectedDate.toISOString(),
+          etaLabel: 'Pending',
+          tubes: this.currentPatientTubes().map(tube => ({
+            id: tube.id,
+            color: tube.color,
+            label: tube.label,
+            tests: [...tube.tests],
+          })),
+        }, persisted.id);
+        this.workflowStore.createSample({
+          id: persisted.id,
+          orderId,
+          visitId,
+          patientId: patient.id,
+          patientName: `${patient.firstName} ${patient.lastName}`.trim(),
+          gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
+          dob: patient.dob,
+          testIds: orderedTests.map(test => test.id),
+          priority: this.flow.priority(),
+          collectedAt: collectedDate.toISOString(),
+          collector: this.collectorName().trim(),
+          checklist: CHECKLIST_ITEMS.map(item => item.id),
+          fastingStatus: this.toFastingStatus(this.patientCondition()),
+          notes: this.notes().trim(),
+          specimenGroups: orderedTests.reduce((groups, test) => {
+            const key = test.tubeType;
+            const group = groups.find(item => item.tubeType === key);
+            if (group) group.testIds.push(test.id);
+            else groups.push({ tubeType: key, sampleType: test.sampleType, testIds: [test.id] });
+            return groups;
+          }, [] as Array<{tubeType:string;sampleType:string;testIds:string[]}>)
+        });
+        this.createdSampleId.set(sample.id);
+        this.collectedAt.set(collectedDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
+        this.collected.set(true);
+        this.savingCollection.set(false);
+      },
+      error: error => {
+        this.savingCollection.set(false);
+        this.collectionError.set(this.apiErrors.normalize(error).message);
+      },
     });
-    this.createdSampleId.set(sample.id);
-    this.collectedAt.set(
-      collectedDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-    );
-    this.collected.set(true);
   }
 
   openSampleTracking(): void {
