@@ -5,7 +5,6 @@
 //  Sample Collection workflow.
 // ─────────────────────────────────────────────
 import { Injectable, signal, computed, inject } from '@angular/core';
-import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
 import { LabTest, Priority, PaymentMode, TestPackage } from '../../../shared/models/lis.models';
 import { CatalogueApiService } from './catalogue-api.service';
 
@@ -140,7 +139,6 @@ interface PersistedActiveFlow {
 
 @Injectable({ providedIn: 'root' })
 export class PatientFlowFacade {
-  private readonly workflowStore = inject(LabWorkflowFacade);
   private readonly catalogueApi = inject(CatalogueApiService);
   private readonly _allTests = signal<LabTest[]>([]);
   readonly catalogueLoading = signal(true);
@@ -368,24 +366,6 @@ export class PatientFlowFacade {
     this.persistActiveWorkflow();
   }
 
-  ensureWorkflowOrder(): string {
-    const patient = this._patient();
-    if (!patient) throw new Error('Register or select a patient before creating an order.');
-    const visitId = this.activeVisitId();
-    if (!visitId) throw new Error('The active patient visit is missing. Please register the patient again.');
-    const existingId = this.activeOrderId();
-    if (existingId) return existingId;
-    const order = this.workflowStore.createOrder({
-      visitId, patientId: patient.id,
-      testIds: this.selectedTests().map(test => test.id),
-      priority: this._priority(), subtotal: this.orderTotal(),
-      discount: this.discountAmt(), total: this.grandTotal()
-    });
-    this.activeOrderId.set(order.id);
-    this.persistActiveWorkflow();
-    return order.id;
-  }
-
   /** Hydrate a saved backend visit/order before entering specimen collection. */
   restoreBackendWorkflow(patient: RegisteredPatient, visitId: string, orderId: string,
       testIds: string[], priority: Priority, paidAmount: number): boolean {
@@ -397,30 +377,6 @@ export class PatientFlowFacade {
     this.activeOrderId.set(orderId);
     this._discountPct.set(0);
     this._payMode.set('cash');
-    this.persistActiveWorkflow();
-    return true;
-  }
-
-  /** Legacy local-demo restoration; new collection entry uses restoreBackendWorkflow. */
-  restoreVisitWorkflow(visitId: string): boolean {
-    const visit = this.workflowStore.visits().find(item => item.id === visitId);
-    const order = this.workflowStore.orders().find(item => item.visitId === visitId);
-    if (!visit || !order) return false;
-    const invoice = this.workflowStore.invoices().find(item => item.orderId === order.id);
-    if (!invoice || invoice.amountReceived < Math.min(100, invoice.total)) return false;
-    const draft = this.orderDrafts().find(item =>
-      item.patientId === visit.patientId &&
-      order.testIds.every(testId => item.testIds.includes(testId))
-    );
-    if (!draft) return false;
-    this._patient.set({ ...draft.patient });
-    this._selected.set(new Set(order.testIds.filter(id => !this.allTests.length || this.allTests.some(test => test.id === id))));
-    this._priority.set(order.priority);
-    this.activeVisitId.set(visit.id);
-    this.activeOrderId.set(order.id);
-    this.activeDraftId.set(draft.id);
-    this._discountPct.set(order.subtotal > 0 ? Math.round((order.discount / order.subtotal) * 100) : 0);
-    this._payMode.set(invoice.paymentMode);
     this.persistActiveWorkflow();
     return true;
   }
