@@ -299,7 +299,12 @@ documented rollback/recovery procedure.
 
 ### Step 4 --- Integrate LIS workflows
 
--   [ ] Connect patient registration and lookup.
+-   [x] Connect patient registration and lookup.
+    - Angular sign-in and first-run administrator setup use the local backend authentication API and bearer token.
+    - Patient lookup and mobile duplicate checks query the Excel-backed patient API; new registrations are persisted before workflow navigation.
+    - Existing-patient edits use the returned workbook version through the `If-Match` precondition; backend patient UUIDs are passed into the existing workflow.
+    - API failures are surfaced in the UI; no mock registration fallback remains. The browser demo patient directory is no longer read or written, and its legacy keys are cleared during startup.
+    - Verification: backend `mvn clean verify` passed in [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46905378746); Angular development build passed in [Frontend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46905971531).
 -   [ ] Connect visits and test orders.
 -   [ ] Connect billing and payments.
 -   [ ] Connect sample collection and tracking.
