@@ -10,6 +10,7 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -45,6 +46,11 @@ public class LocalTokenService {
         }
         sessions.put(token, new Session(session.user(), now));
         return Optional.of(session.user());
+    }
+
+    public void revokeAllForUser(UUID userId) {
+        sessions.entrySet().removeIf(entry -> entry.getValue().user().id().equals(userId));
+        log.info("Revoked active sessions for userId={}", userId);
     }
 
     public void revoke(String token) {
