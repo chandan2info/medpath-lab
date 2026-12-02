@@ -88,7 +88,7 @@ export class OrderApiService {
     return this.http.get<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`));
   }
 
-  updateDraft(orderId: string, request: { testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+  updateDraft(orderId: string, request: { visitId: string; testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
     return this.http.patch<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`), request, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
     });
