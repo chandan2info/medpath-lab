@@ -35,7 +35,7 @@ class ExcelPatientRepositoryTest {
         assertEquals("O+", loaded.bloodGroup());
         assertEquals("Bengaluru", loaded.address());
         assertEquals(1, loaded.version());
-        assertTrue(tempDirectory.resolve("Patients/patients.xlsx").toFile().isFile());
+        assertTrue(tempDirectory.resolve("Data/Patients.xlsx").toFile().isFile());
     }
 
     @Test
