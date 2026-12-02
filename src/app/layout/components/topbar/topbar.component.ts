@@ -56,10 +56,10 @@ export class TopbarComponent {
     }
 
     const samples: SearchResult[] = this.sampleTracking.samples()
-      .filter(sample => [sample.id, sample.patientId, sample.patientName, ...sample.tests]
+      .filter(sample => [sample.id, sample.accessionNumber ?? '', sample.patientId, sample.patientName, ...sample.tests]
         .some(value => value.toLowerCase().includes(query)))
       .map(sample => ({
-        id: sample.id, kind: 'Sample', title: sample.id,
+        id: sample.id, kind: 'Sample', title: sample.accessionNumber || sample.id,
         subtitle: `${sample.patientName} · ${sample.tests.join(', ')}`, route: '/dashboard/tracking',
       }));
     const tests: SearchResult[] = this.flow.allTests
