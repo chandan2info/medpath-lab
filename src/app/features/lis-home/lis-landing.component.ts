@@ -101,7 +101,7 @@ export class LisLandingComponent implements OnInit {
   async setupInitialAdministrator(): Promise<void> {
     const usernameInvalid = this.username.trim().length < 3 || this.username.trim().length > 40;
     const displayNameInvalid = this.displayName.trim().length < 2 || this.displayName.trim().length > 80;
-    const passwordInvalid = this.password.length < 12 || this.password.length > 128;
+    const passwordInvalid = this.password.length < 5 || this.password.length > 128;
     const confirmationInvalid = this.confirmPassword !== this.password || this.confirmPassword.length === 0;
     this.setupUsernameError.set(usernameInvalid);
     this.displayNameError.set(displayNameInvalid);
