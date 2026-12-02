@@ -217,6 +217,7 @@ export class PatientFlowFacade {
 
   // ── Excel-backed order drafts ──
   readonly orderDrafts = signal<OrderDraft[]>([]);
+  readonly draftSyncState = signal<'idle' | 'saving' | 'saved' | 'error'>('idle');
   readonly activeDraftId = signal<string | null>(null);
   private readonly orderApi = inject(OrderApiService);
   private draftSaving = false;
@@ -254,14 +255,16 @@ export class PatientFlowFacade {
       if (!draftId) return;
       const draft = this.orderDrafts().find(item => item.id === draftId);
       this.draftSaving = true;
+      this.draftSyncState.set('saving');
       const deleteDraft = (version: number) => this.orderApi.deleteDraft(draftId, version).subscribe({
         next: () => {
           this.orderDrafts.update(items => items.filter(item => item.id !== draftId));
           this.activeDraftId.set(null);
           this.persistActiveWorkflow();
           this.draftSaving = false;
+          this.draftSyncState.set('saved');
         },
-        error: error => { this.draftSaving = false; onError?.(error); },
+        error: error => { this.draftSaving = false; this.draftSyncState.set('error'); onError?.(error); },
       });
       if (draft) deleteDraft(draft.version);
       else this.orderApi.get(draftId).subscribe({
@@ -271,6 +274,7 @@ export class PatientFlowFacade {
       return;
     }
     this.draftSaving = true;
+    this.draftSyncState.set('saving');
     this.draftDirty = false;
     const existing = this.orderDrafts().find(draft => draft.id === this.activeDraftId());
     if (this.activeDraftId() && !existing) {
@@ -302,11 +306,13 @@ export class PatientFlowFacade {
         this.orderDrafts.update(drafts => [saved, ...drafts.filter(draft => draft.id !== saved.id)]);
         this.persistActiveWorkflow();
         this.draftSaving = false;
+        this.draftSyncState.set('saved');
         if (this.draftDirty) this.persistActiveDraft(onSaved, onError);
         else onSaved?.();
       },
       error: error => {
         this.draftSaving = false;
+        this.draftSyncState.set('error');
         onError?.(error);
       },
     });
@@ -383,12 +389,12 @@ export class PatientFlowFacade {
       n.has(id) ? n.delete(id) : n.add(id);
       return n;
     });
-    this.persistActiveDraft();
+    this.persistActiveDraft(undefined, () => this.draftSyncState.set('error'));
     this.persistActiveWorkflow();
   }
 
-  setPriority(p: Priority): void { this._priority.set(p); this.persistActiveDraft(); this.persistActiveWorkflow(); }
-  setDiscount(pct: number): void { this._discountPct.set(pct); this.persistActiveDraft(); this.persistActiveWorkflow(); }
+  setPriority(p: Priority): void { this._priority.set(p); this.persistActiveDraft(undefined, () => this.draftSyncState.set('error')); this.persistActiveWorkflow(); }
+  setDiscount(pct: number): void { this._discountPct.set(pct); this.persistActiveDraft(undefined, () => this.draftSyncState.set('error')); this.persistActiveWorkflow(); }
   setPayMode(m: PaymentMode): void { this._payMode.set(m); this.persistActiveWorkflow(); }
 
   /** Clear patient-scoped transient state when the operator signs out. */
