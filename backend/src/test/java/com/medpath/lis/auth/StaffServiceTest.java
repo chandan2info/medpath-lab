@@ -5,6 +5,8 @@ import com.medpath.lis.auth.repository.infrastructure.json.JsonFileUserRepositor
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.auth.service.impl.StaffServiceImpl;
 import com.medpath.lis.auth.validation.PasswordPolicyValidator;
+import com.medpath.lis.settings.repository.infrastructure.json.JsonOperatingModeSettingsRepository;
+import com.medpath.lis.settings.service.OperatingModeService;
 import tools.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -20,26 +22,29 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class StaffServiceTest {
-    @TempDir
-    Path tempDir;
+    @TempDir Path tempDir;
 
     private JsonFileUserRepository repository() {
         return new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
     }
 
-    private StaffServiceImpl service(JsonFileUserRepository repository) {
+    private OperatingModeService mode(LocalTokenService tokens) {
+        return new OperatingModeService(
+                new JsonOperatingModeSettingsRepository(JsonMapper.builder().build(), tempDir.toString()), tokens);
+    }
+
+    private StaffServiceImpl service(JsonFileUserRepository repository, LocalTokenService tokens) {
+        OperatingModeService mode = mode(tokens);
+        mode.setMultiStaffEnabled(true, "test-admin");
         return new StaffServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), new LocalTokenService());
+                new PasswordPolicyValidator(), tokens, mode);
     }
 
     @Test
     void createsStaffWithNormalizedUsernameAndHashedPassword() {
         var repository = repository();
-        var service = service(repository);
-
-        MedPathUser created = service.create("LabTech", "Lab Technician",
-                "A-strong-test-password", "LAB_TECHNICIAN");
-
+        MedPathUser created = service(repository, new LocalTokenService()).create(
+                "LabTech", "Lab Technician", "A-strong-test-password", "LAB_TECHNICIAN");
         assertThat(created.username()).isEqualTo("labtech");
         assertThat(created.enabled()).isTrue();
         assertThat(created.passwordHash()).isNotEqualTo("A-strong-test-password");
@@ -49,56 +54,68 @@ class StaffServiceTest {
     @Test
     void rejectsDuplicateUsernameAndUnsupportedRole() {
         var repository = repository();
-        var service = service(repository);
+        var service = service(repository, new LocalTokenService());
         service.create("LabTech", "Lab Technician", "A-strong-test-password", "LAB_TECHNICIAN");
-
         assertThatThrownBy(() -> service.create("LABTECH", "Duplicate",
                 "Another-strong-password", "LAB_TECHNICIAN"))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
-
+                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode())
+                        .isEqualTo(HttpStatus.CONFLICT));
         assertThatThrownBy(() -> service.create("other", "Other",
                 "Another-strong-password", "SUPERUSER"))
                 .isInstanceOf(ResponseStatusException.class)
-                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST));
+                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode())
+                        .isEqualTo(HttpStatus.BAD_REQUEST));
     }
 
     @Test
     void preventsDisablingOrDemotingTheLastEnabledAdministrator() {
         var repository = repository();
         UUID id = UUID.randomUUID();
-        MedPathUser admin = new MedPathUser(id, "admin", "Administrator",
-                "ADMINISTRATOR", "hash", true);
+        MedPathUser admin = new MedPathUser(id, "admin", "Administrator", "ADMINISTRATOR", "hash", true);
         repository.saveAll(List.of(admin));
-        var service = service(repository);
-
+        var service = service(repository, new LocalTokenService());
         assertThatThrownBy(() -> service.updateStatus(id, false, admin))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("409");
-
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
         assertThatThrownBy(() -> service.updateRole(id, "RECEPTIONIST", admin))
-                .isInstanceOf(ResponseStatusException.class)
-                .hasMessageContaining("409");
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("409");
     }
 
     @Test
-    void revokesExistingSessionsWhenStaffAccountIsDisabled() {
+    void disablingMultiStaffModeBlocksStaffManagementWithoutDeletingAccountsAndCanBeReenabled() {
         var repository = repository();
-        UUID id = UUID.randomUUID();
-        MedPathUser admin = new MedPathUser(UUID.randomUUID(), "admin", "Administrator",
-                "ADMINISTRATOR", "hash", true);
-        MedPathUser staff = new MedPathUser(id, "tech", "Technician",
-                "LAB_TECHNICIAN", "hash", true);
-        repository.saveAll(List.of(admin, staff));
-        var tokenService = new LocalTokenService();
-        String token = tokenService.issue(staff);
+        var tokens = new LocalTokenService();
+        var mode = mode(tokens);
+        mode.setMultiStaffEnabled(true, "admin");
         var service = new StaffServiceImpl(repository, new BCryptPasswordEncoder(4),
-                new PasswordPolicyValidator(), tokenService);
+                new PasswordPolicyValidator(), tokens, mode);
+        MedPathUser staff = service.create("tech", "Technician", "A-strong-test-password", "LAB_TECHNICIAN");
 
-        service.updateStatus(id, false, admin);
+        mode.setMultiStaffEnabled(false, "admin");
+        assertThat(repository.findAll()).contains(staff);
+        assertThatThrownBy(service::findAll)
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(exception -> assertThat(((ResponseStatusException) exception).getStatusCode())
+                        .isEqualTo(HttpStatus.CONFLICT));
 
-        assertThat(tokenService.authenticate(token)).isEmpty();
-        assertThat(repository.findAll().stream().filter(user -> user.id().equals(id)).findFirst().orElseThrow().enabled())
-                .isFalse();
+        mode.setMultiStaffEnabled(true, "admin");
+        assertThat(service.findAll()).containsExactly(staff);
+    }
+
+    @Test
+    void revokesExistingStaffSessionsWhenMultiStaffModeIsDisabled() {
+        var repository = repository();
+        var tokens = new LocalTokenService();
+        var mode = mode(tokens);
+        mode.setMultiStaffEnabled(true, "admin");
+        MedPathUser staff = new StaffServiceImpl(repository, new BCryptPasswordEncoder(4),
+                new PasswordPolicyValidator(), tokens, mode)
+                .create("tech", "Technician", "A-strong-test-password", "LAB_TECHNICIAN");
+        String token = tokens.issue(staff);
+
+        mode.setMultiStaffEnabled(false, "admin");
+
+        assertThat(tokens.authenticate(token)).isEmpty();
+        assertThat(repository.findAll()).contains(staff);
     }
 }
