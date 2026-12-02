@@ -44,7 +44,7 @@ class AuthServiceTest {
         assertThat(persisted).doesNotContain("A-strong-test-password");
 
         var reloadedRepository = new JsonFileUserRepository(mapper, tempDir.toString());
-        var reloadedService = new AuthService(reloadedRepository, new BCryptPasswordEncoder(4),
+        var reloadedService = new AuthServiceImpl(reloadedRepository, new BCryptPasswordEncoder(4),
                 new PasswordPolicyValidator(), new LocalTokenService());
 
         assertThat(reloadedService.login("LABADMIN", "A-strong-test-password").username()).isEqualTo("labadmin");
@@ -55,7 +55,7 @@ class AuthServiceTest {
     @Test
     void rejectsSecondInitialAdministrator() {
         var repository = new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
-        var service = new AuthService(repository, new BCryptPasswordEncoder(4),
+        var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
                 new PasswordPolicyValidator(), new LocalTokenService());
         service.setupInitialAdministrator("LabAdmin", "Lab Administrator", "A-strong-test-password");
 
