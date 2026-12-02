@@ -15,6 +15,7 @@ public class ResultServiceImpl implements ResultService {
     public LabResultSet workspace(String specimenId) { return repository.workspace(specimenId); }
     public LabResultSet saveDraft(String specimenId, List<ResultValue> values, Long version, String actor) { return repository.saveDraft(specimenId, values, version, actor); }
     public LabResultSet submit(String id, long version, String key, String actor) { return repository.submit(id, version, key, actor); }
+    public List<LabResultSet> list() { return repository.list(); }
     public List<LabResultSet> validationQueue() { return repository.validationQueue(); }
     public LabResultSet review(String id) { return repository.findById(id).orElseThrow(ResultNotFoundException::new); }
     public List<ResultValueHistory> valueHistory(String id) { return repository.valueHistory(id); }

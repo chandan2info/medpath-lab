@@ -37,6 +37,10 @@ export class ResultsApiService {
   private readonly urls = inject(ApiUrlService);
   private readonly idempotency = inject(IdempotencyKeyService);
 
+  list(): Observable<ApiEnvelope<CursorPage<ResultSetDto>>> {
+    return this.http.get<ApiEnvelope<CursorPage<ResultSetDto>>>(this.urls.endpoint('results'));
+  }
+
   workspace(specimenId: string): Observable<ApiEnvelope<ResultSetDto>> {
     return this.http.get<ApiEnvelope<ResultSetDto>>(
       this.urls.endpoint(`results/workspaces/${encodeURIComponent(specimenId)}`),

@@ -9,6 +9,7 @@ public interface ResultService {
     LabResultSet workspace(String specimenId);
     LabResultSet saveDraft(String specimenId, List<ResultValue> values, Long expectedVersion, String actor);
     LabResultSet submit(String resultSetId, long expectedVersion, String key, String actor);
+    List<LabResultSet> list();
     List<LabResultSet> validationQueue();
     LabResultSet review(String resultSetId);
     List<ResultValueHistory> valueHistory(String valueId);

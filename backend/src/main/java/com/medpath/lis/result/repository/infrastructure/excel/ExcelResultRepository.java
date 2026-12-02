@@ -95,6 +95,11 @@ public class ExcelResultRepository implements ResultRepository {
     }
 
     @Override
+    public synchronized List<LabResultSet> list() {
+        return read().results().stream().sorted(Comparator.comparing(LabResultSet::updatedAt).reversed()).toList();
+    }
+
+    @Override
     public synchronized List<LabResultSet> validationQueue() {
         return read().results().stream().filter(r -> r.status().equals(ResultConstants.SUBMITTED))
                 .sorted(Comparator.comparing(LabResultSet::submittedAt)).toList();

@@ -10,6 +10,7 @@ public interface ResultRepository {
     LabResultSet workspace(String specimenId);
     LabResultSet saveDraft(String specimenId, List<ResultValue> values, Long expectedVersion, String actor);
     LabResultSet submit(String resultSetId, long expectedVersion, String idempotencyKey, String actor);
+    List<LabResultSet> list();
     List<LabResultSet> validationQueue();
     Optional<LabResultSet> findById(String resultSetId);
     List<ResultValueHistory> valueHistory(String valueId);

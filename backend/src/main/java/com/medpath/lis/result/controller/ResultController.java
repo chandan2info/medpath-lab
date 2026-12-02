@@ -19,6 +19,12 @@ public class ResultController {
     private final ResultService results;
     public ResultController(ResultService results) { this.results = results; }
 
+    @GetMapping("/results")
+    @PreAuthorize("hasAuthority('RESULT_READ')")
+    public ApiEnvelope<PageResponse<ResultSetDto>> list() {
+        return ApiEnvelope.of(new PageResponse<>(results.list().stream().map(ResultSetDto::from).toList(), ""));
+    }
+
     @GetMapping("/results/workspaces/{specimenId}")
     @PreAuthorize("hasAuthority('RESULT_READ')")
     public ApiEnvelope<ResultSetDto> workspace(@PathVariable String specimenId) {
