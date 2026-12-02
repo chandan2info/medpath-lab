@@ -4,6 +4,7 @@ import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
 
 import com.medpath.lis.auth.security.LocalTokenService;
+import com.medpath.lis.auth.service.AuthService;
 import com.medpath.lis.auth.constants.AuthConstants;
 import com.medpath.lis.auth.domain.model.MedPathUser;
 import com.medpath.lis.auth.repository.UserRepository;
@@ -23,10 +24,11 @@ import java.util.UUID;
 public class AuthServiceImpl implements AuthService {
     private static final Logger log = LoggerFactory.getLogger(AuthServiceImpl.class);
 
+    private final UserRepository userRepository;
+
     @Override
     public boolean isInitialSetupRequired() { return userRepository.findAll().isEmpty(); }
 
-    private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final PasswordPolicyValidator passwordValidator;
     private final LocalTokenService tokenService;
