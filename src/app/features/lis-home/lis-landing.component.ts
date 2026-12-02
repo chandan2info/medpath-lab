@@ -3,7 +3,6 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { UserSessionService } from '../../core/services/user-session.service';
 import { ThemeService } from '../../core/services/theme.service';
-import { environment } from '../../../environments/environment';
 
 /** localStorage key used to remember the last username when "Remember me" is checked. */
 const REMEMBERED_USERNAME_KEY = 'medpath.lis.rememberedUsername';
@@ -24,6 +23,7 @@ export class LisLandingComponent {
   remember = false;
   showPw   = signal(false);
   loginError = signal(false);
+  loginErrorMessage = signal('Invalid username or password.');
   usernameError = signal(false);
   passwordError = signal(false);
   loginLoading = signal(false);
@@ -36,8 +36,6 @@ export class LisLandingComponent {
   /** Drives the sun/moon icon and a11y labels on the theme toggle. */
   protected readonly isDark = computed(() => this.themeService.theme() === 'dark');
 
-  /** Only show the demo-credentials hint outside of production builds. */
-  protected readonly showDemoHint = !environment.production;
 
   protected readonly testCats = [
     { name:'Blood tests',    icon:'droplet',           desc:'CBC, Sugar, Lipid profile & more',       bg:'#DCEAFE', fg:'#3B82F6' },
@@ -90,44 +88,32 @@ export class LisLandingComponent {
     this.themeService.toggle();
   }
 
-  /** Demo-credential badge click — fills and focuses the relevant field. */
-  fillDemoField(field: 'username' | 'password', value: string, inputId: string): void {
-    if (field === 'username') {
-      this.username = value;
-      this.usernameError.set(false);
-    } else {
-      this.password = value;
-      this.passwordError.set(false);
-    }
-    document.getElementById(inputId)?.focus();
-  }
 
-  login(): void {
+  async login(): Promise<void> {
     const usernameEmpty = this.username.trim() === '';
     const passwordEmpty = this.password.trim() === '';
     this.usernameError.set(usernameEmpty);
     this.passwordError.set(passwordEmpty);
-    if (usernameEmpty || passwordEmpty) {
-      return;
-    }
+    if (usernameEmpty || passwordEmpty || this.loginLoading()) return;
 
     this.loginError.set(false);
     this.loginLoading.set(true);
-
-    // Small delay so the loading state on the submit button is perceptible —
-    // the underlying session check itself is synchronous.
-    setTimeout(() => {
-      if (this.session.login(this.username, this.password, this.remember)) {
-        if (this.remember) {
-          localStorage.setItem(REMEMBERED_USERNAME_KEY, this.username);
-        } else {
-          localStorage.removeItem(REMEMBERED_USERNAME_KEY);
-        }
-        this.router.navigate(['/dashboard/home']);
-      } else {
-        this.loginLoading.set(false);
-        this.loginError.set(true);
-      }
-    }, 450);
+    try {
+      await this.session.login(this.username, this.password);
+      if (this.remember) localStorage.setItem(REMEMBERED_USERNAME_KEY, this.username);
+      else localStorage.removeItem(REMEMBERED_USERNAME_KEY);
+      await this.router.navigate(['/dashboard/home']);
+    } catch (error: any) {
+      const status = error?.status;
+      this.loginErrorMessage.set(
+        status === 0 ? 'Unable to reach the MedPath server. Check the connection and try again.'
+          : status === 401 ? 'Invalid username or password.'
+          : status === 403 ? 'Your account is not permitted to sign in.'
+          : 'Sign-in failed. Please try again or contact your administrator.'
+      );
+      this.loginError.set(true);
+    } finally {
+      this.loginLoading.set(false);
+    }
   }
 }
