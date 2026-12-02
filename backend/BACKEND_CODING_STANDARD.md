@@ -3,7 +3,7 @@
 **Status:** Project standard  
 **Applies to:** All backend modules and future backend pull requests  
 **Current platform:** Java 21, Spring Boot 4, Maven  
-**Current operating scope:** Phase 1, single operator, local-first, Excel-backed persistence
+**Current operating scope:** Phase 1, single operator, local-first, Excel-backed clinical/business records with local JSON system metadata
 
 This document defines the mandatory backend architecture, coding, API, persistence, security, and testing conventions for MedPath LIS. It is intended to keep the codebase consistent and maintainable without introducing complexity that the current product scope does not require.
 
@@ -18,7 +18,7 @@ The following principles are mandatory:
 - Keep dependencies pointing inward: API and infrastructure depend on application/domain contracts; domain code must not depend on infrastructure.
 - Prefer explicit, typed contracts over generic maps, primitive strings, or unstructured objects.
 - Prefer simple, readable solutions over speculative abstractions.
-- Preserve the single-operator, local-first, Excel-only Phase 1 scope.
+- Preserve the single-operator, local-first Phase 1 scope: Excel for clinical/business workflow records and simple local files for system metadata.
 - Do not introduce microservices, distributed systems, JPA/database persistence, CQRS, event sourcing, or multi-user infrastructure unless an approved product requirement justifies it.
 
 ## 2. Standard module structure
@@ -241,9 +241,10 @@ public record CreatePatientRequest(
 
 ## 8. Excel persistence standards for Phase 1
 
-Excel is the approved persistence mechanism for the current single-operator phase.
+Excel workbooks are the approved persistence mechanism for clinical and business workflow records in the current single-operator phase. Local system metadata, such as authentication users and operating-mode settings, may use atomic JSON files under the system data directory. Do not store patient, visit, order, billing, specimen, result, or report records in JSON.
 
-- All workbook access must remain inside infrastructure Excel adapters.
+- All clinical/business workbook access must remain inside infrastructure Excel adapters.
+- JSON-file adapters are permitted only for local system metadata such as authentication users and operating-mode settings; keep their file I/O inside infrastructure adapters and use atomic replacement and restrictive file permissions.
 - Use Apache POI only in the infrastructure layer.
 - Keep workbook schema details (sheet names, column names, column indexes, formats) named and centralized within the adapter or a dedicated schema definition.
 - Validate workbook structure and handle missing/corrupt workbooks explicitly.
