@@ -1,5 +1,7 @@
 package com.medpath.lis.order.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.StorageConstants;
+
 import com.medpath.lis.common.constants.IdentifierFormatConstants;
 import com.medpath.lis.order.constants.OrderConstants;
 
@@ -33,7 +35,7 @@ public class ExcelOrderRepository implements OrderRepository {
 
     @Autowired
     public ExcelOrderRepository(StorageProperties storage, VisitRepository visits, TestCatalogRepository catalog) {
-        this.workbookPath = storage.resolve("Data", "Test_Orders.xlsx");
+        this.workbookPath = storage.resolve(StorageConstants.DATA_DIRECTORY, OrderConstants.WORKBOOK_FILE_NAME);
         this.visits = visits;
         this.catalog = catalog;
     }
