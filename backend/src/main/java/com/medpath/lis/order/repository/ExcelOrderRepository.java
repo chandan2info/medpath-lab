@@ -59,6 +59,11 @@ public class ExcelOrderRepository {
         return readRows().stream().filter(row->row.get(2).equals(visitId)).map(this::toDto).toList();
     }
 
+    public synchronized Optional<OrderDto> findById(String id){
+        return readRows().stream().filter(row->row.get(0).equals(id)||row.get(1).equalsIgnoreCase(id))
+                .map(this::toDto).findFirst();
+    }
+
     private List<List<String>> readRows(){
         if(!Files.exists(workbookPath))return new ArrayList<>();
         try(InputStream in=Files.newInputStream(workbookPath);Workbook workbook=new XSSFWorkbook(in)){
