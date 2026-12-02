@@ -1,5 +1,7 @@
 package com.medpath.lis.visit.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.StorageConstants;
+
 import com.medpath.lis.common.constants.IdentifierFormatConstants;
 import com.medpath.lis.visit.constants.VisitConstants;
 
@@ -35,7 +37,7 @@ public class ExcelVisitRepository implements VisitRepository {
 
     @Autowired
     public ExcelVisitRepository(StorageProperties storage, PatientRepository patients) {
-        this.workbookPath = storage.resolve("Data", "Visits.xlsx");
+        this.workbookPath = storage.resolve(StorageConstants.DATA_DIRECTORY, VisitConstants.WORKBOOK_FILE_NAME);
         this.patients = patients;
     }
 
