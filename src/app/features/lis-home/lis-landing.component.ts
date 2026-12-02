@@ -1,9 +1,9 @@
 import { Component, signal, computed, inject, ChangeDetectionStrategy } from '@angular/core';
 import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
-import { UserSessionService } from '../../core/services/user-session.service';
+import { UserSessionService, Operator } from '../../core/services/user-session.service';
+import { IdentityApiService } from '../../core/auth/identity-api.service';
 import { ThemeService } from '../../core/services/theme.service';
-import { environment } from '../../../environments/environment';
 
 /** localStorage key used to remember the last username when "Remember me" is checked. */
 const REMEMBERED_USERNAME_KEY = 'medpath.lis.rememberedUsername';
@@ -18,12 +18,14 @@ const REMEMBERED_USERNAME_KEY = 'medpath.lis.rememberedUsername';
 })
 export class LisLandingComponent {
   private readonly themeService = inject(ThemeService);
+  private readonly identityApi = inject(IdentityApiService);
 
   username = '';
   password = '';
   remember = false;
   showPw   = signal(false);
   loginError = signal(false);
+  loginErrorMessage = signal('Unable to sign in. Check your credentials and try again.');
   usernameError = signal(false);
   passwordError = signal(false);
   loginLoading = signal(false);
@@ -36,8 +38,6 @@ export class LisLandingComponent {
   /** Drives the sun/moon icon and a11y labels on the theme toggle. */
   protected readonly isDark = computed(() => this.themeService.theme() === 'dark');
 
-  /** Only show the demo-credentials hint outside of production builds. */
-  protected readonly showDemoHint = !environment.production;
 
   protected readonly testCats = [
     { name:'Blood tests',    icon:'droplet',           desc:'CBC, Sugar, Lipid profile & more',       bg:'#DCEAFE', fg:'#3B82F6' },
@@ -90,44 +90,40 @@ export class LisLandingComponent {
     this.themeService.toggle();
   }
 
-  /** Demo-credential badge click — fills and focuses the relevant field. */
-  fillDemoField(field: 'username' | 'password', value: string, inputId: string): void {
-    if (field === 'username') {
-      this.username = value;
-      this.usernameError.set(false);
-    } else {
-      this.password = value;
-      this.passwordError.set(false);
-    }
-    document.getElementById(inputId)?.focus();
-  }
 
   login(): void {
-    const usernameEmpty = this.username.trim() === '';
+    const normalizedUsername = this.username.trim();
+    const usernameEmpty = normalizedUsername === '';
     const passwordEmpty = this.password.trim() === '';
     this.usernameError.set(usernameEmpty);
     this.passwordError.set(passwordEmpty);
-    if (usernameEmpty || passwordEmpty) {
-      return;
-    }
+    if (usernameEmpty || passwordEmpty) return;
 
     this.loginError.set(false);
     this.loginLoading.set(true);
-
-    // Small delay so the loading state on the submit button is perceptible —
-    // the underlying session check itself is synchronous.
-    setTimeout(() => {
-      if (this.session.login(this.username, this.password, this.remember)) {
-        if (this.remember) {
-          localStorage.setItem(REMEMBERED_USERNAME_KEY, this.username);
-        } else {
-          localStorage.removeItem(REMEMBERED_USERNAME_KEY);
-        }
-        this.router.navigate(['/dashboard/home']);
-      } else {
+    this.identityApi.login(normalizedUsername, this.password).subscribe({
+      next: response => {
+        const displayName = response.displayName || response.username;
+        const initials = displayName.split(/\\s+/).filter(Boolean).slice(0, 2).map(part => part[0]).join('').toUpperCase();
+        const operator: Operator = {
+          name: displayName,
+          initials: initials || 'OP',
+          role: response.role.replace(/_/g, ' '),
+          labName: 'MedPath Diagnostics',
+        };
+        this.session.setAuthenticatedSession(response.accessToken, operator);
+        if (this.remember) localStorage.setItem(REMEMBERED_USERNAME_KEY, normalizedUsername);
+        else localStorage.removeItem(REMEMBERED_USERNAME_KEY);
         this.loginLoading.set(false);
+        this.router.navigate(['/dashboard/home']);
+      },
+      error: error => {
+        this.loginLoading.set(false);
+        this.loginErrorMessage.set(error?.status === 0
+          ? 'Cannot reach the local MedPath service. Start the backend and retry.'
+          : 'Sign-in failed. Check your username and password.');
         this.loginError.set(true);
-      }
-    }, 450);
+      },
+    });
   }
 }
