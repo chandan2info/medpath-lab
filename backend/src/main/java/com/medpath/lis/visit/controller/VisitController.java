@@ -2,6 +2,8 @@ package com.medpath.lis.visit.controller;
 
 import com.medpath.lis.common.api.ApiEnvelope;
 import com.medpath.lis.common.api.PageResponse;
+import com.medpath.lis.visit.domain.model.Visit;
+import com.medpath.lis.visit.domain.model.VisitRegistration;
 import com.medpath.lis.visit.model.dto.CreateVisitRequest;
 import com.medpath.lis.visit.model.dto.VisitDto;
 import com.medpath.lis.visit.service.VisitService;
@@ -15,19 +17,37 @@ import org.springframework.web.bind.annotation.*;
 public class VisitController {
     private final VisitService visits;
 
-    public VisitController(VisitService visits) { this.visits = visits; }
+    public VisitController(VisitService visits) {
+        this.visits = visits;
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasAuthority('PATIENT_REGISTER')")
     public ApiEnvelope<VisitDto> create(@Valid @RequestBody CreateVisitRequest request,
             @RequestHeader("Idempotency-Key") String idempotencyKey) {
-        return ApiEnvelope.of(visits.create(request, idempotencyKey));
+        VisitRegistration registration = toRegistration(request);
+        return ApiEnvelope.of(toDto(visits.create(registration, idempotencyKey)));
     }
 
     @GetMapping
     @PreAuthorize("hasAuthority('PATIENT_READ')")
     public ApiEnvelope<PageResponse<VisitDto>> search(@RequestParam String patientId) {
-        return ApiEnvelope.of(new PageResponse<>(visits.findByPatientId(patientId), ""));
+        return ApiEnvelope.of(new PageResponse<>(
+                visits.findByPatientId(patientId).stream().map(this::toDto).toList(), ""));
+    }
+
+    private VisitRegistration toRegistration(CreateVisitRequest request) {
+        return new VisitRegistration(request.patientId(), request.visitType(), request.referringDoctor(),
+                request.fastingStatus(), request.collectionMethod(), request.clinicalNotes(), request.medications(),
+                request.collectionAddress(), request.collectionDate(), request.collectionTime(),
+                request.collectionInstructions());
+    }
+
+    private VisitDto toDto(Visit visit) {
+        return new VisitDto(visit.id(), visit.visitCode(), visit.patientId(), visit.visitType(),
+                visit.referringDoctor(), visit.fastingStatus(), visit.collectionMethod(), visit.clinicalNotes(),
+                visit.medications(), visit.collectionAddress(), visit.collectionDate(), visit.collectionTime(),
+                visit.collectionInstructions(), visit.status(), visit.createdAt(), visit.version());
     }
 }
