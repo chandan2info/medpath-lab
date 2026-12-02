@@ -14,6 +14,8 @@ export interface PatientDto {
   administrativeSex?: 'female' | 'male' | 'other' | 'unknown';
   mobile?: string;
   email?: string;
+  bloodGroup?: string;
+  address?: string;
   version: number;
 }
 
@@ -30,6 +32,8 @@ export interface CreatePatientRequest {
   administrativeSex?: PatientDto['administrativeSex'];
   mobile?: string;
   email?: string;
+  bloodGroup?: string;
+  address?: string;
 }
 
 @Injectable({ providedIn: 'root' })
