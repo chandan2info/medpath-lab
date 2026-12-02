@@ -1,12 +1,17 @@
-import { Injectable, computed } from '@angular/core';
+import { Injectable, computed, inject } from '@angular/core';
+import { Observable, map, switchMap } from 'rxjs';
 import { Sample } from '../../../shared/models/lis.models';
 import { LabWorkflowFacade, MockLabSample, MockSampleStatus } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { SpecimenApiService } from './specimen-api.service';
+
+export type SpecimenAction = 'receive' | 'start-processing' | 'results-entered' | 'reject' | 'recollect';
 
 @Injectable({ providedIn: 'root' })
 export class SampleTrackingFacade {
-  constructor(private readonly workflowStore: LabWorkflowFacade) {}
+  private readonly workflowStore = inject(LabWorkflowFacade);
+  private readonly specimenApi = inject(SpecimenApiService);
 
-  /** The workflow repository is the single source for both collection and tracking. */
+  /** The local workflow projection is refreshed only after a backend transition succeeds. */
   readonly samples = computed(() => this.workflowStore.samples().map(sample => this.toTrackingSample(sample)));
 
   getById(id: string | null | undefined): Sample | undefined {
@@ -17,7 +22,6 @@ export class SampleTrackingFacade {
     return patientId ? this.samples().find(sample => sample.patientId === patientId) : undefined;
   }
 
-  /** Collection assigns the same accession ID to the tracking and workflow records. */
   createFromCollection(input: Omit<Sample, 'id'>, persistedSampleId?: string): Sample {
     const now = new Date();
     const datePart = `${String(now.getFullYear()).slice(-2)}${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -27,30 +31,53 @@ export class SampleTrackingFacade {
       const sequence = Number(sample.id.slice(prefix.length));
       return Number.isInteger(sequence) ? Math.max(value, sequence) : value;
     }, 0);
-    return { ...input, id:persistedSampleId ?? `${prefix}${String(highest + 1).padStart(3, '0')}` };
+    return { ...input, id: persistedSampleId ?? `${prefix}${String(highest + 1).padStart(3, '0')}` };
   }
 
-  updateStatus(sampleId: string, status: Sample['status']): Sample | undefined {
-    const current = this.getById(sampleId);
-    if (!current) return undefined;
-    const workflowStatus: Partial<Record<Sample['status'], MockSampleStatus>> = {
-      pending:'collected', received:'received', processing:'processing', ready:'results-entered',
-      critical:'awaiting-validation', rejected:'rejected', dispatched:'validated',
-    };
-    const nextStatus = workflowStatus[status];
-    const workflowSample = this.workflowStore.samples().find(sample => sample.id === sampleId);
-    const alreadyValidated = status === 'ready' && workflowSample?.status === 'validated';
-    if (nextStatus && !alreadyValidated) this.workflowStore.updateSampleStatus(sampleId, nextStatus);
-    return this.getById(sampleId);
+  transition(sampleId: string, action: SpecimenAction, reason = ''): Observable<Sample | undefined> {
+    return this.specimenApi.get(sampleId).pipe(
+      switchMap(response => {
+        const version = response.data.version;
+        if (action === 'reject') return this.specimenApi.reject(sampleId, reason, version);
+        if (action === 'recollect') return this.specimenApi.recollect(sampleId, reason);
+        return this.specimenApi.transition(sampleId, action, version);
+      }),
+      map(response => {
+        const workflowStatus: Record<string, MockSampleStatus> = {
+          collected: 'collected',
+          received: 'received',
+          processing: 'processing',
+          results_entered: 'results-entered',
+          awaiting_validation: 'awaiting-validation',
+          validated: 'validated',
+          rejected: 'rejected',
+        };
+        const nextStatus = workflowStatus[response.data.status];
+        if (nextStatus) this.workflowStore.updateSampleStatus(sampleId, nextStatus);
+        return this.getById(sampleId);
+      }),
+    );
   }
 
-  receiveSample(sampleId: string): Sample | undefined { return this.updateStatus(sampleId, 'received'); }
-  startProcessing(sampleId: string): Sample | undefined { return this.updateStatus(sampleId, 'processing'); }
-  rejectSample(sampleId: string, reason: string): Sample | undefined {
-    const sample = this.updateStatus(sampleId, 'rejected');
-    return sample ? { ...sample, rejectionReason:reason.trim() } : undefined;
+  receiveSample(sampleId: string): Observable<Sample | undefined> {
+    return this.transition(sampleId, 'receive');
   }
-  requestRecollection(sampleId: string): Sample | undefined { return this.updateStatus(sampleId, 'pending'); }
+
+  startProcessing(sampleId: string): Observable<Sample | undefined> {
+    return this.transition(sampleId, 'start-processing');
+  }
+
+  markResultsEntered(sampleId: string): Observable<Sample | undefined> {
+    return this.transition(sampleId, 'results-entered');
+  }
+
+  rejectSample(sampleId: string, reason: string): Observable<Sample | undefined> {
+    return this.transition(sampleId, 'reject', reason.trim());
+  }
+
+  requestRecollection(sampleId: string, reason: string): Observable<Sample | undefined> {
+    return this.transition(sampleId, 'recollect', reason.trim());
+  }
 
   private toTrackingSample(sample: MockLabSample): Sample {
     const visit = this.workflowStore.visits().find(item => item.id === sample.visitId);
