@@ -3,7 +3,7 @@ package com.medpath.lis.billing.controller;
 import com.medpath.lis.billing.model.CreatePaymentRequest;
 import com.medpath.lis.billing.model.InvoiceDto;
 import com.medpath.lis.billing.model.PaymentDto;
-import com.medpath.lis.billing.repository.ExcelBillingRepository;
+import com.medpath.lis.billing.service.BillingService;
 import com.medpath.lis.patient.model.ApiEnvelope;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -16,8 +16,8 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/v1/billing")
 public class BillingController {
-    private final ExcelBillingRepository billing;
-    public BillingController(ExcelBillingRepository billing){this.billing=billing;}
+    private final BillingService billing;
+    public BillingController(BillingService billing){this.billing=billing;}
 
     @PostMapping("/invoices")
     @ResponseStatus(HttpStatus.CREATED)
@@ -31,7 +31,7 @@ public class BillingController {
     @GetMapping("/invoices/{invoiceId}")
     @PreAuthorize("hasAuthority('BILLING_READ')")
     public ApiEnvelope<InvoiceDto> getInvoice(@PathVariable String invoiceId){
-        return ApiEnvelope.of(billing.findInvoice(invoiceId).orElseThrow(ExcelBillingRepository.UnknownInvoiceException::new));
+        return ApiEnvelope.of(billing.findInvoice(invoiceId).orElseThrow(BillingService.UnknownInvoiceException::new));
     }
 
     @PostMapping("/invoices/{invoiceId}/payments")
