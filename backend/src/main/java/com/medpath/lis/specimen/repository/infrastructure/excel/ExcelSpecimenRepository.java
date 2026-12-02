@@ -181,7 +181,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
             List<String> prior=duplicate.get();
             if(!prior.get(1).equals(id)||!prior.get(2).equals("label-reprinted")||!prior.get(5).equals(clean(reason)))
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused for a different label reprint.");
-            return currentLabel(row);
+            return labelAtVersion(row, Integer.parseInt(prior.get(7)));
         }
         if(labelVersion!=current)throw new StaleSpecimenVersionException();
         int next=current+1;row.set(18,Integer.toString(next));
@@ -192,7 +192,11 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     }
 
     private SpecimenLabel currentLabel(List<String> row){
-        return new SpecimenLabel(row.get(2),Integer.parseInt(row.get(18)),Map.of(
+        return labelAtVersion(row, Integer.parseInt(row.get(18)));
+    }
+
+    private SpecimenLabel labelAtVersion(List<String> row, int version){
+        return new SpecimenLabel(row.get(2),version,Map.of(
                 "accessionNumber",row.get(1),"patientName",row.get(5),"patientId",row.get(4),
                 "collectedAt",row.get(9),"barcode",row.get(2)));
     }
