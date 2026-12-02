@@ -1,5 +1,7 @@
 package com.medpath.lis.visit.repository.infrastructure.excel;
 
+import com.medpath.lis.visit.domain.model.VisitStatus;
+
 import com.medpath.lis.common.constants.StorageConstants;
 
 import com.medpath.lis.common.constants.IdentifierFormatConstants;
@@ -79,7 +81,7 @@ public class ExcelVisitRepository implements VisitRepository {
                 clean(request.referringDoctor()), clean(request.fastingStatus()), clean(request.collectionMethod()),
                 clean(request.clinicalNotes()), clean(request.medications()), clean(request.collectionAddress()),
                 clean(request.collectionDate()), clean(request.collectionTime()), clean(request.collectionInstructions()),
-                VisitConstants.STATUS_REGISTERED, createdAt, 1);
+                VisitStatus.REGISTERED.value(), createdAt, 1);
         rows.add(new ArrayList<>(List.of(id, code, visit.patientId(), visit.visitType(), visit.referringDoctor(),
                 visit.fastingStatus(), visit.collectionMethod(), visit.clinicalNotes(), visit.medications(),
                 visit.collectionAddress(), visit.collectionDate(), visit.collectionTime(), visit.collectionInstructions(),
