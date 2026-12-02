@@ -1,5 +1,6 @@
 package com.medpath.lis.specimen.constants;
 
+import java.util.List;
 import java.util.Set;
 
 public final class SpecimenConstants {
@@ -21,8 +22,11 @@ public final class SpecimenConstants {
     public static final String ACTION_RECOLLECT = "recollect";
     public static final String ACTION_LABEL_REPRINTED = "label-reprinted";
 
-    public static final Set<String> REQUIRED_CHECKLIST_ITEMS =
-            Set.of("identity", "barcode", "mixed", "sealed", "consent");
+    public static final List<String> REQUIRED_CHECKLIST_ITEMS =
+            List.of("identity", "barcode", "mixed", "sealed", "consent");
+    public static final Set<String> REQUIRED_CHECKLIST = Set.copyOf(REQUIRED_CHECKLIST_ITEMS);
+    public static final Set<String> REJECTABLE_STATUSES =
+            Set.of(STATUS_COLLECTED, STATUS_RECEIVED, STATUS_PROCESSING);
 
     private SpecimenConstants() {}
 }
