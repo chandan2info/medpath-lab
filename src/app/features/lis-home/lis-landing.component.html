@@ -95,73 +95,157 @@
           </div>
         </div>
 
-        <!-- Login card -->
-        <div class="lp-login-card" id="login-card" role="region" aria-label="Operator login">
-          <div class="lp-lc-head">
-            <div class="lp-lc-icon" aria-hidden="true"><i class="ti ti-lock"></i></div>
-            <div class="lp-lc-title">Operator login</div>
-            <div class="lp-lc-sub">Sign in to access the lab system</div>
-          </div>
-
-          @if (loginError()) {
-            <div class="lp-err-box" role="alert">
-              <i class="ti ti-alert-circle" aria-hidden="true"></i>
-              {{ loginErrorMessage() }}
+        <!-- Authentication card: first-run setup or operator sign-in -->
+        <div class="lp-login-card" id="login-card" role="region" [attr.aria-label]="setupRequired() ? 'Administrator setup' : 'Operator login'">
+          @if (setupStatusLoading()) {
+            <div class="lp-lc-head">
+              <div class="lp-lc-icon" aria-hidden="true"><i class="ti ti-shield-lock"></i></div>
+              <div class="lp-lc-title">Connecting to MedPath</div>
+              <div class="lp-lc-sub">Checking your laboratory setup…</div>
             </div>
-          }
-
-          <form (ngSubmit)="login()" novalidate>
-            <div class="lp-field" [class.lp-field--error]="usernameError()">
-              <input id="lp-user" type="text" [(ngModel)]="username" name="username"
-                placeholder=" " autocomplete="username" aria-required="true"
-                (input)="usernameError.set(false)" />
-              <label for="lp-user">Username</label>
-              <span class="lp-field-icon" aria-hidden="true"><i class="ti ti-user"></i></span>
-              @if (usernameError()) {
-                <div class="lp-field-err" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i> Please enter your username</div>
-              }
+            <div class="lp-setup-status" role="status"><span class="lp-spinner lp-spinner--visible" aria-hidden="true"></span> Checking server status</div>
+          } @else if (setupStatusError()) {
+            <div class="lp-lc-head">
+              <div class="lp-lc-icon" aria-hidden="true"><i class="ti ti-cloud-off"></i></div>
+              <div class="lp-lc-title">Server connection unavailable</div>
+              <div class="lp-lc-sub">MedPath could not check the initial administrator setup.</div>
+            </div>
+            <div class="lp-err-box" role="alert">Unable to reach the MedPath server. Check that the backend is running, then retry.</div>
+            <button class="lp-signin-btn" type="button" (click)="loadSetupStatus()">Retry connection</button>
+          } @else if (setupRequired()) {
+            <div class="lp-lc-head">
+              <div class="lp-lc-icon" aria-hidden="true"><i class="ti ti-user-shield"></i></div>
+              <div class="lp-lc-title">Set up your administrator</div>
+              <div class="lp-lc-sub">Create the first administrator account for this laboratory.</div>
             </div>
 
-            <div class="lp-field" [class.lp-field--error]="passwordError()">
-              <input id="lp-pass" [type]="showPw() ? 'text' : 'password'" [(ngModel)]="password" name="password"
-                placeholder=" " autocomplete="current-password" aria-required="true"
-                (input)="passwordError.set(false)" />
-              <label for="lp-pass">Password</label>
-              <button type="button" class="lp-field-icon lp-pw-eye"
-                (click)="togglePasswordVisibility()"
-                [attr.aria-pressed]="showPw()"
-                [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'">
-                <i [class]="showPw() ? 'ti ti-eye-off' : 'ti ti-eye'" aria-hidden="true"></i>
-              </button>
-              @if (passwordError()) {
-                <div class="lp-field-err" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i> Please enter your password</div>
-              }
-            </div>
-
-            <div class="lp-remember-row">
-              <label class="lp-check">
-                <input type="checkbox" [(ngModel)]="remember" name="remember" /> Remember me
-              </label>
-              <button type="button" class="lp-forgot" (click)="showForgotPasswordInfo.set(true)">Forgot password?</button>
-            </div>
-            @if (showForgotPasswordInfo()) {
-              <div class="lp-forgot-info" role="status">
-                <i class="ti ti-info-circle" aria-hidden="true"></i>
-                Self-service reset isn't available yet — please contact your lab administrator to reset your password.
+            @if (setupError()) {
+              <div class="lp-err-box" role="alert">
+                <i class="ti ti-alert-circle" aria-hidden="true"></i>
+                {{ setupErrorMessage() }}
               </div>
             }
 
-            <button type="submit" class="lp-signin-btn" [disabled]="loginLoading()" [class.lp-signin-btn--loading]="loginLoading()">
-              <span class="lp-btn-label"><i class="ti ti-login-2" aria-hidden="true"></i> Sign in to dashboard</span>
-              <span class="lp-spinner" aria-hidden="true"></span>
-            </button>
-          </form>
+            <form (ngSubmit)="setupInitialAdministrator()" novalidate>
+              <div class="lp-field" [class.lp-field--error]="setupUsernameError()">
+                <input id="lp-setup-user" type="text" [(ngModel)]="username" name="setupUsername"
+                  placeholder=" " autocomplete="username" maxlength="40" aria-required="true"
+                  (input)="setupUsernameError.set(false)" />
+                <label for="lp-setup-user">Administrator username</label>
+                <span class="lp-field-icon" aria-hidden="true"><i class="ti ti-user"></i></span>
+                @if (setupUsernameError()) {
+                  <div class="lp-field-err" role="alert">Username must be 3–40 characters.</div>
+                }
+              </div>
 
-          <div class="lp-secure-row">
-            <i class="ti ti-shield-check" aria-hidden="true"></i>
-            Secured · Single-user · MedPath LIS v2.4
-          </div>
+              <div class="lp-field" [class.lp-field--error]="displayNameError()">
+                <input id="lp-setup-name" type="text" [(ngModel)]="displayName" name="displayName"
+                  placeholder=" " autocomplete="name" maxlength="80" aria-required="true"
+                  (input)="displayNameError.set(false)" />
+                <label for="lp-setup-name">Full name</label>
+                <span class="lp-field-icon" aria-hidden="true"><i class="ti ti-id"></i></span>
+                @if (displayNameError()) {
+                  <div class="lp-field-err" role="alert">Name must be 2–80 characters.</div>
+                }
+              </div>
 
+              <div class="lp-field" [class.lp-field--error]="setupPasswordError()">
+                <input id="lp-setup-pass" [type]="showPw() ? 'text' : 'password'" [(ngModel)]="password" name="setupPassword"
+                  placeholder=" " autocomplete="new-password" maxlength="128" aria-required="true"
+                  (input)="setupPasswordError.set(false)" />
+                <label for="lp-setup-pass">Password (minimum 12 characters)</label>
+                <button type="button" class="lp-field-icon lp-pw-eye"
+                  (click)="togglePasswordVisibility()" [attr.aria-pressed]="showPw()"
+                  [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'">
+                  <i [class]="showPw() ? 'ti ti-eye-off' : 'ti ti-eye'" aria-hidden="true"></i>
+                </button>
+                @if (setupPasswordError()) {
+                  <div class="lp-field-err" role="alert">Password must be at least 12 characters.</div>
+                }
+              </div>
+
+              <div class="lp-field" [class.lp-field--error]="confirmPasswordError()">
+                <input id="lp-setup-confirm" [type]="showPw() ? 'text' : 'password'" [(ngModel)]="confirmPassword" name="confirmPassword"
+                  placeholder=" " autocomplete="new-password" maxlength="128" aria-required="true"
+                  (input)="confirmPasswordError.set(false)" />
+                <label for="lp-setup-confirm">Confirm password</label>
+                @if (confirmPasswordError()) {
+                  <div class="lp-field-err" role="alert">Passwords must match.</div>
+                }
+              </div>
+
+              <p class="lp-setup-help">This creates the first administrator. Keep the password safe; it cannot be recovered through self-service.</p>
+              <button type="submit" class="lp-signin-btn" [disabled]="setupLoading()" [class.lp-signin-btn--loading]="setupLoading()">
+                <span class="lp-btn-label"><i class="ti ti-shield-check" aria-hidden="true"></i> Create administrator</span>
+                <span class="lp-spinner" aria-hidden="true"></span>
+              </button>
+            </form>
+            <div class="lp-secure-row"><i class="ti ti-shield-check" aria-hidden="true"></i> Secure first-time administrator setup</div>
+          } @else {
+            <div class="lp-lc-head">
+              <div class="lp-lc-icon" aria-hidden="true"><i class="ti ti-lock"></i></div>
+              <div class="lp-lc-title">Operator login</div>
+              <div class="lp-lc-sub">Sign in to access the lab system</div>
+            </div>
+
+            @if (loginError()) {
+              <div class="lp-err-box" role="alert">
+                <i class="ti ti-alert-circle" aria-hidden="true"></i>
+                {{ loginErrorMessage() }}
+              </div>
+            }
+
+            <form (ngSubmit)="login()" novalidate>
+              <div class="lp-field" [class.lp-field--error]="usernameError()">
+                <input id="lp-user" type="text" [(ngModel)]="username" name="username"
+                  placeholder=" " autocomplete="username" aria-required="true"
+                  (input)="usernameError.set(false)" />
+                <label for="lp-user">Username</label>
+                <span class="lp-field-icon" aria-hidden="true"><i class="ti ti-user"></i></span>
+                @if (usernameError()) {
+                  <div class="lp-field-err" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i> Please enter your username</div>
+                }
+              </div>
+
+              <div class="lp-field" [class.lp-field--error]="passwordError()">
+                <input id="lp-pass" [type]="showPw() ? 'text' : 'password'" [(ngModel)]="password" name="password"
+                  placeholder=" " autocomplete="current-password" aria-required="true"
+                  (input)="passwordError.set(false)" />
+                <label for="lp-pass">Password</label>
+                <button type="button" class="lp-field-icon lp-pw-eye"
+                  (click)="togglePasswordVisibility()"
+                  [attr.aria-pressed]="showPw()"
+                  [attr.aria-label]="showPw() ? 'Hide password' : 'Show password'">
+                  <i [class]="showPw() ? 'ti ti-eye-off' : 'ti ti-eye'" aria-hidden="true"></i>
+                </button>
+                @if (passwordError()) {
+                  <div class="lp-field-err" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i> Please enter your password</div>
+                }
+              </div>
+
+              <div class="lp-remember-row">
+                <label class="lp-check">
+                  <input type="checkbox" [(ngModel)]="remember" name="remember" /> Remember me
+                </label>
+                <button type="button" class="lp-forgot" (click)="showForgotPasswordInfo.set(true)">Forgot password?</button>
+              </div>
+              @if (showForgotPasswordInfo()) {
+                <div class="lp-forgot-info" role="status">
+                  <i class="ti ti-info-circle" aria-hidden="true"></i>
+                  Self-service reset isn't available yet — please contact your lab administrator to reset your password.
+                </div>
+              }
+
+              <button type="submit" class="lp-signin-btn" [disabled]="loginLoading()" [class.lp-signin-btn--loading]="loginLoading()">
+                <span class="lp-btn-label"><i class="ti ti-login-2" aria-hidden="true"></i> Sign in to dashboard</span>
+                <span class="lp-spinner" aria-hidden="true"></span>
+              </button>
+            </form>
+            <div class="lp-secure-row">
+              <i class="ti ti-shield-check" aria-hidden="true"></i>
+              Secured · Role-based access · MedPath LIS
+            </div>
+          }
         </div>
       </div>
     </header>
