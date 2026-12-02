@@ -1,11 +1,12 @@
 package com.medpath.lis.auth.service;
 
 import com.medpath.lis.auth.domain.model.MedPathUser;
+import java.util.List;
 
 public interface AuthService {
     record AuthSession(String accessToken, String tokenType, long expiresInSeconds,
                        String userId, String username, String displayName, String role) {}
-    record UserProfile(String userId, String username, String displayName, String role) {}
+    record UserProfile(String userId, String username, String displayName, String role, List<String> permissions) {}
 
     boolean isInitialSetupRequired();
     AuthSession setupInitialAdministrator(String username, String displayName, String rawPassword);
