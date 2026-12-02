@@ -71,7 +71,7 @@ public class ExcelVisitRepository implements VisitRepository {
                     catch (RuntimeException ex) { return 0; }
                 }).max().orElse(0) + 1;
         String id = UUID.randomUUID().toString();
-        String code = prefix + "-" + String.format("%05d", sequence);
+        String code = prefix + "-" + String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT, sequence);
         String createdAt = java.time.Instant.now().toString();
         Visit visit = new Visit(id, code, request.patientId(), clean(request.visitType()),
                 clean(request.referringDoctor()), clean(request.fastingStatus()), clean(request.collectionMethod()),
