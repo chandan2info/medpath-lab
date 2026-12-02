@@ -1,5 +1,8 @@
 package com.medpath.lis.order.repository.infrastructure.excel;
 
+import com.medpath.lis.common.constants.IdentifierFormatConstants;
+import com.medpath.lis.order.constants.OrderConstants;
+
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.visit.repository.VisitRepository;
 
@@ -19,7 +22,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
 import java.time.YearMonth;
-import java.time.format.DateTimeFormatter;
 import java.util.*;
 
 @Repository
@@ -52,7 +54,7 @@ public class ExcelOrderRepository implements OrderRepository {
         long subtotal=tests.stream().mapToLong(TestDefinition::pricePaise).sum();
         if(request.discountPaise()>subtotal) throw new InvalidOrderException("Discount cannot exceed the order subtotal.");
         String priority=request.priority().trim().toLowerCase(Locale.ROOT);
-        if(!Set.of("routine","urgent","stat").contains(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
+        if(!OrderConstants.ALLOWED_PRIORITIES.contains(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
         long total=subtotal-request.discountPaise();
         List<List<String>> rows=readRows();
         String testIdValue=String.join(",",ids);
@@ -64,11 +66,11 @@ public class ExcelOrderRepository implements OrderRepository {
                 throw new InvalidOrderException("Idempotency key was reused with different order details.");
             return toDomain(prior);
         }
-        String prefix="ORD-"+YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
+        String prefix=OrderConstants.ORDER_CODE_PREFIX+YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER);
         int sequence=rows.stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
                 .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
                 .max().orElse(0)+1;
-        String id=UUID.randomUUID().toString(),code=prefix+"-"+String.format("%05d",sequence),created=java.time.Instant.now().toString();
+        String id=UUID.randomUUID().toString(),code=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence),created=java.time.Instant.now().toString();
         LabOrder order=new LabOrder(id,code,visit.id(),visit.patientId(),ids,priority,subtotal,request.discountPaise(),total,"placed",created,1);
         rows.add(new ArrayList<>(List.of(id,code,visit.id(),visit.patientId(),String.join(",",ids),priority,
                 Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"placed",created,"1",idempotencyKey)));
@@ -88,7 +90,7 @@ public class ExcelOrderRepository implements OrderRepository {
     private List<List<String>> readRows(){
         if(!Files.exists(workbookPath))return new ArrayList<>();
         try(InputStream in=Files.newInputStream(workbookPath);Workbook workbook=new XSSFWorkbook(in)){
-            Sheet sheet=workbook.getSheet("Orders");if(sheet==null)return new ArrayList<>();
+            Sheet sheet=workbook.getSheet(OrderConstants.WORKSHEET_NAME);if(sheet==null)return new ArrayList<>();
             List<List<String>> rows=new ArrayList<>();
             for(int i=1;i<=sheet.getLastRowNum();i++){Row row=sheet.getRow(i);if(row==null)continue;List<String> values=new ArrayList<>();for(int c=0;c<HEADERS.length;c++)values.add(cellText(row.getCell(c)));if(!values.get(0).isBlank())rows.add(values);}
             return rows;
@@ -97,7 +99,7 @@ public class ExcelOrderRepository implements OrderRepository {
 
     private void writeRows(List<List<String>> rows){
         try{Files.createDirectories(workbookPath.getParent());Path temp=Files.createTempFile(workbookPath.getParent(),"orders-",".xlsx.tmp");
-            try{try(Workbook workbook=new XSSFWorkbook();OutputStream out=Files.newOutputStream(temp)){Sheet sheet=workbook.createSheet("Orders");Row header=sheet.createRow(0);for(int c=0;c<HEADERS.length;c++)header.createCell(c).setCellValue(HEADERS[c]);int i=1;for(List<String> values:rows){Row row=sheet.createRow(i++);for(int c=0;c<HEADERS.length;c++)row.createCell(c).setCellValue(values.get(c));}workbook.write(out);}
+            try{try(Workbook workbook=new XSSFWorkbook();OutputStream out=Files.newOutputStream(temp)){Sheet sheet=workbook.createSheet(OrderConstants.WORKSHEET_NAME);Row header=sheet.createRow(0);for(int c=0;c<HEADERS.length;c++)header.createCell(c).setCellValue(HEADERS[c]);int i=1;for(List<String> values:rows){Row row=sheet.createRow(i++);for(int c=0;c<HEADERS.length;c++)row.createCell(c).setCellValue(values.get(c));}workbook.write(out);}
                 try{Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException ex){Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING);}
             }finally{Files.deleteIfExists(temp);}
         }catch(Exception ex){throw new OrderWorkbookException("Unable to save test-order workbook.",ex);}
