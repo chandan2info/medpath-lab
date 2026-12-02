@@ -67,7 +67,7 @@ class AuthServiceTest {
     @Test
     void rejectsPasswordsThatExceedBcryptUtf8ByteLimit() {
         var repository = new JsonFileUserRepository(JsonMapper.builder().build(), tempDir.toString());
-        var service = new AuthService(repository, new BCryptPasswordEncoder(4),
+        var service = new AuthServiceImpl(repository, new BCryptPasswordEncoder(4),
                 new PasswordPolicyValidator(), new LocalTokenService());
 
         assertThatThrownBy(() -> service.setupInitialAdministrator(
