@@ -28,7 +28,7 @@ export interface MockLabSample {
   specimenGroups: Array<{tubeType:string;sampleType:string;testIds:string[]}>;
 }
 export interface MockResultRecord {
-  id: string; sampleId: string; status: MockResultStatus; values: Record<string,string>; parameterLabels?: Record<string,string>;
+  id: string; sampleId: string; status: MockResultStatus; version?: number; revision?: number; values: Record<string,string>; parameterLabels?: Record<string,string>;
   parameterDetails?: Record<string,{ unit:string; range:string; flag:'normal'|'high'|'low'|'critical'|'unavailable'; method:string }>;
   updatedAt: string; reviewer?: string; reviewedAt?: string; reviewNote?: string;
 }

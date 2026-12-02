@@ -1,31 +1,147 @@
-import { Injectable, computed, inject } from '@angular/core';
-import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { Observable, forkJoin, map, tap } from 'rxjs';
+import { LabWorkflowFacade, MockLabSample, MockReport, MockResultRecord, MockSampleStatus } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { ResultsApiService, ResultSetDto } from './results-api.service';
+import { SpecimenApiService, SpecimenDto } from '../../specimens/data-access/specimen-api.service';
+import { ReportsApiService, ReportDto } from '../../reports/data-access/reports-api.service';
 
-/**
- * Result-validation data boundary.
- * This adapter uses the offline workflow repository today. When the API is
- * available, replace this adapter with HTTP-backed methods while keeping the
- * validation page and review workflow unchanged.
- */
+/** API-backed validation workspace. No browser mock repository is used for clinical decisions. */
 @Injectable({ providedIn: 'root' })
 export class ResultValidationFacade {
-  private readonly repository = inject(LabWorkflowFacade);
+  private readonly resultsApi = inject(ResultsApiService);
+  private readonly specimensApi = inject(SpecimenApiService);
+  private readonly reportsApi = inject(ReportsApiService);
+  private readonly _results = signal<MockResultRecord[]>([]);
+  private readonly _samples = signal<MockLabSample[]>([]);
+  private readonly _reports = signal<MockReport[]>([]);
+  readonly loading = signal(false);
+  readonly error = signal('');
 
-  readonly visits = computed(() => this.repository.visits());
-  readonly orders = computed(() => this.repository.orders());
-  readonly samples = computed(() => this.repository.samples());
-  readonly results = computed(() => this.repository.results());
-  readonly reports = computed(() => this.repository.reports());
+  readonly visits = computed(() => []);
+  readonly orders = computed(() => []);
+  readonly samples = this._samples.asReadonly();
+  readonly results = this._results.asReadonly();
+  readonly reports = this._reports.asReadonly();
 
-  approve(sampleId: string, reviewer: string, note = ''): void {
-    this.repository.reviewResults(sampleId, reviewer, true, note);
+  constructor() { this.refresh().subscribe({ error: () => undefined }); }
+
+  refresh(): Observable<void> {
+    this.loading.set(true);
+    this.error.set('');
+    return forkJoin({
+      results: this.resultsApi.list(),
+      specimens: this.specimensApi.queue({ limit: 100 }),
+      reports: this.reportsApi.list({ limit: 100 }),
+    }).pipe(
+      tap(({ results, specimens, reports }) => {
+        const mappedResults = results.data.items.map(item => this.toResult(item));
+        const mappedSamples = specimens.data.items.map(item => this.toSample(item));
+        const sampleByResult = new Map(mappedResults.map(item => [item.id, item.sampleId]));
+        const mappedReports = reports.data.items.map(item => this.toReport(item, sampleByResult));
+        this._results.set(mappedResults);
+        this._samples.set(mappedSamples);
+        this._reports.set(mappedReports);
+      }),
+      map(() => undefined),
+      tap({ error: error => this.error.set(error?.message || 'Unable to load result validation data from the local API.') }),
+      tap({ finalize: () => this.loading.set(false) }),
+    );
   }
 
-  returnForCorrection(sampleId: string, reviewer: string, note: string): void {
-    this.repository.reviewResults(sampleId, reviewer, false, note);
+  approve(sampleId: string, _reviewer: string, note = ''): Observable<MockResultRecord> {
+    const result = this.findBySample(sampleId);
+    return this.resultsApi.decide(result.id, 'approve', note, result.version ?? 0).pipe(
+      map(response => this.toResult(response.data)),
+      tap(updated => this.replaceResult(updated)),
+      tap(() => this.refresh().subscribe({ error: () => undefined })),
+    );
   }
 
-  generateReport(sampleId: string) {
-    return this.repository.generateReport(sampleId);
+  returnForCorrection(sampleId: string, _reviewer: string, note: string): Observable<MockResultRecord> {
+    const result = this.findBySample(sampleId);
+    return this.resultsApi.decide(result.id, 'return', note, result.version ?? 0).pipe(
+      map(response => this.toResult(response.data)),
+      tap(updated => this.replaceResult(updated)),
+      tap(() => this.refresh().subscribe({ error: () => undefined })),
+    );
+  }
+
+  generateReport(sampleId: string): Observable<MockReport> {
+    const result = this.findBySample(sampleId);
+    if (result.status !== 'validated') {
+      throw new Error('Only approved results can be used to generate a report.');
+    }
+    return this.reportsApi.generate(result.id, 'medpath-default-v1').pipe(
+      map(response => this.toReport(response.data, new Map([[result.id, sampleId]]))),
+      tap(report => this._reports.update(items => [report, ...items.filter(item => item.id !== report.id)])),
+    );
+  }
+
+  private findBySample(sampleId: string): MockResultRecord {
+    const result = this._results().find(item => item.sampleId === sampleId);
+    if (!result) throw new Error('No saved result set was found for this specimen.');
+    return result;
+  }
+
+  private replaceResult(result: MockResultRecord): void {
+    this._results.update(items => [result, ...items.filter(item => item.id !== result.id)]);
+  }
+
+  private toResult(dto: ResultSetDto): MockResultRecord {
+    const values: Record<string, string> = {};
+    const parameterLabels: Record<string, string> = {};
+    const parameterDetails: NonNullable<MockResultRecord['parameterDetails']> = {};
+    for (const item of dto.values ?? []) {
+      const key = item.analyteId;
+      values[key] = item.valueKind === 'numeric' ? String(item.valueNumeric ?? '')
+        : item.valueKind === 'boolean' ? String(item.valueBoolean ?? '')
+        : item.valueText ?? item.valueCode ?? '';
+      parameterLabels[key] = item.analyteId;
+      parameterDetails[key] = {
+        unit: item.unit ?? '',
+        range: item.referenceText ?? '',
+        flag: item.classification === 'critical_low' || item.classification === 'critical_high' ? 'critical'
+          : item.classification === 'high' ? 'high'
+          : item.classification === 'low' ? 'low'
+          : item.classification === 'normal' ? 'normal' : 'unavailable',
+        method: '',
+      };
+    }
+    const status: MockResultRecord['status'] = dto.status === 'submitted' ? 'awaiting-validation'
+      : dto.status === 'approved' ? 'validated'
+      : dto.status === 'returned' ? 'rejected' : 'draft';
+    return {
+      id: dto.id, sampleId: dto.specimenId, status, values, parameterLabels, parameterDetails,
+      updatedAt: dto.updatedAt || dto.createdAt, reviewer: dto.reviewedBy, reviewedAt: dto.reviewedAt,
+      reviewNote: dto.reviewNote, version: dto.version, revision: dto.revision,
+    };
+  }
+
+  private toSample(dto: SpecimenDto): MockLabSample {
+    const status: MockSampleStatus = dto.status === 'results_entered' ? 'results-entered'
+      : dto.status === 'awaiting_validation' ? 'awaiting-validation'
+      : dto.status as MockSampleStatus;
+    return {
+      id: dto.id, orderId: dto.orderId, visitId: '', patientId: dto.patientId ?? '',
+      patientName: dto.patientName ?? 'Unknown patient', testIds: dto.testIds ?? [],
+      priority: dto.priority ?? 'routine', status, collectedAt: dto.collectedAt ?? '',
+      statusChangedAt: dto.statusChangedAt, collector: dto.collector ?? '',
+      fastingStatus: dto.fastingStatus as MockLabSample['fastingStatus'],
+      checklist: dto.checklist ?? [], notes: dto.notes ?? '',
+      specimenGroups: (dto.specimenGroups ?? []).map(group => ({
+        tubeType: group.containerType, sampleType: group.specimenType, testIds: group.testIds,
+      })),
+    };
+  }
+
+  private toReport(dto: ReportDto, sampleByResult: Map<string, string>): MockReport {
+    return {
+      id: dto.id, sampleId: sampleByResult.get(dto.resultSetId) ?? '',
+      resultId: dto.resultSetId,
+      status: dto.status === 'finalized' ? 'dispatched' : 'generated',
+      generatedAt: dto.createdAt,
+      dispatchedAt: dto.status === 'finalized' ? dto.createdAt : undefined,
+      dispatchMode: undefined,
+    };
   }
 }

@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, UpperCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { MockResultRecord, MockLabSample, MockVisit, MockLabOrder } from '../../features/workflow/data-access/lab-workflow.facade';
@@ -24,6 +25,7 @@ interface ValidationItem {
 export class ResultValidationComponent {
   private readonly data = inject(ResultValidationFacade);
   private readonly session = inject(UserSessionService);
+  private readonly destroyRef = inject(DestroyRef);
   readonly canValidate = computed(() => this.session.hasPermission('RESULT_VALIDATE'));
   readonly canGenerateReport = computed(() => this.session.hasPermission('REPORT_GENERATE'));
   readonly currentReviewer = computed(() => this.session.profile()?.displayName || this.session.profile()?.username || '');
@@ -123,31 +125,20 @@ export class ResultValidationComponent {
     if (!this.canValidate()) { this.showNotice('You do not have permission to validate results. Ask an authorized Pathologist.', 'error'); return; }
     const item = this.selectedItem();
     if (!item) return;
-
-    // Approval is the clinical decision. Persist it first and never roll it
-    // back just because the downstream report-generation step fails.
-    try {
-      this.data.approve(item.sample.id, this.currentReviewer() || 'Authorized reviewer', this.reviewNote().trim());
-    } catch (error) {
-      this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error');
-      return;
-    }
-
-    this.closeReview();
-
-    // Generate the report immediately after successful validation. The
-    // repository operation is idempotent, so retries cannot create duplicates.
-    try {
-      const report = this.data.generateReport(item.sample.id);
-      this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success');
-    } catch (error) {
-      this.showNotice(
-        error instanceof Error
-          ? `Results were validated, but report generation failed: ${error.message} Use Generate report in the Validated queue to retry.`
-          : 'Results were validated, but report generation failed. Use Generate report in the Validated queue to retry.',
-        'error'
-      );
-    }
+    this.data.approve(item.sample.id, this.currentReviewer() || 'Authorized reviewer', this.reviewNote().trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.closeReview();
+          this.data.generateReport(item.sample.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: report => this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success'),
+            error: error => this.showNotice(error instanceof Error
+              ? `Results were validated, but report generation failed: ${error.message} You can retry from the Validated queue.`
+              : 'Results were validated, but report generation failed. You can retry from the Validated queue.', 'error'),
+          });
+        },
+        error: error => this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error'),
+      });
   }
 
   reject(): void {
@@ -160,26 +151,20 @@ export class ResultValidationComponent {
       document.getElementById('return-note')?.focus();
       return;
     }
-    try {
-      this.data.returnForCorrection(item.sample.id, this.currentReviewer() || 'Authorized reviewer', note);
-      // The sample was already marked ready before result entry. Keep that
-      // specimen state intact; changing it through the collection workflow
-      // would incorrectly restart or reject the specimen lifecycle.
-      this.showNotice('Results returned to Result Entry for correction.', 'success');
-      this.closeReview();
-    } catch (error) {
-      this.showNotice(error instanceof Error ? error.message : 'Unable to return results.', 'error');
-    }
+    this.data.returnForCorrection(item.sample.id, this.currentReviewer() || 'Authorized reviewer', note)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => { this.showNotice('Results returned to Result Entry for correction.', 'success'); this.closeReview(); },
+        error: error => this.showNotice(error instanceof Error ? error.message : 'Unable to return results.', 'error'),
+      });
   }
 
   generateReport(sampleId: string): void {
     if (!this.canGenerateReport()) { this.showNotice('You do not have permission to generate reports.', 'error'); return; }
-    try {
-      const report = this.data.generateReport(sampleId);
-      this.showNotice(`Report ${report.id} generated successfully.`, 'success');
-    } catch (error) {
-      this.showNotice(error instanceof Error ? error.message : 'Unable to generate report.', 'error');
-    }
+    this.data.generateReport(sampleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: report => this.showNotice(`Report ${report.id} generated successfully.`, 'success'),
+      error: error => this.showNotice(error instanceof Error ? error.message : 'Unable to generate report.', 'error'),
+    });
   }
 
   hasReport(sampleId: string): boolean {
