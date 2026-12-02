@@ -284,13 +284,13 @@ export class PatientFlowFacade {
   );
 
   // ── Actions ───────────────────────────────
-  registerPatient(data: Omit<RegisteredPatient, 'id'>, existingPatientId?: string): RegisteredPatient {
+  registerPatient(data: Omit<RegisteredPatient, 'id'>, existingPatientId?: string, persistedVisitId?: string): RegisteredPatient {
     const seq = String(Math.floor(Math.random() * 900) + 100);
     const mm  = String(new Date().getMonth() + 1).padStart(2, '0');
     const yy  = String(new Date().getFullYear()).slice(2);
     const pat: RegisteredPatient = { ...data, id: existingPatientId ?? `PAT-${yy}${mm}-0${seq}` };
     this._patient.set(pat);
-    const visit = this.workflowStore.createVisit(pat);
+    const visit = this.workflowStore.createVisit(pat, persistedVisitId);
     this.activeVisitId.set(visit.id);
     this.activeOrderId.set(null);
     this._selected.set(new Set());          // reset tests for new patient
