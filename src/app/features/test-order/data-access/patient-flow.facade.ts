@@ -115,7 +115,7 @@ const DOCTORS = [
 export interface KnownPatientRecord {
   id: string;
   patientCode?: string;
-  version: number;
+  version?: number;
   name: string;
   firstName: string;
   lastName: string;
