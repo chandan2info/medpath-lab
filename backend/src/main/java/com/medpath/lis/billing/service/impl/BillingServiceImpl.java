@@ -1,18 +1,22 @@
 package com.medpath.lis.billing.service.impl;
+
 import com.medpath.lis.billing.model.CreatePaymentRequest;
 import com.medpath.lis.billing.model.InvoiceDto;
 import com.medpath.lis.billing.model.PaymentDto;
 import com.medpath.lis.billing.repository.BillingRepository;
 import com.medpath.lis.billing.service.BillingService;
 import org.springframework.stereotype.Service;
+
 import java.util.List;
-import java.util.Optional;
+
 @Service
 public class BillingServiceImpl implements BillingService {
- private final BillingRepository repository;
- public BillingServiceImpl(BillingRepository repository){this.repository=repository;}
- @Override public InvoiceDto issueInvoice(String orderId){return repository.issueInvoice(orderId);}
- @Override public Optional<InvoiceDto> findInvoice(String id){return repository.findInvoice(id);}
- @Override public InvoiceDto recordPayment(String invoiceId,CreatePaymentRequest request,String key){return repository.recordPayment(invoiceId,request,key);}
- @Override public List<PaymentDto> paymentHistory(String invoiceId){return repository.paymentHistory(invoiceId);}
+    private final BillingRepository repository;
+
+    public BillingServiceImpl(BillingRepository repository) { this.repository = repository; }
+
+    @Override public InvoiceDto issueInvoice(String orderId) { return repository.issueInvoice(orderId); }
+    @Override public InvoiceDto findInvoice(String id) { return repository.findInvoice(id).orElseThrow(BillingRepository.InvoiceNotFoundException::new); }
+    @Override public InvoiceDto recordPayment(String invoiceId, CreatePaymentRequest request, String key) { return repository.recordPayment(invoiceId, request, key); }
+    @Override public List<PaymentDto> paymentHistory(String invoiceId) { return repository.paymentHistory(invoiceId); }
 }
