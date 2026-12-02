@@ -229,7 +229,7 @@ export class PatientHistoryComponent {
             : value.valueKind === 'boolean' ? String(value.valueBoolean ?? '')
             : value.valueText ?? value.valueCode ?? '';
           const refLabel = value.referenceText || 'Not configured';
-          const bounds = refLabel.match(/[0-9]+(?:\\.[0-9]+)?/g)?.map(Number) ?? [];
+          const bounds = refLabel.match(/[0-9]+(?:\.[0-9]+)?/g)?.map(Number) ?? [];
           const flag = value.classification === 'critical_low' || value.classification === 'critical_high' ? 'critical'
             : value.classification === 'high' ? 'high'
             : value.classification === 'low' ? 'low'

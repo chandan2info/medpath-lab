@@ -289,7 +289,7 @@ export class ResultEntryFacade {
   private toValues(tests: MockOrderedTest[]): ResultValueDto[] {
     return tests.flatMap(test => test.parameters.map(parameter => {
       const raw = parameter.value.trim();
-      const numeric = raw !== '' && /^-?(?:\\d+\\.?\\d*|\\.\\d+)$/.test(raw) && Number.isFinite(Number(raw));
+      const numeric = raw !== '' && /^-?(?:\d+\.?\d*|\.\d+)$/.test(raw) && Number.isFinite(Number(raw));
       const classification = parameter.flag === 'critical' ? 'critical_high'
         : parameter.flag === 'high' ? 'high'
         : parameter.flag === 'low' ? 'low'
