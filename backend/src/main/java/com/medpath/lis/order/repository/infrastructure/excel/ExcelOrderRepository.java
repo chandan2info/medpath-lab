@@ -30,7 +30,7 @@ import java.util.*;
 
 @Repository
 public class ExcelOrderRepository implements OrderRepository {
-    private static final String[] HEADERS={"id","orderCode","visitId","patientId","testIds","priority","subtotalPaise","discountPaise","totalPaise","status","createdAt","version","idempotencyKey"};
+    private static final String[] HEADERS={"id","orderCode","visitId","patientId","testIds","priority","subtotalPaise","discountPaise","totalPaise","status","createdAt","version","idempotencyKey","cancelReason"};
     private final Path workbookPath;
     private final VisitRepository visits;
     private final TestCatalogRepository catalog;
@@ -77,7 +77,7 @@ public class ExcelOrderRepository implements OrderRepository {
         String id=UUID.randomUUID().toString(),code=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence),created=java.time.Instant.now().toString();
         LabOrder order=new LabOrder(id,code,visit.id(),visit.patientId(),ids,priority,subtotal,request.discountPaise(),total,"placed",created,1);
         rows.add(new ArrayList<>(List.of(id,code,visit.id(),visit.patientId(),String.join(",",ids),priority,
-                Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"placed",created,"1",idempotencyKey)));
+                Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"placed",created,"1",idempotencyKey,"")));
         writeRows(rows);
         return order;
     }
@@ -112,7 +112,7 @@ public class ExcelOrderRepository implements OrderRepository {
         String id=UUID.randomUUID().toString(),code=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence),created=java.time.Instant.now().toString();
         LabOrder order=new LabOrder(id,code,visit.id(),visit.patientId(),ids,priority,subtotal,request.discountPaise(),total,"draft",created,1);
         rows.add(new ArrayList<>(List.of(id,code,visit.id(),visit.patientId(),String.join(",",ids),priority,
-                Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"draft",created,"1",idempotencyKey)));
+                Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"draft",created,"1",idempotencyKey,"")));
         writeRows(rows);
         return order;
     }
@@ -141,13 +141,14 @@ public class ExcelOrderRepository implements OrderRepository {
             row.set(6, Long.toString(subtotal)); row.set(7, Long.toString(request.discountPaise()));
             row.set(8, Long.toString(subtotal - request.discountPaise())); row.set(10, java.time.Instant.now().toString());
             row.set(11, Long.toString(version + 1)); row.set(12, idempotencyKey);
+            if ("cancelled".equals(status)) row.set(13, reason == null ? "" : reason.trim());
             writeRows(rows);
             return toDomain(row);
         }
         throw new UnknownOrderException(id);
     }
 
-    public synchronized LabOrder changeStatus(String id, String status, long expectedVersion, String idempotencyKey) {
+    public synchronized LabOrder changeStatus(String id, String status, long expectedVersion, String idempotencyKey, String reason) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) throw new InvalidOrderException("Idempotency-Key is required.");
         List<List<String>> rows = readRows();
         for (List<String> row : rows) {
