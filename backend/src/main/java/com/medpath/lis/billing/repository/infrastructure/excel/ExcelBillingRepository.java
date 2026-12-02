@@ -7,7 +7,7 @@ import com.medpath.lis.billing.repository.BillingRepository;
 import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
 import com.medpath.lis.billing.model.dto.InvoiceDto;
 import com.medpath.lis.billing.model.dto.PaymentDto;
-import com.medpath.lis.order.model.OrderDto;
+import com.medpath.lis.order.model.dto.OrderDto;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;

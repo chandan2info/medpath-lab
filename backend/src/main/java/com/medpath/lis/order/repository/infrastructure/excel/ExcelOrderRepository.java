@@ -5,10 +5,10 @@ import com.medpath.lis.visit.repository.VisitRepository;
 
 import com.medpath.lis.order.repository.OrderRepository;
 
-import com.medpath.lis.catalog.model.dto.TestCatalogDto;
-import com.medpath.lis.order.model.dto.CreateOrderRequest;
-import com.medpath.lis.order.model.dto.OrderDto;
-import com.medpath.lis.visit.model.VisitDto;
+import com.medpath.lis.catalog.model.dto.dto.TestCatalogDto;
+import com.medpath.lis.order.model.dto.dto.CreateOrderRequest;
+import com.medpath.lis.order.model.dto.dto.OrderDto;
+import com.medpath.lis.visit.model.dto.VisitDto;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
