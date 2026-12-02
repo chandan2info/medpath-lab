@@ -1,12 +1,14 @@
 package com.medpath.lis.order.repository;
-import com.medpath.lis.order.model.CreateOrderRequest;
-import com.medpath.lis.order.model.OrderDto;
+
+import com.medpath.lis.order.domain.model.LabOrder;
+import com.medpath.lis.order.domain.model.OrderPlacement;
 import java.util.List;
 import java.util.Optional;
-/** Persistence port for test orders. */
+
+/** Persistence port for laboratory orders. */
 public interface OrderRepository {
- OrderDto create(CreateOrderRequest request);
- OrderDto create(CreateOrderRequest request, String idempotencyKey);
- List<OrderDto> findByVisitId(String visitId);
- Optional<OrderDto> findById(String id);
+    LabOrder create(OrderPlacement request);
+    LabOrder create(OrderPlacement request, String idempotencyKey);
+    List<LabOrder> findByVisitId(String visitId);
+    Optional<LabOrder> findById(String id);
 }

@@ -1,14 +1,16 @@
 package com.medpath.lis.billing.repository;
-import com.medpath.lis.billing.model.CreatePaymentRequest;
-import com.medpath.lis.billing.model.InvoiceDto;
-import com.medpath.lis.billing.model.PaymentDto;
+
+import com.medpath.lis.billing.domain.model.Invoice;
+import com.medpath.lis.billing.domain.model.Payment;
+import com.medpath.lis.billing.domain.model.PaymentRecording;
 import java.util.List;
 import java.util.Optional;
-/** Persistence port for invoices and payments. */
+
+/** Persistence port for invoice and payment entities. */
 public interface BillingRepository {
- InvoiceDto issueInvoice(String orderId);
- Optional<InvoiceDto> findInvoice(String id);
- Optional<InvoiceDto> findByOrderId(String orderId);
- InvoiceDto recordPayment(String invoiceId, CreatePaymentRequest request, String idempotencyKey);
- List<PaymentDto> paymentHistory(String invoiceId);
+    Invoice issueInvoice(String orderId);
+    Optional<Invoice> findInvoice(String id);
+    Optional<Invoice> findByOrderId(String orderId);
+    Invoice recordPayment(String invoiceId, PaymentRecording request, String idempotencyKey);
+    List<Payment> paymentHistory(String invoiceId);
 }

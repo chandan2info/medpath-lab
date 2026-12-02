@@ -5,12 +5,10 @@ import com.medpath.lis.visit.repository.VisitRepository;
 
 import com.medpath.lis.order.repository.OrderRepository;
 
-import com.medpath.lis.catalog.model.TestCatalogDto;
-import 
-import com.medpath.lis.order.model.CreateOrderRequest;
-import com.medpath.lis.order.model.OrderDto;
-import com.medpath.lis.visit.model.VisitDto;
-import 
+import com.medpath.lis.catalog.domain.model.TestDefinition;
+import com.medpath.lis.order.domain.model.OrderPlacement;
+import com.medpath.lis.order.domain.model.LabOrder;
+import com.medpath.lis.visit.domain.model.Visit;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -36,16 +34,16 @@ public class ExcelOrderRepository implements OrderRepository {
         this.visits=visits;this.catalog=catalog;
     }
 
-    public synchronized OrderDto create(CreateOrderRequest request){ return create(request, UUID.randomUUID().toString()); }
+    public synchronized LabOrder create(OrderPlacement request){ return create(request, UUID.randomUUID().toString()); }
 
-    public synchronized OrderDto create(CreateOrderRequest request,String idempotencyKey){
+    public synchronized LabOrder create(OrderPlacement request,String idempotencyKey){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidOrderException("Idempotency-Key is required.");
-        VisitDto visit=visits.findById(request.visitId()).orElseThrow(()->new UnknownVisitException());
+        Visit visit=visits.findById(request.visitId()).orElseThrow(()->new UnknownVisitException());
         List<String> ids=request.testIds().stream().map(String::trim).distinct().toList();
         if(ids.size()!=request.testIds().size()) throw new InvalidOrderException("Duplicate test IDs are not allowed.");
-        List<TestCatalogDto> tests=ids.stream().map(id->catalog.findById(id)
+        List<TestDefinition> tests=ids.stream().map(id->catalog.findById(id)
                 .orElseThrow(()->new UnknownTestException("Unknown or inactive test: "+id))).toList();
-        long subtotal=tests.stream().mapToLong(TestCatalogDto::pricePaise).sum();
+        long subtotal=tests.stream().mapToLong(TestDefinition::pricePaise).sum();
         if(request.discountPaise()>subtotal) throw new InvalidOrderException("Discount cannot exceed the order subtotal.");
         String priority=request.priority().trim().toLowerCase(Locale.ROOT);
         if(!Set.of("routine","urgent","stat").contains(priority)) throw new InvalidOrderException("Priority must be routine, urgent or stat.");
@@ -58,27 +56,27 @@ public class ExcelOrderRepository implements OrderRepository {
             if(!prior.get(2).equals(visit.id())||!prior.get(4).equals(testIdValue)||
                     !prior.get(5).equals(priority)||!prior.get(7).equals(Long.toString(request.discountPaise())))
                 throw new InvalidOrderException("Idempotency key was reused with different order details.");
-            return toDto(prior);
+            return toDomain(prior);
         }
         String prefix="ORD-"+YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
         int sequence=rows.stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
                 .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
                 .max().orElse(0)+1;
         String id=UUID.randomUUID().toString(),code=prefix+"-"+String.format("%05d",sequence),created=java.time.Instant.now().toString();
-        OrderDto order=new OrderDto(id,code,visit.id(),visit.patientId(),ids,priority,subtotal,request.discountPaise(),total,"placed",created,1);
+        LabOrder order=new LabOrder(id,code,visit.id(),visit.patientId(),ids,priority,subtotal,request.discountPaise(),total,"placed",created,1);
         rows.add(new ArrayList<>(List.of(id,code,visit.id(),visit.patientId(),String.join(",",ids),priority,
                 Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"placed",created,"1",idempotencyKey)));
         writeRows(rows);
         return order;
     }
 
-    public synchronized List<OrderDto> findByVisitId(String visitId){
-        return readRows().stream().filter(row->row.get(2).equals(visitId)).map(this::toDto).toList();
+    public synchronized List<LabOrder> findByVisitId(String visitId){
+        return readRows().stream().filter(row->row.get(2).equals(visitId)).map(this::toDomain).toList();
     }
 
-    public synchronized Optional<OrderDto> findById(String id){
+    public synchronized Optional<LabOrder> findById(String id){
         return readRows().stream().filter(row->row.get(0).equals(id)||row.get(1).equalsIgnoreCase(id))
-                .map(this::toDto).findFirst();
+                .map(this::toDomain).findFirst();
     }
 
     private List<List<String>> readRows(){
@@ -99,7 +97,7 @@ public class ExcelOrderRepository implements OrderRepository {
         }catch(Exception ex){throw new OrderWorkbookException("Unable to save test-order workbook.",ex);}
     }
 
-    private OrderDto toDto(List<String> row){return new OrderDto(row.get(0),row.get(1),row.get(2),row.get(3),
+    private LabOrder toDomain(List<String> row){return new LabOrder(row.get(0),row.get(1),row.get(2),row.get(3),
             row.get(4).isBlank()?List.of():List.of(row.get(4).split(",")),row.get(5),Long.parseLong(row.get(6)),
             Long.parseLong(row.get(7)),Long.parseLong(row.get(8)),row.get(9),row.get(10),Long.parseLong(row.get(11)));}
     private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}

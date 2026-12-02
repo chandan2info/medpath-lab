@@ -2,7 +2,7 @@ package com.medpath.lis.catalog.repository.infrastructure.excel;
 
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 
-import com.medpath.lis.catalog.model.TestCatalogDto;
+import com.medpath.lis.catalog.domain.model.TestDefinition;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,14 +23,14 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
                 .resolve("Configuration").resolve("Test_Master.xlsx");
     }
 
-    public synchronized List<TestCatalogDto> findActive() {
+    public synchronized List<TestDefinition> findActive() {
         if (!Files.exists(workbookPath)) writeRows(seedRows());
-        List<TestCatalogDto> tests = readRows().stream().map(this::toDto).filter(TestCatalogDto::active).toList();
+        List<TestDefinition> tests = readRows().stream().map(this::toDomain).filter(TestDefinition::active).toList();
         if (tests.isEmpty()) throw new TestCatalogWorkbookException("Test master workbook contains no active tests.", null);
         return tests;
     }
 
-    public synchronized Optional<TestCatalogDto> findById(String id) {
+    public synchronized Optional<TestDefinition> findById(String id) {
         return findActive().stream().filter(test -> test.id().equalsIgnoreCase(id)).findFirst();
     }
 
@@ -91,8 +91,8 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
         } catch(Exception ex){throw new TestCatalogWorkbookException("Unable to create test master workbook.",ex);}
     }
 
-    private TestCatalogDto toDto(List<String> row) {
-        return new TestCatalogDto(row.get(0),row.get(1),row.get(2),Long.parseLong(row.get(3)),
+    private TestDefinition toDomain(List<String> row) {
+        return new TestDefinition(row.get(0),row.get(1),row.get(2),Long.parseLong(row.get(3)),
                 Integer.parseInt(row.get(4)),row.get(5),row.get(6),row.get(7),Boolean.parseBoolean(row.get(8)));
     }
     private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}

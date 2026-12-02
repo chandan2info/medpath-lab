@@ -1,8 +1,8 @@
 package com.medpath.lis.catalog.controller;
 
-import com.medpath.lis.catalog.model.TestCatalogDto;
+import com.medpath.lis.catalog.model.dto.TestCatalogDto;
 import com.medpath.lis.catalog.service.TestCatalogService;
-import com.medpath.lis.patient.model.ApiEnvelope;
+import com.medpath.lis.common.api.ApiEnvelope;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 

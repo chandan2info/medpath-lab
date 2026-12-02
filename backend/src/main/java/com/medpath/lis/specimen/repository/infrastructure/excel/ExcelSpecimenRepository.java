@@ -2,15 +2,22 @@ package com.medpath.lis.specimen.repository.infrastructure.excel;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.medpath.lis.billing.model.InvoiceDto;
+import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.repository.BillingRepository;
-import com.medpath.lis.catalog.model.TestCatalogDto;
+import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
-import com.medpath.lis.order.model.OrderDto;
+import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.order.repository.OrderRepository;
-import com.medpath.lis.patient.model.PatientDto;
+import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
-import com.medpath.lis.specimen.model.*;
+import com.medpath.lis.specimen.domain.model.Specimen;
+import com.medpath.lis.specimen.domain.model.SpecimenEvent;
+import com.medpath.lis.specimen.domain.model.SpecimenGroup;
+import com.medpath.lis.specimen.domain.model.SpecimenCollection;
+import com.medpath.lis.specimen.domain.model.ChecklistCompletion;
+import com.medpath.lis.specimen.domain.model.CollectionPlan;
+import com.medpath.lis.specimen.domain.model.CollectionRequirement;
+import com.medpath.lis.specimen.domain.model.SpecimenLabel;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -46,17 +53,17 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         this.orders=orders;this.catalog=catalog;this.patients=patients;this.billing=billing;
     }
 
-    public synchronized CollectionPlanDto collectionPlan(String orderId){
-        OrderDto order=orders.findById(orderId).orElseThrow(UnknownOrderException::new);
-        List<CollectionRequirementDto> requirements=order.testIds().stream().map(id->{
-            TestCatalogDto test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
-            return new CollectionRequirementDto(test.id(),test.sampleType(),test.tubeType(),
+    public synchronized CollectionPlan collectionPlan(String orderId){
+        LabOrder order=orders.findById(orderId).orElseThrow(UnknownOrderException::new);
+        List<CollectionRequirement> requirements=order.testIds().stream().map(id->{
+            TestDefinition test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
+            return new CollectionRequirement(test.id(),test.sampleType(),test.tubeType(),
                     List.of("identity","barcode","mixed","sealed","consent"));
         }).toList();
-        return new CollectionPlanDto(order.id(),requirements);
+        return new CollectionPlan(order.id(),requirements);
     }
 
-    public synchronized List<SpecimenDto> collect(CreateCollectionRequest request,String idempotencyKey){
+    public synchronized List<Specimen> collect(SpecimenCollection request,String idempotencyKey){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidSpecimenTransitionException("Idempotency-Key is required.");
         WorkbookData data=readWorkbook();
         Optional<List<String>> duplicate=data.events().stream().filter(row->row.get(6).equals(idempotencyKey)).findFirst();
@@ -66,26 +73,26 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
             List<String> prior=data.samples().stream().filter(row->row.get(0).equals(event.get(1))).findFirst()
                     .orElseThrow(SpecimenNotFoundException::new);
             Set<String> retriedChecklist=new HashSet<>();
-            request.checklist().stream().filter(ChecklistItemRequest::completed).map(ChecklistItemRequest::item).forEach(retriedChecklist::add);
+            request.checklist().stream().filter(ChecklistCompletion::completed).map(ChecklistCompletion::item).forEach(retriedChecklist::add);
             if(!prior.get(3).equals(request.orderId()) || !prior.get(9).equals(request.collectedAt()) ||
                     !prior.get(11).equals(clean(request.collectorName())) || !prior.get(12).equals(clean(request.fastingStatus())) ||
                     !prior.get(13).equals(clean(request.collectionSite())) || !prior.get(14).equals(clean(request.notes())) ||
                     !new HashSet<>(readJson(prior.get(15),new TypeReference<List<String>>(){})).equals(retriedChecklist))
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused with different collection details.");
-            return List.of(toDto(prior));
+            return List.of(toDomain(prior));
         }
-        OrderDto order=orders.findById(request.orderId()).orElseThrow(UnknownOrderException::new);
-        InvoiceDto invoice=billing.findByOrderId(order.id()).orElseThrow(PaymentRequiredException::new);
+        LabOrder order=orders.findById(request.orderId()).orElseThrow(UnknownOrderException::new);
+        Invoice invoice=billing.findByOrderId(order.id()).orElseThrow(PaymentRequiredException::new);
         long minimum=Math.min(10000,invoice.totalPaise());
         if(invoice.paidPaise()<minimum)throw new PaymentRequiredException();
         Set<String> completed=new HashSet<>();
-        request.checklist().stream().filter(ChecklistItemRequest::completed).map(ChecklistItemRequest::item).forEach(completed::add);
+        request.checklist().stream().filter(ChecklistCompletion::completed).map(ChecklistCompletion::item).forEach(completed::add);
         if(!completed.containsAll(REQUIRED_CHECKLIST))throw new InvalidSpecimenTransitionException("Complete all required collection checklist items before saving.");
         Instant collectedAt;
         try{collectedAt=Instant.parse(request.collectedAt());}
         catch(RuntimeException ex){throw new InvalidSpecimenTransitionException("collectedAt must be a valid ISO-8601 timestamp.");}
-        PatientDto patient=patients.findById(order.patientId()).orElseThrow(UnknownPatientException::new);
-        List<SpecimenGroupDto> groups=buildGroups(order.testIds());
+        Patient patient=patients.findById(order.patientId()).orElseThrow(UnknownPatientException::new);
+        List<SpecimenGroup> groups=buildGroups(order.testIds());
         String prefix="SMP-"+YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"));
         int sequence=data.samples().stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
                 .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
@@ -101,26 +108,26 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         data.samples().add(row);
         data.events().add(event(id,"collected",timestamp,"",idempotencyKey,1));
         writeWorkbook(data);
-        return List.of(toDto(row));
+        return List.of(toDomain(row));
     }
 
-    public synchronized List<SpecimenDto> queue(String status,String priority,String query){
+    public synchronized List<Specimen> queue(String status,String priority,String query){
         String q=clean(query).toLowerCase(Locale.ROOT);
-        return readWorkbook().samples().stream().map(this::toDto)
+        return readWorkbook().samples().stream().map(this::toDomain)
                 .filter(sample->status==null||status.isBlank()||sample.status().equalsIgnoreCase(status))
                 .filter(sample->priority==null||priority.isBlank()||sample.priority().equalsIgnoreCase(priority))
                 .filter(sample->q.isBlank()||sample.patientName().toLowerCase(Locale.ROOT).contains(q)||
                         sample.patientId().toLowerCase(Locale.ROOT).contains(q)||sample.accessionNumber().toLowerCase(Locale.ROOT).contains(q)||
                         sample.testIds().stream().anyMatch(test->test.toLowerCase(Locale.ROOT).contains(q)))
-                .sorted(Comparator.comparing(SpecimenDto::collectedAt).reversed()).toList();
+                .sorted(Comparator.comparing(Specimen::collectedAt).reversed()).toList();
     }
 
-    public synchronized Optional<SpecimenDto> findById(String id){
+    public synchronized Optional<Specimen> findById(String id){
         return readWorkbook().samples().stream().filter(row->row.get(0).equals(id)||row.get(1).equalsIgnoreCase(id))
-                .map(this::toDto).findFirst();
+                .map(this::toDomain).findFirst();
     }
 
-    public synchronized SpecimenDto transition(String id,String action,long expectedVersion,String idempotencyKey,String reason){
+    public synchronized Specimen transition(String id,String action,long expectedVersion,String idempotencyKey,String reason){
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidSpecimenTransitionException("Idempotency-Key is required.");
         WorkbookData data=readWorkbook();
         Optional<List<String>> duplicate=data.events().stream().filter(row->row.get(6).equals(idempotencyKey)).findFirst();
@@ -128,7 +135,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
             List<String> event=duplicate.get();
             if(!event.get(1).equals(id)||!event.get(2).equals(action)||!event.get(5).equals(clean(reason)))
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused for different specimen action details.");
-            return data.samples().stream().filter(row->row.get(0).equals(id)).findFirst().map(this::toDto).orElseThrow(SpecimenNotFoundException::new);
+            return data.samples().stream().filter(row->row.get(0).equals(id)).findFirst().map(this::toDomain).orElseThrow(SpecimenNotFoundException::new);
         }
         List<String> row=data.samples().stream().filter(value->value.get(0).equals(id)||value.get(1).equalsIgnoreCase(id))
                 .findFirst().orElseThrow(SpecimenNotFoundException::new);
@@ -146,54 +153,67 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         row.set(8,next);row.set(10,now);row.set(17,Long.toString(version+1));
         data.events().add(event(row.get(0),action,now,reason,idempotencyKey,Integer.parseInt(row.get(18))));
         writeWorkbook(data);
-        return toDto(row);
+        return toDomain(row);
     }
 
-    public synchronized List<SpecimenEventDto> events(String id){
+    public synchronized List<SpecimenEvent> events(String id){
         if(findById(id).isEmpty())throw new SpecimenNotFoundException();
         return readWorkbook().events().stream().filter(row->row.get(1).equals(id))
-                .map(row->new SpecimenEventDto(row.get(0),row.get(2),row.get(3),row.get(4),row.get(5))).toList();
+                .map(row->new SpecimenEvent(row.get(0),row.get(2),row.get(3),row.get(4),row.get(5))).toList();
     }
 
-    public synchronized SpecimenLabelDto label(String id){
+    public synchronized SpecimenLabel label(String id){
         List<String> row=findSampleRow(id);
         int version=Integer.parseInt(row.get(18));
-        return new SpecimenLabelDto(row.get(2),version,Map.of("accessionNumber",row.get(1),"patientName",row.get(5),
+        return new SpecimenLabel(row.get(2),version,Map.of("accessionNumber",row.get(1),"patientName",row.get(5),
                 "patientId",row.get(4),"collectedAt",row.get(9),"barcode",row.get(2)));
     }
 
-    public synchronized Map<String,Object> reprintLabel(String id,int labelVersion,String reason,String idempotencyKey){
+    public synchronized SpecimenLabel reprintLabel(String id,int labelVersion,String reason,String idempotencyKey){
         WorkbookData data=readWorkbook();
         List<String> row=data.samples().stream().filter(value->value.get(0).equals(id)||value.get(1).equalsIgnoreCase(id))
                 .findFirst().orElseThrow(SpecimenNotFoundException::new);
         if(clean(reason).isBlank())throw new InvalidSpecimenTransitionException("A label reprint reason is required.");
         int current=Integer.parseInt(row.get(18));
-        if(labelVersion!=current)throw new StaleSpecimenVersionException();
         if(idempotencyKey==null||idempotencyKey.isBlank())throw new InvalidSpecimenTransitionException("Idempotency-Key is required.");
         Optional<List<String>> duplicate=data.events().stream().filter(event->event.get(6).equals(idempotencyKey)).findFirst();
         if(duplicate.isPresent()) {
             List<String> prior=duplicate.get();
             if(!prior.get(1).equals(id)||!prior.get(2).equals("label-reprinted")||!prior.get(5).equals(clean(reason)))
                 throw new InvalidSpecimenTransitionException("Idempotency key was reused for a different label reprint.");
-            return Map.of("reprintId",prior.get(0),"labelVersion",Integer.parseInt(prior.get(7)));
+            return labelAtVersion(row, Integer.parseInt(prior.get(7)));
         }
+        if(labelVersion!=current)throw new StaleSpecimenVersionException();
         int next=current+1;row.set(18,Integer.toString(next));
         String reprintId=UUID.randomUUID().toString(),now=Instant.now().toString();
         data.events().add(new ArrayList<>(List.of(reprintId,id,"label-reprinted",now,"",clean(reason),idempotencyKey,Integer.toString(next))));
         writeWorkbook(data);
-        return Map.of("reprintId",reprintId,"labelVersion",next);
+        return currentLabel(row);
     }
 
-    private List<SpecimenGroupDto> buildGroups(List<String> testIds){
-        Map<String,SpecimenGroupDto> groups=new LinkedHashMap<>();
+    private SpecimenLabel currentLabel(List<String> row){
+        return labelAtVersion(row, Integer.parseInt(row.get(18)));
+    }
+
+    private SpecimenLabel labelAtVersion(List<String> row, int version){
+        return new SpecimenLabel(row.get(2),version,Map.of(
+                "accessionNumber",row.get(1),"patientName",row.get(5),"patientId",row.get(4),
+                "collectedAt",row.get(9),"barcode",row.get(2)));
+    }
+
+    private List<SpecimenGroup> buildGroups(List<String> testIds){
+        Map<String,List<String>> groupedTestIds=new LinkedHashMap<>();
+        Map<String,TestDefinition> definitions=new LinkedHashMap<>();
         for(String id:testIds){
-            TestCatalogDto test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
+            TestDefinition test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
             String key=test.tubeType()+"::"+test.sampleType();
-            SpecimenGroupDto existing=groups.get(key);
-            if(existing==null)groups.put(key,new SpecimenGroupDto(test.sampleType(),test.tubeType(),new ArrayList<>(List.of(id))));
-            else existing.testIds().add(id);
+            definitions.putIfAbsent(key,test);
+            groupedTestIds.computeIfAbsent(key,ignored->new ArrayList<>()).add(id);
         }
-        return new ArrayList<>(groups.values());
+        return groupedTestIds.entrySet().stream().map(entry->{
+            TestDefinition test=definitions.get(entry.getKey());
+            return new SpecimenGroup(test.sampleType(),test.tubeType(),entry.getValue());
+        }).toList();
     }
 
     private List<String> findSampleRow(String id){
@@ -206,11 +226,11 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     private List<String> event(String sampleId,String type,String timestamp,String reason,String idempotencyKey,int labelVersion){
         return new ArrayList<>(List.of(UUID.randomUUID().toString(),sampleId,type,timestamp,"",clean(reason),idempotencyKey,Integer.toString(labelVersion)));
     }
-    private SpecimenDto toDto(List<String> row){
-        return new SpecimenDto(row.get(0),row.get(1),row.get(2),row.get(3),row.get(4),row.get(5),
+    private Specimen toDomain(List<String> row){
+        return new Specimen(row.get(0),row.get(1),row.get(2),row.get(3),row.get(4),row.get(5),
                 row.get(6).isBlank()?List.of():List.of(row.get(6).split(",")),row.get(7),row.get(8),row.get(9),row.get(10),
                 row.get(11),row.get(12),row.get(13),row.get(14),readJson(row.get(15),new TypeReference<List<String>>(){}),
-                readJson(row.get(16),new TypeReference<List<SpecimenGroupDto>>(){}),Long.parseLong(row.get(17)));
+                readJson(row.get(16),new TypeReference<List<SpecimenGroup>>(){}),Long.parseLong(row.get(17)),Integer.parseInt(row.get(18)));
     }
     private <T>T readJson(String value,TypeReference<T> type){
         try{return mapper.readValue(value,type);}catch(Exception ex){throw new SpecimenWorkbookException("Unable to parse specimen workbook data.",ex);}

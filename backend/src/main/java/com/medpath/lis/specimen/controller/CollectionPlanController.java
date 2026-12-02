@@ -1,7 +1,7 @@
 package com.medpath.lis.specimen.controller;
 
-import com.medpath.lis.patient.model.ApiEnvelope;
-import com.medpath.lis.specimen.model.CollectionPlanDto;
+import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.specimen.model.dto.CollectionPlanDto;
 import com.medpath.lis.specimen.service.SpecimenService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;

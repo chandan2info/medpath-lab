@@ -1,15 +1,15 @@
 package com.medpath.lis.patient.repository;
 
-import com.medpath.lis.patient.model.CreatePatientRequest;
-import com.medpath.lis.patient.model.PatientDto;
+import com.medpath.lis.patient.domain.model.Patient;
+import com.medpath.lis.patient.domain.model.PatientRegistration;
 import java.util.List;
 import java.util.Optional;
 
-/** Persistence port for patient records. */
+/** Persistence port for patient entities. */
 public interface PatientRepository {
-    PatientDto create(CreatePatientRequest request);
-    PatientDto create(CreatePatientRequest request, String idempotencyKey);
-    List<PatientDto> findAll();
-    Optional<PatientDto> findById(String id);
-    Optional<PatientDto> update(String id, CreatePatientRequest request, long expectedVersion);
+    Patient create(PatientRegistration request);
+    Patient create(PatientRegistration request, String idempotencyKey);
+    List<Patient> findAll();
+    Optional<Patient> findById(String id);
+    Optional<Patient> update(String id, PatientRegistration request, long expectedVersion);
 }

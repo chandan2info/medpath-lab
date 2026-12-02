@@ -1,9 +1,11 @@
 package com.medpath.lis.catalog.repository;
-import com.medpath.lis.catalog.model.TestCatalogDto;
+
+import com.medpath.lis.catalog.domain.model.TestDefinition;
 import java.util.List;
 import java.util.Optional;
-/** Persistence port for the test master. */
+
+/** Persistence port for laboratory test definitions. */
 public interface TestCatalogRepository {
- List<TestCatalogDto> findActive();
- Optional<TestCatalogDto> findById(String id);
+    List<TestDefinition> findActive();
+    Optional<TestDefinition> findById(String id);
 }

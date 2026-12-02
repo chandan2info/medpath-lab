@@ -1,7 +1,7 @@
 package com.medpath.lis.patient.repository.infrastructure.excel;
 
-import com.medpath.lis.patient.model.CreatePatientRequest;
-import com.medpath.lis.patient.model.PatientDto;
+import com.medpath.lis.patient.domain.model.PatientRegistration;
+import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -34,19 +34,16 @@ public class ExcelPatientRepository implements PatientRepository {
         if (Files.exists(workbookPath) || !Files.exists(legacyWorkbookPath)) return;
         try {
             Files.createDirectories(workbookPath.getParent());
-            try {
-                Files.move(legacyWorkbookPath, workbookPath, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(legacyWorkbookPath, workbookPath);
-            }
+            try { Files.move(legacyWorkbookPath, workbookPath, StandardCopyOption.ATOMIC_MOVE); }
+            catch (AtomicMoveNotSupportedException ex) { Files.move(legacyWorkbookPath, workbookPath); }
         } catch (Exception ex) {
             throw new PatientWorkbookException("Unable to migrate the existing patient workbook to the standard data folder.", ex);
         }
     }
 
-    public synchronized PatientDto create(CreatePatientRequest request) { return create(request, UUID.randomUUID().toString()); }
+    public synchronized Patient create(PatientRegistration request) { return create(request, UUID.randomUUID().toString()); }
 
-    public synchronized PatientDto create(CreatePatientRequest request, String idempotencyKey) {
+    public synchronized Patient create(PatientRegistration request, String idempotencyKey) {
         if (idempotencyKey == null || idempotencyKey.isBlank()) throw new IllegalArgumentException("Idempotency-Key is required.");
         List<List<String>> rows = readRows();
         Optional<List<String>> duplicate = rows.stream().filter(row -> row.size() > 13 && row.get(13).equals(idempotencyKey)).findFirst();
@@ -57,53 +54,48 @@ public class ExcelPatientRepository implements PatientRepository {
                     !prior.get(6).equals(clean(request.mobile())) || !prior.get(7).equals(clean(request.email())) ||
                     !prior.get(8).equals(clean(request.bloodGroup())) || !prior.get(9).equals(clean(request.address())))
                 throw new IllegalArgumentException("Idempotency key was reused with different patient details.");
-            return toDto(prior);
+            return toDomain(prior);
         }
-        List<PatientDto> patients = rows.stream().map(this::toDto).toList();
+        List<Patient> patients = rows.stream().map(this::toDomain).toList();
         String mobile = clean(request.mobile());
-        if (!mobile.isBlank() && patients.stream().anyMatch(p -> mobile.equals(p.mobile()))) {
+        if (!mobile.isBlank() && patients.stream().anyMatch(p -> mobile.equals(p.mobile())))
             throw new DuplicatePatientException("A patient with this mobile number already exists.");
-        }
-        int sequence = patients.stream().map(PatientDto::patientCode)
+        int sequence = patients.stream().map(Patient::patientCode)
                 .filter(code -> code != null && code.startsWith("PAT-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM"))))
                 .mapToInt(code -> { try { return Integer.parseInt(code.substring(code.lastIndexOf('-') + 1)); } catch (Exception ex) { return 0; } })
                 .max().orElse(0) + 1;
         String code = "PAT-" + YearMonth.now().format(DateTimeFormatter.ofPattern("yyMM")) + "-" + String.format("%05d", sequence);
-        PatientDto dto = new PatientDto(UUID.randomUUID().toString(), code, clean(request.givenName()),
+        Patient dto = new Patient(UUID.randomUUID().toString(), code, clean(request.givenName()),
                 clean(request.familyName()), clean(request.dateOfBirth()), clean(request.administrativeSex()),
                 mobile, clean(request.email()), clean(request.bloodGroup()), clean(request.address()), 1);
-        List<String> row = new ArrayList<>(List.of(dto.id(), dto.patientCode(), dto.givenName(), dto.familyName(),
+        rows.add(new ArrayList<>(List.of(dto.id(), dto.patientCode(), dto.givenName(), dto.familyName(),
                 dto.dateOfBirth(), dto.administrativeSex(), dto.mobile(), dto.email(), dto.bloodGroup(), dto.address(), "1",
-                java.time.Instant.now().toString(), java.time.Instant.now().toString(), idempotencyKey));
-        rows.add(row);
+                java.time.Instant.now().toString(), java.time.Instant.now().toString(), idempotencyKey)));
         writeRows(rows);
         return dto;
     }
 
-    public synchronized List<PatientDto> findAll() {
-        return readRows().stream().map(this::toDto).toList();
-    }
-
-    public synchronized Optional<PatientDto> findById(String id) {
+    public synchronized List<Patient> findAll() { return readRows().stream().map(this::toDomain).toList(); }
+    public synchronized Optional<Patient> findById(String id) {
         return findAll().stream().filter(p -> p.id().equals(id) || p.patientCode().equalsIgnoreCase(id)).findFirst();
     }
 
-    public synchronized Optional<PatientDto> update(String id, CreatePatientRequest request, long expectedVersion) {
+    public synchronized Optional<Patient> update(String id, PatientRegistration request, long expectedVersion) {
         List<List<String>> rows = readRows();
         for (List<String> row : rows) {
             if (row.get(0).equals(id) || row.get(1).equalsIgnoreCase(id)) {
                 long version = Long.parseLong(row.get(10));
                 if (version != expectedVersion) throw new StalePatientVersionException();
                 String mobile = clean(request.mobile());
-                if (!mobile.isBlank() && rows.stream().anyMatch(other -> other != row && mobile.equals(clean(other.get(6))))) {
+                if (!mobile.isBlank() && rows.stream().anyMatch(other -> other != row && mobile.equals(clean(other.get(6)))))
                     throw new DuplicatePatientException("A patient with this mobile number already exists.");
-                }
                 row.set(2, clean(request.givenName())); row.set(3, clean(request.familyName()));
                 row.set(4, clean(request.dateOfBirth())); row.set(5, clean(request.administrativeSex()));
-                row.set(6, mobile); row.set(7, clean(request.email())); row.set(8, clean(request.bloodGroup())); row.set(9, clean(request.address())); row.set(10, Long.toString(version + 1));
+                row.set(6, mobile); row.set(7, clean(request.email())); row.set(8, clean(request.bloodGroup()));
+                row.set(9, clean(request.address())); row.set(10, Long.toString(version + 1));
                 row.set(12, java.time.Instant.now().toString());
                 writeRows(rows);
-                return Optional.of(toDto(row));
+                return Optional.of(toDomain(row));
             }
         }
         return Optional.empty();
@@ -147,8 +139,8 @@ public class ExcelPatientRepository implements PatientRepository {
         } catch (Exception ex) { throw new PatientWorkbookException("Unable to save patient workbook.", ex); }
     }
 
-    private PatientDto toDto(List<String> r) {
-        return new PatientDto(r.get(0), r.get(1), r.get(2), r.get(3), r.get(4), r.get(5), r.get(6), r.get(7), r.get(8), r.get(9), Long.parseLong(r.get(10)));
+    private Patient toDomain(List<String> r) {
+        return new Patient(r.get(0), r.get(1), r.get(2), r.get(3), r.get(4), r.get(5), r.get(6), r.get(7), r.get(8), r.get(9), Long.parseLong(r.get(10)));
     }
     private String cellText(Cell cell) { return cell == null ? "" : new DataFormatter().formatCellValue(cell).trim(); }
     private String clean(String value) { return value == null ? "" : value.trim(); }

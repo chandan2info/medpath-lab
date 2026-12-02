@@ -1,10 +1,10 @@
 package com.medpath.lis.billing.controller;
 
-import com.medpath.lis.billing.model.CreatePaymentRequest;
-import com.medpath.lis.billing.model.InvoiceDto;
-import com.medpath.lis.billing.model.PaymentDto;
+import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
+import com.medpath.lis.billing.model.dto.InvoiceDto;
+import com.medpath.lis.billing.model.dto.PaymentDto;
 import com.medpath.lis.billing.service.BillingService;
-import com.medpath.lis.patient.model.ApiEnvelope;
+import com.medpath.lis.common.api.ApiEnvelope;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,7 +31,7 @@ public class BillingController {
     @GetMapping("/invoices/{invoiceId}")
     @PreAuthorize("hasAuthority('BILLING_READ')")
     public ApiEnvelope<InvoiceDto> getInvoice(@PathVariable String invoiceId){
-        return ApiEnvelope.of(billing.findInvoice(invoiceId).orElseThrow(BillingService.UnknownInvoiceException::new));
+        return ApiEnvelope.of(billing.findInvoice(invoiceId));
     }
 
     @PostMapping("/invoices/{invoiceId}/payments")
