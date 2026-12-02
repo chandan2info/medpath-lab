@@ -17,8 +17,8 @@ public class OrderServiceImpl implements OrderService {
     @Override public LabOrder updateDraft(String id, OrderPlacement request, long version, String key) {
         return repository.updateDraft(id, request, version, key);
     }
-    @Override public LabOrder changeStatus(String id, String status, long version, String key) {
-        return repository.changeStatus(id, status, version, key);
+    @Override public LabOrder changeStatus(String id, String status, long version, String key, String reason) {
+        return repository.changeStatus(id, status, version, key, reason);
     }
     @Override public boolean deleteDraft(String id, long version) { return repository.deleteDraft(id, version); }
     @Override public Optional<LabOrder> findById(String id) { return repository.findById(id); }
