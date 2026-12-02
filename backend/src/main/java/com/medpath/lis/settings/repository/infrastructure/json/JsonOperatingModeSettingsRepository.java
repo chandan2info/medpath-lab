@@ -1,5 +1,8 @@
 package com.medpath.lis.settings.repository.infrastructure.json;
 
+import com.medpath.lis.common.constants.StorageConstants;
+import com.medpath.lis.settings.constants.SettingsConstants;
+
 import com.medpath.lis.common.exception.UserStorageException;
 import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.settings.domain.model.OperatingModeSettings;
@@ -26,7 +29,7 @@ public class JsonOperatingModeSettingsRepository implements OperatingModeSetting
     @Autowired
     public JsonOperatingModeSettingsRepository(JsonMapper mapper, StorageProperties storage) {
         this.mapper = mapper;
-        this.settingsFile = storage.resolve("System", "settings.json");
+        this.settingsFile = storage.resolve(StorageConstants.SYSTEM_DIRECTORY, SettingsConstants.OPERATING_MODE_FILE_NAME);
         this.cached = readFromDisk();
     }
 
