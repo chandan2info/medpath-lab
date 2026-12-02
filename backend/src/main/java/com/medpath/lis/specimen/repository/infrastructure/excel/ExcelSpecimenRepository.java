@@ -6,7 +6,7 @@ import com.medpath.lis.billing.model.dto.InvoiceDto;
 import com.medpath.lis.billing.repository.BillingRepository;
 import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
-import com.medpath.lis.order.model.dto.OrderDto;
+import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.order.repository.OrderRepository;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
@@ -47,7 +47,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     }
 
     public synchronized CollectionPlanDto collectionPlan(String orderId){
-        OrderDto order=orders.findById(orderId).orElseThrow(UnknownOrderException::new);
+        LabOrder order=orders.findById(orderId).orElseThrow(UnknownOrderException::new);
         List<CollectionRequirementDto> requirements=order.testIds().stream().map(id->{
             TestDefinition test=catalog.findById(id).orElseThrow(()->new UnknownTestException(id));
             return new CollectionRequirementDto(test.id(),test.sampleType(),test.tubeType(),

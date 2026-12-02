@@ -7,7 +7,7 @@ import com.medpath.lis.billing.repository.BillingRepository;
 import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
 import com.medpath.lis.billing.model.dto.InvoiceDto;
 import com.medpath.lis.billing.model.dto.PaymentDto;
-import com.medpath.lis.order.model.dto.OrderDto;
+import com.medpath.lis.order.domain.model.LabOrder;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Value;
@@ -33,7 +33,7 @@ public class ExcelBillingRepository implements BillingRepository {
     }
 
     public synchronized InvoiceDto issueInvoice(String orderId){
-        OrderDto order=orders.findById(orderId).orElseThrow(()->new UnknownOrderException());
+        LabOrder order=orders.findById(orderId).orElseThrow(()->new UnknownOrderException());
         WorkbookData data=readWorkbook();
         Optional<List<String>> existing=data.invoices().stream().filter(row->row.get(2).equals(order.id())).findFirst();
         if(existing.isPresent())return toInvoice(existing.get());
