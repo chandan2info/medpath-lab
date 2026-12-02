@@ -385,7 +385,7 @@ export class SampleCollectionComponent implements OnInit {
           gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
           refDoctor: patient.refDoctor,
           mobile: patient.mobile,
-          visitType: patient.visitType.toLowerCase().replace(/\\s+/g, '-') as 'walk-in' | 'appointment' | 'home-visit',
+          visitType: patient.visitType.toLowerCase().replace(/\s+/g, '-') as 'walk-in' | 'appointment' | 'home-visit',
           fastingStatus: (persisted.fastingStatus || 'unknown') as 'fasting' | 'non-fasting' | 'post-meal' | 'unknown',
           tests: [...(persisted.testIds ?? [])],
           priority: this.flow.priority(),
