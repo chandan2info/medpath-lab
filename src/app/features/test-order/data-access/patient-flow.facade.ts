@@ -46,6 +46,7 @@ export interface OrderDraft {
   testIds: string[];
   priority: Priority;
   subtotal: number;
+  discountPaise: number;
   createdAt: string;
   updatedAt: string;
   visitId: string;
@@ -225,7 +226,7 @@ export class PatientFlowFacade {
     return {
       id: order.id, patient: { ...patient }, patientId: order.patientId,
       visitId: order.visitId, testIds: [...order.testIds], priority: order.priority,
-      subtotal: order.subtotalPaise / 100, createdAt: order.createdAt,
+      subtotal: order.subtotalPaise / 100, discountPaise: order.discountPaise, createdAt: order.createdAt,
       updatedAt: order.createdAt, version: order.version,
     };
   }
@@ -288,7 +289,7 @@ export class PatientFlowFacade {
     this._patient.set({ ...draft.patient });
     this._selected.set(new Set(draft.testIds.filter(testId => !this.allTests.length || this.allTests.some(test => test.id === testId))));
     this._priority.set(draft.priority);
-    this._discountPct.set(draft.subtotal > 0 ? Math.round((draft.subtotal - (draft.subtotal - this.orderTotal())) / draft.subtotal * 100) : 0);
+    this._discountPct.set(draft.subtotal > 0 ? Math.round(draft.discountPaise / (draft.subtotal * 100) * 100) : 0);
     this.activeDraftId.set(draft.id);
     this.persistActiveWorkflow();
     return draft;
@@ -350,7 +351,7 @@ export class PatientFlowFacade {
   }
 
   setPriority(p: Priority): void { this._priority.set(p); this.persistActiveDraft(); this.persistActiveWorkflow(); }
-  setDiscount(pct: number): void { this._discountPct.set(pct); this.persistActiveWorkflow(); }
+  setDiscount(pct: number): void { this._discountPct.set(pct); this.persistActiveDraft(); this.persistActiveWorkflow(); }
   setPayMode(m: PaymentMode): void { this._payMode.set(m); this.persistActiveWorkflow(); }
 
   /** Clear patient-scoped transient state when the operator signs out. */
