@@ -143,24 +143,3 @@
   }
 }
 
-
-/* Patient type is intentionally the only addition to the standard card. */
-.patient-card__type-badge {
-  display: inline-flex;
-  align-items: center;
-  width: fit-content;
-  padding: 3px 8px;
-  border: 1px solid color-mix(in srgb, var(--lis-primary, #1D9E75) 34%, var(--border-color));
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--lis-primary, #1D9E75) 9%, var(--card-bg));
-  color: var(--lis-primary, #1D9E75);
-  font-size: 9px;
-  font-weight: 700;
-  line-height: 1.25;
-  white-space: nowrap;
-}
-.patient-card__type-badge--new {
-  border-color: color-mix(in srgb, var(--color-success, #22A06B) 38%, var(--border-color));
-  background: color-mix(in srgb, var(--color-success, #22A06B) 9%, var(--card-bg));
-  color: var(--color-success, #22A06B);
-}
