@@ -65,7 +65,7 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
           <label class="theme-label" for="test-master-file">Test Master workbook (.xlsx)</label>
           <input id="test-master-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
             (change)="onTestMasterFileSelected($event)" [disabled]="testCatalogUploading()" />
-          <p class="theme-desc">Required worksheets: <strong>Tests</strong> (id, name, category, pricePaise, tatHours, tubeType, sampleType, preparation, active) and optional <strong>Packages</strong> (id, name, testIds, active). In Packages, enter comma-separated test IDs that exist in the active Tests worksheet. Upload validates both catalogues before replacing them.</p>
+          <p class="theme-desc">Required worksheet: <strong>Tests</strong> (id, name, category, pricePaise, tatHours, tubeType, sampleType, preparation, active). Optional package worksheets: <strong>Packages</strong> (id, name, category, description, pricePaise, tatHours, active) and <strong>PackageTests</strong> (packageId, testId, required). Each package mapping must reference an active test ID from Tests. All worksheets are validated before the workbook is replaced.</p>
           @if (testCatalogFileName()) { <span class="theme-desc">Selected: {{ testCatalogFileName() }}</span> }
           <div class="mode-switch-control">
             <button type="button" class="mode-confirm-submit" [disabled]="!testCatalogFile() || testCatalogUploading()" (click)="uploadTestMaster()">
