@@ -26,6 +26,77 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
         this.catalog = catalog;
     }
 
+    /** Imports the Packages worksheet from the uploaded Test Master workbook. */
+    public synchronized int replaceFromUpload(InputStream upload) {
+        Objects.requireNonNull(upload, "upload");
+        Path parent = workbookPath.getParent();
+        Path temporary = null;
+        try {
+            Files.createDirectories(parent);
+            Set<String> activeTestIds = new HashSet<>();
+            catalog.findActive().forEach(test -> activeTestIds.add(test.id().toUpperCase(Locale.ROOT)));
+            try (Workbook workbook = new XSSFWorkbook(upload)) {
+                Sheet sheet = workbook.getSheet(SHEET_NAME);
+                if (sheet == null) {
+                    // A missing Packages sheet explicitly clears optional packages.
+                    try (Workbook empty = new XSSFWorkbook()) {
+                        Sheet emptySheet = empty.createSheet(SHEET_NAME);
+                        Row header = emptySheet.createRow(0);
+                        for (int i = 0; i < HEADERS.length; i++) header.createCell(i).setCellValue(HEADERS[i]);
+                        temporary = Files.createTempFile(parent, "Test_Packages-", ".xlsx");
+                        try (var out = Files.newOutputStream(temporary)) { empty.write(out); }
+                    }
+                } else {
+                    DataFormatter formatter = new DataFormatter();
+                    Row header = sheet.getRow(0);
+                    if (header == null) throw new IllegalArgumentException("Packages header row is missing.");
+                    String[] expected = {"id", "name", "testIds", "active"};
+                    for (int i = 0; i < expected.length; i++) {
+                        String actual = formatter.formatCellValue(header.getCell(i)).trim();
+                        if (!expected[i].equalsIgnoreCase(actual)) {
+                            throw new IllegalArgumentException("Packages column " + (i + 1) + " must be '" + expected[i] + "'.");
+                        }
+                    }
+                    Set<String> packageIds = new HashSet<>();
+                    for (int rowIndex = 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+                        Row row = sheet.getRow(rowIndex);
+                        if (row == null) continue;
+                        String id = formatter.formatCellValue(row.getCell(0)).trim();
+                        String name = formatter.formatCellValue(row.getCell(1)).trim();
+                        String testIdsText = formatter.formatCellValue(row.getCell(2)).trim();
+                        String active = formatter.formatCellValue(row.getCell(3)).trim();
+                        if (id.isBlank() && name.isBlank() && testIdsText.isBlank() && active.isBlank()) continue;
+                        if (id.isBlank() || name.isBlank() || testIdsText.isBlank())
+                            throw new IllegalArgumentException("Package row " + (rowIndex + 1) + " requires id, name and testIds.");
+                        if (!active.equalsIgnoreCase("true") && !active.equalsIgnoreCase("false"))
+                            throw new IllegalArgumentException("Package row " + (rowIndex + 1) + ": active must be true or false.");
+                        if (!packageIds.add(id.toUpperCase(Locale.ROOT)))
+                            throw new IllegalArgumentException("Duplicate package ID '" + id + "'.");
+                        List<String> testIds = Arrays.stream(testIdsText.split(","))
+                                .map(String::trim).filter(value -> !value.isBlank()).distinct().toList();
+                        if (testIds.isEmpty()) throw new IllegalArgumentException("Package '" + id + "' must contain at least one test.");
+                        for (String testId : testIds) {
+                            if (!activeTestIds.contains(testId.toUpperCase(Locale.ROOT)))
+                                throw new IllegalArgumentException("Package '" + id + "' references unknown or inactive test '" + testId + "'.");
+                        }
+                    }
+                    temporary = Files.createTempFile(parent, "Test_Packages-", ".xlsx");
+                    try (var out = Files.newOutputStream(temporary, StandardOpenOption.TRUNCATE_EXISTING)) { workbook.write(out); }
+                }
+            }
+            try { Files.move(temporary, workbookPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
+            catch (AtomicMoveNotSupportedException ignored) { Files.move(temporary, workbookPath, StandardCopyOption.REPLACE_EXISTING); }
+            return findActive().size();
+        } catch (IllegalArgumentException error) { throw error; }
+        catch (Exception error) {
+            throw new ExcelTestCatalogRepository.TestCatalogWorkbookException("Unable to import test package workbook.", error);
+        } finally {
+            if (temporary != null) try { Files.deleteIfExists(temporary); } catch (Exception ignored) { }
+        }
+    }
+
+    public synchronized boolean isConfigured() { return Files.isRegularFile(workbookPath); }
+
     @Override
     public synchronized List<TestPackageDefinition> findActive() {
         // Packages are optional in Phase 1. A missing package master means
