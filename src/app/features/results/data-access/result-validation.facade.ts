@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Observable, forkJoin, map, tap, finalize } from 'rxjs';
-import { MockLabOrder, MockLabSample, MockReport, MockResultRecord, MockSampleStatus, MockVisit } from '../../../features/workflow/data-access/lab-workflow.facade';
+import { ValidationOrder, ValidationSample, ValidationReport, ValidationResultRecord, ValidationSampleStatus, ValidationVisit } from './result-validation.models';
 import { ResultsApiService, ResultSetDto } from './results-api.service';
 import { SpecimenApiService, SpecimenDto } from '../../specimens/data-access/specimen-api.service';
 import { ReportsApiService, ReportDto } from '../../reports/data-access/reports-api.service';
@@ -11,14 +11,14 @@ export class ResultValidationFacade {
   private readonly resultsApi = inject(ResultsApiService);
   private readonly specimensApi = inject(SpecimenApiService);
   private readonly reportsApi = inject(ReportsApiService);
-  private readonly _results = signal<MockResultRecord[]>([]);
-  private readonly _samples = signal<MockLabSample[]>([]);
-  private readonly _reports = signal<MockReport[]>([]);
+  private readonly _results = signal<ValidationResultRecord[]>([]);
+  private readonly _samples = signal<ValidationSample[]>([]);
+  private readonly _reports = signal<ValidationReport[]>([]);
   readonly loading = signal(false);
   readonly error = signal('');
 
-  readonly visits = computed<MockVisit[]>(() => []);
-  readonly orders = computed<MockLabOrder[]>(() => []);
+  readonly visits = computed<ValidationVisit[]>(() => []);
+  readonly orders = computed<ValidationOrder[]>(() => []);
   readonly samples = this._samples.asReadonly();
   readonly results = this._results.asReadonly();
   readonly reports = this._reports.asReadonly();
@@ -48,7 +48,7 @@ export class ResultValidationFacade {
     );
   }
 
-  approve(sampleId: string, _reviewer: string, note = ''): Observable<MockResultRecord> {
+  approve(sampleId: string, _reviewer: string, note = ''): Observable<ValidationResultRecord> {
     const result = this.findBySample(sampleId);
     return this.resultsApi.decide(result.id, 'approve', note, result.version ?? 0).pipe(
       map(response => this.toResult(response.data)),
@@ -57,7 +57,7 @@ export class ResultValidationFacade {
     );
   }
 
-  returnForCorrection(sampleId: string, _reviewer: string, note: string): Observable<MockResultRecord> {
+  returnForCorrection(sampleId: string, _reviewer: string, note: string): Observable<ValidationResultRecord> {
     const result = this.findBySample(sampleId);
     return this.resultsApi.decide(result.id, 'return', note, result.version ?? 0).pipe(
       map(response => this.toResult(response.data)),
@@ -66,7 +66,7 @@ export class ResultValidationFacade {
     );
   }
 
-  generateReport(sampleId: string): Observable<MockReport> {
+  generateReport(sampleId: string): Observable<ValidationReport> {
     const result = this.findBySample(sampleId);
     if (result.status !== 'validated') {
       throw new Error('Only approved results can be used to generate a report.');
@@ -77,20 +77,20 @@ export class ResultValidationFacade {
     );
   }
 
-  private findBySample(sampleId: string): MockResultRecord {
+  private findBySample(sampleId: string): ValidationResultRecord {
     const result = this._results().find(item => item.sampleId === sampleId);
     if (!result) throw new Error('No saved result set was found for this specimen.');
     return result;
   }
 
-  private replaceResult(result: MockResultRecord): void {
+  private replaceResult(result: ValidationResultRecord): void {
     this._results.update(items => [result, ...items.filter(item => item.id !== result.id)]);
   }
 
-  private toResult(dto: ResultSetDto): MockResultRecord {
+  private toResult(dto: ResultSetDto): ValidationResultRecord {
     const values: Record<string, string> = {};
     const parameterLabels: Record<string, string> = {};
-    const parameterDetails: NonNullable<MockResultRecord['parameterDetails']> = {};
+    const parameterDetails: NonNullable<ValidationResultRecord['parameterDetails']> = {};
     for (const item of dto.values ?? []) {
       const key = item.analyteId;
       values[key] = item.valueKind === 'numeric' ? String(item.valueNumeric ?? '')
@@ -107,7 +107,7 @@ export class ResultValidationFacade {
         method: '',
       };
     }
-    const status: MockResultRecord['status'] = dto.status === 'submitted' ? 'awaiting-validation'
+    const status: ValidationResultRecord['status'] = dto.status === 'submitted' ? 'awaiting-validation'
       : dto.status === 'approved' ? 'validated'
       : dto.status === 'returned' ? 'rejected' : 'draft';
     return {
@@ -117,16 +117,16 @@ export class ResultValidationFacade {
     };
   }
 
-  private toSample(dto: SpecimenDto): MockLabSample {
-    const status: MockSampleStatus = dto.status === 'results_entered' ? 'results-entered'
+  private toSample(dto: SpecimenDto): ValidationSample {
+    const status: ValidationSampleStatus = dto.status === 'results_entered' ? 'results-entered'
       : dto.status === 'awaiting_validation' ? 'awaiting-validation'
-      : dto.status as MockSampleStatus;
+      : dto.status as ValidationSampleStatus;
     return {
       id: dto.id, orderId: dto.orderId, visitId: '', patientId: dto.patientId ?? '',
       patientName: dto.patientName ?? 'Unknown patient', testIds: dto.testIds ?? [],
       priority: dto.priority ?? 'routine', status, collectedAt: dto.collectedAt ?? '',
       statusChangedAt: dto.statusChangedAt, collector: dto.collector ?? '',
-      fastingStatus: dto.fastingStatus as MockLabSample['fastingStatus'],
+      fastingStatus: dto.fastingStatus as ValidationSample['fastingStatus'],
       checklist: dto.checklist ?? [], notes: dto.notes ?? '',
       specimenGroups: (dto.specimenGroups ?? []).map(group => ({
         tubeType: group.containerType, sampleType: group.specimenType, testIds: group.testIds,
@@ -134,7 +134,7 @@ export class ResultValidationFacade {
     };
   }
 
-  private toReport(dto: ReportDto, sampleByResult: Map<string, string>): MockReport {
+  private toReport(dto: ReportDto, sampleByResult: Map<string, string>): ValidationReport {
     return {
       id: dto.id, sampleId: sampleByResult.get(dto.resultSetId) ?? '',
       resultId: dto.resultSetId,
