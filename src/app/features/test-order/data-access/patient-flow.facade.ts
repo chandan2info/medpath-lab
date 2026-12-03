@@ -80,7 +80,7 @@ export interface KnownPatientRecord {
   registeredLabel: string;
 }
 
-const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
+const LEGACY_ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
 
 @Injectable({ providedIn: 'root' })
 export class PatientFlowFacade {
@@ -101,7 +101,7 @@ export class PatientFlowFacade {
       localStorage.removeItem('medpath.patient-directory.v1');
       localStorage.removeItem('medpath.patient-directory.demo.v2');
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
-    try { sessionStorage.removeItem(ACTIVE_FLOW_KEY); }
+    try { sessionStorage.removeItem(LEGACY_ACTIVE_FLOW_KEY); }
     catch { /* Remove legacy patient snapshots when storage is available. */ }
     // Active patient details remain in memory only. Reload recovery comes from backend records, not browser storage.
   }
@@ -390,7 +390,7 @@ export class PatientFlowFacade {
     this.activeDraftId.set(null);
     try {
       localStorage.removeItem('medpath.active-patient-flow.v1');
-      sessionStorage.removeItem(ACTIVE_FLOW_KEY);
+      sessionStorage.removeItem(LEGACY_ACTIVE_FLOW_KEY);
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
   }
 
