@@ -82,8 +82,7 @@ export class AnalyticsComponent {
   protected readonly trendSeries = computed<ApexAxisChartSeries>(() => {
     const t = this.data.trend();
     return [
-      { name: 'Revenue (₹)', data: t.map(p => p.revenue) },
-      { name: 'Samples',     data: t.map(p => p.volume) },
+      { name: 'Samples collected', data: t.map(p => p.volume) },
     ];
   });
 
@@ -99,7 +98,7 @@ export class AnalyticsComponent {
     zoom: { enabled: false },
     animations: { speed: 350 },
   };
-  protected readonly trendStroke: ApexStroke = { curve: 'smooth', width: [2.5, 2.5] };
+  protected readonly trendStroke: ApexStroke = { curve: 'smooth', width: 2.5 };
   protected readonly trendFill: ApexFill = {
     type: 'gradient',
     gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02, stops: [0, 90, 100] },
