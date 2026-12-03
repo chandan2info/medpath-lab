@@ -3,8 +3,8 @@ package com.medpath.lis.catalog.controller;
 import com.medpath.lis.catalog.domain.model.TestPackageDefinition;
 import com.medpath.lis.catalog.model.dto.TestPackageDto;
 import com.medpath.lis.catalog.service.TestPackageService;
-import com.medpath.lis.common.api.ApiEnvelope;
-import com.medpath.lis.common.api.PageResponse;
+import com.medpath.lis.common.response.ApiEnvelope;
+import com.medpath.lis.common.response.PageResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
