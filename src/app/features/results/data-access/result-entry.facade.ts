@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, map, switchMap, tap, throwError } from 'rxjs';
-import { ResultsApiService, ResultSetDto, ResultValueDto } from './results-api.service';
+import { ResultsApiService, ResultSetDto, ResultValueDto, CriticalNotificationDto } from './results-api.service';
 import { LabTest, ResultFlag, Sample } from '../../../shared/models/lis.models';
 
 export type TestStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
@@ -203,10 +203,20 @@ export class ResultEntryFacade {
     return this.api.valueHistory(valueId);
   }
 
-  recordNotification(_record: ResultEntryRecord, _notification: {
+  recordNotification(record: ResultEntryRecord, notification: {
     parameterId: string; parameterName: string; value: string; unit: string; recipient: string; channel: string;
-  }): Observable<ResultEntryRecord> {
-    return throwError(() => new Error('Critical-result notification delivery is not connected yet.'));
+  }): Observable<CriticalNotificationDto> {
+    if (!record.resultSetId) return throwError(() => new Error('Save the result draft before recording a critical notification.'));
+    if (notification.channel !== 'phone') return throwError(() => new Error('Only manually confirmed phone notifications are supported.'));
+    return this.saveDraft(record).pipe(
+      switchMap(saved => {
+        if (!saved.resultSetId) return throwError(() => new Error('The result draft was not saved.'));
+        const note = notification.parameterName + ': ' + notification.value + (notification.unit ? ' ' + notification.unit : '');
+        return this.api.confirmCriticalNotification(saved.resultSetId, notification.recipient, note, true).pipe(
+          map(response => response.data),
+        );
+      }),
+    );
   }
 
   private indexRecord(dto: ResultSetDto): ResultEntryRecord {
