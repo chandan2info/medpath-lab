@@ -1,6 +1,6 @@
 package com.medpath.lis.specimen.controller;
 
-import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.common.response.ApiEnvelope;
 import com.medpath.lis.specimen.model.dto.CollectionPlanDto;
 import com.medpath.lis.specimen.model.dto.CollectionRequirementDto;
 import com.medpath.lis.specimen.service.SpecimenService;
