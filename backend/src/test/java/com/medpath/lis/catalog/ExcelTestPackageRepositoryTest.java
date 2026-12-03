@@ -63,13 +63,11 @@ class ExcelTestPackageRepositoryTest {
     }
 
     @Test
-    void rejectsMissingPackageMasterInsteadOfSeedingDemoPackages() throws Exception {
+    void treatsMissingPackageMasterAsNoConfiguredPackages() throws Exception {
         var catalog = configuredCatalog();
         var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()), catalog);
 
-        var error = assertThrows(ExcelTestCatalogRepository.TestCatalogWorkbookException.class, packages::findActive);
-
-        assertTrue(error.getMessage().contains("Test package workbook is missing"));
+        assertTrue(packages.findActive().isEmpty());
         assertFalse(tempDirectory.resolve("Configuration/Test_Packages.xlsx").toFile().exists());
     }
 
