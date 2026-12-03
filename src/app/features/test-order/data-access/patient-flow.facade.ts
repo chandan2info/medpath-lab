@@ -97,8 +97,8 @@ export class PatientFlowFacade {
     this.loadCatalogue();
     this.loadTestPackages();
     this.loadOrderUsage();
-    // Discard the unsafe legacy cross-session state, then restore only the
-    // tab-scoped workflow created by an explicit registration/selection.
+    // Discard legacy browser snapshots. Patient context starts empty and is
+    // populated only by an explicit backend-confirmed registration/selection.
     try {
       localStorage.removeItem('medpath.active-patient-flow.v1');
       localStorage.removeItem('medpath.patient-directory.v1');
