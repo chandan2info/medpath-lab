@@ -114,7 +114,7 @@ public class DashboardController {
                 .sorted().reduce((left, right) -> left + ", " + right).orElse("critical analyte");
         return List.of(new AlertDto(result.id(), "critical_result", "critical",
                 "Critical result requires attention: " + analytes,
-                result.updatedAt(), result.id()));
+                result.updatedAt(), result.id(), "open"));
     }
 
     private int parseCursor(String cursor) {
