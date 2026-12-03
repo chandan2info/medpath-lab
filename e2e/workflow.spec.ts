@@ -40,6 +40,8 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
     await expect(page.locator('.patient-card')).toHaveCount(0);
     await expect(page.getByText('PAT-STALE-001')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => localStorage.getItem('medpath.active-patient-flow.v1'))).toBeNull();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('medpath.patient-directory.v1'))).toBeNull();
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('medpath.active-patient-flow.v2'))).toBeNull();
   }
 });
 
