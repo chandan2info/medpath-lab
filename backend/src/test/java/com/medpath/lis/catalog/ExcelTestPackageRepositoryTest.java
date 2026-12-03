@@ -68,7 +68,7 @@ class ExcelTestPackageRepositoryTest {
         var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()));
 
         assertTrue(packages.findActive().isEmpty());
-        assertFalse(tempDirectory.resolve("Configuration/Test_Master.xlsx").toFile().exists());
+        assertFalse(tempDirectory.resolve("Configuration/Test_Packages.xlsx").toFile().exists());
     }
 
     @Test
@@ -80,7 +80,7 @@ class ExcelTestPackageRepositoryTest {
             {"PKG-OLD", "Legacy Package", "OLD", "true"},
             {"PKG-OFF", "Disabled Package", "CBC", "false"}
         });
-        var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()), catalog);
+        var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()));
 
         var active = packages.findActive();
 
