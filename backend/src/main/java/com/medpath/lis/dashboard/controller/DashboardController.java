@@ -2,6 +2,8 @@ package com.medpath.lis.dashboard.controller;
 
 import com.medpath.lis.common.response.ApiEnvelope;
 import com.medpath.lis.common.response.PageResponse;
+import com.medpath.lis.dashboard.domain.model.DashboardAlert;
+import com.medpath.lis.dashboard.repository.DashboardAlertRepository;
 import com.medpath.lis.report.constants.ReportConstants;
 import com.medpath.lis.report.service.ReportService;
 import com.medpath.lis.result.domain.model.LabResultSet;
@@ -12,6 +14,10 @@ import com.medpath.lis.specimen.domain.model.SpecimenStatus;
 import com.medpath.lis.specimen.service.SpecimenService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -19,6 +25,8 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.time.Instant;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -26,11 +34,14 @@ public class DashboardController {
     private final SpecimenService specimens;
     private final ResultService results;
     private final ReportService reports;
+    private final DashboardAlertRepository alertRepository;
 
-    public DashboardController(SpecimenService specimens, ResultService results, ReportService reports) {
+    public DashboardController(SpecimenService specimens, ResultService results, ReportService reports,
+            DashboardAlertRepository alertRepository) {
         this.specimens = specimens;
         this.results = results;
         this.reports = reports;
+        this.alertRepository = alertRepository;
     }
 
     @GetMapping("/worklists/summary")
@@ -56,15 +67,41 @@ public class DashboardController {
             throw new IllegalArgumentException("Alert limit must be between 1 and 100.");
         }
         int offset = parseCursor(cursor);
-        List<AlertDto> all = results.list().stream()
+        List<AlertDto> current = results.list().stream()
                 .flatMap(result -> criticalAlerts(result).stream())
-                .sorted(Comparator.comparing(AlertDto::createdAt,
-                        Comparator.nullsLast(Comparator.reverseOrder())))
                 .toList();
+        for (AlertDto alert : current) {
+            alertRepository.save(new DashboardAlert(alert.id(), alert.type(), alert.severity(), alert.title(),
+                    alert.createdAt(), alert.resourceId(), "open", "", "", "", ""));
+        }
+        List<AlertDto> all = alertRepository.findAll().stream()
+                .sorted(Comparator.comparing(DashboardAlert::createdAt,
+                        Comparator.nullsLast(Comparator.reverseOrder())))
+                .map(this::toDto).toList();
         int from = Math.min(offset, all.size());
         int to = Math.min(from + limit, all.size());
         String nextCursor = to < all.size() ? Integer.toString(to) : "";
         return ApiEnvelope.of(new PageResponse<>(all.subList(from, to), nextCursor));
+    }
+
+    @PostMapping("/alerts/{alertId}/acknowledgements")
+    @PreAuthorize("hasAuthority('RESULT_ENTER')")
+    public ApiEnvelope<AlertDto> acknowledgeAlert(
+            @PathVariable String alertId,
+            @RequestBody(required = false) AcknowledgeAlertRequest request,
+            @RequestHeader("Idempotency-Key") String idempotencyKey) {
+        if (idempotencyKey == null || idempotencyKey.isBlank()) {
+            throw new IllegalArgumentException("Idempotency-Key is required.");
+        }
+        String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+        DashboardAlert updated = alertRepository.acknowledge(alertId, Instant.now().toString(), actor,
+                request == null ? "" : request.note(), idempotencyKey);
+        return ApiEnvelope.of(toDto(updated));
+    }
+
+    private AlertDto toDto(DashboardAlert alert) {
+        return new AlertDto(alert.id(), alert.type(), alert.severity(), alert.title(), alert.createdAt(),
+                alert.resourceId(), alert.status());
     }
 
     private List<AlertDto> criticalAlerts(LabResultSet result) {
@@ -92,5 +129,6 @@ public class DashboardController {
     }
 
     public record DashboardSummary(long pendingSpecimens, int resultsAwaitingReview, int reportsReady) {}
-    public record AlertDto(String id, String type, String severity, String title, String createdAt, String resourceId) {}
+    public record AlertDto(String id, String type, String severity, String title, String createdAt, String resourceId, String status) {}
+    public record AcknowledgeAlertRequest(String note) {}
 }
