@@ -3,6 +3,7 @@ import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
+import { finalize } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BillingApiService, InvoiceDto } from '../billing/data-access/billing-api.service';
 import { OrderApiService } from '../test-order/data-access/order-api.service';
@@ -222,12 +223,11 @@ export class BillingDashboardComponent implements OnInit {
     this.savingPayment.set(true);
     this.billingApi.recordPayment(row.invoice.backendId, {
       amountPaise: Math.round(amount * 100), method: this.paymentMode(),
-    }, this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    }, this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.savingPayment.set(false))).subscribe({
       next: () => {
         this.selectedRow.set(null); this.feedback.set('Payment recorded in the local Excel ledger.'); this.refresh();
       },
       error: error => this.feedback.set(this.apiErrors.normalize(error).message),
-      complete: () => this.savingPayment.set(false),
     });
   }
 
@@ -244,12 +244,11 @@ export class BillingDashboardComponent implements OnInit {
     if (!row || this.savingAction()) return;
     this.savingAction.set(true);
     this.billingApi.voidInvoice(row.invoice.backendId, 'Unpaid invoice voided by operator', row.invoice.version,
-      this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.savingAction.set(false))).subscribe({
       next: () => {
         this.pendingDelete.set(null); this.feedback.set('Invoice ' + row.invoice.id + ' was voided. The order and lab records were retained.'); this.refresh();
       },
       error: error => this.feedback.set(this.apiErrors.normalize(error).message),
-      complete: () => this.savingAction.set(false),
     });
   }
 
@@ -258,10 +257,9 @@ export class BillingDashboardComponent implements OnInit {
     this.savingAction.set(true);
     forkJoin(row.reportIds.map((id, index) =>
       this.reportsApi.recordDelivery(id, row.reportVersions[index] ?? 1, 'print', 'Counter handover', this.idempotency.create())
-    )).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    )).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.savingAction.set(false))).subscribe({
       next: () => { this.feedback.set('Report handover recorded in the local report register.'); this.refresh(); },
       error: error => this.feedback.set(this.apiErrors.normalize(error).message),
-      complete: () => this.savingAction.set(false),
     });
   }
 
