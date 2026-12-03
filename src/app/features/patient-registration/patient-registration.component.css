@@ -2179,3 +2179,42 @@
     margin-left: auto;
   }
 }
+
+
+/* Context-aware heading for the two distinct clinical-entry paths. */
+.registration-flow-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+.registration-flow-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--lis-primary, var(--primary)) 35%, var(--border-color));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lis-primary, var(--primary)) 12%, var(--bg-surface));
+  color: var(--lis-primary-mid, var(--primary-light));
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.registration-flow-badge--new {
+  border-color: color-mix(in srgb, var(--color-success, #22a06b) 35%, var(--border-color));
+  background: color-mix(in srgb, var(--color-success, #22a06b) 10%, var(--bg-surface));
+  color: var(--color-success, #22a06b);
+}
+.registration-flow-badge--profile {
+  margin-top: 5px;
+}
+@media (max-width: 520px) {
+  .registration-flow-title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
