@@ -12,6 +12,7 @@ describe('UserSessionService backend authentication', () => {
   let tokenStore: AuthTokenService;
 
   beforeEach(() => {
+    localStorage.clear();
     sessionStorage.clear();
     TestBed.configureTestingModule({ providers: [provideHttpClient(withInterceptors([bearerTokenInterceptor])), provideHttpClientTesting(), provideRouter([])] });
     http = TestBed.inject(HttpTestingController);
@@ -21,6 +22,7 @@ describe('UserSessionService backend authentication', () => {
 
   afterEach(() => {
     http.verify();
+    localStorage.clear();
     sessionStorage.clear();
     TestBed.resetTestingModule();
   });
@@ -48,6 +50,21 @@ describe('UserSessionService backend authentication', () => {
     expect(session.hasPermission('SETTINGS_MANAGE')).toBeTrue();
     expect(session.hasPermission('PATIENT_REGISTER')).toBeFalse();
     expect(tokenStore.get()).toBe('short-lived-token');
+  });
+
+
+  it('restores an existing access token and profile after application reload', async () => {
+    tokenStore.set('persisted-token');
+    const restoring = session.ensureSession();
+    const profileRequest = http.expectOne('/api/v1/auth/me');
+    expect(profileRequest.request.headers.get('Authorization')).toBe('Bearer persisted-token');
+    profileRequest.flush({
+      userId: 'u-1', username: 'admin', displayName: 'Lab Admin',
+      role: 'ADMINISTRATOR', permissions: ['SETTINGS_MANAGE'],
+    });
+    await expectAsync(restoring).toBeResolvedTo(true);
+    expect(session.isLoggedIn()).toBeTrue();
+    expect(session.profile()?.role).toBe('ADMINISTRATOR');
   });
 
   it('does not create a session when the backend rejects the credentials', async () => {
