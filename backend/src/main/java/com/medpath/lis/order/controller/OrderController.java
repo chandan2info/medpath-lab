@@ -1,7 +1,7 @@
 package com.medpath.lis.order.controller;
 
-import com.medpath.lis.common.api.ApiEnvelope;
-import com.medpath.lis.common.api.PageResponse;
+import com.medpath.lis.common.response.ApiEnvelope;
+import com.medpath.lis.common.response.PageResponse;
 import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.order.domain.model.OrderPlacement;
 import com.medpath.lis.order.model.dto.CancelOrderRequest;
