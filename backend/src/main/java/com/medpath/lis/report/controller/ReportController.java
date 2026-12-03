@@ -1,7 +1,7 @@
 package com.medpath.lis.report.controller;
 
-import com.medpath.lis.common.api.ApiEnvelope;
-import com.medpath.lis.common.api.PageResponse;
+import com.medpath.lis.common.response.ApiEnvelope;
+import com.medpath.lis.common.response.PageResponse;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.service.PatientService;
 import com.medpath.lis.report.domain.model.LabReport;
