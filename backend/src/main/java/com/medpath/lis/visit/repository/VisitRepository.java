@@ -10,5 +10,6 @@ public interface VisitRepository {
     Visit create(VisitRegistration request);
     Visit create(VisitRegistration request, String idempotencyKey);
     List<Visit> findByPatientId(String patientId);
+    List<Visit> findAll();
     Optional<Visit> findById(String id);
 }
