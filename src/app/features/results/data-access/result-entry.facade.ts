@@ -47,7 +47,7 @@ const PARAMETER_TEMPLATES: Record<string, Array<Omit<ResultParameterDraft, 'valu
   HBA: [{id:'hba-0',name:'HbA1c',method:'Not configured',unit:'%',range:'Not configured'},{id:'hba-1',name:'Estimated average glucose',method:'Not configured',unit:'mg/dL',range:'Not configured',isCalculated:true}],
   GLU: [{id:'glu-0',name:'Blood glucose',method:'Not configured',unit:'mg/dL',range:'Not configured'}],
   ESR: [{id:'esr-0',name:'Erythrocyte sedimentation rate',method:'Not configured',unit:'mm/hr',range:'Not configured'}],
-  LIP: ['Total cholesterol','Triglycerides','HDL cholesterol','LDL cholesterol','VLDL cholesterol','Total cholesterol / HDL ratio'].map((name,i)=>({id:'lip-'+i,name,method:i===5?'Calculated':'Enzymatic',unit:i===5?'ratio':'mg/dL',range:'Not configured',isCalculated:i===5})),
+  LIP: ['Total cholesterol','Triglycerides','HDL cholesterol','LDL cholesterol','VLDL cholesterol','Total cholesterol / HDL ratio'].map((name,i)=>({id:'lip-'+i,name,method:'Not configured',unit:i===5?'ratio':'mg/dL',range:'Not configured',isCalculated:i===5})),
   TSH: [{id:'tsh-0',name:'Thyroid stimulating hormone (TSH)',method:'Not configured',unit:'µIU/mL',range:'Not configured'}],
   FT3: [{id:'ft3-0',name:'Free T3',method:'Not configured',unit:'pg/mL',range:'Not configured'},{id:'ft3-1',name:'Free T4',method:'Not configured',unit:'ng/dL',range:'Not configured'},{id:'ft3-2',name:'TSH',method:'Not configured',unit:'µIU/mL',range:'Not configured'}],
   VTD: [{id:'vtd-0',name:'25-OH Vitamin D',method:'Not configured',unit:'ng/mL',range:'Not configured'}],
@@ -98,7 +98,6 @@ export function flagFromValue(value:string,range:string,criticalLow?:number,crit
   if(numeric>bounds[1]) return 'high';
   return 'normal';
 }
-  range.toLowerCase().includes('not configured') ? 'unavailable' : flagFromValue(value,range,criticalLow,criticalHigh);
 /** Build blank analyte entry rows only. No demo values, flags, ranges, or previous results are supplied. */
 export const createResultTemplates = (testIds: string[], catalogue: LabTest[]): OrderedTestDraft[] => {
   const aliases: Record<string, string> = {
