@@ -95,7 +95,7 @@ class ExcelTestPackageRepositoryTest {
     void rejectsPackageRowsWithoutTests() throws Exception {
         var catalog = configuredCatalog();
         createPackageWorkbook(new String[][] {{"PKG-EMPTY", "Empty Package", "", "true"}});
-        var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()), catalog);
+        var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()));
 
         assertThrows(ExcelTestCatalogRepository.TestCatalogWorkbookException.class, packages::findActive);
     }
