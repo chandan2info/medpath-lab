@@ -537,3 +537,10 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - Added unit coverage for token persistence, legacy-token migration, token clearing and profile restoration. Added E2E assertions for reload persistence, clean-session patient isolation, backend CBC catalogue loading and administrator Settings visibility.
 - The clean-install E2E workflow creates isolated test-only Excel master workbooks before starting the backend. These fixtures are CI-only and do not seed production lab data.
 - Verification: Frontend CI passed on commit `4b02304ddbda66dbf35d5c775b050870da90311e` (browser-storage audit and Angular build). Clean-install E2E is still running; do not report it as passed until the workflow completes.
+
+## 2026-12-03 — Home existing-patient selection fix
+
+- Fixed Home dashboard patient selection: selecting an existing patient now creates a new visit through the backend `POST /api/v1/visits` before entering Test Order.
+- The visit response ID is passed into `PatientFlowFacade.registerPatient`; this is required because the order workflow must be scoped to a backend-confirmed visit.
+- Previously Home called `registerPatient` with only the patient ID. The facade requires a persisted visit ID and threw synchronously, so the Select action appeared unresponsive and navigation never happened.
+- Added a per-patient in-progress state to prevent duplicate clicks and visible API error feedback if visit creation fails. No local/demo visit fallback is used.
