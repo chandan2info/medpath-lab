@@ -7,7 +7,6 @@ import { finalize } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BillingApiService, InvoiceDto } from '../billing/data-access/billing-api.service';
 import { OrderApiService } from '../test-order/data-access/order-api.service';
-import { VisitApiService } from '../patient-registration/data-access/visit-api.service';
 import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
 import { ReportsApiService } from '../reports/data-access/reports-api.service';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
@@ -57,7 +56,6 @@ interface BillingRow {
 export class BillingDashboardComponent implements OnInit {
   private readonly billingApi = inject(BillingApiService);
   private readonly orderApi = inject(OrderApiService);
-  private readonly visitApi = inject(VisitApiService);
   private readonly specimenApi = inject(SpecimenApiService);
   private readonly reportsApi = inject(ReportsApiService);
   private readonly flow = inject(PatientFlowFacade);
@@ -90,7 +88,6 @@ export class BillingDashboardComponent implements OnInit {
     forkJoin({
       invoices: this.billingApi.invoices(undefined, 100),
       orders: this.orderApi.placed(),
-      visits: this.visitApi.all(),
       samples: this.specimenApi.queue({ limit: 100 }),
       reports: this.reportsApi.list({ limit: 100 }),
     }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
