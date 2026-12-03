@@ -23,4 +23,5 @@ public class OrderServiceImpl implements OrderService {
     @Override public boolean deleteDraft(String id, long version) { return repository.deleteDraft(id, version); }
     @Override public Optional<LabOrder> findById(String id) { return repository.findById(id); }
     @Override public List<LabOrder> findByVisitId(String visitId) { return repository.findByVisitId(visitId); }
+    @Override public List<LabOrder> findAllPlaced() { return repository.findAllPlaced(); }
 }
