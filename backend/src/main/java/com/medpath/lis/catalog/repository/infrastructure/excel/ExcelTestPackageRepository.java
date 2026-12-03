@@ -39,7 +39,7 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
             Map<String, List<String>> mappings = readPackageTests(workbook, packages, activeTests);
             return (int) packages.values().stream()
                     .filter(PackageRow::active)
-                    .filter(pkg -> mappings.containsKey(pkg.id()))
+                    .filter(pkg -> mappings.containsKey(normalize(pkg.id())))
                     .count();
         } catch (IllegalArgumentException error) {
             throw error;
@@ -60,7 +60,7 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
             return packages.values().stream()
                     .filter(PackageRow::active)
                     .map(pkg -> new TestPackageDefinition(pkg.id(), pkg.name(),
-                            mappings.getOrDefault(pkg.id(), List.of()), true))
+                            mappings.getOrDefault(normalize(pkg.id()), List.of()), true))
                     .filter(pkg -> !pkg.testIds().isEmpty())
                     .toList();
         } catch (IllegalArgumentException error) {
@@ -123,6 +123,8 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
                                                          Map<String, Boolean> activeTests) {
         Sheet sheet = workbook.getSheet(PACKAGE_TESTS_SHEET);
         if (sheet == null) {
+            if (packages.values().stream().anyMatch(PackageRow::active))
+                throw new IllegalArgumentException("Active packages require a PackageTests worksheet with packageId, testId and required columns.");
             // Backward compatibility with the earlier four-column Packages format.
             Sheet legacy = workbook.getSheet(PACKAGES_SHEET);
             if (legacy == null) return Map.of();
