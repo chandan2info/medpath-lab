@@ -91,7 +91,7 @@ public class ResultController {
     @GetMapping("/results/{resultSetId}/critical-values")
     @PreAuthorize("hasAuthority('RESULT_READ')")
     public ApiEnvelope<CriticalValuesResponse> criticalValues(@PathVariable String resultSetId) {
-        return ApiEnvelope.of(new CriticalValuesResponse(results.criticalValues(resultSetId).stream().map(ResultValueDto::from).toList(), "not-notified"));
+        return ApiEnvelope.of(new CriticalValuesResponse(results.criticalValues(resultSetId).stream().map(ResultValueDto::from).toList(), notifications.notificationState(resultSetId)));
     }
 
 
