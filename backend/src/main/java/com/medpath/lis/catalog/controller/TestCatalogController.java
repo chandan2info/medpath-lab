@@ -4,6 +4,7 @@ import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.model.dto.TestCatalogDto;
 import com.medpath.lis.catalog.model.dto.TestCatalogImportResponse;
 import com.medpath.lis.catalog.repository.infrastructure.excel.ExcelTestCatalogRepository;
+import com.medpath.lis.catalog.repository.infrastructure.excel.ExcelTestPackageRepository;
 import org.springframework.http.MediaType;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.multipart.MultipartFile;
@@ -20,10 +21,13 @@ import org.springframework.web.bind.annotation.*;
 public class TestCatalogController {
     private final TestCatalogService catalog;
     private final ExcelTestCatalogRepository excelRepository;
+    private final ExcelTestPackageRepository packageRepository;
 
-    public TestCatalogController(TestCatalogService catalog, ExcelTestCatalogRepository excelRepository) {
+    public TestCatalogController(TestCatalogService catalog, ExcelTestCatalogRepository excelRepository,
+                                 ExcelTestPackageRepository packageRepository) {
         this.catalog = catalog;
         this.excelRepository = excelRepository;
+        this.packageRepository = packageRepository;
     }
 
     @GetMapping(value = "/master/template", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
@@ -69,7 +73,9 @@ public class TestCatalogController {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only .xlsx workbooks are supported.");
         }
         try {
-            int imported = excelRepository.replaceFromUpload(file.getInputStream());
+            byte[] workbookBytes = file.getBytes();
+            int imported = excelRepository.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes));
+            int packagesImported = packageRepository.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int active = catalog.findActive().size();
             return ApiEnvelope.of(new TestCatalogImportResponse(imported, active, true));
         } catch (IllegalArgumentException error) {
