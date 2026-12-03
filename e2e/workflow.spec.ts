@@ -326,7 +326,7 @@ test('protected workflow redirects unauthenticated users to sign in', async ({ p
 test('Sample Collection navigation opens the collection work queue, not the dashboard', async ({ page }) => {
   await signIn(page);
   await page.getByRole('link', { name: 'Sample Collection' }).click();
-  await expect(page).toHaveURL(/dashboard\\/collection(?:\\?.*)?$/);
+  await expect(page).toHaveURL(/dashboard\/collection(?:\?.*)?$/);
   await expect(page.getByRole('heading', { name: 'Sample Collection', exact: true })).toBeVisible();
   await expect(page.getByText('Patients ready for sample collection')).toBeVisible();
   await expect(page.getByRole('table', { name: /collection/i })).toBeVisible().catch(async () => {
