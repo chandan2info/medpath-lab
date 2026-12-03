@@ -1,7 +1,7 @@
 package com.medpath.lis.settings.controller;
 
 import com.medpath.lis.auth.domain.model.MedPathUser;
-import com.medpath.lis.constants.AppConstants;
+import com.medpath.lis.common.constants.AppConstants;
 import com.medpath.lis.settings.model.dto.OperatingModeRequest;
 import com.medpath.lis.settings.model.dto.OperatingModeResponse;
 import com.medpath.lis.settings.service.OperatingModeService;
