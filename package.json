@@ -8,7 +8,8 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "e2e": "playwright test",
-    "lint": "ng lint"
+    "lint": "ng lint",
+    "audit:browser-storage": "node scripts/audit-browser-storage.mjs"
   },
   "private": true,
   "dependencies": {
