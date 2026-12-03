@@ -92,7 +92,7 @@ export class PatientOverviewComponent implements OnInit {
 
   startNewVisit(): void {
     if (!this.patient()) return;
-    this.router.navigate(['/dashboard/registration'], { queryParams: { patientId: this.patientId(), visit: 'true' } });
+    this.router.navigate(['/dashboard/patients', this.patientId(), 'visits', 'new']);
   }
 
   resumeVisit(visit: VisitDto): void {
