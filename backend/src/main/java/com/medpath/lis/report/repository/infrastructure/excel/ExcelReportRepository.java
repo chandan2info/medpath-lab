@@ -12,6 +12,7 @@ import com.medpath.lis.report.repository.ReportRepository;
 import com.medpath.lis.result.domain.model.LabResultSet;
 import com.medpath.lis.result.service.ResultService;
 import com.medpath.lis.specimen.domain.model.Specimen;
+import com.medpath.lis.specimen.domain.model.SpecimenAction;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -68,7 +69,7 @@ public class ExcelReportRepository implements ReportRepository {
         Specimen specimen=specimens.findById(result.specimenId()).orElseThrow(()->new BusinessValidationException("The specimen linked to this result no longer exists."));
         LabReport previous=data.reports().stream().filter(r->r.resultSetId().equals(resultSetId))
                 .max(Comparator.comparingInt(LabReport::version)).orElse(null);
-        if(previous!=null&&action.equals("generate"))return previous;
+        if(previous!=null&&action.equals("generate")){ syncSpecimen(result.specimenId(), SpecimenAction.REPORT_GENERATED, "report-generated:"+previous.id()+":v"+previous.version()); return previous; }
         String reportId=previous==null?BusinessIdGenerator.next(ReportConstants.REPORT_NUMBER_PREFIX,
                 data.reports().stream().map(LabReport::id).toList()):previous.id();
         String reportNumber=previous==null?reportId:previous.reportNumber();
@@ -108,7 +109,7 @@ public class ExcelReportRepository implements ReportRepository {
     public synchronized ReportDelivery dispatch(String id,int version,String channel,String recipient,String key,String actor){
         WorkbookData data=read();
         Event replay=replay(data,key,id,"dispatch",version+"|"+channel+"|"+clean(recipient));
-        if(replay!=null)return data.deliveries().stream().filter(d->d.idempotencyKey().equals(key)).findFirst().orElseThrow();
+        if(replay!=null){ ReportDelivery existing=data.deliveries().stream().filter(d->d.idempotencyKey().equals(key)).findFirst().orElseThrow(); LabReport replayed=find(id).orElseThrow(); syncSpecimen(replayed.resultSetId(), SpecimenAction.DISPATCHED, "report-dispatched:"+id+":v"+version); return existing; }
         LabReport report=findVersion(id,version).orElseThrow(()->new com.medpath.lis.common.exception.ResourceNotFoundException("The report version does not exist."));
         if(!Set.of("portal","email","sms","print").contains(channel))throw new BusinessValidationException("Unsupported report delivery channel.");
         if(ReportConstants.SUPERSEDED.equals(report.status()))throw new BusinessConflictException("A superseded report revision cannot be dispatched.");
