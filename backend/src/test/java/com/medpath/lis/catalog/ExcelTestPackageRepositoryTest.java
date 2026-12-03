@@ -105,7 +105,7 @@ class ExcelTestPackageRepositoryTest {
             {"PKG-DIA", "HBA", "true"},
             {"PKG-DIA", "GLU", "true"},
             {"PKG-DIA", "LIP", "false"},
-            {"PKG-OLD", "OLD", "true"}
+            {"PKG-OLD", "CBC", "true"}
         });
         Path path = tempDirectory.resolve("Configuration/Test_Master.xlsx");
         Files.write(path, workbook);
