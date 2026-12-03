@@ -2,28 +2,34 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal, OnInit, D
 import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BillingApiService, InvoiceDto } from '../billing/data-access/billing-api.service';
-import { PatientHistoryFacade, HistoryInvoiceRecord, HistoryPatientRecord, HistoryVisitRecord } from '../patient-history/data-access/patient-history.facade';
+import { OrderApiService } from '../test-order/data-access/order-api.service';
+import { VisitApiService } from '../patient-registration/data-access/visit-api.service';
+import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
+import { ReportsApiService, ReportDto } from '../reports/data-access/reports-api.service';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
+import { ApiErrorService } from '../../core/http/api-error.service';
 
 type BillingView = 'overview' | 'outstanding' | 'invoices';
 type PaymentMode = 'cash' | 'upi' | 'card' | 'credit';
 type PaymentFilter = 'all' | 'paid' | 'partial' | 'unpaid';
 type DateFilter = 'all' | '7' | '30';
-interface BillingInvoiceView {
+
+interface BillingInvoice {
   id: string;
-  orderId: string;
+  backendId: string;
+  version: number;
   total: number;
   amountReceived: number;
   balanceDue: number;
-  status: 'paid' | 'partial' | 'unpaid';
-  payments: HistoryInvoiceRecord['payments'];
-  createdAt: string;
+  status: InvoiceDto['status'];
+  payments: never[];
 }
 interface BillingRow {
-  invoice: BillingInvoiceView;
+  invoice: BillingInvoice;
   patientName: string;
   patientId: string;
   orderId: string;
@@ -32,6 +38,7 @@ interface BillingRow {
   reportCount: number;
   readyReportCount: number;
   reportIds: string[];
+  reportVersions: number[];
   createdAt: string;
   collectionEligible: boolean;
   visitAmountReceived: number;
@@ -48,9 +55,13 @@ interface BillingRow {
 })
 export class BillingDashboardComponent implements OnInit {
   private readonly billingApi = inject(BillingApiService);
-  private readonly history = inject(PatientHistoryFacade);
+  private readonly orderApi = inject(OrderApiService);
+  private readonly visitApi = inject(VisitApiService);
+  private readonly specimenApi = inject(SpecimenApiService);
+  private readonly reportsApi = inject(ReportsApiService);
   private readonly flow = inject(PatientFlowFacade);
   private readonly idempotency = inject(IdempotencyKeyService);
+  private readonly apiErrors = inject(ApiErrorService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly activeView = signal<BillingView>('overview');
@@ -59,93 +70,92 @@ export class BillingDashboardComponent implements OnInit {
   readonly dateFilter = signal<DateFilter>('30');
   readonly currentPage = signal(1);
   readonly pageSize = 8;
+  readonly rows = signal<BillingRow[]>([]);
+  readonly loading = signal(false);
+  readonly loadError = signal('');
   readonly selectedRow = signal<BillingRow | null>(null);
   readonly pendingDelete = signal<BillingRow | null>(null);
   readonly paymentAmount = signal(0);
   readonly paymentMode = signal<PaymentMode>('cash');
   readonly feedback = signal('');
   readonly savingPayment = signal(false);
-  readonly loading = signal(false);
-  readonly loadError = signal('');
-  private readonly invoiceRows = signal<BillingRow[]>([]);
-  private pendingPaymentKey: string | null = null;
-  private pendingPaymentSignature: string | null = null;
+  readonly savingAction = signal(false);
 
-  ngOnInit(): void {
-    this.loadInvoices();
-    this.history.load().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      error: () => undefined,
-    });
-  }
+  ngOnInit(): void { this.refresh(); }
 
-  loadInvoices(): void {
-    if (this.loading()) return;
+  refresh(): void {
     this.loading.set(true);
     this.loadError.set('');
-    this.billingApi.invoices(undefined, 100).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: response => {
-        const invoices = response.data.items;
-        const invoiceHistory = this.history.patients();
-        const rows = this.mapInvoiceRows(invoices, invoiceHistory);
-        this.invoiceRows.set(rows);
+    forkJoin({
+      invoices: this.billingApi.invoices(undefined, 100),
+      orders: this.orderApi.placed(),
+      visits: this.visitApi.all(),
+      samples: this.specimenApi.queue({ limit: 100 }),
+      reports: this.reportsApi.list({ limit: 100 }),
+    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: data => {
+        const reports = data.reports.data.items;
+        const orders = data.orders.data.items;
+        const samples = data.samples.data.items;
+        const visits = data.visits.data.items;
+        const baseRows: BillingRow[] = data.invoices.data.items
+          .filter(invoice => invoice.status !== 'void')
+          .map(invoice => {
+            const order = orders.find(item => item.id === invoice.orderId);
+            const sample = samples.find(item => item.orderId === invoice.orderId);
+            const visit = order ? visits.find(item => item.id === order.visitId) : undefined;
+            const linkedReports = reports.filter(report =>
+              report.orderId === invoice.orderId || (!!sample && report.sampleId === sample.id));
+            const tests = (order?.testIds ?? sample?.testIds ?? []).map(id =>
+              this.flow.allTests.find(test => test.id === id)?.name ?? id);
+            return {
+              invoice: {
+                id: invoice.invoiceNumber,
+                backendId: invoice.id,
+                version: invoice.version,
+                total: invoice.totalPaise / 100,
+                amountReceived: invoice.paidPaise / 100,
+                balanceDue: invoice.balancePaise / 100,
+                status: invoice.status,
+                payments: [],
+              },
+              patientName: sample?.patientName ?? (order ? `Patient ${order.patientId}` : 'Patient details unavailable'),
+              patientId: sample?.patientId ?? order?.patientId ?? '—',
+              orderId: invoice.orderId,
+              visitId: visit?.id ?? sample?.orderId ?? invoice.orderId,
+              tests,
+              reportCount: linkedReports.length,
+              readyReportCount: linkedReports.filter(report => report.status === 'generated').length,
+              reportIds: linkedReports.filter(report => report.status === 'generated').map(report => report.id),
+              reportVersions: linkedReports.filter(report => report.status === 'generated').map(report => report.version),
+              createdAt: order?.createdAt ?? '',
+              collectionEligible: false,
+              visitAmountReceived: 0,
+              visitMinimumPayment: 0,
+            };
+          });
+        const visitPayments = new Map<string, { received: number; total: number }>();
+        for (const row of baseRows) {
+          const current = visitPayments.get(row.visitId) ?? { received: 0, total: 0 };
+          current.received += row.invoice.amountReceived;
+          current.total += row.invoice.total;
+          visitPayments.set(row.visitId, current);
+        }
+        this.rows.set(baseRows.map(row => {
+          const payment = visitPayments.get(row.visitId) ?? { received: 0, total: 0 };
+          const minimum = Math.min(100, payment.total);
+          return { ...row, visitAmountReceived: payment.received, visitMinimumPayment: minimum,
+            collectionEligible: payment.received >= minimum };
+        }).sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')));
         this.loading.set(false);
       },
       error: error => {
         this.loading.set(false);
-        this.loadError.set(error instanceof Error ? error.message : 'Unable to load invoices from the local Excel billing ledger.');
+        this.loadError.set(this.apiErrors.normalize(error).message);
       },
     });
   }
 
-  private mapInvoiceRows(invoices: InvoiceDto[], patients: HistoryPatientRecord[]): BillingRow[] {
-    const historyByOrder = new Map<string, { patient: HistoryPatientRecord; visit: HistoryVisitRecord }>();
-    for (const patient of patients) {
-      for (const visit of patient.visits) historyByOrder.set(visit.orderId, { patient, visit });
-    }
-    const baseRows: BillingRow[] = invoices.map(invoice => {
-      const linked = historyByOrder.get(invoice.orderId);
-      const invoiceView: BillingInvoiceView = {
-        id: invoice.invoiceNumber,
-        orderId: invoice.orderId,
-        total: invoice.totalPaise / 100,
-        amountReceived: invoice.paidPaise / 100,
-        balanceDue: invoice.balancePaise / 100,
-        status: invoice.status === 'paid' ? 'paid' : invoice.status === 'partial' ? 'partial' : 'unpaid',
-        payments: linked?.visit.invoiceRecord?.payments ?? [],
-        createdAt: linked?.visit.invoiceRecord?.createdAt ?? '',
-      };
-      return {
-        invoice: invoiceView,
-        patientName: linked?.patient.name ?? 'Patient details unavailable',
-        patientId: linked?.patient.patientCode ?? '—',
-        orderId: invoice.orderId,
-        visitId: linked?.visit.visitId ?? invoice.orderId,
-        tests: linked?.visit.tests ?? [],
-        reportCount: linked?.visit.reports.length ?? 0,
-        readyReportCount: linked?.visit.reports.filter(report => report.status === 'Generated').length ?? 0,
-        reportIds: linked?.visit.reports.filter(report => report.status === 'Generated').map(report => report.reportId).filter((id): id is string => !!id) ?? [],
-        createdAt: invoice.createdAt ?? invoice.createdAt,
-        collectionEligible: false,
-        visitAmountReceived: 0,
-        visitMinimumPayment: 0,
-      };
-    }).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-
-    const visitTotals = new Map<string, { paid: number; total: number }>();
-    for (const row of baseRows) {
-      const current = visitTotals.get(row.visitId) ?? { paid: 0, total: 0 };
-      current.paid += row.invoice.amountReceived;
-      current.total += row.invoice.total;
-      visitTotals.set(row.visitId, current);
-    }
-    return baseRows.map(row => {
-      const totals = visitTotals.get(row.visitId) ?? { paid: 0, total: 0 };
-      const minimum = Math.min(100, totals.total);
-      return { ...row, visitAmountReceived: totals.paid, visitMinimumPayment: minimum, collectionEligible: totals.paid >= minimum };
-    });
-  }
-
-  readonly rows = this.invoiceRows.asReadonly();
   readonly filteredRows = computed(() => {
     const view = this.activeView();
     const term = this.query().trim().toLowerCase();
@@ -160,9 +170,9 @@ export class BillingDashboardComponent implements OnInit {
       if (payment === 'partial' && row.invoice.status !== 'partial') return false;
       if (payment === 'unpaid' && row.invoice.status !== 'unpaid') return false;
       const days = this.dateFilter();
-      if (days !== 'all') {
+      if (days !== 'all' && row.createdAt) {
         const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - Number(days));
-        if (new Date(row.createdAt).getTime() < cutoff.getTime()) return false;
+        if (Date.parse(row.createdAt) < cutoff.getTime()) return false;
       }
       return true;
     });
@@ -179,21 +189,17 @@ export class BillingDashboardComponent implements OnInit {
     const start = (this.currentPage() - 1) * this.pageSize + 1;
     return `Showing ${start}–${Math.min(start + this.pageSize - 1, total)} of ${total} records`;
   });
-  readonly invoiceCount = computed(() => this.rows().filter(row => new Date(row.createdAt).toDateString() === new Date().toDateString()).length);
+
+  readonly invoiceCount = computed(() => this.rows().filter(row =>
+    row.createdAt && new Date(row.createdAt).toDateString() === new Date().toDateString()).length);
   readonly collectedAmount = computed(() => this.rows().reduce((sum, row) => sum + row.invoice.amountReceived, 0));
   readonly outstandingAmount = computed(() => this.rows().reduce((sum, row) => sum + row.invoice.balanceDue, 0));
   readonly readyCount = computed(() => this.rows().filter(row => row.readyReportCount > 0).length);
   readonly pendingPaymentCount = computed(() => this.rows().filter(row => row.invoice.balanceDue > 0).length);
 
   setView(view: BillingView): void {
-    this.activeView.set(view);
-    this.query.set('');
-    this.currentPage.set(1);
-    this.feedback.set('');
-    if (view === 'outstanding') {
-      this.paymentFilter.set('all');
-      this.dateFilter.set('all');
-    }
+    this.activeView.set(view); this.query.set(''); this.currentPage.set(1); this.feedback.set('');
+    if (view === 'outstanding') { this.paymentFilter.set('all'); this.dateFilter.set('all'); }
   }
   updateQuery(value: string): void { this.query.set(value); this.currentPage.set(1); }
   updatePaymentFilter(value: PaymentFilter): void { this.paymentFilter.set(value); this.currentPage.set(1); }
@@ -202,9 +208,7 @@ export class BillingDashboardComponent implements OnInit {
 
   openPayment(row: BillingRow): void {
     if (row.invoice.balanceDue <= 0) return;
-    this.selectedRow.set(row);
-    this.paymentAmount.set(row.invoice.balanceDue);
-    this.paymentMode.set('cash');
+    this.selectedRow.set(row); this.paymentAmount.set(row.invoice.balanceDue); this.paymentMode.set('cash');
   }
   closePayment(): void { if (!this.savingPayment()) this.selectedRow.set(null); }
 
@@ -213,42 +217,58 @@ export class BillingDashboardComponent implements OnInit {
     const amount = Number(this.paymentAmount());
     if (!row || this.savingPayment()) return;
     if (!Number.isFinite(amount) || amount <= 0 || amount > row.invoice.balanceDue) {
-      this.feedback.set('Enter an amount greater than zero and no more than the outstanding balance.');
-      return;
+      this.feedback.set('Enter an amount greater than zero and no more than the outstanding balance.'); return;
     }
     this.savingPayment.set(true);
-    const payment = { amountPaise: Math.round(amount * 100), method: this.paymentMode() };
-    const signature = JSON.stringify({ invoiceId: row.invoice.id, ...payment });
-    if (!this.pendingPaymentKey || this.pendingPaymentSignature !== signature) {
-      this.pendingPaymentKey = this.idempotency.create();
-      this.pendingPaymentSignature = signature;
-    }
-    this.billingApi.recordPayment(row.invoice.id, payment, this.pendingPaymentKey)
-      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: response => {
-          this.pendingPaymentKey = null;
-          this.pendingPaymentSignature = null;
-          this.selectedRow.set(null);
-          this.savingPayment.set(false);
-          this.feedback.set('Payment recorded successfully.');
-          this.loadInvoices();
-          this.history.load().subscribe({ error: () => undefined });
-        },
-        error: error => {
-          this.savingPayment.set(false);
-          this.feedback.set(error instanceof Error ? error.message : 'Unable to record payment.');
-        },
-      });
+    this.billingApi.recordPayment(row.invoice.backendId, {
+      amountPaise: Math.round(amount * 100), method: this.paymentMode(),
+    }, this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.selectedRow.set(null); this.feedback.set('Payment recorded in the local Excel ledger.'); this.refresh();
+      },
+      error: error => this.feedback.set(this.apiErrors.normalize(error).message),
+      complete: () => this.savingPayment.set(false),
+    });
   }
 
-  requestDelete(_row: BillingRow): void {
-    this.feedback.set('Invoice deletion is not supported by the backend. Invoice history is retained for audit purposes.');
+  requestDelete(row: BillingRow): void {
+    if (row.invoice.amountReceived > 0) {
+      this.feedback.set('Invoices with recorded payments cannot be voided. Their payment history must be retained.'); return;
+    }
+    this.pendingDelete.set(row);
   }
   cancelDelete(): void { this.pendingDelete.set(null); }
-  confirmDelete(): void { this.pendingDelete.set(null); }
+
+  confirmDelete(): void {
+    const row = this.pendingDelete();
+    if (!row || this.savingAction()) return;
+    this.savingAction.set(true);
+    this.billingApi.voidInvoice(row.invoice.backendId, 'Unpaid invoice voided by operator', row.invoice.version,
+      this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.pendingDelete.set(null); this.feedback.set('Invoice ' + row.invoice.id + ' was voided. The order and lab records were retained.'); this.refresh();
+      },
+      error: error => this.feedback.set(this.apiErrors.normalize(error).message),
+      complete: () => this.savingAction.set(false),
+    });
+  }
+
+  markReportDelivered(row: BillingRow): void {
+    if (!row.reportIds.length || this.savingAction()) return;
+    this.savingAction.set(true);
+    forkJoin(row.reportIds.map((id, index) =>
+      this.reportsApi.recordDelivery(id, row.reportVersions[index] ?? 1, 'print', 'Counter handover', this.idempotency.create())
+    )).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => { this.feedback.set('Report handover recorded in the local report register.'); this.refresh(); },
+      error: error => this.feedback.set(this.apiErrors.normalize(error).message),
+      complete: () => this.savingAction.set(false),
+    });
+  }
 
   statusLabel(row: BillingRow): string {
     if (row.invoice.status === 'paid') return 'Paid';
+    if (row.invoice.status === 'credited') return 'Credited';
+    if (row.invoice.status === 'void') return 'Voided';
     return row.invoice.status === 'partial' ? 'Partially paid' : 'Unpaid';
   }
 }
