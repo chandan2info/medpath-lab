@@ -5,7 +5,7 @@ import com.medpath.lis.specimen.domain.model.SpecimenStatus;
 
 import com.medpath.lis.common.constants.StorageConstants;
 
-import com.medpath.lis.common.constants.IdentifierFormatConstants;
+import com.medpath.lis.common.util.BusinessIdGenerator;
 import com.medpath.lis.specimen.constants.SpecimenConstants;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -37,7 +37,6 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
 import java.time.Instant;
-import java.time.YearMonth;
 import java.util.*;
 
 @Repository
@@ -109,11 +108,9 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         catch(RuntimeException ex){throw new InvalidSpecimenTransitionException("collectedAt must be a valid ISO-8601 timestamp.");}
         Patient patient=patients.findById(order.patientId()).orElseThrow(UnknownPatientException::new);
         List<SpecimenGroup> groups=buildGroups(order.testIds());
-        String prefix=SpecimenConstants.ACCESSION_NUMBER_PREFIX+YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER);
-        int sequence=data.samples().stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
-                .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
-                .max().orElse(0)+1;
-        String id=UUID.randomUUID().toString(),accession=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence);
+        String id=UUID.randomUUID().toString();
+        String accession=BusinessIdGenerator.next(SpecimenConstants.ACCESSION_NUMBER_PREFIX,
+                data.samples().stream().map(row->row.get(1)).toList());
         String barcode="MP"+UUID.randomUUID().toString().replace("-","").substring(0,12).toUpperCase(Locale.ROOT);
         String timestamp=collectedAt.toString();
         List<String> checklist=REQUIRED_CHECKLIST.stream().sorted().toList();
