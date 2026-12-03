@@ -22,7 +22,7 @@ export const bearerTokenInterceptor: HttpInterceptorFn = (request, next) => {
     : request;
 
   return next(outgoing).pipe(catchError(error => {
-    if (error instanceof HttpErrorResponse && error.status === 401 && isApiRequest && !isPublicAuthEndpoint && token) {
+    if (error instanceof HttpErrorResponse && error.status === 401 && isApiRequest && !isPublicAuthEndpoint && token && tokenStore.get() === token) {
       tokenStore.invalidate();
       void router.navigateByUrl('/lis-home');
     }
