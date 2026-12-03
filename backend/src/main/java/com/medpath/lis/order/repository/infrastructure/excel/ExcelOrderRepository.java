@@ -102,11 +102,9 @@ public class ExcelOrderRepository implements OrderRepository {
                 throw new InvalidOrderException("Idempotency key was reused with different order details.");
             return toDomain(prior);
         }
-        String prefix=OrderConstants.ORDER_CODE_PREFIX+YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER);
-        int sequence=rows.stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
-                .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
-                .max().orElse(0)+1;
-        String id=UUID.randomUUID().toString(),code=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence),created=java.time.Instant.now().toString();
+        String id=UUID.randomUUID().toString();
+        String code=BusinessIdGenerator.next(OrderConstants.ORDER_CODE_PREFIX, rows.stream().map(row->row.get(1)).toList());
+        String created=java.time.Instant.now().toString();
         LabOrder order=new LabOrder(id,code,visit.id(),visit.patientId(),ids,priority,subtotal,request.discountPaise(),total,"draft",created,1);
         rows.add(new ArrayList<>(List.of(id,code,visit.id(),visit.patientId(),String.join(",",ids),priority,
                 Long.toString(subtotal),Long.toString(request.discountPaise()),Long.toString(total),"draft",created,"1",idempotencyKey,"")));
