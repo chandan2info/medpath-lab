@@ -38,7 +38,7 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
         // An empty or fully inactive master is a valid configured state.
         // Return an empty catalogue so the API can respond 200 and the UI can
         // explain that the laboratory must configure active tests.
-        return readRows().stream().map(this::toDomain).filter(TestDefinition::active).toList();
+        return readRows().stream().map(this::toDomain).toList().stream().filter(TestDefinition::active).toList();
     }
 
     @Override
