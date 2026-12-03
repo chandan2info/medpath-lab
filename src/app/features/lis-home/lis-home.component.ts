@@ -6,7 +6,6 @@ import { StatusPillComponent } from '../../shared/components/status-pill/status-
 import { DashboardFacade } from '../dashboard/data-access/dashboard.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
 import { PatientApiService, PatientDto } from '../patient-registration/data-access/patient-api.service';
-import { CreateVisitRequest, VisitApiService } from '../patient-registration/data-access/visit-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 
 @Component({
@@ -23,7 +22,6 @@ export class LisHomeComponent {
   private readonly router = inject(Router);
   protected readonly patientFlow = inject(PatientFlowFacade);
   private readonly patientApi = inject(PatientApiService);
-  private readonly visitApi = inject(VisitApiService);
   private readonly apiErrors = inject(ApiErrorService);
   protected readonly selectingPatientId = signal<string | null>(null);
   protected readonly patientSelectionError = signal('');
@@ -124,55 +122,10 @@ export class LisHomeComponent {
   }
 
   selectPatient(patient: KnownPatientRecord): void {
-    if (this.selectingPatientId()) return;
-    this.selectingPatientId.set(patient.id);
+    // Selecting a patient is a read-only navigation action. A visit is created
+    // only after the operator explicitly confirms New Visit from Patient Overview.
     this.patientSelectionError.set('');
-
-    // The order workflow requires a backend-confirmed visit ID. Selecting a
-    // patient from Home must create that visit before navigating to Test Order.
-    const visitRequest: CreateVisitRequest = {
-      patientId: patient.id,
-      visitType: 'Walk-in',
-      referringDoctor: 'Self / Walk-in',
-      fastingStatus: 'Unknown',
-      collectionMethod: 'At lab counter',
-      clinicalNotes: '',
-      medications: '',
-    };
-
-    this.visitApi.create(visitRequest).subscribe({
-      next: response => {
-        try {
-          this.patientFlow.registerPatient({
-            patientCode: patient.patientCode,
-            version: patient.version,
-            firstName: patient.firstName,
-            lastName: patient.lastName,
-            dob: patient.dob || '',
-            ageYears: patient.dob ? this.patientFlow.calcAge(patient.dob) : '',
-            gender: patient.gender || 'Not recorded',
-            bloodGroup: patient.bloodGroup || 'Unknown',
-            mobile: patient.mobile || '',
-            email: patient.email || '',
-            address: patient.address || '',
-            refDoctor: visitRequest.referringDoctor || 'Self / Walk-in',
-            visitType: visitRequest.visitType,
-            fasting: visitRequest.fastingStatus || 'Unknown',
-            collection: visitRequest.collectionMethod,
-            clinicalNotes: '',
-            medications: '',
-          }, patient.id, response.data.id);
-          this.router.navigate(['/dashboard/test-order']);
-        } catch (error) {
-          this.patientSelectionError.set(error instanceof Error ? error.message : 'Unable to open this patient visit.');
-          this.selectingPatientId.set(null);
-        }
-      },
-      error: error => {
-        this.patientSelectionError.set(this.apiErrors.normalize(error).message);
-        this.selectingPatientId.set(null);
-      },
-    });
+    this.router.navigate(['/dashboard/patients', patient.id]);
   }
 
   alertDotClass(level: 'red' | 'amber' | 'teal'): string {
