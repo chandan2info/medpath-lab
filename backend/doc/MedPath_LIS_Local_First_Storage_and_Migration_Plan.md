@@ -583,3 +583,12 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - Existing-patient New Visit now uses the dedicated route `/dashboard/patients/:patientId/visits/new`, loads the patient master record, and opens the visit-details step directly. The Patient Overview remains the place to inspect patient details and prior visits.
 - Existing-patient selection remains read-only; it does not create a visit.
 - E2E lifecycle coverage now checks both the initial new-patient clinical flow and the dedicated existing-patient New Visit route.
+
+
+## Context-aware patient visit screen — 2026-12-03
+
+- The clinical step distinguishes a newly created patient from an existing patient selected from Patient Overview.
+- Existing-patient flow: heading **Start New Visit**, badge **Existing Patient**, breadcrumb **Home → Patient Overview → New Visit**, and action **Create Visit & Continue**.
+- New-patient flow: heading **Complete Patient Registration**, badge **New Patient**, breadcrumb **Home → Patient Registration → Clinical Details**, and action **Register Visit & Continue**.
+- Removed the patient name/code identifier from the page header; patient identity remains in the patient profile card.
+- The distinction is presentation/state only: both paths submit the visit details through the existing explicit visit-creation API call. Patient master creation still happens before the new-patient clinical step.
