@@ -1,7 +1,7 @@
 package com.medpath.lis.visit.controller;
 
-import com.medpath.lis.common.api.ApiEnvelope;
-import com.medpath.lis.common.api.PageResponse;
+import com.medpath.lis.common.response.ApiEnvelope;
+import com.medpath.lis.common.response.PageResponse;
 import com.medpath.lis.visit.domain.model.Visit;
 import com.medpath.lis.visit.domain.model.VisitRegistration;
 import com.medpath.lis.visit.model.dto.CreateVisitRequest;
