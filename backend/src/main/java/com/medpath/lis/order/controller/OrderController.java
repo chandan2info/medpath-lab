@@ -49,6 +49,12 @@ public class OrderController {
         return ApiEnvelope.of(new PageResponse<>(orders.findByVisitId(visitId).stream().map(this::toDto).toList(), ""));
     }
 
+    @GetMapping("/placed")
+    @PreAuthorize("hasAuthority('ORDER_READ')")
+    public ApiEnvelope<PageResponse<OrderDto>> placedOrders() {
+        return ApiEnvelope.of(new PageResponse<>(orders.findAllPlaced().stream().map(this::toDto).toList(), ""));
+    }
+
     @GetMapping("/usage")
     @PreAuthorize("hasAuthority('ORDER_READ')")
     public ApiEnvelope<PageResponse<OrderUsageDto>> usage() {
