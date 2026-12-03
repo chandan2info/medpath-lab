@@ -527,3 +527,13 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - Multi-staff is disabled by default in both Angular build configurations and backend configuration. Staff-management navigation and route registration are feature-gated; the staff and operating-mode controllers are not registered unless `medpath.features.multi-staff.enabled=true`.
 - Single-operator authentication remains available. Do not enable the multi-staff flag until the staff workflow and operating-mode transition are explicitly tested.
 - The integration branch still requires CI and end-to-end verification before it should be used as a deployment source.
+
+## 2026-12-03 — Authentication, patient context, catalogue and administrator UI fixes
+
+- Access tokens are now persisted across browser reloads in browser storage, with automatic migration from the previous tab-scoped token key. The auth guard still validates the token against the backend `/auth/me` endpoint before entering protected routes.
+- Authentication session end/invalidation now emits a lifecycle event. The patient-flow facade clears the active patient, visit/order context, selected tests, discounts, payment mode and in-memory order drafts so another login cannot inherit the previous operator's patient context.
+- Test Order remains backend-catalogue driven through `GET /api/v1/test-catalog`. The page now displays loading, backend error, empty-master and retry states instead of silently presenting an empty list. Production does not auto-seed demo tests: the configured local master is `MedPath_Data/Configuration/Test_Master.xlsx`.
+- Settings now displays an administrator-only controls panel with the effective administrator permissions and Phase 1 Single-Operator status. Multi-Staff controls remain unavailable while `medpath.features.multi-staff.enabled=false`; no nonfunctional toggle is shown.
+- Added unit coverage for token persistence, legacy-token migration, token clearing and profile restoration. Added E2E assertions for reload persistence, clean-session patient isolation, backend CBC catalogue loading and administrator Settings visibility.
+- The clean-install E2E workflow creates isolated test-only Excel master workbooks before starting the backend. These fixtures are CI-only and do not seed production lab data.
+- Verification: Frontend CI passed on commit `4b02304ddbda66dbf35d5c775b050870da90311e` (browser-storage audit and Angular build). Clean-install E2E is still running; do not report it as passed until the workflow completes.
