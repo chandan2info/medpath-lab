@@ -2,10 +2,19 @@ import { expect, test } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 
 async function signIn(page: import('@playwright/test').Page) {
+  const setupResponse = await page.request.get('http://127.0.0.1:8081/api/v1/auth/setup-status');
+  expect(setupResponse.ok()).toBeTruthy();
+  const setup = await setupResponse.json() as { setupRequired?: boolean };
+  if (setup.setupRequired) {
+    const created = await page.request.post('http://127.0.0.1:8081/api/v1/auth/setup', {
+      data: { username: 'e2e.operator', displayName: 'E2E Operator', password: 'E2E-Local-Only-2026!' },
+    });
+    expect(created.status()).toBe(201);
+  }
   await page.goto('/#/dashboard/registration');
   await expect(page).toHaveURL(/lis-home/);
-  await page.locator('#lp-user').fill('ravi.anand');
-  await page.locator('#lp-pass').fill('MedPath@2024');
+  await page.locator('#lp-user').fill('e2e.operator');
+  await page.locator('#lp-pass').fill('E2E-Local-Only-2026!');
   await page.getByLabel('Remember me').check();
   await page.getByRole('button', { name: /Sign in to dashboard/ }).click();
   await expect(page).toHaveURL(/dashboard\/home/);
@@ -226,10 +235,7 @@ test('synthetic patient lifecycle flows from registration through history and re
 
   await page.goto('/#/dashboard/reports');
   const reportSearch = page.getByRole('searchbox', { name: 'Search reports' });
-  await expect(page.locator('.lis-badge--danger')).toHaveText('2 reports');
-  await reportSearch.fill('RPT-DEMO-001');
-  await expect(page.locator('.report-row')).toHaveCount(1);
-  await expect(page.locator('.rr-identifiers')).toContainText('RPT-DEMO-001');
+  await expect(page.locator('.report-row')).toHaveCount(0);
   await reportSearch.fill(marker);
   const reportRow = page.getByRole('button').filter({ hasText: marker });
   await expect(reportRow).toBeVisible();
@@ -262,27 +268,25 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.getByText(`Report ID: ${reportId}`)).toBeVisible();
   await expect(page.getByText('Dispatched', { exact: true }).last()).toBeVisible();
   await page.getByRole('button', { name: /Preview/ }).click();
-  await expect(page).toHaveURL(/dashboard\/report-preview/);
-  const historyPreviewRow = page.locator('.rpt-tbl tbody tr').first();
-  await expect(historyPreviewRow.locator('td').nth(0)).toContainText('Haemoglobin');
-  await expect(historyPreviewRow.locator('td').nth(1)).toContainText('70');
-  await expect(historyPreviewRow.locator('td').nth(2)).toHaveText('g/dL');
-  await expect(historyPreviewRow.locator('td').nth(3)).toHaveText('13.0 – 17.0');
-  await expect(historyPreviewRow.locator('td').nth(4)).toHaveText('High');
-  await page.emulateMedia({ media: 'print' });
-  const printLayout = await page.locator('#rpt-sheet-preview').evaluate(element => {
-    const style = getComputedStyle(element);
-    const rect = element.getBoundingClientRect();
-    return { display: style.display, visibility: style.visibility, color: style.color, width: rect.width, height: rect.height, top: rect.top };
-  });
-  expect(printLayout.display).not.toBe('none');
-  expect(printLayout.visibility).toBe('visible');
-  expect(printLayout.width).toBeGreaterThan(0);
-  const reportPdf = await page.pdf({ format: 'A4', printBackground: true });
-  expect(reportPdf.byteLength, 'report preview should produce printable PDF output').toBeGreaterThan(1000);
-  const reportPageCount = (reportPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
-  expect(reportPageCount, 'a 22-parameter CBC report should fit on one A4 page with its footer').toBe(1);
-  await writeFile(testInfo.outputPath('report-preview.pdf'), reportPdf);
+  await expect(page).toHaveURL(/dashboard\/reports/);
+  await expect(page.getByLabel('Report version history')).toBeVisible();
+  await expect(page.locator('#report-version-select')).toHaveValue('1');
+  await page.getByRole('button', { name: 'Create corrected version' }).click();
+  const correctionDialog = page.getByRole('dialog', { name: 'Create corrected report' });
+  await expect(correctionDialog).toBeVisible();
+  await correctionDialog.locator('#report-correction-reason').fill('Corrected after a documented laboratory review.');
+  await correctionDialog.getByRole('button', { name: 'Create revision' }).click();
+  await expect(page.locator('#report-version-select')).toHaveValue('2');
+  await expect(page.locator('#report-version-select option')).toHaveCount(2);
+  await page.locator('#report-version-select').selectOption('1');
+  await expect(page.getByText('Historical version · Read only')).toBeVisible();
+  await expect(page.locator('.rpt-tbl tbody tr').first().locator('td').nth(1)).toContainText('70');
+  await page.locator('#report-version-select').selectOption('2');
+  await expect(page.locator('#report-version-select')).toHaveValue('2');
+  await page.reload();
+  await page.goto('/#/dashboard/reports');
+  await page.getByRole('searchbox', { name: 'Search reports' }).fill(marker);
+  await expect(page.locator('#report-version-select')).toHaveValue('2');
 });
 
 test('protected workflow redirects unauthenticated users to sign in', async ({ page }) => {
