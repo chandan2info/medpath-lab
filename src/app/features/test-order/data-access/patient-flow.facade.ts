@@ -360,16 +360,22 @@ export class PatientFlowFacade {
 
   // ── Actions ───────────────────────────────
   registerPatient(data: Omit<RegisteredPatient, 'id'>, existingPatientId?: string, persistedVisitId?: string): RegisteredPatient {
+    // Validate the persisted visit before mutating any patient-scoped state.
+    // A failed selection must never leave a half-initialized patient card behind.
+    if (!persistedVisitId?.trim()) throw new Error('A backend-confirmed visit ID is required.');
+
     const seq = String(Math.floor(Math.random() * 900) + 100);
     const mm  = String(new Date().getMonth() + 1).padStart(2, '0');
     const yy  = String(new Date().getFullYear()).slice(2);
     const pat: RegisteredPatient = { ...data, id: existingPatientId ?? `PAT-${yy}${mm}-0${seq}` };
     this._patient.set(pat);
-    if (!persistedVisitId) throw new Error('A backend-confirmed visit ID is required.');
     this.activeVisitId.set(persistedVisitId);
     this.activeOrderId.set(null);
-    this._selected.set(new Set());          // reset tests for new patient
+    this._selected.set(new Set());
+    this._priority.set('routine');
     this.activeDraftId.set(null);
+    this.orderDrafts.set([]);
+    this.draftSyncState.set('idle');
     this._discountPct.set(0);
     this._payMode.set('cash');
     this.persistActiveWorkflow();
