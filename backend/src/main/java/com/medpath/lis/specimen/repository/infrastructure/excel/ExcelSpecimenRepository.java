@@ -160,6 +160,8 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
             case RECEIVE->{if(!current.equals(SpecimenStatus.COLLECTED.value()))throw invalid(current,action);yield SpecimenStatus.RECEIVED.value();}
             case START_PROCESSING->{if(!current.equals(SpecimenStatus.RECEIVED.value()))throw invalid(current,action);yield SpecimenStatus.PROCESSING.value();}
             case RESULTS_ENTERED->{if(!current.equals(SpecimenStatus.PROCESSING.value()))throw invalid(current,action);yield SpecimenStatus.RESULTS_ENTERED.value();}
+            case REPORT_GENERATED->{if(!Set.of(SpecimenStatus.RESULTS_ENTERED.value(),SpecimenStatus.REPORT_GENERATED.value()).contains(current))throw invalid(current,action);yield SpecimenStatus.REPORT_GENERATED.value();}
+            case DISPATCHED->{if(!Set.of(SpecimenStatus.REPORT_GENERATED.value(),SpecimenStatus.DISPATCHED.value()).contains(current))throw invalid(current,action);yield SpecimenStatus.DISPATCHED.value();}
             case REJECT->{if(!SpecimenConstants.REJECTABLE_STATUSES.contains(current))throw invalid(current,action);if(clean(reason).isBlank())throw new InvalidSpecimenTransitionException("A rejection reason is required.");yield SpecimenStatus.REJECTED.value();}
             case RECOLLECT->{if(!current.equals(SpecimenStatus.REJECTED.value()))throw invalid(current,action);yield SpecimenStatus.COLLECTED.value();}
             default->throw new InvalidSpecimenTransitionException("Unsupported specimen action.");
