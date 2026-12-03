@@ -9,6 +9,8 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,7 +22,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ExcelTestPackageRepositoryTest {
     @TempDir Path tempDirectory;
 
-    private ExcelTestCatalogRepository configuredCatalog() throws Exception {
+    private ExcelTestCatalogRepository createTestMaster() throws Exception {
         Path directory = tempDirectory.resolve("Configuration");
         Files.createDirectories(directory);
         Path workbookPath = directory.resolve("Test_Master.xlsx");
@@ -45,18 +47,11 @@ class ExcelTestPackageRepositoryTest {
         return new ExcelTestCatalogRepository(tempDirectory.toString());
     }
 
-    private void createPackageWorkbook(String[][] packages) throws Exception {
-        Path directory = tempDirectory.resolve("Configuration");
-        Files.createDirectories(directory);
-        Path path = directory.resolve("Test_Master.xlsx");
-        XSSFWorkbook workbook;
-        if (Files.exists(path)) {
-            try (var in = Files.newInputStream(path)) { workbook = new XSSFWorkbook(in); }
-        } else {
-            workbook = new XSSFWorkbook();
+    private byte[] packageWorkbook(String[][] packages, String[][] mappings) throws Exception {
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             Sheet tests = workbook.createSheet("Tests");
-            Row testHeader = tests.createRow(0);
             String[] testHeaders = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
+            Row testHeader = tests.createRow(0);
             for (int i = 0; i < testHeaders.length; i++) testHeader.createCell(i).setCellValue(testHeaders[i]);
             String[][] testRows = {
                 {"CBC","Complete blood count","Haematology","20000","4","EDTA","Whole blood","None","true"},
@@ -67,40 +62,53 @@ class ExcelTestPackageRepositoryTest {
             };
             for (int r = 0; r < testRows.length; r++) {
                 Row row = tests.createRow(r + 1);
-                for (int col = 0; col < testRows[r].length; col++) row.createCell(col).setCellValue(testRows[r][col]);
+                for (int c = 0; c < testRows[r].length; c++) row.createCell(c).setCellValue(testRows[r][c]);
             }
+            Sheet packageSheet = workbook.createSheet("Packages");
+            String[] packageHeaders = {"id","name","category","description","pricePaise","tatHours","active"};
+            Row packageHeader = packageSheet.createRow(0);
+            for (int i = 0; i < packageHeaders.length; i++) packageHeader.createCell(i).setCellValue(packageHeaders[i]);
+            for (int r = 0; r < packages.length; r++) {
+                Row row = packageSheet.createRow(r + 1);
+                for (int c = 0; c < packages[r].length; c++) row.createCell(c).setCellValue(packages[r][c]);
+            }
+            Sheet mappingSheet = workbook.createSheet("PackageTests");
+            String[] mappingHeaders = {"packageId","testId","required"};
+            Row mappingHeader = mappingSheet.createRow(0);
+            for (int i = 0; i < mappingHeaders.length; i++) mappingHeader.createCell(i).setCellValue(mappingHeaders[i]);
+            for (int r = 0; r < mappings.length; r++) {
+                Row row = mappingSheet.createRow(r + 1);
+                for (int c = 0; c < mappings[r].length; c++) row.createCell(c).setCellValue(mappings[r][c]);
+            }
+            workbook.write(output);
+            return output.toByteArray();
         }
-        Sheet existing = workbook.getSheet("Packages");
-        if (existing != null) workbook.removeSheetAt(workbook.getSheetIndex(existing));
-        Sheet sheet = workbook.createSheet("Packages");
-        Row header = sheet.createRow(0);
-        String[] headers = {"id", "name", "testIds", "active"};
-        for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
-        for (int r = 0; r < packages.length; r++) {
-            Row row = sheet.createRow(r + 1);
-            for (int col = 0; col < packages[r].length; col++) row.createCell(col).setCellValue(packages[r][col]);
-        }
-        try (workbook; OutputStream out = Files.newOutputStream(path)) { workbook.write(out); }
     }
 
     @Test
-    void treatsMissingPackageMasterAsNoConfiguredPackages() throws Exception {
-        var catalog = configuredCatalog();
+    void treatsMissingPackageWorksheetsAsNoConfiguredPackages() throws Exception {
+        createTestMaster();
         var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()));
-
         assertTrue(packages.findActive().isEmpty());
-        assertFalse(tempDirectory.resolve("Configuration/Test_Packages.xlsx").toFile().exists());
     }
 
     @Test
-    void returnsOnlyConfiguredPackagesWithActiveTests() throws Exception {
-        var catalog = configuredCatalog();
-        createPackageWorkbook(new String[][] {
-            {"PKG-CBC", "CBC Package", "CBC", "true"},
-            {"PKG-DIA", "Diabetes Package", "HBA,GLU,LIP", "true"},
-            {"PKG-OLD", "Legacy Package", "OLD", "true"},
-            {"PKG-OFF", "Disabled Package", "CBC", "false"}
+    void readsPackageDefinitionsAndSeparateTestMappings() throws Exception {
+        var catalog = createTestMaster();
+        byte[] workbook = packageWorkbook(new String[][] {
+            {"PKG-CBC", "CBC Package", "Health Checkup", "CBC screening", "30000", "6", "true"},
+            {"PKG-DIA", "Diabetes Package", "Health Checkup", "Diabetes screening", "65000", "8", "true"},
+            {"PKG-OLD", "Legacy Package", "Health Checkup", "Inactive test", "10000", "8", "true"},
+            {"PKG-OFF", "Disabled Package", "Health Checkup", "Disabled", "10000", "8", "false"}
+        }, new String[][] {
+            {"PKG-CBC", "CBC", "true"},
+            {"PKG-DIA", "HBA", "true"},
+            {"PKG-DIA", "GLU", "true"},
+            {"PKG-DIA", "LIP", "false"},
+            {"PKG-OLD", "OLD", "true"}
         });
+        Path path = tempDirectory.resolve("Configuration/Test_Master.xlsx");
+        Files.write(path, workbook);
         var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()));
 
         var active = packages.findActive();
@@ -113,11 +121,24 @@ class ExcelTestPackageRepositoryTest {
     }
 
     @Test
-    void rejectsPackageRowsWithoutTests() throws Exception {
-        var catalog = configuredCatalog();
-        createPackageWorkbook(new String[][] {{"PKG-EMPTY", "Empty Package", "", "true"}});
+    void rejectsUnknownTestReferencesBeforeImport() throws Exception {
+        createTestMaster();
+        byte[] invalid = packageWorkbook(new String[][] {
+            {"PKG-BAD", "Invalid package", "Health Checkup", "Bad mapping", "10000", "8", "true"}
+        }, new String[][] {{"PKG-BAD", "DOES-NOT-EXIST", "true"}});
         var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()));
+        assertThrows(IllegalArgumentException.class,
+                () -> packages.validateUpload(new ByteArrayInputStream(invalid)));
+    }
 
-        assertThrows(ExcelTestCatalogRepository.TestCatalogWorkbookException.class, packages::findActive);
+    @Test
+    void rejectsActivePackageWithoutPackageTestRows() throws Exception {
+        createTestMaster();
+        byte[] invalid = packageWorkbook(new String[][] {
+            {"PKG-EMPTY", "Empty Package", "Health Checkup", "No mapping", "10000", "8", "true"}
+        }, new String[0][]);
+        var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()));
+        assertThrows(IllegalArgumentException.class,
+                () -> packages.validateUpload(new ByteArrayInputStream(invalid)));
     }
 }
