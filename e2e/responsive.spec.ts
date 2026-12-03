@@ -1,9 +1,18 @@
 import { expect, test } from '@playwright/test';
 
 async function signIn(page: import('@playwright/test').Page) {
+  const setupResponse = await page.request.get('http://127.0.0.1:8081/api/v1/auth/setup-status');
+  expect(setupResponse.ok()).toBeTruthy();
+  const setup = await setupResponse.json() as { setupRequired?: boolean };
+  if (setup.setupRequired) {
+    const created = await page.request.post('http://127.0.0.1:8081/api/v1/auth/setup', {
+      data: { username: 'e2e.operator', displayName: 'E2E Operator', password: 'E2E-Local-Only-2026!' },
+    });
+    expect([201, 409]).toContain(created.status());
+  }
   await page.goto('/#/lis-home');
-  await page.locator('#lp-user').fill('ravi.anand');
-  await page.locator('#lp-pass').fill('MedPath@2024');
+  await page.locator('#lp-user').fill('e2e.operator');
+  await page.locator('#lp-pass').fill('E2E-Local-Only-2026!');
   await page.getByRole('button', { name: /Sign in to dashboard/ }).click();
   await expect(page).toHaveURL(/dashboard\/home/);
 }
