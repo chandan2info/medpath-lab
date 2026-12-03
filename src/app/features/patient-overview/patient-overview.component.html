@@ -50,10 +50,12 @@
               <dt>Address</dt><dd>{{ patient()?.address || 'Not recorded' }}</dd>
             </dl>
             <button type="button" class="overview-text-btn" (click)="editPatient()">Edit patient details <i class="ti ti-chevron-right"></i></button>
-            <div class="overview-detail-actions" aria-label="Patient quick actions">
-              <a class="overview-action-link" routerLink="/dashboard/reports"><i class="ti ti-folder"></i> View Reports</a>
-              <a class="overview-action-link" routerLink="/dashboard/history"><i class="ti ti-history"></i> Full History</a>
-            </div>
+
+          </section>
+          <section class="overview-card overview-quick">
+            <h2><i class="ti ti-bolt"></i> Quick Actions</h2>
+            <button type="button" class="overview-btn overview-btn--wide" routerLink="/dashboard/reports"><i class="ti ti-folder"></i> View Reports</button>
+            <button type="button" class="overview-btn overview-btn--wide" routerLink="/dashboard/history"><i class="ti ti-history"></i> Full History</button>
           </section>
 
         </div>
@@ -82,7 +84,11 @@
           <footer class="overview-visits__footer">Showing {{ filteredVisits().length }} of {{ visits().length }} visits</footer>
         </section>
       </div>
-
+      <section class="overview-next-step">
+        <i class="ti ti-info-circle"></i>
+        <div><strong>Next Step</strong><span>Start a new visit to order investigations for this patient, or resume an existing registered visit.</span></div>
+        <button type="button" class="overview-btn overview-btn--primary" (click)="startNewVisit()"><i class="ti ti-plus"></i> New Visit</button>
+      </section>
     </section>
   }
 </div>
