@@ -94,6 +94,10 @@ public class ExcelVisitRepository implements VisitRepository {
         return readRows().stream().filter(row -> row.get(2).equals(patientId)).map(this::toDto).toList();
     }
 
+    public synchronized List<Visit> findAll() {
+        return readRows().stream().map(this::toDto).toList();
+    }
+
     public synchronized Optional<Visit> findById(String id) {
         return readRows().stream().filter(row -> row.get(0).equals(id) || row.get(1).equalsIgnoreCase(id))
                 .map(this::toDto).findFirst();
