@@ -143,7 +143,8 @@ export class PatientRegistrationComponent implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const search = params.get('search');
       const startNew = params.get('new') === 'true';
-      const visitPatientId = params.get('patientId');
+      const visitPatientId = params.get('patientId') || this.route.snapshot.paramMap.get('patientId');
+      const dedicatedNewVisitRoute = this.route.snapshot.routeConfig?.path === 'patients/:patientId/visits/new';
       const editPatient = params.get('edit') === 'true' && !!visitPatientId;
       if (editPatient) {
         this.currentStep.set(1);
@@ -167,7 +168,7 @@ export class PatientRegistrationComponent implements OnInit {
         });
         return;
       }
-      const startVisit = params.get('visit') === 'true' && !!visitPatientId;
+      const startVisit = (params.get('visit') === 'true' || dedicatedNewVisitRoute) && !!visitPatientId;
       if (startVisit) {
         this.visitMode.set(true);
         this.currentStep.set(2);
@@ -676,9 +677,22 @@ export class PatientRegistrationComponent implements OnInit {
         this.pendingPatientKey = null;
         this.pendingPatientSignature = null;
         this.pendingCreatedPatient = response.data;
+        const patient = this.toKnownPatientRecord(response.data);
+        this.selectedExistingPatient.set(patient);
+        this.selectedExistingPatientId.set(patient.id);
+        this.visitMode.set(true);
+        this.showExistingPatientSearch.set(false);
+        this.showNewPatientForm.set(false);
+        this.form.patchValue({
+          firstName: patient.firstName, lastName: patient.lastName, mobile: patient.mobile,
+          dob: patient.dob, gender: patient.gender, bloodGroup: patient.bloodGroup,
+          email: patient.email, address: patient.address
+        });
+        this.form.markAsPristine();
         this.saving.set(false);
-        // Saving a patient master record does not create a visit.
-        this.router.navigate(['/dashboard/patients', response.data.id]);
+        // Patient master is saved. Continue to clinical/visit details;
+        // the visit is created only after the operator submits Step 2.
+        this.currentStep.set(2);
       },
       error: error => {
         this.saving.set(false);
