@@ -70,6 +70,108 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
         }
     }
 
+
+    /**
+     * Validates and imports a complete Test Master workbook. The uploaded file is
+     * written to a temporary sibling and atomically promoted only after every row
+     * is validated, so a bad upload never replaces the active catalogue.
+     */
+    public synchronized int replaceFromUpload(InputStream upload) {
+        Objects.requireNonNull(upload, "upload");
+        Path parent = workbookPath.getParent();
+        Path temporary = null;
+        try {
+            Files.createDirectories(parent);
+            List<TestDefinition> tests;
+            try (Workbook workbook = new XSSFWorkbook(upload)) {
+                Sheet sheet = workbook.getSheet(CatalogConstants.WORKSHEET_NAME);
+                if (sheet == null) {
+                    throw new IllegalArgumentException("Workbook must contain a '"
+                            + CatalogConstants.WORKSHEET_NAME + "' worksheet.");
+                }
+                Row header = sheet.getRow(0);
+                if (header == null) throw new IllegalArgumentException("Test master header row is missing.");
+                DataFormatter formatter = new DataFormatter();
+                for (int index = 0; index < HEADERS.length; index++) {
+                    String actual = formatter.formatCellValue(header.getCell(index)).trim();
+                    if (!HEADERS[index].equalsIgnoreCase(actual)) {
+                        throw new IllegalArgumentException("Column " + (index + 1)
+                                + " must be '" + HEADERS[index] + "'.");
+                    }
+                }
+
+                List<TestDefinition> validated = new ArrayList<>();
+                Set<String> ids = new HashSet<>();
+                for (int rowIndex = 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+                    Row row = sheet.getRow(rowIndex);
+                    if (row == null) continue;
+                    List<String> values = new ArrayList<>(HEADERS.length);
+                    for (int col = 0; col < HEADERS.length; col++) {
+                        values.add(formatter.formatCellValue(row.getCell(col)).trim());
+                    }
+                    if (values.stream().allMatch(String::isBlank)) continue;
+                    TestDefinition test;
+                    try {
+                        test = toDomain(values);
+                    } catch (RuntimeException error) {
+                        throw new IllegalArgumentException("Invalid values in row " + (rowIndex + 1)
+                                + " (test ID '" + values.get(0) + "'). " + error.getMessage(), error);
+                    }
+                    if (test.id().isBlank() || test.name().isBlank() || test.category().isBlank()) {
+                        throw new IllegalArgumentException("Row " + (rowIndex + 1)
+                                + " must include test ID, name and category.");
+                    }
+                    if (test.pricePaise() < 0 || test.tatHours() < 0) {
+                        throw new IllegalArgumentException("Row " + (rowIndex + 1)
+                                + " cannot have a negative price or TAT.");
+                    }
+                    if (values.get(8).isBlank()
+                            || !(values.get(8).equalsIgnoreCase("true")
+                            || values.get(8).equalsIgnoreCase("false"))) {
+                        throw new IllegalArgumentException("Row " + (rowIndex + 1)
+                                + " active value must be true or false.");
+                    }
+                    if (!ids.add(test.id().trim().toUpperCase(Locale.ROOT))) {
+                        throw new IllegalArgumentException("Duplicate test ID '" + test.id() + "'.");
+                    }
+                    validated.add(test);
+                }
+                tests = List.copyOf(validated);
+                temporary = Files.createTempFile(parent, "Test_Master-", ".xlsx");
+                try (var output = Files.newOutputStream(temporary, StandardOpenOption.TRUNCATE_EXISTING)) {
+                    workbook.write(output);
+                }
+            }
+            try {
+                Files.move(temporary, workbookPath, StandardCopyOption.REPLACE_EXISTING,
+                        StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException ignored) {
+                Files.move(temporary, workbookPath, StandardCopyOption.REPLACE_EXISTING);
+            }
+            return tests.size();
+        } catch (IllegalArgumentException error) {
+            throw error;
+        } catch (Exception error) {
+            throw new TestCatalogWorkbookException("Unable to import test master workbook.", error);
+        } finally {
+            if (temporary != null) {
+                try { Files.deleteIfExists(temporary); } catch (Exception ignored) { /* Best-effort cleanup. */ }
+            }
+        }
+    }
+
+    public synchronized boolean isConfigured() {
+        return Files.isRegularFile(workbookPath);
+    }
+
+    public synchronized int countConfiguredTests() {
+        return findActive().size();
+    }
+
+    public Path templatePath() {
+        return workbookPath;
+    }
+
     private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}
 
     public static class TestCatalogWorkbookException extends ServiceUnavailableException {
