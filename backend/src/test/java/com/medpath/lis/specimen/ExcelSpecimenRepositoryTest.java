@@ -119,6 +119,12 @@ class ExcelSpecimenRepositoryTest {
         assertEquals("processing", processing.status());
         var ready = specimens.transition(sample.id(), "results-entered", 3, "results-1", "");
         assertEquals("results_entered", ready.status());
+        var reportReady = specimens.transition(sample.id(), "report-generated", 4, "report-generated-1", "");
+        assertEquals("report_generated", reportReady.status());
+        var dispatched = specimens.transition(sample.id(), "dispatched", 5, "report-dispatched-1", "");
+        assertEquals("dispatched", dispatched.status());
+        var dispatchRetry = specimens.transition(sample.id(), "dispatched", 5, "report-dispatched-1", "");
+        assertEquals("dispatched", dispatchRetry.status());
         assertThrows(ExcelSpecimenRepository.StaleSpecimenVersionException.class,
                 () -> specimens.transition(sample.id(), "start-processing", 1, "stale-1", ""));
         assertTrue(tempDirectory.resolve("Data/Samples.xlsx").toFile().isFile());
