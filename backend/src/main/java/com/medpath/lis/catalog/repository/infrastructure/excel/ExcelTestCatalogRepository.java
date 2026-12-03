@@ -1,6 +1,7 @@
 package com.medpath.lis.catalog.repository.infrastructure.excel;
 
 import com.medpath.lis.common.constants.StorageConstants;
+import com.medpath.lis.common.exception.ServiceUnavailableException;
 import com.medpath.lis.catalog.constants.CatalogConstants;
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.catalog.domain.model.TestDefinition;
@@ -71,7 +72,7 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
 
     private String cellText(Cell cell){return cell==null?"":new DataFormatter().formatCellValue(cell).trim();}
 
-    public static class TestCatalogWorkbookException extends com.medpath.lis.common.exception.LocalStorageException {
+    public static class TestCatalogWorkbookException extends ServiceUnavailableException {
         public TestCatalogWorkbookException(String message,Throwable cause){super(message,cause);}
     }
 }
