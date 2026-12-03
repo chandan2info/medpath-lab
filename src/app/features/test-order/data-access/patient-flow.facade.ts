@@ -400,6 +400,10 @@ export class PatientFlowFacade {
     this._discountPct.set(0);
     this._payMode.set('cash');
     this.activeDraftId.set(null);
+    this.orderDrafts.set([]);
+    this.draftSyncState.set('idle');
+    this.draftSaving = false;
+    this.draftDirty = false;
     try {
       localStorage.removeItem('medpath.active-patient-flow.v1');
       sessionStorage.removeItem(LEGACY_ACTIVE_FLOW_KEY);
