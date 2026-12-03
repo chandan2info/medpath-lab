@@ -309,7 +309,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.locator('#report-version-select')).toHaveValue('2');
 });
 
-test('Review Order requires an active patient visit and selected tests', async ({ page }) => {
+test('Review Order redirects when no active patient visit exists', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/dashboard/review-order');
   await expect(page).toHaveURL(/dashboard\/registration/);
