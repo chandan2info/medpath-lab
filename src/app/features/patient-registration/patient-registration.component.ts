@@ -88,6 +88,7 @@ export class PatientRegistrationComponent implements OnInit {
   selectedExistingPatient = signal<KnownPatientRecord | null>(null);
   showNewPatientForm = signal(false);
   isEditingExistingPatient = signal(false);
+  visitMode = signal(false);
   searchAttempted = signal(false);
   detailsPatient = signal<KnownPatientRecord | null>(null);
 
@@ -142,16 +143,38 @@ export class PatientRegistrationComponent implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const search = params.get('search');
       const startNew = params.get('new') === 'true';
-      if (startNew) {
+      const visitPatientId = params.get('patientId');
+      const startVisit = params.get('visit') === 'true' && !!visitPatientId;
+      if (startVisit) {
+        this.visitMode.set(true);
+        this.currentStep.set(2);
+        this.showExistingPatientSearch.set(false);
+        this.showNewPatientForm.set(true);
+        this.patientApi.get(visitPatientId!).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: response => {
+            const patient = this.toKnownPatientRecord(response.data);
+            this.selectedExistingPatient.set(patient);
+            this.selectedExistingPatientId.set(patient.id);
+            this.form.patchValue({
+              firstName: patient.firstName, lastName: patient.lastName, mobile: patient.mobile,
+              dob: patient.dob, gender: patient.gender, bloodGroup: patient.bloodGroup,
+              email: patient.email, address: patient.address
+            });
+          },
+          error: error => {
+            this.registrationError.set(this.apiErrors.normalize(error).message);
+            this.router.navigate(['/dashboard/patients', visitPatientId]);
+          },
+        });
+        return;
+      }
+      this.visitMode.set(false);
+      if (startNew || !search) {
         this.currentStep.set(1);
         this.startNewPatientRegistration();
         return;
       }
       this.currentStep.set(1);
-      if (!search) {
-        this.startNewPatientRegistration();
-        return;
-      }
       this.showExistingPatientSearch.set(true);
       this.showNewPatientForm.set(true);
       this.searchExistingPatients(search);
@@ -404,21 +427,10 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   selectExistingPatient(patient: KnownPatientRecord): void {
+    // Patient selection is read-only. Do not create a visit or enter Test Order.
     this.patientSearchRequestId++;
     this.searchLoading.set(false);
-    this.showExistingPatientSearch.set(true);
-    this.selectedExistingPatient.set(patient);
-    this.selectedExistingPatientId.set(patient.id);
-    this.searchAttempted.set(false);
-    this.showNewPatientForm.set(false);
-    this.form.patchValue({
-      firstName: patient.firstName, lastName: patient.lastName, mobile: patient.mobile,
-      dob: patient.dob, gender: patient.gender, bloodGroup: patient.bloodGroup,
-      email: patient.email, address: patient.address
-    });
-    this.duplicateMatch.set(null);
-    this.duplicateDismissed.set(true);
-    this.patientSearchResults.set([]);
+    this.router.navigate(['/dashboard/patients', patient.id]);
   }
 
   /** Open a read-only view without selecting the record or changing the form. */
@@ -500,6 +512,7 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   startNewPatientRegistration(): void {
+    this.visitMode.set(false);
     this.patientSearchRequestId++;
     this.mobileCheckRequestId++;
     this.searchLoading.set(false);
@@ -585,10 +598,23 @@ export class PatientRegistrationComponent implements OnInit {
     this.registrationError.set('');
     this.saving.set(true);
 
+    // Visit creation is allowed only in the explicit New Visit flow.
+    if (this.visitMode()) {
+      const existing = this.selectedExistingPatient();
+      if (!existing) {
+        this.saving.set(false);
+        this.registrationError.set('Select a patient before registering a visit.');
+        return;
+      }
+      this.continueWithPatient(existing);
+      return;
+    }
+
     const request = this.toCreatePatientRequest(this.form.getRawValue());
     const existing = this.selectedExistingPatient();
     if (existing) {
-      this.continueWithPatient(existing);
+      this.saving.set(false);
+      this.router.navigate(['/dashboard/patients', existing.id]);
       return;
     }
 
@@ -599,7 +625,8 @@ export class PatientRegistrationComponent implements OnInit {
       ).subscribe({
         next: response => {
           this.pendingCreatedPatient = response.data;
-          this.continueWithPatient(response.data);
+          this.saving.set(false);
+          this.router.navigate(['/dashboard/patients', response.data.id]);
         },
         error: error => {
           this.saving.set(false);
@@ -621,7 +648,9 @@ export class PatientRegistrationComponent implements OnInit {
         this.pendingPatientKey = null;
         this.pendingPatientSignature = null;
         this.pendingCreatedPatient = response.data;
-        this.continueWithPatient(response.data);
+        this.saving.set(false);
+        // Saving a patient master record does not create a visit.
+        this.router.navigate(['/dashboard/patients', response.data.id]);
       },
       error: error => {
         this.saving.set(false);
