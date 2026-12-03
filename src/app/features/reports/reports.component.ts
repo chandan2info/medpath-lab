@@ -49,7 +49,18 @@ export class ReportsComponent implements OnInit {
 
   ngOnInit(): void {
     this.reportsData.refresh().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: () => this.selectFirstVisible(),
+      next: () => {
+        this.selectFirstVisible();
+        const state = window.history.state as { reportId?: string; printAfterOpen?: boolean };
+        if (state?.reportId) {
+          const target = this.reports().find(report => report.id === state.reportId);
+          if (target) {
+            this.selectReport(target);
+            if (state.printAfterOpen) this.printReport();
+          }
+          window.history.replaceState({}, document.title);
+        }
+      },
       error: error => { this.dispatchError.set(error instanceof Error ? error.message : 'Unable to load reports from the local report register.'); },
     });
   }
