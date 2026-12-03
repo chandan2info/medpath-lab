@@ -512,28 +512,8 @@
           </div>
         </div>
 
-        <!-- Patient registration summary: label follows the selected flow. -->
-        <section class="clinical-patient-summary" aria-label="Patient registration summary">
-          <div class="clinical-patient-summary__heading">
-            <span class="patient-recap__eyebrow"><i class="ti ti-user-check" aria-hidden="true"></i> PATIENT PROFILE</span>
-            <span class="registration-flow-badge registration-flow-badge--profile"
-              [class.registration-flow-badge--new]="!selectedExistingPatient()">
-              {{ clinicalPatientFlowLabel() }}
-            </span>
-            <button type="button" class="recap-edit lis-btn lis-btn--secondary lis-btn--sm"
-              (click)="editPatientFromClinical()"
-              [disabled]="!selectedExistingPatient() && visitMode()">
-              <i class="ti ti-edit" aria-hidden="true"></i> Edit details
-            </button>
-          </div>
-          <lis-patient-card [patient]="clinicalPatientCard()" />
-          @if (!selectedExistingPatient()) {
-            <p class="clinical-patient-summary__note">
-              <i class="ti ti-info-circle" aria-hidden="true"></i>
-              Patient record will be created when you save the completed clinical information.
-            </p>
-          }
-        </section>
+        <!-- Patient demographics and visit summary. Flow label is shown in the page header above. -->
+        <lis-patient-card [patient]="clinicalPatientCard()" />
 
         <!-- Visit details group -->
         <div class="field-group">
