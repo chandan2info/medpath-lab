@@ -82,15 +82,6 @@ export interface KnownPatientRecord {
 
 const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
 
-interface PersistedActiveFlow {
-  patient: RegisteredPatient;
-  visitId: string | null;
-  orderId: string | null;
-  selectedTestIds: string[];
-  priority: Priority;
-  activeDraftId: string | null;
-}
-
 @Injectable({ providedIn: 'root' })
 export class PatientFlowFacade {
   private readonly catalogueApi = inject(CatalogueApiService);
@@ -112,7 +103,7 @@ export class PatientFlowFacade {
         localStorage.removeItem('medpath.patient-directory.demo.v2');
       }
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
-    this.restoreActiveWorkflow();
+    // Active patient details remain in memory only. Reload recovery comes from backend records, not browser storage.
   }
 
   readonly activeVisitId = signal<string | null>(null);
@@ -443,35 +434,8 @@ export class PatientFlowFacade {
   }
 
   private persistActiveWorkflow(): void {
-    const patient = this._patient();
-    if (!patient) return;
-    const snapshot: PersistedActiveFlow = {
-      patient, visitId: this.activeVisitId(), orderId: this.activeOrderId(),
-      selectedTestIds: [...this._selected()], priority: this._priority(), activeDraftId: this.activeDraftId(),
-    };
-    try { sessionStorage.setItem(ACTIVE_FLOW_KEY, JSON.stringify(snapshot)); }
-    catch { /* Same-tab reload recovery is best-effort in restricted storage contexts. */ }
-  }
-
-  private restoreActiveWorkflow(): void {
-    try {
-      const raw = sessionStorage.getItem(ACTIVE_FLOW_KEY);
-      if (!raw) return;
-      const saved = JSON.parse(raw) as PersistedActiveFlow;
-      if (!saved?.patient?.id || !Array.isArray(saved.selectedTestIds)) {
-        sessionStorage.removeItem(ACTIVE_FLOW_KEY);
-        return;
-      }
-      this._patient.set(saved.patient);
-      this.activeVisitId.set(saved.visitId);
-      this.activeOrderId.set(saved.orderId);
-      // Catalogue loads asynchronously; retain saved IDs until the API catalogue arrives.
-      this._selected.set(new Set(saved.selectedTestIds));
-      this._priority.set(saved.priority ?? 'routine');
-      this.activeDraftId.set(saved.activeDraftId ?? null);
-    } catch {
-      try { sessionStorage.removeItem(ACTIVE_FLOW_KEY); } catch { /* Ignore blocked storage. */ }
-    }
+    // Intentionally no-op: clinical patient/order details are not written to browser storage.
+    // Order drafts are persisted by the backend and can be reloaded from their API.
   }
 
   calcAge(dob: string): string {
