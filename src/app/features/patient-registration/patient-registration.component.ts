@@ -89,6 +89,8 @@ export class PatientRegistrationComponent implements OnInit {
   showNewPatientForm = signal(false);
   isEditingExistingPatient = signal(false);
   visitMode = signal(false);
+  /** True when the clinical step belongs to a patient created moments ago in this flow. */
+  newPatientVisit = signal(false);
   searchAttempted = signal(false);
   detailsPatient = signal<KnownPatientRecord | null>(null);
 
@@ -171,6 +173,7 @@ export class PatientRegistrationComponent implements OnInit {
       const startVisit = (params.get('visit') === 'true' || dedicatedNewVisitRoute) && !!visitPatientId;
       if (startVisit) {
         this.visitMode.set(true);
+        this.newPatientVisit.set(false);
         this.currentStep.set(2);
         this.showExistingPatientSearch.set(false);
         this.showNewPatientForm.set(true);
@@ -538,6 +541,7 @@ export class PatientRegistrationComponent implements OnInit {
 
   startNewPatientRegistration(): void {
     this.visitMode.set(false);
+    this.newPatientVisit.set(false);
     this.patientSearchRequestId++;
     this.mobileCheckRequestId++;
     this.searchLoading.set(false);
@@ -681,6 +685,7 @@ export class PatientRegistrationComponent implements OnInit {
         this.selectedExistingPatient.set(patient);
         this.selectedExistingPatientId.set(patient.id);
         this.visitMode.set(true);
+        this.newPatientVisit.set(true);
         this.showExistingPatientSearch.set(false);
         this.showNewPatientForm.set(false);
         this.form.patchValue({
