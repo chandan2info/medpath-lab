@@ -25,4 +25,9 @@ public class VisitServiceImpl implements VisitService {
     public List<Visit> findByPatientId(String patientId) {
         return repository.findByPatientId(patientId);
     }
+
+    @Override
+    public List<Visit> findAll() {
+        return repository.findAll();
+    }
 }
