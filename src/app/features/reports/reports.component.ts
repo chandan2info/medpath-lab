@@ -226,6 +226,8 @@ export class ReportsComponent implements OnInit {
     const first = this.pagedReports()[0];
     if (first) {
       this.selected.set(first);
+      this.selectedVersion.set(first.version);
+      this.versionSnapshot.set(null);
       this.testListExpanded.set(false);
     }
   }
