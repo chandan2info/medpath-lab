@@ -39,6 +39,10 @@ export class VisitApiService {
     });
   }
 
+  all(): Observable<ApiEnvelope<{ items: VisitDto[]; nextCursor: string }>> {
+    return this.http.get<ApiEnvelope<{ items: VisitDto[]; nextCursor: string }>>(this.urls.endpoint('visits/all'));
+  }
+
   byPatient(patientId: string): Observable<ApiEnvelope<{ items: VisitDto[]; nextCursor: string }>> {
     const params = new HttpParams().set('patientId', patientId);
     return this.http.get<ApiEnvelope<{ items: VisitDto[]; nextCursor: string }>>(
