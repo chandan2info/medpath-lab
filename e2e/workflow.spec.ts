@@ -82,14 +82,9 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('gridcell', { name: '15', exact: true }).click();
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.locator('#mobile').fill(String(6000000000 + (Date.now() % 999999999)).slice(0, 10));
-  await page.getByRole('button', { name: /Save Patient & View Overview/ }).click();
-  await expect(page).toHaveURL(/dashboard\/registration\/patient\//);
-  await expect(page.getByRole('heading', { name: 'Patient Overview' })).toBeVisible();
-  await expect(page.getByText('Visits (0)')).toBeVisible();
-  await page.locator('.overview-hero__actions').getByRole('button', { name: /New Visit/ }).click();
-  await expect(page).toHaveURL(/dashboard\/registration\?.*newVisit=true/);
+  await page.getByRole('button', { name: /Continue to Clinical/ }).click();
   await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
-  await page.getByRole('button', { name: /Confirm Visit & Continue/ }).click();
+  await page.getByRole('button', { name: /Save & Continue/ }).click();
   await expect(page).toHaveURL(/dashboard\/test-order/);
 
   await expect(page.getByRole('heading', { name: 'Test Order' })).toBeVisible();
