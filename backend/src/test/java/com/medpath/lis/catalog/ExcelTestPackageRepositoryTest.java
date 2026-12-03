@@ -98,7 +98,7 @@ class ExcelTestPackageRepositoryTest {
         byte[] workbook = packageWorkbook(new String[][] {
             {"PKG-CBC", "CBC Package", "Health Checkup", "CBC screening", "30000", "6", "true"},
             {"PKG-DIA", "Diabetes Package", "Health Checkup", "Diabetes screening", "65000", "8", "true"},
-            {"PKG-OLD", "Legacy Package", "Health Checkup", "Inactive test", "10000", "8", "true"},
+            {"PKG-OLD", "Legacy Package", "Health Checkup", "Inactive test", "10000", "8", "false"},
             {"PKG-OFF", "Disabled Package", "Health Checkup", "Disabled", "10000", "8", "false"}
         }, new String[][] {
             {"PKG-CBC", "CBC", "true"},
