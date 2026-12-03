@@ -4,7 +4,7 @@ import com.medpath.lis.visit.domain.model.VisitStatus;
 
 import com.medpath.lis.common.constants.StorageConstants;
 
-import com.medpath.lis.common.constants.IdentifierFormatConstants;
+import com.medpath.lis.common.util.BusinessIdGenerator;
 import com.medpath.lis.visit.constants.VisitConstants;
 
 import com.medpath.lis.patient.repository.PatientRepository;
@@ -23,7 +23,6 @@ import org.springframework.stereotype.Repository;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
-import java.time.YearMonth;
 import java.util.*;
 
 @Repository
@@ -67,15 +66,9 @@ public class ExcelVisitRepository implements VisitRepository {
                 throw new IllegalArgumentException("Idempotency key was reused with different visit details.");
             return toDto(prior);
         }
-        String prefix = VisitConstants.VISIT_CODE_PREFIX + YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER);
-        int sequence = rows.stream().map(row -> row.get(1))
-                .filter(code -> code.startsWith(prefix))
-                .mapToInt(code -> {
-                    try { return Integer.parseInt(code.substring(code.lastIndexOf('-') + 1)); }
-                    catch (RuntimeException ex) { return 0; }
-                }).max().orElse(0) + 1;
         String id = UUID.randomUUID().toString();
-        String code = prefix + "-" + String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT, sequence);
+        String code = BusinessIdGenerator.next(VisitConstants.VISIT_CODE_PREFIX,
+                rows.stream().map(row -> row.get(1)).toList());
         String createdAt = java.time.Instant.now().toString();
         Visit visit = new Visit(id, code, request.patientId(), clean(request.visitType()),
                 clean(request.referringDoctor()), clean(request.fastingStatus()), clean(request.collectionMethod()),
