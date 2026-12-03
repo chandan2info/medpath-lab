@@ -6,6 +6,9 @@ import com.medpath.lis.result.domain.model.LabResultSet;
 import com.medpath.lis.result.domain.model.ResultValue;
 import com.medpath.lis.result.model.dto.*;
 import com.medpath.lis.result.service.ResultService;
+import com.medpath.lis.result.service.CriticalNotificationService;
+import com.medpath.lis.result.domain.model.CriticalNotification;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -17,7 +20,8 @@ import java.util.List;
 @RequestMapping("/api/v1")
 public class ResultController {
     private final ResultService results;
-    public ResultController(ResultService results) { this.results = results; }
+    private final CriticalNotificationService notifications;
+    public ResultController(ResultService results, CriticalNotificationService notifications) { this.results = results; this.notifications = notifications; }
 
     @GetMapping("/results")
     @PreAuthorize("hasAuthority('RESULT_READ')")
@@ -90,6 +94,16 @@ public class ResultController {
         return ApiEnvelope.of(new CriticalValuesResponse(results.criticalValues(resultSetId).stream().map(ResultValueDto::from).toList(), "not-notified"));
     }
 
+
+    @PostMapping("/results/{resultSetId}/critical-notifications")
+    @PreAuthorize("hasAuthority('RESULT_ENTER')")
+    public ApiEnvelope<CriticalNotification> confirmCriticalNotification(@PathVariable String resultSetId,
+            @Valid @RequestBody CriticalNotificationRequest request, @RequestHeader("Idempotency-Key") String key) {
+        return ApiEnvelope.of(notifications.confirmPhoneCall(resultSetId, request.recipient(), request.notes(),
+                request.confirmed(), key, actor()));
+    }
+
+    public record CriticalNotificationRequest(@NotBlank String recipient, String notes, boolean confirmed) {}
     private String actor() {
         var authentication=SecurityContextHolder.getContext().getAuthentication();
         return authentication==null?"local-operator":authentication.getName();
