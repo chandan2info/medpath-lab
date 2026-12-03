@@ -31,7 +31,7 @@ class ExcelTestPackageRepositoryTest {
     }
 
     @Test
-    void returnsStableEmptyListWhenPackageWorkbookHasNoActiveEntries() throws Exception {
+    void returnsStablePackageListAcrossRepeatedWorkbookReads() {
         var catalog = new ExcelTestCatalogRepository(tempDirectory.toString());
         var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()), catalog);
         assertEquals(4, packages.findActive().size());
