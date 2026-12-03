@@ -37,6 +37,9 @@
       @if (patientSearchError()) {
         <div class="home-patient-lookup__empty" role="alert">{{ patientSearchError() }}</div>
       }
+      @if (patientSelectionError()) {
+        <div class="home-patient-lookup__empty" role="alert">{{ patientSelectionError() }}</div>
+      }
       @if (patientSearchResults().length > 0) {
         <div class="home-patient-lookup__results">
           <div class="home-patient-lookup__results-head" role="status" aria-live="polite">
@@ -55,7 +58,12 @@
                 </span>
                 <span class="home-patient-row__actions">
                   <button type="button" class="home-patient-row__view" (click)="viewPatientDetails(patient)" [attr.aria-label]="'View read-only details for ' + patient.name" title="View patient details"><i class="ti ti-eye" aria-hidden="true"></i></button>
-                  <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectPatient(patient)">Select <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+                  <button type="button" class="lis-btn lis-btn--primary lis-btn--sm"
+                    [disabled]="!!selectingPatientId()"
+                    [attr.aria-busy]="selectingPatientId() === patient.id"
+                    (click)="selectPatient(patient)">
+                    @if (selectingPatientId() === patient.id) { Opening… } @else { Select <i class="ti ti-arrow-right" aria-hidden="true"></i> }
+                  </button>
                 </span>
               </article>
             }
