@@ -7,7 +7,8 @@
 import { Injectable, signal, computed, inject } from '@angular/core';
 import { LabTest, Priority, PaymentMode, TestPackage } from '../../../shared/models/lis.models';
 import { CatalogueApiService } from './catalogue-api.service';
-import { OrderApiService, BackendOrderDto } from './order-api.service';
+import { OrderApiService, BackendOrderDto, OrderUsageDto } from './order-api.service';
+import { TestPackageApiService } from './test-package-api.service';
 
 export interface RegisteredPatient {
   id: string;           // Backend patient ID
@@ -62,57 +63,6 @@ export interface BillingSummary {
   invoiceId: string;
 }
 
-const LAB_TESTS: LabTest[] = [
-  { id:'CBC',  name:'CBC — Complete blood count',   category:'Haematology',   price:200, tatHours:4, tubeType:'EDTA (Purple top)',      sampleType:'Whole blood', prep:'None' },
-  { id:'ESR',  name:'ESR',                           category:'Haematology',   price:80,  tatHours:2, tubeType:'EDTA (Purple top)',      sampleType:'Whole blood', prep:'None' },
-  { id:'GLU',  name:'Blood glucose (fasting)',        category:'Biochemistry',  price:120, tatHours:2, tubeType:'Fluoride (Grey top)',    sampleType:'Plasma',      prep:'8–10h fasting required' },
-  { id:'HBA',  name:'HbA1c',                         category:'Biochemistry',  price:400, tatHours:4, tubeType:'EDTA (Purple top)',      sampleType:'Whole blood', prep:'None' },
-  { id:'LFT',  name:'Liver function test',            category:'Biochemistry',  price:550, tatHours:6, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'8h fasting recommended' },
-  { id:'KFT',  name:'Kidney function test',           category:'Biochemistry',  price:500, tatHours:6, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'None' },
-  { id:'LIP',  name:'Lipid profile',                  category:'Biochemistry',  price:450, tatHours:6, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'10–12h fasting required' },
-  { id:'TSH',  name:'TSH',                            category:'Endocrinology', price:350, tatHours:6, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'None' },
-  { id:'FT3',  name:'Free T3 / T4 / TSH panel',      category:'Endocrinology', price:700, tatHours:8, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'None' },
-  { id:'VTD',  name:'Vitamin D (25-OH)',              category:'Endocrinology', price:900, tatHours:8, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'None' },
-  { id:'URI',  name:'Urine routine & microscopy',     category:'Urine',         price:100, tatHours:2, tubeType:'Universal container',    sampleType:'Urine (midstream)', prep:'First morning sample preferred' },
-  { id:'UCR',  name:'Urine creatinine',               category:'Urine',         price:150, tatHours:2, tubeType:'Universal container',    sampleType:'Urine',       prep:'None' },
-  { id:'CRP',  name:'C-Reactive Protein',             category:'Biochemistry',  price:320, tatHours:4, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'None' },
-  { id:'FER',  name:'Serum Ferritin',                 category:'Biochemistry',  price:380, tatHours:6, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'None' },
-  { id:'B12',  name:'Vitamin B12',                    category:'Biochemistry',  price:750, tatHours:6, tubeType:'SST (Red/Gold top)',     sampleType:'Serum',       prep:'None' },
-];
-
-const POPULAR_IDS = ['CBC','LFT','KFT','HBA','VTD','TSH','LIP'];
-
-/** Mocked recency signal for demo purposes — in production this would come
- *  from the receptionist's actual order history. */
-const RECENT_IDS = ['CBC','HBA','KFT','VTD'];
-
-/** "Patients also order" — a lightweight, static cross-sell map. Keyed by a
- *  selected test id, value is the ids commonly ordered alongside it. */
-const RELATED_TESTS: Record<string, string[]> = {
-  HBA: ['GLU','LIP','TSH'],
-  GLU: ['HBA','LIP'],
-  LIP: ['HBA','GLU'],
-  LFT: ['KFT','CRP'],
-  KFT: ['LFT','URI'],
-  TSH: ['FT3','VTD'],
-  CBC: ['ESR','CRP'],
-};
-
-const TEST_PACKAGES: TestPackage[] = [
-  { id:'PKG-DIA', name:'Diabetes Package',  testIds:['HBA','GLU','LIP'] },
-  { id:'PKG-KID', name:'Kidney Package',    testIds:['KFT','URI','UCR'] },
-  { id:'PKG-THY', name:'Thyroid Package',   testIds:['TSH','FT3'] },
-  { id:'PKG-WEL', name:'Wellness Package',  testIds:['CBC','LFT','KFT','LIP','TSH'] },
-];
-
-const DOCTORS = [
-  'Dr. Pradeep Iyer (Cardiology)',
-  'Dr. Suresh Menon (Internal Medicine)',
-  'Dr. Anita Rao (Endocrinology)',
-  'Dr. Meera Pillai (General Practice)',
-  'Self / Walk-in',
-];
-
 // Normalized patient-master record returned by the local patient API.
 export interface KnownPatientRecord {
   id: string;
@@ -144,12 +94,15 @@ interface PersistedActiveFlow {
 @Injectable({ providedIn: 'root' })
 export class PatientFlowFacade {
   private readonly catalogueApi = inject(CatalogueApiService);
+  private readonly packageApi = inject(TestPackageApiService);
   private readonly _allTests = signal<LabTest[]>([]);
   readonly catalogueLoading = signal(true);
   readonly catalogueError = signal('');
 
   constructor() {
     this.loadCatalogue();
+    this.loadTestPackages();
+    this.loadOrderUsage();
     // Discard the unsafe legacy cross-session state, then restore only the
     // tab-scoped workflow created by an explicit registration/selection.
     try {
@@ -167,9 +120,15 @@ export class PatientFlowFacade {
 
   // ── Master test catalogue ─────────────────
   get allTests(): LabTest[] { return this._allTests(); }
-  get popularTests(): LabTest[] { return this.allTests.filter(test => POPULAR_IDS.includes(test.id)); }
-  readonly testPackages: TestPackage[] = TEST_PACKAGES;
-  readonly doctors = DOCTORS;
+  readonly testPackages = signal<TestPackage[]>([]);
+  readonly packagesLoading = signal(false);
+  readonly packagesError = signal('');
+  readonly orderUsage = signal<OrderUsageDto[]>([]);
+  readonly usageLoading = signal(false);
+  readonly popularTests = computed(() => {
+    const used = new Set(this.orderUsage().filter(item => item.orderCount > 0).map(item => item.testId));
+    return this.allTests.filter(test => used.has(test.id));
+  });
   get categories(): string[] { return ['All', ...new Set(this.allTests.map(test => test.category))]; }
 
   private loadCatalogue(): void {
@@ -190,9 +149,39 @@ export class PatientFlowFacade {
     });
   }
 
-  /** Ids commonly ordered alongside a given test id ("patients also order"). */
+  /** Co-order recommendations are derived from completed order history in the Excel register. */
   relatedTo(testId: string): string[] {
-    return RELATED_TESTS[testId] ?? [];
+    return this.orderUsage().find(item => item.testId === testId)?.coOrderedTestIds ?? [];
+  }
+
+  private loadTestPackages(): void {
+    this.packagesLoading.set(true);
+    this.packageApi.packages().subscribe({
+      next: response => {
+        this.testPackages.set(response.data.items.map(item => ({ id: item.id, name: item.name, testIds: item.testIds })));
+        this.packagesError.set('');
+        this.packagesLoading.set(false);
+      },
+      error: error => {
+        this.testPackages.set([]);
+        this.packagesError.set(error instanceof Error ? error.message : 'Unable to load packages from the local Excel package master.');
+        this.packagesLoading.set(false);
+      },
+    });
+  }
+
+  private loadOrderUsage(): void {
+    this.usageLoading.set(true);
+    this.orderApi.usage().subscribe({
+      next: response => {
+        this.orderUsage.set(response.data.items);
+        this.usageLoading.set(false);
+      },
+      error: () => {
+        this.orderUsage.set([]);
+        this.usageLoading.set(false);
+      },
+    });
   }
 
   // ── Registered patient ────────────────────
