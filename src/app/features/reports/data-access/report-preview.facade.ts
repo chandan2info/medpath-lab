@@ -54,51 +54,19 @@ export interface ReportPreviewData {
   template:         'Standard Template' | 'Compact Template' | 'Detailed Template';
 }
 
-/** Direct-route fallback uses the same synthetic patient as the seeded local workflow. */
-const PREVIEW_NOW = new Date();
-const PREVIEW_TIME = PREVIEW_NOW.toLocaleString('en-GB', { day:'2-digit', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit' });
-const PREVIEW_DATE = PREVIEW_NOW.toLocaleDateString('en-GB', { day:'2-digit', month:'short', year:'numeric' });
+/** Empty fallback prevents a direct route from displaying synthetic patient or result data. */
 const DEFAULT_DATA: ReportPreviewData = {
-  patientName:  'Mira Das',
-  patientId:    'PAT-DEMO-003',
-  ageGender:    '42 years / Female',
-  referredBy:   'Self / Walk-in',
-  sampleId:     'SMP-DEMO-003',
-  sampleType:   'Whole blood',
-  collectedAt:  PREVIEW_TIME,
-  reportedAt:   PREVIEW_TIME,
-  priority:     'Routine',
-
-  testName:     'HbA1c',
-  testCode:     'HBA',
-  department:   'Biochemistry',
-  criticalNote: null,
-
-  params: [
-    { id:'hba-0', name:'HbA1c', value:'5.4', unit:'%', refLow:4.0, refHigh:5.6, refLabel:'4.0 – 5.6', flag:'normal' },
-    { id:'hba-1', name:'Estimated average glucose', value:'108', unit:'mg/dL', refLow:70, refHigh:126, refLabel:'70 – 126', flag:'normal' },
-  ],
-
-  labName:          'MedPath Diagnostics',
-  labAddress:       'Configured in Settings',
-  labPhone:         'Configured in Settings',
-  labAccreditation: 'Not configured',
-  authorisedBy:     'Demo Pathologist',
-  authorisedRole:   'Synthetic sample record',
-  authorisedReg:    'Not configured',
-
-  reportDate:  PREVIEW_DATE,
-  verifyUrl:   'RPT-DEMO-001',
-  invoiceId:   'INV-DEMO-003',
-
-  showRefRange:      true,
-  showFlags:         true,
-  showNotes:         true,
-  showQrCode:        true,
-  showAccreditation: true,
-  paperSize:         'A4',
-  orientation:       'portrait',
-  template:          'Standard Template',
+  patientName: '', patientId: '', ageGender: '', referredBy: '',
+  sampleId: '', sampleType: '', collectedAt: '', reportedAt: '',
+  priority: 'Routine',
+  testName: '', testCode: '', department: '', criticalNote: null,
+  params: [],
+  labName: '', labAddress: '', labPhone: '', labAccreditation: '',
+  authorisedBy: '', authorisedRole: '', authorisedReg: '',
+  reportDate: '', verifyUrl: '', invoiceId: '',
+  showRefRange: true, showFlags: true, showNotes: true, showQrCode: true,
+  showAccreditation: true, paperSize: 'A4', orientation: 'portrait',
+  template: 'Standard Template',
 };
 
 @Injectable({ providedIn: 'root' })
