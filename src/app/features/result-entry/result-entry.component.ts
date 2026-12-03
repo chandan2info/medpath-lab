@@ -463,7 +463,7 @@ export class ResultEntryComponent implements OnInit {
   }
   closeNotification(): void { this.showNotificationDialog.set(false); }
   updateRecipient(value: string): void { this.notificationDraft.update(d => d ? {...d, recipient:value}:null); }
-  confirmNotificationDemo(): void {
+  confirmCriticalNotification(): void {
     const draft = this.notificationDraft();
     const sample = this.sample();
     if (!draft || !sample) return;
