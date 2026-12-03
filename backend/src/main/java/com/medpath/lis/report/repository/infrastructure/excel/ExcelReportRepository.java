@@ -62,7 +62,7 @@ public class ExcelReportRepository implements ReportRepository {
         WorkbookData data=read();
         String action=correctionReason==null||correctionReason.isBlank()?"generate":"correct";
         Event replay=replay(data,key,resultSetId,action,templateVersion+"|"+clean(correctionReason));
-        if(replay!=null)return find(replay.reportId()).orElseThrow();
+        if(replay!=null){ LabReport existing=find(replay.reportId()).orElseThrow(); syncSpecimen(existing.resultSetId(), SpecimenAction.REPORT_GENERATED, "report-generated:"+existing.id()+":v"+existing.version()); return existing; }
         LabResultSet result=results.review(resultSetId);
         if(!"approved".equals(result.status()))throw new BusinessValidationException("A report can only be generated from an approved result set.");
         Specimen specimen=specimens.findById(result.specimenId()).orElseThrow(()->new BusinessValidationException("The specimen linked to this result no longer exists."));
@@ -97,6 +97,7 @@ public class ExcelReportRepository implements ReportRepository {
         reports.add(created);
         List<Event> events=new ArrayList<>(data.events());events.add(new Event(key,reportId,action,sha256((templateVersion+"|"+clean(correctionReason)).getBytes(java.nio.charset.StandardCharsets.UTF_8)),now));
         write(new WorkbookData(reports,data.deliveries(),events));
+        syncSpecimen(result.specimenId(), SpecimenAction.REPORT_GENERATED, "report-generated:"+created.id()+":v"+created.version());
         return created;
     }
     public synchronized byte[] content(String id,int version){
@@ -121,7 +122,15 @@ public class ExcelReportRepository implements ReportRepository {
                 report.contentHash(),report.createdAt(),report.pdfPath(),report.templateVersion()));
         List<Event> events=new ArrayList<>(data.events());events.add(new Event(key,id,"dispatch",sha256((version+"|"+channel+"|"+clean(recipient)).getBytes(java.nio.charset.StandardCharsets.UTF_8)),now));
         write(new WorkbookData(reports,deliveries,events));
+        LabReport dispatchedReport = find(id).orElse(report);
+        syncSpecimen(dispatchedReport.resultSetId(), SpecimenAction.DISPATCHED, "report-dispatched:"+id+":v"+version);
         return delivery;
+    }
+    private void syncSpecimen(String resultSetId, SpecimenAction action, String key){
+        LabResultSet result = results.review(resultSetId);
+        Specimen specimen = specimens.findById(result.specimenId()).orElseThrow(() -> new BusinessValidationException("The specimen linked to this report no longer exists."));
+        if (specimen.status().equals(action == SpecimenAction.REPORT_GENERATED ? "report_generated" : "dispatched")) return;
+        specimens.transition(specimen.id(), action.value(), specimen.version(), key, "");
     }
     private Event replay(WorkbookData data,String key,String subjectId,String action,String payload){
         if(key==null||key.isBlank())throw new BusinessValidationException("Idempotency-Key is required.");
