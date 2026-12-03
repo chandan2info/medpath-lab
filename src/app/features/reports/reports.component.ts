@@ -54,6 +54,7 @@ export class ReportsComponent implements OnInit {
     });
   }
   pageSize = signal<number>(7);
+  reportVersions = computed(() => Array.from({ length: this.selected()?.version ?? 1 }, (_, index) => index + 1));
 
   selectedDetail = computed(() => {
     const id = this.selected()?.id;
