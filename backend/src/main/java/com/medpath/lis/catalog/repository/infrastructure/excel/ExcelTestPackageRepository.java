@@ -73,8 +73,18 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
         try {
             Files.createDirectories(parent);
             Set<String> activeTestIds = new HashSet<>();
-            catalog.findActive().forEach(test -> activeTestIds.add(test.id().toUpperCase(Locale.ROOT)));
             try (Workbook workbook = new XSSFWorkbook(upload)) {
+                Sheet testsSheet = workbook.getSheet("Tests");
+                if (testsSheet != null) {
+                    DataFormatter testFormatter = new DataFormatter();
+                    for (int rowIndex = 1; rowIndex <= testsSheet.getLastRowNum(); rowIndex++) {
+                        Row testRow = testsSheet.getRow(rowIndex);
+                        if (testRow == null) continue;
+                        String testId = testFormatter.formatCellValue(testRow.getCell(0)).trim();
+                        String active = testFormatter.formatCellValue(testRow.getCell(8)).trim();
+                        if (!testId.isBlank() && active.equalsIgnoreCase("true")) activeTestIds.add(testId.toUpperCase(Locale.ROOT));
+                    }
+                }
                 Sheet sheet = workbook.getSheet(SHEET_NAME);
                 if (sheet == null) {
                     // A missing Packages sheet explicitly clears optional packages.
