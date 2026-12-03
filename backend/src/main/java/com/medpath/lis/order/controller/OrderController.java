@@ -8,6 +8,7 @@ import com.medpath.lis.order.model.dto.CancelOrderRequest;
 import com.medpath.lis.order.model.dto.CreateOrderRequest;
 import com.medpath.lis.order.model.dto.OrderDto;
 import com.medpath.lis.order.model.dto.OrderReviewDto;
+import com.medpath.lis.order.model.dto.OrderUsageDto;
 import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.catalog.service.TestCatalogService;
 import com.medpath.lis.catalog.domain.model.TestDefinition;
@@ -46,6 +47,30 @@ public class OrderController {
     @PreAuthorize("hasAuthority('ORDER_READ')")
     public ApiEnvelope<PageResponse<OrderDto>> byVisit(@RequestParam String visitId) {
         return ApiEnvelope.of(new PageResponse<>(orders.findByVisitId(visitId).stream().map(this::toDto).toList(), ""));
+    }
+
+    @GetMapping("/usage")
+    @PreAuthorize("hasAuthority('ORDER_READ')")
+    public ApiEnvelope<PageResponse<OrderUsageDto>> usage() {
+        List<LabOrder> placedOrders = orders.findAllPlaced();
+        java.util.Map<String, Long> counts = new java.util.HashMap<>();
+        java.util.Map<String, java.util.Map<String, Long>> coOccurrences = new java.util.HashMap<>();
+        for (LabOrder order : placedOrders) {
+            List<String> ids = order.testIds().stream().distinct().toList();
+            for (String id : ids) {
+                counts.merge(id, 1L, Long::sum);
+                java.util.Map<String, Long> related = coOccurrences.computeIfAbsent(id, ignored -> new java.util.HashMap<>());
+                for (String other : ids) if (!id.equals(other)) related.merge(other, 1L, Long::sum);
+            }
+        }
+        List<OrderUsageDto> usage = counts.entrySet().stream()
+                .sorted(java.util.Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(java.util.Map.Entry.comparingByKey()))
+                .map(entry -> new OrderUsageDto(entry.getKey(), entry.getValue(),
+                        coOccurrences.getOrDefault(entry.getKey(), java.util.Map.of()).entrySet().stream()
+                                .sorted(java.util.Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(java.util.Map.Entry.comparingByKey()))
+                                .limit(5).map(java.util.Map.Entry::getKey).toList()))
+                .toList();
+        return ApiEnvelope.of(new PageResponse<>(usage, ""));
     }
 
     @GetMapping("/{orderId}")
