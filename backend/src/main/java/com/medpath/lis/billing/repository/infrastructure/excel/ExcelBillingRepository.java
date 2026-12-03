@@ -6,7 +6,7 @@ import com.medpath.lis.billing.domain.model.PaymentMethod;
 import com.medpath.lis.common.constants.StorageConstants;
 
 import com.medpath.lis.billing.constants.BillingConstants;
-import com.medpath.lis.common.constants.IdentifierFormatConstants;
+import com.medpath.lis.common.util.BusinessIdGenerator;
 
 import com.medpath.lis.order.repository.OrderRepository;
 
@@ -25,7 +25,6 @@ import org.springframework.stereotype.Repository;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
-import java.time.YearMonth;
 import java.util.*;
 
 @Repository
@@ -50,11 +49,10 @@ public class ExcelBillingRepository implements BillingRepository {
         WorkbookData data=readWorkbook();
         Optional<List<String>> existing=data.invoices().stream().filter(row->row.get(2).equals(order.id())).findFirst();
         if(existing.isPresent())return toInvoice(existing.get());
-        String prefix=BillingConstants.INVOICE_NUMBER_PREFIX+YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER);
-        int sequence=data.invoices().stream().map(row->row.get(1)).filter(code->code.startsWith(prefix))
-                .mapToInt(code->{try{return Integer.parseInt(code.substring(code.lastIndexOf('-')+1));}catch(RuntimeException ex){return 0;}})
-                .max().orElse(0)+1;
-        String id=UUID.randomUUID().toString(),number=prefix+"-"+String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT,sequence),created=java.time.Instant.now().toString();
+        String id=UUID.randomUUID().toString();
+        String number=BusinessIdGenerator.next(BillingConstants.INVOICE_NUMBER_PREFIX,
+                data.invoices().stream().map(row->row.get(1)).toList());
+        String created=java.time.Instant.now().toString();
         List<String> row=new ArrayList<>(List.of(id,number,order.id(),Long.toString(order.totalPaise()),"0",
                 Long.toString(order.totalPaise()),InvoiceStatus.UNPAID.value(),"1",created));
         data.invoices().add(row);
