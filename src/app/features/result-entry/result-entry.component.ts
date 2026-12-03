@@ -214,6 +214,7 @@ export class ResultEntryComponent implements OnInit {
   readonly showNotificationDialog = signal(false);
   readonly showSubmissionDialog = signal(false);
   readonly notificationDraft = signal<NotificationDraft | null>(null);
+  readonly notificationConfirmed = signal(false);
   readonly showCriticalDetails = signal(false);
   readonly showDemoNotice = signal(false);
   readonly demoNoticeMessage = signal('Result workflow actions are saved to the local result workbook.');
@@ -457,16 +458,46 @@ export class ResultEntryComponent implements OnInit {
   }
   openNotification(parameter: ResultParameterDraft): void {
     this.notificationDraft.set({ parameterId: parameter.id, recipient: this.patient()?.refDoctor ?? '', channel: 'Phone' });
+    this.notificationConfirmed.set(false);
     this.showNotificationDialog.set(true);
   }
   closeNotification(): void { this.showNotificationDialog.set(false); }
   updateRecipient(value: string): void { this.notificationDraft.update(d => d ? {...d, recipient:value}:null); }
   confirmNotificationDemo(): void {
-    this.showNotificationDialog.set(false);
-    this.notificationDraft.set(null);
-    this.demoNoticeMessage.set('Critical-result notification delivery is not connected yet. The result itself remains saved in the local result workbook.');
-    this.showDemoNotice.set(true);
+    const draft = this.notificationDraft();
+    const sample = this.sample();
+    if (!draft || !sample) return;
+    if (!this.notificationConfirmed()) {
+      this.demoNoticeMessage.set('Confirm that you have contacted the recipient by phone before saving this record.');
+      this.showDemoNotice.set(true);
+      return;
+    }
+    const existing = this.resultData.getSavedRecord(sample.id);
+    const record = {
+      sampleId: sample.id, resultSetId: existing?.resultSetId, revision: existing?.revision,
+      version: existing?.version, resultStatus: existing?.resultStatus, reviewNote: existing?.reviewNote,
+      tests: this.tests(), workflowStatus: 'DRAFT' as const, updatedAt: new Date().toISOString(),
+    };
+    const parameter = this.criticalParameters().find(item => item.id === draft.parameterId);
+    if (!parameter) return;
+    this.resultData.recordNotification(record, {
+      parameterId: parameter.id, parameterName: parameter.name, value: parameter.value,
+      unit: parameter.unit, recipient: draft.recipient.trim(), channel: draft.channel.toLowerCase(),
+    }).subscribe({
+      next: () => {
+        this.showNotificationDialog.set(false);
+        this.notificationDraft.set(null);
+        this.notificationConfirmed.set(false);
+        this.demoNoticeMessage.set('Manual phone notification confirmation saved to the local critical-notifications workbook.');
+        this.showDemoNotice.set(true);
+      },
+      error: error => {
+        this.demoNoticeMessage.set(error instanceof Error ? error.message : 'Unable to save the critical notification confirmation.');
+        this.showDemoNotice.set(true);
+      },
+    });
   }
+
   saveDraft(): void { this.persistResults(); }
   validateDemo(): void {
     const incomplete=this.tests().filter(test=>test.parameters.some(parameter=>!parameter.value.trim()));
