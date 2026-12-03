@@ -83,6 +83,8 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.locator('#mobile').fill(String(6000000000 + (Date.now() % 999999999)).slice(0, 10));
   await page.getByRole('button', { name: /Save Patient & Continue to Clinical/ }).click();
+  await expect(page.getByRole('heading', { name: 'Complete Patient Registration' })).toBeVisible();
+  await expect(page.getByText('New Patient', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Visit Details' })).toBeVisible();
   // A new patient must complete clinical/visit details before a visit is created.
   await page.getByRole('button', { name: /Register Visit & Continue/ }).click();
@@ -100,9 +102,10 @@ test('synthetic patient lifecycle flows from registration through history and re
   // New Visit uses a dedicated route and opens the clinical visit form directly.
   await page.getByRole('button', { name: 'New Visit' }).first().click();
   await expect(page).toHaveURL(/dashboard\/patients\/[^/]+\/visits\/new/);
-  await expect(page.getByRole('heading', { name: 'New Visit Registration' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Start New Visit' })).toBeVisible();
+  await expect(page.getByText('Existing Patient', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Visit Details' })).toBeVisible();
-  await page.getByRole('button', { name: /Register Visit & Continue/ }).click();
+  await page.getByRole('button', { name: /Create Visit & Continue/ }).click();
   await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
 
   await expect(page.getByRole('heading', { name: 'Test Order' })).toBeVisible();
