@@ -17,7 +17,6 @@ export interface AnalyticsKpi {
 
 export interface TrendPoint {
   label: string;
-  revenue: number;
   volume: number;
 }
 
@@ -41,7 +40,7 @@ export interface TopTest {
   name: string;
   orders: number;
   revenue: string;
-  changePercent: number;
+  changePercent?: number;
 }
 
 export interface ReferringDoctor {
@@ -50,7 +49,7 @@ export interface ReferringDoctor {
   clinic: string;
   referrals: number;
   revenue: string;
-  changePercent: number;
+  changePercent?: number;
 }
 
 export interface AnalyticsSnapshot {
