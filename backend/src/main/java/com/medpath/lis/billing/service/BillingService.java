@@ -9,6 +9,7 @@ import java.util.Optional;
 public interface BillingService {
     Invoice issueInvoice(String orderId);
     Invoice findInvoice(String id);
+    List<Invoice> findAllInvoices();
     Optional<Invoice> findByOrderId(String orderId);
     Invoice recordPayment(String invoiceId, PaymentRecording request, String key);
     List<Payment> paymentHistory(String invoiceId);
