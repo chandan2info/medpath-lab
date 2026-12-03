@@ -17,6 +17,10 @@ public class CriticalNotificationService {
         this.notifications = notifications;
     }
 
+    public String notificationState(String resultSetId) {
+        return notifications.hasConfirmedNotification(resultSetId) ? "manual-phone-confirmed" : "not-notified";
+    }
+
     public CriticalNotification confirmPhoneCall(String resultSetId, String recipient, String notes,
             boolean confirmed, String idempotencyKey, String actor) {
         if (!confirmed) throw new BusinessValidationException("Confirm that the recipient was contacted before recording the notification.");
