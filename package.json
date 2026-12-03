@@ -9,7 +9,8 @@
     "test": "ng test",
     "e2e": "playwright test",
     "lint": "ng lint",
-    "audit:browser-storage": "node scripts/audit-browser-storage.mjs"
+    "audit:browser-storage": "node scripts/audit-browser-storage.mjs",
+    "e2e:clean-install": "playwright test e2e/workflow.spec.ts"
   },
   "private": true,
   "dependencies": {
