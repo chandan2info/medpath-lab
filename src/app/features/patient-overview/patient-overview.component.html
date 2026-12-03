@@ -29,7 +29,7 @@
         </div>
         <div class="overview-stat"><i class="ti ti-droplet"></i><small>Blood Group</small><strong>{{ patient()?.bloodGroup || 'Unknown' }}</strong></div>
         <div class="overview-stat"><i class="ti ti-shield-check"></i><small>Allergies</small><strong>Not recorded</strong></div>
-        <div class="overview-stat"><i class="ti ti-calendar-event"></i><small>Last Visit</small><strong>{{ visits()[0]?.createdAt ? (visits()[0].createdAt | date:'dd MMM yyyy') : 'No visits yet' }}</strong></div>
+        <div class="overview-stat"><i class="ti ti-calendar-event"></i><small>Last Visit</small><strong>{@if (visits().length > 0) { {{ visits()[0].createdAt ? (visits()[0].createdAt | date:'dd MMM yyyy') : 'Date unavailable' }} } @else { No visits yet }}</strong></div>
         <div class="overview-stat"><i class="ti ti-stack-2"></i><small>Total Visits</small><strong>{{ visits().length }}</strong></div>
       </section>
       <div class="overview-content">
