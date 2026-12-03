@@ -43,3 +43,31 @@
 @media(max-width:1250px){.overview-patient-banner{grid-template-columns:auto minmax(220px,1fr) repeat(2,minmax(105px,.4fr))}.overview-stat{border-left:0;padding-left:0}.overview-content{grid-template-columns:minmax(240px,34%) minmax(0,1fr)}}
 @media(max-width:950px){.overview-content{grid-template-columns:1fr}.overview-left{grid-template-columns:1fr}.overview-patient-banner{grid-template-columns:auto minmax(0,1fr) repeat(2,minmax(100px,1fr))}}
 @media(max-width:700px){.overview-heading{align-items:flex-start;flex-direction:column}.overview-heading__actions{width:100%}.overview-heading__actions .overview-btn{flex:1}.overview-patient-banner{grid-template-columns:auto minmax(0,1fr);gap:12px;padding:15px}.overview-identity__name{font-size:18px}.overview-identity__meta{gap:9px;margin-top:9px}.overview-stat{grid-template-columns:18px 1fr;min-height:42px}.overview-stat:nth-last-child(-n+2){grid-column:span 1}.overview-content{gap:12px}.overview-filters{width:100%;overflow-x:auto}.overview-visits__header{align-items:flex-start}.overview-details dl{grid-template-columns:90px minmax(0,1fr)}}
+
+
+/* Preserve the original Quick Actions and Next Step sections while keeping
+   the overview compact enough to avoid unnecessary page scrolling. */
+.overview-shell{gap:12px}
+.overview-heading{padding:12px 16px}
+.overview-heading h1{font-size:22px}
+.overview-patient-banner{padding:15px 18px;gap:13px}
+.overview-avatar{width:58px;height:58px;font-size:21px}
+.overview-identity__name{font-size:19px}
+.overview-identity__meta{margin-top:9px;gap:11px}
+.overview-content{gap:12px;grid-template-columns:minmax(260px,30%) minmax(0,1fr)}
+.overview-left{gap:10px}
+.overview-card h2{padding:11px 14px}
+.overview-details dl{padding:12px 14px;gap:8px 9px}
+.overview-text-btn{padding:0 14px 10px}
+.overview-quick{padding-bottom:10px}
+.overview-btn--wide{width:calc(100% - 24px);margin:8px 12px 0;padding:8px 11px}
+.overview-visits__header h2{padding:11px 14px}
+.overview-filters{padding:6px;gap:6px}
+.overview-filters button{padding:7px 10px}
+.overview-visits th,.overview-visits td{padding:9px 9px}
+.overview-visits__footer{padding:8px 12px}
+.overview-next-step{display:flex;align-items:center;gap:12px;padding:11px 15px;border:1px solid #36cfd3;border-radius:13px;background:linear-gradient(90deg,rgba(28,111,120,.2),rgba(32,38,54,.6))}
+.overview-next-step>i{font-size:23px;color:#4adfe1}
+.overview-next-step div{display:grid;gap:3px;flex:1}
+.overview-next-step span{font-size:12px;color:#d2c9df}
+@media(max-width:700px){.overview-content{grid-template-columns:1fr}.overview-next-step{align-items:flex-start;flex-wrap:wrap}.overview-next-step div{min-width:calc(100% - 45px)}.overview-next-step .overview-btn{width:100%}}
