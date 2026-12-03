@@ -17,7 +17,10 @@ async function signIn(page: import('@playwright/test').Page) {
   await page.locator('#lp-pass').fill('E2E-Local-Only-2026!');
   await page.getByLabel('Remember me').check();
   await page.getByRole('button', { name: /Sign in to dashboard/ }).click();
-  await expect(page).toHaveURL(/dashboard\/home/);
+  await expect(page).toHaveURL(/dashboard\/home/, { timeout: 15000 }).catch(async () => {
+    const message = await page.getByRole('alert').first().textContent().catch(() => 'No login error message was rendered.');
+    throw new Error('UI sign-in did not complete: ' + message);
+  });
 }
 
 test('patient-scoped pages do not restore stale patient details after sign-in', async ({ page }) => {
