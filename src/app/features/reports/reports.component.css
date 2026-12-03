@@ -2189,3 +2189,40 @@ button.report-row:focus-visible {
     backdrop-filter: none !important;
   }
 }
+
+
+.report-version-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+}
+.report-version-tools__heading,
+.report-version-tools__controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.report-version-tools__heading span,
+.report-version-tools__notice {
+  color: var(--text-secondary, #64748b);
+  font-size: 12px;
+}
+.report-version-tools__controls select {
+  min-width: 160px;
+  min-height: 36px;
+  border: 1px solid var(--border-color, #dbe2ea);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+@media (max-width: 640px) {
+  .report-version-tools { align-items: flex-start; }
+  .report-version-tools__controls { width: 100%; }
+  .report-version-tools__controls select { flex: 1; min-width: 120px; }
+}
