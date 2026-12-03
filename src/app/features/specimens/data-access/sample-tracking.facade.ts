@@ -102,14 +102,15 @@ export class SampleTrackingFacade {
   }
 
   private toTrackingSample(specimen: SpecimenDto): Sample {
-    const status: Sample['status'] = specimen.status === 'collected' ? 'pending'
-      : specimen.status === 'received' ? 'received'
-      : specimen.status === 'processing' ? 'processing'
-      : specimen.status === 'results_entered' ? 'ready'
-      : specimen.status === 'awaiting_validation' ? 'awaiting-validation'
-      : specimen.status === 'validated' ? 'validated'
-      : specimen.status === 'rejected' ? 'rejected'
-      : 'pending';
+    const statusMap: Record<string, Sample['status']> = {
+      collected: 'pending', pending: 'pending', received: 'received', processing: 'processing',
+      results_entered: 'ready', ready: 'ready', 'ready-for-entry': 'ready',
+      awaiting_validation: 'awaiting-validation', 'awaiting-validation': 'awaiting-validation',
+      correction_required: 'correction-required', 'correction-required': 'correction-required',
+      validated: 'validated', 'report-ready': 'report-ready', report_ready: 'report-ready',
+      dispatched: 'dispatched', rejected: 'rejected', critical: 'critical',
+    };
+    const status: Sample['status'] = statusMap[specimen.status] ?? 'pending';
     return {
       id: specimen.id,
       accessionNumber: specimen.accessionNumber,
