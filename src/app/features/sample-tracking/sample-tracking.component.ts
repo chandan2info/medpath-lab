@@ -80,6 +80,7 @@ export class SampleTrackingComponent {
  markReady():void{this.runSampleAction('results-entered');}
  rejectSample():void{const r=window.prompt('Enter the specimen rejection reason:');if(!r?.trim()||!window.confirm('Reject this specimen and return it for recollection?'))return;this.runSampleAction('reject',r);}
  requestRecollection():void{const r=window.prompt('Enter the recollection reason:');if(!r?.trim())return;this.runSampleAction('recollect',r);}
+ isProcessingWorkspace():boolean{const status=this.selectedSample()?.status;return status==='processing'||status==='ready'||status==='awaiting-validation'||status==='validated'||status==='report-ready'||status==='dispatched';}
  canEnterResults():boolean{const s=this.selectedSample()?.status;return s==='ready'||s==='critical'||s==='correction-required';}
  canRejectSample():boolean{const s=this.selectedSample()?.status;return s==='pending'||s==='received'||s==='processing';}
  clearFilters():void{this.pageIndex.set(0);this.searchQ.set('');this.activeTab.set(this.contextualNavigation()?this.contextualTab:'all');this.priorityFilter.set('all');this.exactStatusFilter.set('all');this.dateFilter.set('all');this.syncSelection();}
