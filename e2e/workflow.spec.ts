@@ -82,27 +82,28 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('gridcell', { name: '15', exact: true }).click();
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.locator('#mobile').fill(String(6000000000 + (Date.now() % 999999999)).slice(0, 10));
-  await page.getByRole('button', { name: /Save Patient & View Overview/ }).click();
-  await expect(page).toHaveURL(/dashboard\/patients\//);
-  await expect(page.getByRole('heading', { name: 'Patient Overview' })).toBeVisible();
-  // Saving a new patient creates only the patient master. Visit creation is explicit.
-  const overviewVisits = await page.locator('.overview-visits').innerText();
-  expect(overviewVisits).toContain('Visits (0)');
+  await page.getByRole('button', { name: /Save Patient & Continue to Clinical/ }).click();
+  await expect(page.getByRole('heading', { name: 'Visit Details' })).toBeVisible();
+  // A new patient must complete clinical/visit details before a visit is created.
+  await page.getByRole('button', { name: /Register Visit & Continue/ }).click();
+  await expect(page.getByRole('heading', { name: 'Visit Registered Successfully' })).toBeVisible();
+  await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
 
-  // Searching/selecting the same patient from Home is read-only and must not add a visit.
+  // Searching/selecting the patient from Home is read-only and opens Patient Overview.
   await page.goto('/#/dashboard/home');
   await page.locator('#homePatientSearch').fill(marker);
   await expect(page.locator('.home-patient-row')).toHaveCount(1);
   await page.locator('.home-patient-row').getByRole('button', { name: /Select/ }).click();
   await expect(page).toHaveURL(/dashboard\/patients\//);
-  await expect(page.locator('.overview-visits')).toContainText('Visits (0)');
+  await expect(page.locator('.overview-visits')).toContainText('Visits (1)');
 
+  // New Visit uses a dedicated route and opens the clinical visit form directly.
   await page.getByRole('button', { name: 'New Visit' }).first().click();
-  await expect(page).toHaveURL(/dashboard\/registration\?patientId=.*visit=true/);
+  await expect(page).toHaveURL(/dashboard\/patients\/[^/]+\/visits\/new/);
   await expect(page.getByRole('heading', { name: 'New Visit Registration' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Visit Details' })).toBeVisible();
   await page.getByRole('button', { name: /Register Visit & Continue/ }).click();
-  await expect(page).toHaveURL(/dashboard\/test-order/);
+  await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
 
   await expect(page.getByRole('heading', { name: 'Test Order' })).toBeVisible();
   await expect(page.getByRole('button', { name: /CBC — Complete blood count/ })).toBeVisible();
