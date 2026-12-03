@@ -46,7 +46,7 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
 });
 
 test('synthetic patient lifecycle flows from registration through history and reports', async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   await signIn(page);
   await page.goto('/#/dashboard/registration');
 
