@@ -71,6 +71,7 @@
 </div>
 
 @if (selectedRow(); as selected) {
+  @if (loadError()) { <div class="billing-error" role="alert">{{ loadError() }}</div> }
   <div class="payment-backdrop" role="presentation" (click)="closePayment()">
     <section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-title" (click)="$event.stopPropagation()">
       <header><div><span class="dialog-kicker">RECEIVE PAYMENT</span><h2 id="payment-title">Collect balance</h2></div><button type="button" class="close-dialog" aria-label="Close payment dialog" (click)="closePayment()"><i class="ti ti-x"></i></button></header>
