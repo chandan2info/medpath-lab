@@ -34,9 +34,10 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
             throw new TestCatalogWorkbookException(
                     "Test master workbook is missing. Create Configuration/Test_Master.xlsx and add the test master sheet before taking orders.", null);
         }
-        List<TestDefinition> tests = readRows().stream().map(this::toDomain).filter(TestDefinition::active).toList();
-        if (tests.isEmpty()) throw new TestCatalogWorkbookException("Test master workbook contains no active tests.", null);
-        return tests;
+        // An empty or fully inactive master is a valid configured state.
+        // Return an empty catalogue so the API can respond 200 and the UI can
+        // explain that the laboratory must configure active tests.
+        return readRows().stream().map(this::toDomain).filter(TestDefinition::active).toList();
     }
 
     @Override
