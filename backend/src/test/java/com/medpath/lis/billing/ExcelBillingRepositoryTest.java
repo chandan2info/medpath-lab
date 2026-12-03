@@ -107,6 +107,8 @@ class ExcelBillingRepositoryTest {
         assertEquals(0, paid.balancePaise());
         assertEquals("paid", paid.status());
         assertTrue(tempDirectory.resolve("Data/Billing.xlsx").toFile().isFile());
+        assertEquals(1, billing.findAllInvoices().size());
+        assertEquals(invoice.id(), billing.findAllInvoices().getFirst().id());
     }
 
     @Test
