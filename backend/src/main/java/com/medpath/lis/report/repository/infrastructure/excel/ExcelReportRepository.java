@@ -68,7 +68,7 @@ public class ExcelReportRepository implements ReportRepository {
         LabReport previous=data.reports().stream().filter(r->r.resultSetId().equals(resultSetId))
                 .max(Comparator.comparingInt(LabReport::version)).orElse(null);
         if(previous!=null&&action.equals("generate"))return previous;
-        String reportId=previous==null?BusinessIdGenerator.next("RPT-",
+        String reportId=previous==null?BusinessIdGenerator.next(ReportConstants.REPORT_NUMBER_PREFIX,
                 data.reports().stream().map(LabReport::id).toList()):previous.id();
         String reportNumber=previous==null?reportId:previous.reportNumber();
         int version=previous==null?1:previous.version()+1;
