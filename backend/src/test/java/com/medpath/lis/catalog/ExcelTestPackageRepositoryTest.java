@@ -49,7 +49,7 @@ class ExcelTestPackageRepositoryTest {
         Path directory = tempDirectory.resolve("Configuration");
         Files.createDirectories(directory);
         try (XSSFWorkbook workbook = new XSSFWorkbook();
-             OutputStream out = Files.newOutputStream(directory.resolve("Test_Packages.xlsx"))) {
+             OutputStream out = Files.newOutputStream(directory.resolve("Test_Master.xlsx"))) {
             Sheet sheet = workbook.createSheet("Packages");
             Row header = sheet.createRow(0);
             String[] headers = {"id", "name", "testIds", "active"};
@@ -65,10 +65,10 @@ class ExcelTestPackageRepositoryTest {
     @Test
     void treatsMissingPackageMasterAsNoConfiguredPackages() throws Exception {
         var catalog = configuredCatalog();
-        var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()), catalog);
+        var packages = new ExcelTestPackageRepository(new StorageProperties(tempDirectory.toString()));
 
         assertTrue(packages.findActive().isEmpty());
-        assertFalse(tempDirectory.resolve("Configuration/Test_Packages.xlsx").toFile().exists());
+        assertFalse(tempDirectory.resolve("Configuration/Test_Master.xlsx").toFile().exists());
     }
 
     @Test
