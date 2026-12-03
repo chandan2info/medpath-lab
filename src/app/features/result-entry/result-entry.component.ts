@@ -295,6 +295,32 @@ export class ResultEntryComponent implements OnInit {
     });
   }
 
+  /**
+   * Keep Tab navigation inside editable result cells while entering a panel.
+   * Calculated/read-only values are skipped. At either end, native Tab is
+   * preserved so keyboard users can leave the table normally.
+   */
+  onResultInputKeydown(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') return;
+    const current = event.target;
+    if (!(current instanceof HTMLInputElement)) return;
+    const table = current.closest('.parameter-table');
+    if (!(table instanceof HTMLTableElement)) return;
+
+    const inputs = Array.from(
+      table.querySelectorAll<HTMLInputElement>('.result-input:not([readonly]):not([disabled])'),
+    );
+    const currentIndex = inputs.indexOf(current);
+    if (currentIndex < 0) return;
+
+    const nextIndex = currentIndex + (event.shiftKey ? -1 : 1);
+    if (nextIndex < 0 || nextIndex >= inputs.length) return;
+
+    event.preventDefault();
+    inputs[nextIndex].focus();
+    inputs[nextIndex].select();
+  }
+
   private persistResults(submit=false):void {
     const sampleId=this.sample()?.id;
     if(!sampleId)return;
