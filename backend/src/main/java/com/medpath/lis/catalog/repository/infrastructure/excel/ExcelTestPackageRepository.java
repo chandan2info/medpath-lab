@@ -134,6 +134,9 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
         if (row.size() < HEADERS.length || row.get(0).isBlank() || row.get(1).isBlank()) {
             throw new ExcelTestCatalogRepository.TestCatalogWorkbookException("Test package workbook contains an invalid package row.", null);
         }
+        if (!row.get(3).equalsIgnoreCase("true") && !row.get(3).equalsIgnoreCase("false")) {
+            throw new ExcelTestCatalogRepository.TestCatalogWorkbookException("Package " + row.get(0) + " has an invalid active value.", null);
+        }
         List<String> ids = Arrays.stream(row.get(2).split(",")).map(String::trim).filter(value -> !value.isBlank()).distinct().toList();
         if (ids.isEmpty()) {
             throw new ExcelTestCatalogRepository.TestCatalogWorkbookException("Package " + row.get(0) + " must contain at least one test.", null);
