@@ -2,6 +2,13 @@ package com.medpath.lis.catalog.controller;
 
 import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.model.dto.TestCatalogDto;
+import com.medpath.lis.catalog.model.dto.TestCatalogImportResponse;
+import com.medpath.lis.catalog.repository.infrastructure.excel.ExcelTestCatalogRepository;
+import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import java.io.IOException;
 import com.medpath.lis.catalog.service.TestCatalogService;
 import com.medpath.lis.common.response.ApiEnvelope;
 import com.medpath.lis.common.response.PageResponse;
@@ -12,9 +19,39 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/test-catalog")
 public class TestCatalogController {
     private final TestCatalogService catalog;
+    private final ExcelTestCatalogRepository excelRepository;
 
-    public TestCatalogController(TestCatalogService catalog) {
+    public TestCatalogController(TestCatalogService catalog, ExcelTestCatalogRepository excelRepository) {
         this.catalog = catalog;
+        this.excelRepository = excelRepository;
+    }
+
+    @GetMapping("/master/status")
+    @PreAuthorize("hasAuthority('TEST_CATALOG_MANAGE')")
+    public ApiEnvelope<TestCatalogImportResponse> status() {
+        boolean configured = excelRepository.isConfigured();
+        int active = configured ? catalog.findActive().size() : 0;
+        return ApiEnvelope.of(new TestCatalogImportResponse(0, active, configured));
+    }
+
+    @PostMapping(value = "/master/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('TEST_CATALOG_MANAGE')")
+    public ApiEnvelope<TestCatalogImportResponse> importMaster(@RequestParam("file") MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a non-empty .xlsx workbook.");
+        }
+        if (file.getOriginalFilename() == null || !file.getOriginalFilename().toLowerCase().endsWith(".xlsx")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only .xlsx workbooks are supported.");
+        }
+        try {
+            int imported = excelRepository.replaceFromUpload(file.getInputStream());
+            int active = catalog.findActive().size();
+            return ApiEnvelope.of(new TestCatalogImportResponse(imported, active, true));
+        } catch (IllegalArgumentException error) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, error.getMessage(), error);
+        } catch (IOException error) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to read the uploaded workbook.", error);
+        }
     }
 
     @GetMapping
