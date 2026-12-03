@@ -73,6 +73,7 @@ export class PatientRegistrationComponent implements OnInit {
   showSuccess   = signal(false);
   savedPatient  = signal<RegisteredPatient | null>(null);
   countdown     = signal(3);
+  showWorkflowSelection = signal(false);
 
   // Duplicate-patient detection (Personal Details step)
   duplicateMatch  = signal<KnownPatientRecord | null>(null);
@@ -196,12 +197,18 @@ export class PatientRegistrationComponent implements OnInit {
         return;
       }
       this.visitMode.set(false);
-      if (startNew || !search) {
+      if (startNew) {
         this.currentStep.set(1);
         this.startNewPatientRegistration();
         return;
       }
       this.currentStep.set(1);
+      if (!search) {
+        this.showWorkflowSelection.set(true);
+        this.showExistingPatientSearch.set(false);
+        this.showNewPatientForm.set(false);
+        return;
+      }
       this.showExistingPatientSearch.set(true);
       this.showNewPatientForm.set(true);
       this.searchExistingPatients(search);
@@ -539,7 +546,29 @@ export class PatientRegistrationComponent implements OnInit {
     this.showExistingPatientSearch.set(true);
   }
 
+  chooseNewPatientWorkflow(): void {
+    this.showWorkflowSelection.set(false);
+    this.currentStep.set(1);
+    this.startNewPatientRegistration();
+  }
+
+  chooseExistingPatientWorkflow(): void {
+    this.showWorkflowSelection.set(false);
+    this.currentStep.set(1);
+    this.visitMode.set(false);
+    this.newPatientVisit.set(false);
+    this.showExistingPatientSearch.set(true);
+    this.showNewPatientForm.set(false);
+    this.selectedExistingPatient.set(null);
+    this.selectedExistingPatientId.set(null);
+    this.patientSearchQuery.set('');
+    this.patientSearchResults.set([]);
+    this.searchAttempted.set(false);
+    this.searchError.set('');
+  }
+
   startNewPatientRegistration(): void {
+    this.showWorkflowSelection.set(false);
     this.visitMode.set(false);
     this.newPatientVisit.set(false);
     this.patientSearchRequestId++;
