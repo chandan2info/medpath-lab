@@ -3,38 +3,6 @@
      Single purpose: collect patient details.
      ═══════════════════════════════════════════════════════════ -->
 
-<!-- Entry workflow chooser: routes into the existing New / Existing patient screens. -->
-@if (showWorkflowSelection()) {
-  <div class="workflow-selection-overlay" role="presentation">
-    <section class="workflow-selection-dialog" role="dialog" aria-modal="true"
-      aria-labelledby="workflow-selection-title" aria-describedby="workflow-selection-description">
-      <div class="workflow-selection-icon" aria-hidden="true">
-        <i class="ti ti-user-plus"></i>
-      </div>
-      <h2 id="workflow-selection-title">Choose Patient Workflow</h2>
-      <p id="workflow-selection-description">Select how you want to continue with patient registration.</p>
-      <div class="workflow-selection-options">
-        <button type="button" class="workflow-selection-option" (click)="chooseNewPatientWorkflow()">
-          <span class="workflow-selection-option__icon" aria-hidden="true"><i class="ti ti-user-plus"></i></span>
-          <span class="workflow-selection-option__copy">
-            <strong>New Patient</strong>
-            <small>Enter personal details and clinical information to register a new patient.</small>
-          </span>
-          <i class="ti ti-chevron-right workflow-selection-option__arrow" aria-hidden="true"></i>
-        </button>
-        <button type="button" class="workflow-selection-option" (click)="chooseExistingPatientWorkflow()">
-          <span class="workflow-selection-option__icon" aria-hidden="true"><i class="ti ti-user-search"></i></span>
-          <span class="workflow-selection-option__copy">
-            <strong>Existing Patient</strong>
-            <small>Search the patient directory and create a new visit for the selected patient.</small>
-          </span>
-          <i class="ti ti-chevron-right workflow-selection-option__arrow" aria-hidden="true"></i>
-        </button>
-      </div>
-    </section>
-  </div>
-}
-
 <!-- Success overlay -->
 @if (showSuccess()) {
   <div class="success-overlay" role="dialog" aria-modal="true" aria-labelledby="success-title">
@@ -181,7 +149,7 @@
               <div class="existing-patient-selection__actions">
                 <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="editSelectedPatient()"><i class="ti ti-edit" aria-hidden="true"></i> Edit details</button>
                 <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="clearExistingPatientSelection()">Change patient</button>
-                <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="nextStep()">Continue to Clinical Details <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+                <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="nextStep()">Continue to Clinical <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
               </div>
             </div>
           }
@@ -481,7 +449,7 @@
           </button>
         } @else {
           <button type="button" class="lis-btn lis-btn--primary" (click)="nextStep()" title="Ctrl+Enter">
-            Continue to Clinical Details <i class="ti ti-arrow-right" aria-hidden="true"></i>
+            Continue to Clinical <i class="ti ti-arrow-right" aria-hidden="true"></i>
           </button>
         }
       </div>
@@ -707,7 +675,7 @@
             <i class="ti ti-loader-2 spin" aria-hidden="true"></i> Saving…
           } @else {
             <i class="ti ti-device-floppy" aria-hidden="true"></i>
-            {{ selectedExistingPatient() ? 'Create Visit & Continue' : 'Register Patient & Create Visit' }}
+            Save &amp; Continue →
           }
         </button>
       </div>
