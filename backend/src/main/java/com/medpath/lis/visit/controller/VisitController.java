@@ -30,6 +30,12 @@ public class VisitController {
         return ApiEnvelope.of(toDto(visits.create(registration, idempotencyKey)));
     }
 
+    @GetMapping("/all")
+    @PreAuthorize("hasAuthority('PATIENT_READ')")
+    public ApiEnvelope<PageResponse<VisitDto>> all() {
+        return ApiEnvelope.of(new PageResponse<>(visits.findAll().stream().map(this::toDto).toList(), ""));
+    }
+
     @GetMapping
     @PreAuthorize("hasAuthority('PATIENT_READ')")
     public ApiEnvelope<PageResponse<VisitDto>> search(@RequestParam String patientId) {
