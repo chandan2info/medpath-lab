@@ -10,6 +10,7 @@ import java.util.Optional;
 public interface BillingRepository {
     Invoice issueInvoice(String orderId);
     Optional<Invoice> findInvoice(String id);
+    List<Invoice> findAllInvoices();
     Optional<Invoice> findByOrderId(String orderId);
     Invoice recordPayment(String invoiceId, PaymentRecording request, String idempotencyKey);
     List<Payment> paymentHistory(String invoiceId);
