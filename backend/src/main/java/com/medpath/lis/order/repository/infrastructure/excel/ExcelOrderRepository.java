@@ -195,6 +195,11 @@ public class ExcelOrderRepository implements OrderRepository {
         public UnknownOrderException(String id) { super("Order not found: " + id); }
     }
 
+    public synchronized List<LabOrder> findAllPlaced(){
+        return readRows().stream().filter(row -> "placed".equals(row.get(9)))
+                .map(this::toDomain).toList();
+    }
+
     public synchronized List<LabOrder> findByVisitId(String visitId){
         return readRows().stream().filter(row->row.get(2).equals(visitId)).map(this::toDomain).toList();
     }
