@@ -116,6 +116,32 @@ export class PatientRegistrationComponent implements OnInit {
 
   form!: FormGroup;
 
+  /** Builds a card view model without persisting a new patient before the
+   * clinical step has been validated and submitted. */
+  clinicalPatientCard(): RegisteredPatient {
+    const value = this.form.getRawValue();
+    const existing = this.selectedExistingPatient();
+    return {
+      id: existing?.id ?? 'pending-registration',
+      patientCode: existing?.patientCode,
+      firstName: value.firstName ?? '',
+      lastName: value.lastName ?? '',
+      dob: value.dob ?? '',
+      ageYears: '',
+      gender: value.gender ?? '',
+      bloodGroup: value.bloodGroup ?? 'Unknown',
+      mobile: value.mobile ?? '',
+      email: value.email ?? '',
+      address: value.address ?? '',
+      refDoctor: value.refDoctor ?? 'Self / Walk-in',
+      visitType: value.visitType ?? 'Walk-in',
+      fasting: value.fasting ?? 'Unknown',
+      collection: value.collection ?? 'At lab counter',
+      clinicalNotes: value.clinicalNotes ?? '',
+      medications: value.medications ?? '',
+    };
+  }
+
   private _timer?: ReturnType<typeof setInterval>;
 
   ngOnInit(): void {
