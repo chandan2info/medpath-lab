@@ -64,6 +64,7 @@ class ExcelBillingRepositoryTest {
 
     private ExcelBillingRepository repository() throws Exception {
         createTestMaster();
+        createTestPackageMaster();
         ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
         var patient = patients.create(new PatientRegistration("Asha","Sharma","1990-04-12","female",
                 "9876543210","asha@example.com","O+","Bengaluru"));
