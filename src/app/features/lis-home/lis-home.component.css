@@ -868,3 +868,39 @@
     font-size: 9px;
   }
 }
+
+
+/* Quiet, inline feedback for partial dashboard API failures. */
+.home-data-status {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+  min-width: 0;
+  margin: -5px 2px 0;
+  color: var(--text-secondary);
+  font-size: 10px;
+  line-height: 1.35;
+}
+.home-data-status > i {
+  flex: 0 0 auto;
+  color: var(--warning, #d6a34a);
+  font-size: 13px;
+}
+.home-data-status button {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border: 0;
+  color: var(--lis-primary-mid, var(--primary-light));
+  background: transparent;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.home-data-status button:disabled {
+  cursor: progress;
+  opacity: .6;
+}
+@media (max-width: 520px) {
+  .home-data-status { justify-content: flex-start; flex-wrap: wrap; }
+}
