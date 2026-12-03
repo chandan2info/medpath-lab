@@ -1,5 +1,5 @@
 /* LIS page content area */
-.lis-page-content { padding: 12px 14px; min-height: calc(100vh - var(--lis-topbar-height, 52px)); overflow-y: auto; }
+.lis-page-content { padding: 12px 14px; min-height: 0; box-sizing: border-box; overflow-y: auto; }
 @media (max-width: 768px) { .lis-page-content { padding: 16px; } }
 
 /* Skip-to-content link for a11y */
