@@ -8,4 +8,5 @@ import java.util.List;
 public interface VisitService {
     Visit create(VisitRegistration request, String key);
     List<Visit> findByPatientId(String patientId);
+    List<Visit> findAll();
 }
