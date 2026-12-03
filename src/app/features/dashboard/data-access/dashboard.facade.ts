@@ -1,5 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { forkJoin } from 'rxjs';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { finalize } from 'rxjs/operators';
 import { KpiCard } from '../../../shared/models/lis.models';
 import { SampleTrackingFacade } from '../../../features/specimens/data-access/sample-tracking.facade';
@@ -64,19 +65,20 @@ export class DashboardFacade {
   refresh(): void {
     this._loading.set(true);
     this._error.set('');
+    const failedSources: string[] = [];
     forkJoin({
-      summary: this.dashboardApi.summary(),
-      alerts: this.dashboardApi.alerts(undefined, 50),
-      invoices: this.billingApi.invoices(undefined, 100),
-      visits: this.visitApi.all(),
-    }).pipe(finalize(() => this._loading.set(false))).subscribe({
-      next: data => {
-        this._summary.set(data.summary.data);
-        this._invoices.set(data.invoices.data.items);
-        this._visits.set(data.visits.data.items);
-        this._alerts.set(data.alerts.data.items.map(alert => this.toAlert(alert)));
-      },
-      error: error => this._error.set(error instanceof Error ? error.message : 'Unable to load dashboard data from the local API.'),
+      summary: this.dashboardApi.summary().pipe(catchError(() => { failedSources.push('summary'); return of(null); })),
+      alerts: this.dashboardApi.alerts(undefined, 50).pipe(catchError(() => { failedSources.push('alerts'); return of(null); })),
+      invoices: this.billingApi.invoices(undefined, 100).pipe(catchError(() => { failedSources.push('billing'); return of(null); })),
+      visits: this.visitApi.all().pipe(catchError(() => { failedSources.push('visits'); return of(null); })),
+    }).pipe(finalize(() => this._loading.set(false))).subscribe(data => {
+      if (data.summary) this._summary.set(data.summary.data);
+      if (data.invoices) this._invoices.set(data.invoices.data.items);
+      if (data.visits) this._visits.set(data.visits.data.items);
+      if (data.alerts) this._alerts.set(data.alerts.data.items.map(alert => this.toAlert(alert)));
+      this._error.set(failedSources.length
+        ? `Some dashboard information could not be loaded: ${failedSources.join(', ')}. Retry when the local service is available.`
+        : '');
     });
   }
 
