@@ -67,6 +67,11 @@ public class ExcelBillingRepository implements BillingRepository {
                 .map(this::toInvoice).findFirst();
     }
 
+    @Override
+    public synchronized List<Invoice> findAllInvoices() {
+        return readWorkbook().invoices().stream().map(this::toInvoice).toList();
+    }
+
     public synchronized Optional<Invoice> findByOrderId(String orderId){
         return readWorkbook().invoices().stream().filter(row->row.get(2).equals(orderId))
                 .map(this::toInvoice).findFirst();
