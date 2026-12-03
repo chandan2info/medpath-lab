@@ -35,7 +35,7 @@ describe('bearerTokenInterceptor', () => {
   });
 
   it('does not attach a stale bearer token to the login endpoint', () => {
-    http.post(`${environment.apiUrl}/auth/login`, { username: 'admin', password: 'secret' }).subscribe();
+    http.post(`${environment.apiUrl}/auth/login`, { username: 'admin', password: 'secret' }).subscribe({ error: () => undefined });
     const request = httpTesting.expectOne(`${environment.apiUrl}/auth/login`);
     expect(request.request.headers.has('Authorization')).toBeFalse();
     request.flush({ detail: 'Invalid credentials' }, { status: 401, statusText: 'Unauthorized' });
