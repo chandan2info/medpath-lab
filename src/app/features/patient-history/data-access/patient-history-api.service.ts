@@ -14,7 +14,7 @@ export interface PatientHistoryVisitDto {
   referringDoctor?: string; fastingStatus?: string; createdAt: string;
 }
 export interface PatientHistoryOrderDto {
-  order: { id: string; orderCode: string; visitId: string; patientId: string; testIds: string[]; priority: string; totalPaise: number; createdAt: string };
+  order: { id: string; orderCode: string; visitId: string; patientId: string; testIds: string[]; priority: string; totalPaise: number; status: string; createdAt: string };
   invoice?: { id: string; invoiceNumber: string; totalPaise: number; paidPaise: number; balancePaise: number; status: string } | null;
   payments: Array<{ id: string; amountPaise: number; method: string; recordedAt: string }>;
   specimens: Array<{ id: string; accessionNumber: string; patientId: string; patientName: string; orderId: string; testIds: string[]; priority: string; status: string; collectedAt: string; fastingStatus?: string; specimenGroups: Array<{ specimenType: string; containerType: string; testIds: string[] }> }>;
