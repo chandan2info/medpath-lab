@@ -334,6 +334,7 @@ documented rollback/recovery procedure.
     - Role-permission tests confirm that the Administrator has all permissions, Lab Technicians can enter but cannot validate, and Pathologists can validate.
     - Critical-result notification confirmation now has a permission-protected backend endpoint and persists to `Data/Critical_Notifications.xlsx` with result/specimen IDs, critical-value summary, recipient, operator, timestamp and idempotency key.
     - The UI requires the operator to confirm that a phone call was made before recording it. This is a manual-call audit trail, not automatic phone/SMS/email delivery; external delivery providers are not configured.
+    - Critical alerts depend on lab-approved critical limits. The current blank result templates deliberately do not invent critical thresholds; configure and validate these limits before relying on the notification action.
     - Remaining verification: dedicated Result repository/controller authorization tests and the clean-install end-to-end lifecycle run are pending.
 -   [x] Connect report generation, dispatch and patient history to backend APIs.
     - Report generation is triggered after successful validation and uses the backend report API; the backend renders PDFs into `Reports/{year}/{month}/`, stores report metadata and checksums in the Excel report register, and preserves report versions.
