@@ -76,7 +76,7 @@ export class TestOrderComponent implements OnInit {
 
   filteredPackages = computed(() => {
     const q = this.testQuery().trim().toLowerCase();
-    return this.flow.testPackages.filter(pkg =>
+    return this.flow.testPackages().filter(pkg =>
       !q || pkg.name.toLowerCase().includes(q) ||
       pkg.id.toLowerCase().includes(q) ||
       pkg.testIds.some(id => {
@@ -92,7 +92,7 @@ export class TestOrderComponent implements OnInit {
     let source: LabTest[];
     switch (view) {
       case 'recent': return this.recentTests().filter(test => this.matchesTest(test, q));
-      case 'favorites': source = this.flow.popularTests; break;
+      case 'favorites': source = this.flow.popularTests(); break;
       case 'catalogue':
       default: return this.filteredTests();
     }
@@ -141,7 +141,7 @@ export class TestOrderComponent implements OnInit {
     switch (this.activeView()) {
       case 'packages': return 'Available Packages';
       case 'recent': return 'Recently Ordered Tests';
-      case 'favorites': return 'Frequently Used Tests';
+      case 'favorites': return 'Frequently Ordered Tests';
       default: return 'All Tests';
     }
   }
@@ -150,7 +150,7 @@ export class TestOrderComponent implements OnInit {
     switch (this.activeView()) {
       case 'packages': return 'Search packages by name or included test…';
       case 'recent': return 'Search recently ordered tests…';
-      case 'favorites': return 'Search frequently used tests…';
+      case 'favorites': return 'Search frequently ordered tests…';
       default: return 'Search tests by name, code or keyword (e.g. CBC, KFT, TSH…)';
     }
   }
