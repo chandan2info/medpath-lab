@@ -34,6 +34,11 @@ export const routes: Routes = [
       },
       // ── Workflow screens ──────────────────────────────────
       {
+        path: 'registration/patient/:patientId',
+        loadComponent: () => import('./features/patient-overview/patient-overview.component').then(m => m.PatientOverviewComponent),
+        title: 'Patient Overview — MedPath LIS',
+      },
+      {
         path: 'registration',
         loadComponent: () =>
           import('./features/patient-registration/patient-registration.component')

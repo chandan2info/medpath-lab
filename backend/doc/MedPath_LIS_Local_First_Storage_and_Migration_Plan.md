@@ -557,3 +557,14 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - First-login hardening: public /auth/login, /auth/setup, and /auth/setup-status requests no longer inherit a stored bearer token, and their 401 responses no longer invalidate an unrelated browser session. This avoids leaking stale credentials to public auth endpoints. The backend currently permits these endpoints and its bearer filter does not itself reject an invalid token on a public route, so the screenshots do not prove this was the first-login root cause. Regression tests cover public login/setup-status and protected /auth/me requests.
 - Dashboard summary/alerts failures were also made non-fatal to initial landing: each dashboard data source now degrades independently and exposes a retryable warning instead of failing the entire dashboard request group.
 - The actual clinical test list still requires the laboratory's real active rows in MedPath_Data/Configuration/Test_Master.xlsx. The application deliberately does not seed demo test names, specimen types, or prices.
+
+
+## 2026-12-03 — Patient Overview and explicit visit lifecycle
+
+- Added the patient-specific Patient Overview route beneath Register Patient navigation, matching the approved reference layout: patient identity banner, patient details, visit table, All/Open/Completed filters, Quick Actions and New Visit actions.
+- Home and Patient Registration selection now navigate to Patient Overview without creating a visit.
+- Saving a new patient creates only the patient master record and opens Patient Overview. Visit creation is separate.
+- New Visit opens the existing clinical/collection form in Visit Registration mode. The backend visit is created only after the operator confirms the visit.
+- The overview route is nested under `/dashboard/registration` so Register Patient remains the active sidebar item, matching the approved design.
+- Phase 1 remains single-operator and Excel-backed. Multi-staff remains disabled; no cloud database or demo fallback is introduced.
+- Resume is intentionally limited to visits in the `registered` state until existing order/billing state can be rehydrated safely. Do not create a replacement visit when resuming.

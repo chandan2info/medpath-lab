@@ -123,56 +123,9 @@ export class LisHomeComponent {
     this.detailsPatient.set(null);
   }
 
+  /** Patient selection is read-only; visit creation is an explicit Patient Overview action. */
   selectPatient(patient: KnownPatientRecord): void {
-    if (this.selectingPatientId()) return;
-    this.selectingPatientId.set(patient.id);
-    this.patientSelectionError.set('');
-
-    // The order workflow requires a backend-confirmed visit ID. Selecting a
-    // patient from Home must create that visit before navigating to Test Order.
-    const visitRequest: CreateVisitRequest = {
-      patientId: patient.id,
-      visitType: 'Walk-in',
-      referringDoctor: 'Self / Walk-in',
-      fastingStatus: 'Unknown',
-      collectionMethod: 'At lab counter',
-      clinicalNotes: '',
-      medications: '',
-    };
-
-    this.visitApi.create(visitRequest).subscribe({
-      next: response => {
-        try {
-          this.patientFlow.registerPatient({
-            patientCode: patient.patientCode,
-            version: patient.version,
-            firstName: patient.firstName,
-            lastName: patient.lastName,
-            dob: patient.dob || '',
-            ageYears: patient.dob ? this.patientFlow.calcAge(patient.dob) : '',
-            gender: patient.gender || 'Not recorded',
-            bloodGroup: patient.bloodGroup || 'Unknown',
-            mobile: patient.mobile || '',
-            email: patient.email || '',
-            address: patient.address || '',
-            refDoctor: visitRequest.referringDoctor || 'Self / Walk-in',
-            visitType: visitRequest.visitType,
-            fasting: visitRequest.fastingStatus || 'Unknown',
-            collection: visitRequest.collectionMethod,
-            clinicalNotes: '',
-            medications: '',
-          }, patient.id, response.data.id);
-          this.router.navigate(['/dashboard/test-order']);
-        } catch (error) {
-          this.patientSelectionError.set(error instanceof Error ? error.message : 'Unable to open this patient visit.');
-          this.selectingPatientId.set(null);
-        }
-      },
-      error: error => {
-        this.patientSelectionError.set(this.apiErrors.normalize(error).message);
-        this.selectingPatientId.set(null);
-      },
-    });
+    this.router.navigate(['/dashboard/registration/patient', patient.id]);
   }
 
   alertDotClass(level: 'red' | 'amber' | 'teal'): string {

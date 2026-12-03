@@ -52,17 +52,18 @@
       <div class="registration-overview__title">
         <div class="page-header__icon" aria-hidden="true"><i class="ti ti-user-plus"></i></div>
         <div>
-          <h1 class="page-title">Patient Registration</h1>
+          <h1 class="page-title">{{ visitRegistrationMode() ? 'Visit Registration' : (isEditingExistingPatient() ? 'Edit Patient' : 'Patient Registration') }}</h1>
           <nav aria-label="Breadcrumb">
             <ol class="breadcrumb">
               <li><a routerLink="/dashboard/home">Home</a></li>
-              <li aria-current="page">New registration</li>
+              <li><a routerLink="/dashboard/registration">Register Patient</a></li>
+              @if (visitRegistrationMode()) { <li aria-current="page">New Visit</li> } @else { <li aria-current="page">New registration</li> }
             </ol>
           </nav>
         </div>
       </div>
 
-      <div class="registration-mode-row">
+      @if (!visitRegistrationMode()) { <div class="registration-mode-row">
         <span class="registration-mode-row__label" id="patient-search-mode-label">Find existing patient</span>
         <label class="patient-search-switch">
           <input type="checkbox" role="switch"
@@ -72,13 +73,13 @@
           <span class="patient-search-switch__track" aria-hidden="true"><span></span></span>
         </label>
         <i class="ti ti-info-circle registration-mode-row__info" title="Search the patient directory before continuing" aria-hidden="true"></i>
-      </div>
+      </div> }
 
       <span class="registration-overview__divider" aria-hidden="true"></span>
       <lis-workflow-stepper [steps]="workflowSteps" [activeIndex]="workflowActiveIndex" />
     </div>
 
-    @if (showExistingPatientSearch()) {
+    @if (!visitRegistrationMode() && showExistingPatientSearch()) {
       <section class="patient-search-panel" aria-label="Find patient">
         <div class="patient-search-panel__intro">
           <span class="patient-search-panel__icon"><i class="ti ti-search" aria-hidden="true"></i></span>
@@ -173,7 +174,7 @@
     }
 
     <!-- ── Step 1: Demographics ─────────────────────────── -->
-    @if (currentStep() === 1) {
+    @if (!visitRegistrationMode() && currentStep() === 1) {
       <div class="lis-card reg-card" aria-label="Personal details">
         <div class="lis-card__header">
           <i class="ti ti-user lis-card-icon" aria-hidden="true"></i>
@@ -451,8 +452,9 @@
             <i class="ti ti-device-floppy" aria-hidden="true"></i> Update Patient
           </button>
         } @else {
-          <button type="button" class="lis-btn lis-btn--primary" (click)="nextStep()" title="Ctrl+Enter">
-            Continue to Clinical <i class="ti ti-arrow-right" aria-hidden="true"></i>
+          <button type="button" class="lis-btn lis-btn--primary" (click)="nextStep()" [disabled]="saving()" [attr.aria-busy]="saving()" title="Ctrl+Enter">
+            @if (saving()) { <i class="ti ti-loader-2 spin" aria-hidden="true"></i> Saving… }
+            @else { <i class="ti ti-device-floppy" aria-hidden="true"></i> Save Patient &amp; View Overview <i class="ti ti-arrow-right" aria-hidden="true"></i> }
           </button>
         }
       </div>
@@ -461,7 +463,7 @@
     }
 
     <!-- ── Step 2: Clinical Information ─────────────────── -->
-    @if (currentStep() === 2) {
+    @if (visitRegistrationMode() && currentStep() === 2) {
       <div class="lis-card reg-card" aria-label="Clinical information">
         <div class="lis-card__header">
           <i class="ti ti-stethoscope lis-card-icon" aria-hidden="true"></i>
@@ -672,7 +674,7 @@
             <i class="ti ti-loader-2 spin" aria-hidden="true"></i> Saving…
           } @else {
             <i class="ti ti-device-floppy" aria-hidden="true"></i>
-            Save &amp; Continue →
+            Confirm Visit &amp; Continue →
           }
         </button>
       </div>
