@@ -309,6 +309,13 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.locator('#report-version-select')).toHaveValue('2');
 });
 
+test('Review Order requires an active patient visit and selected tests', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/dashboard/review-order');
+  await expect(page).toHaveURL(/dashboard\/registration/);
+  await expect(page.getByRole('heading', { name: /patient registration/i })).toBeVisible();
+});
+
 test('protected workflow redirects unauthenticated users to sign in', async ({ page }) => {
   await page.goto('/#/dashboard/results');
   await expect(page).toHaveURL(/lis-home/);
