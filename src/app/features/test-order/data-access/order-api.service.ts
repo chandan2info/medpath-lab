@@ -5,6 +5,12 @@ import { ApiEnvelope, CursorPage } from '../../../core/http/api-response.models'
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 import { ApiUrlService } from '../../../core/http/api-url.service';
 
+export interface OrderUsageDto {
+  testId: string;
+  orderCount: number;
+  coOrderedTestIds: string[];
+}
+
 export interface BackendOrderDto {
   id: string;
   orderCode: string;
@@ -59,6 +65,10 @@ export class OrderApiService {
   private readonly http = inject(HttpClient);
   private readonly urls = inject(ApiUrlService);
   private readonly idempotency = inject(IdempotencyKeyService);
+
+  usage(): Observable<ApiEnvelope<CursorPage<OrderUsageDto>>> {
+    return this.http.get<ApiEnvelope<CursorPage<OrderUsageDto>>>(this.urls.endpoint('orders/usage'));
+  }
 
   byVisit(visitId: string): Observable<ApiEnvelope<CursorPage<BackendOrderDto>>> {
     return this.http.get<ApiEnvelope<CursorPage<BackendOrderDto>>>(this.urls.endpoint('orders'), {
