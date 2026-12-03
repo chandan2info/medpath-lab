@@ -116,7 +116,7 @@ export class AnalyticsFacade {
       const day = new Date(Date.now() - (6 - offset) * 86_400_000);
       const dayKey = day.toISOString().slice(0, 10);
       return { label: day.toLocaleDateString('en-GB', { weekday: 'short' }),
-        volume: samples.filter(sample => sample.collectedAt.slice(0, 10) === dayKey).length };
+        volume: samples.filter(sample => sample.collectedAt?.slice(0, 10) === dayKey).length };
     });
 
     const testMetrics = new Map<string, number>();
