@@ -164,7 +164,7 @@
                   <td class="serial-cell">{{ i + 1 }}</td>
                   <td class="parameter-name"><strong>{{ parameter.name }}</strong><small>{{ parameter.method }}</small></td>
                   <td class="method-cell">{{ parameter.method }}</td>
-                  <td><input class="result-input" [class]="'result-input result-input--' + parameter.flag" [value]="parameter.value" [readonly]="parameter.isCalculated" [placeholder]="parameter.isCalculated ? 'Calculated' : 'Enter result'" (input)="updateResult(parameter.id, $any($event.target).value)" [attr.aria-label]="parameter.name + ' result'" /></td>
+                  <td><input class="result-input" [class]="'result-input result-input--' + parameter.flag" [value]="parameter.value" [readonly]="parameter.isCalculated" [placeholder]="parameter.isCalculated ? 'Calculated' : 'Enter result'" (input)="updateResult(parameter.id, $any($event.target).value)" (keydown)="onResultInputKeydown($event)" [attr.aria-label]="parameter.name + ' result'" /></td>
                   <td class="unit-cell">{{ parameter.unit || '—' }}</td>
                   <td><div class="reference-copy">{{ parameter.range }}</div></td>
                   <td><span class="flag-pill" [class]="'flag-pill flag-pill--' + parameter.flag"><i></i>{{ flagLabel(parameter.flag) }}</span></td>
