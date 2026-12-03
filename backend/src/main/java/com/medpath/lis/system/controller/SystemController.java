@@ -1,6 +1,6 @@
 package com.medpath.lis.system.controller;
 
-import com.medpath.lis.constants.AppConstants;
+import com.medpath.lis.common.constants.AppConstants;
 import com.medpath.lis.system.model.dto.SystemInfoDto;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
