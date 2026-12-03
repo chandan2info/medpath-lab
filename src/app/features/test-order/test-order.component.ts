@@ -104,9 +104,12 @@ export class TestOrderComponent implements OnInit {
 
   ngOnInit(): void {
     const patient = this.flow.patient();
-    if (!patient) {
+    if (!patient || !this.flow.activeVisitId()) {
       this.router.navigate(['/dashboard/registration']);
       return;
+    }
+    if (this.route.snapshot.queryParamMap.get('reason') === 'select-at-least-one-test') {
+      this.showFeedback('Select at least one test before opening Review Order.', 'warning');
     }
     this.flow.loadOrderDrafts();
     this.recentLoading.set(true);
