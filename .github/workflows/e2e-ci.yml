@@ -64,4 +64,4 @@ jobs:
           cat "${{ runner.temp }}/medpath-backend.log"
           exit 1
       - name: Run clean-install browser workflows
-        run: npm run e2e
+        run: npm run e2e:clean-install
