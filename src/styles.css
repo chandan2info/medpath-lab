@@ -5692,6 +5692,13 @@
   overflow-x: clip;
 }
 
+/* Home is a content-sized dashboard. Do not stretch its page surface to
+   consume the unused viewport below the final Quick Actions row. */
+.pc-container.lis-app-shell .pc-page-content:has(> app-lis-home) {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+
 .pc-page-content > * {
   min-width: 0;
   max-width: 100%;
