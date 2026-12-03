@@ -361,7 +361,7 @@ export class PatientRegistrationComponent implements OnInit {
     const value = this.form.getRawValue();
     const existing = this.selectedExistingPatient();
     return {
-      id: existing?.id ?? 'pending-registration',
+      id: existing?.id ?? '',
       patientCode: existing?.patientCode,
       version: existing?.version,
       firstName: existing?.firstName ?? String(value.firstName ?? ''),
@@ -511,9 +511,15 @@ export class PatientRegistrationComponent implements OnInit {
 
   /** Return from the clinical recap to edit the selected existing patient's demographics. */
   editPatientFromClinical(): void {
-    if (!this.selectedExistingPatient()) return;
     this.currentStep.set(1);
-    this.editSelectedPatient();
+    if (this.selectedExistingPatient()) {
+      this.editSelectedPatient();
+      return;
+    }
+    // A new patient has not been persisted yet; return to the in-memory
+    // demographics form without creating a patient master record.
+    this.showExistingPatientSearch.set(false);
+    this.showNewPatientForm.set(true);
   }
 
   /** Open the prefilled demographics form for the selected existing patient. */
