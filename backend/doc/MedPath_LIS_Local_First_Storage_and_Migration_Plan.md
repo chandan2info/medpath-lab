@@ -574,3 +574,12 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - Cancelling visit registration returns to the selected patient's overview. The Patient Overview route is contextual and does not mark the Register Patient sidebar item active.
 - Updated the clean-install E2E lifecycle to assert that a new patient starts with zero visits, selecting that patient from Home still leaves the visit count at zero, and only explicit New Visit confirmation creates the visit.
 - Frontend CI passed on commit `49b1ea64dbf59b5e17a83bc8581bde8e52fec911` after correcting the Angular template binding. The clean-install E2E and the latest follow-up CI runs must finish before this workflow can be considered fully verified.
+
+
+## Patient registration and visit workflow correction — 2026-12-03
+
+- New-patient registration now persists the patient master record first, then advances to the Clinical / Visit Details step in the same workflow. It does not navigate away to Patient Overview before clinical details are captured.
+- The backend visit is created only when the operator explicitly submits the Clinical / Visit Details step.
+- Existing-patient New Visit now uses the dedicated route `/dashboard/patients/:patientId/visits/new`, loads the patient master record, and opens the visit-details step directly. The Patient Overview remains the place to inspect patient details and prior visits.
+- Existing-patient selection remains read-only; it does not create a visit.
+- E2E lifecycle coverage now checks both the initial new-patient clinical flow and the dedicated existing-patient New Visit route.
