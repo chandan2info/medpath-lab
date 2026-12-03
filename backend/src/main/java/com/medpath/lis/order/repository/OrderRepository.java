@@ -13,5 +13,6 @@ public interface OrderRepository {
     LabOrder changeStatus(String id, String status, long expectedVersion, String idempotencyKey, String reason);
     boolean deleteDraft(String id, long expectedVersion);
     List<LabOrder> findByVisitId(String visitId);
+    List<LabOrder> findAllPlaced();
     Optional<LabOrder> findById(String id);
 }
