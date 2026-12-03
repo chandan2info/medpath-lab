@@ -13,7 +13,6 @@ import { RegisteredPatient, KnownPatientRecord } from '../../../features/test-or
 export class PatientCardComponent {
   readonly patient = input.required<RegisteredPatient | KnownPatientRecord>();
   readonly variant = input<'standard' | 'compact' | 'collection'>('standard');
-  readonly patientType = input<'new' | 'existing' | null>(null);
   readonly priority = input<string | null>(null);
   readonly collected = input(false);
   readonly showViewDetails = input(false);
