@@ -127,4 +127,26 @@ class ExcelOrderRepositoryTest {
     }
 
 
+
+    @Test
+    void usageSourceIncludesOnlyPlacedOrdersAndExcludesDraftsAndCancelledOrders() {
+        ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
+        var patient = patients.create(new PatientRegistration("Asha","Sharma","1990-04-12","female",
+                "9876543210","","",""));
+        ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patients);
+        var visit = visits.create(new VisitRegistration(patient.id(),"Walk-in","","","At lab counter",
+                "","","","","",""));
+        ExcelOrderRepository orders = new ExcelOrderRepository(tempDirectory.toString(), visits,
+                new ExcelTestCatalogRepository(tempDirectory.toString()));
+
+        var placed = orders.create(new OrderPlacement(visit.id(), List.of("CBC", "ESR"), "routine", 0), "usage-placed");
+        orders.createDraft(new OrderPlacement(visit.id(), List.of("KFT"), "routine", 0), "usage-draft");
+        orders.changeStatus(placed.id(), "cancelled", placed.version(), "usage-cancel", "Cancelled by operator");
+
+        assertTrue(orders.findAllPlaced().isEmpty());
+        orders.create(new OrderPlacement(visit.id(), List.of("CBC", "ESR"), "routine", 0), "usage-placed-2");
+        assertEquals(1, orders.findAllPlaced().size());
+    }
+
+
 }
