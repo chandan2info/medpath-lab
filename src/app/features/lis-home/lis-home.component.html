@@ -79,6 +79,13 @@
     </section>
   </section>
 
+  @if (dash.error()) {
+    <div class="home-patient-lookup__empty" role="status" aria-live="polite">
+      <span>{{ dash.error() }}</span>
+      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="dash.refresh()">Retry dashboard data</button>
+    </div>
+  }
+
   <section class="home-kpis" aria-label="Today's key metrics">
     @for (kpi of dash.kpis(); track kpi.id) {
       <article class="home-kpi" [class]="'home-kpi home-kpi--' + kpi.id">
