@@ -2,16 +2,16 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal, DestroyRe
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, UpperCasePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { MockResultRecord, MockLabSample, MockVisit, MockLabOrder } from '../../features/workflow/data-access/lab-workflow.facade';
+import { ValidationResultRecord, ValidationSample, ValidationVisit, ValidationOrder } from '../results/data-access/result-validation.models';
 import { ResultValidationFacade } from '../results/data-access/result-validation.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
 
 type ValidationTab = 'pending' | 'validated' | 'returned';
 interface ValidationItem {
-  result: MockResultRecord;
-  sample: MockLabSample;
-  patient: MockVisit | undefined;
-  order: MockLabOrder | undefined;
+  result: ValidationResultRecord;
+  sample: ValidationSample;
+  patient: ValidationVisit | undefined;
+  order: ValidationOrder | undefined;
 }
 
 @Component({
@@ -171,7 +171,7 @@ export class ResultValidationComponent {
     return this.data.reports().some(report => report.sampleId === sampleId);
   }
 
-  testNames(sample: MockLabSample): string {
+  testNames(sample: ValidationSample): string {
     return sample.testIds.join(', ');
   }
 
