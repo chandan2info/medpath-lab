@@ -33,7 +33,9 @@ public class ExcelCriticalNotificationRepository implements CriticalNotification
             if (item.idempotencyKey().equals(notification.idempotencyKey())) {
                 if (!item.resultSetId().equals(notification.resultSetId())
                         || !item.recipient().equals(notification.recipient())
-                        || !item.criticalValues().equals(notification.criticalValues())) {
+                        || !item.criticalValues().equals(notification.criticalValues())
+                        || !item.channel().equals(notification.channel())
+                        || !item.notes().equals(notification.notes())) {
                     throw new BusinessConflictException("Idempotency key was reused with different notification details.");
                 }
                 return item;
