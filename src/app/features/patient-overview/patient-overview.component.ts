@@ -119,6 +119,6 @@ export class PatientOverviewComponent implements OnInit {
   }
 
   editPatient(): void {
-    this.router.navigate(['/dashboard/registration'], { queryParams: { search: this.patient()?.patientCode || this.patientId(), edit: 'true' } });
+    this.router.navigate(['/dashboard/registration'], { queryParams: { patientId: this.patientId(), edit: 'true' } });
   }
 }
