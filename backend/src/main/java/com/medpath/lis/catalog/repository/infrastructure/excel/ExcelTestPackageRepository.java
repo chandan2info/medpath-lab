@@ -19,11 +19,10 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
     private static final String SHEET_NAME = "Packages";
     private static final String[] HEADERS = {"id", "name", "testIds", "active"};
     private final Path workbookPath;
-    private final TestCatalogRepository catalog;
 
     public ExcelTestPackageRepository(StorageProperties storage, TestCatalogRepository catalog) {
         this.workbookPath = storage.resolve(StorageConstants.CONFIGURATION_DIRECTORY, FILE_NAME);
-        this.catalog = catalog;
+
     }
 
     /** Validate package mappings without changing the configured package workbook. */
@@ -161,11 +160,30 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
         // no configured packages, not a failed test-catalogue or order workflow.
         if (!Files.exists(workbookPath)) return List.of();
         Set<String> activeTestIds = new HashSet<>();
-        catalog.findActive().forEach(test -> activeTestIds.add(test.id().toUpperCase(Locale.ROOT)));
+        loadActiveTestIds(activeTestIds);
         return readRows().stream().map(this::toDomain)
                 .filter(TestPackageDefinition::active)
                 .filter(pkg -> !pkg.testIds().isEmpty() && pkg.testIds().stream().allMatch(id -> activeTestIds.contains(id.toUpperCase(Locale.ROOT))))
                 .toList();
+    }
+
+    private void loadActiveTestIds(Set<String> ids) {
+        Path testMaster = workbookPath.getParent().resolve("Test_Master.xlsx");
+        if (!Files.isRegularFile(testMaster)) return;
+        try (InputStream in = Files.newInputStream(testMaster); Workbook workbook = new XSSFWorkbook(in)) {
+            Sheet tests = workbook.getSheet("Tests");
+            if (tests == null) return;
+            DataFormatter formatter = new DataFormatter();
+            for (int rowIndex = 1; rowIndex <= tests.getLastRowNum(); rowIndex++) {
+                Row row = tests.getRow(rowIndex);
+                if (row == null) continue;
+                String id = formatter.formatCellValue(row.getCell(0)).trim();
+                String active = formatter.formatCellValue(row.getCell(8)).trim();
+                if (!id.isBlank() && active.equalsIgnoreCase("true")) ids.add(id.toUpperCase(Locale.ROOT));
+            }
+        } catch (Exception error) {
+            throw new ExcelTestCatalogRepository.TestCatalogWorkbookException("Unable to validate package test references.", error);
+        }
     }
 
     private List<List<String>> readRows() {
