@@ -44,6 +44,11 @@ public class ExcelCriticalNotificationRepository implements CriticalNotification
         return notification;
     }
 
+
+    @Override
+    public synchronized boolean hasConfirmedNotification(String resultSetId) {
+        return read().stream().anyMatch(item -> item.resultSetId().equals(resultSetId));
+    }
     private List<CriticalNotification> read() {
         if (!Files.exists(workbookPath)) return new ArrayList<>();
         try (InputStream in = Files.newInputStream(workbookPath); Workbook workbook = new XSSFWorkbook(in)) {
