@@ -23,6 +23,16 @@ async function signIn(page: import('@playwright/test').Page) {
   });
 }
 
+
+test('administrator sees Phase 1 administrator controls in Settings', async ({ page }) => {
+  await signIn(page);
+  await page.reload();
+  await page.goto('/#/dashboard/settings');
+  await expect(page.getByRole('heading', { name: 'Administrator controls' })).toBeVisible();
+  await expect(page.getByText('Single-Operator Mode · Phase 1')).toBeVisible();
+  await expect(page.getByText(/Staff management and operating-mode switching are intentionally disabled in Phase 1/)).toBeVisible();
+});
+
 test('patient-scoped pages do not restore stale patient details after sign-in', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('medpath.active-patient-flow.v1', JSON.stringify({
@@ -36,6 +46,8 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
     }));
   });
   await signIn(page);
+  await page.reload();
+  await expect(page).toHaveURL(/dashboard\/home/);
 
   for (const path of ['/dashboard/test-order', '/dashboard/review-order', '/dashboard/billing/new']) {
     await page.goto(`/#${path}`);
@@ -51,6 +63,8 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
 test('synthetic patient lifecycle flows from registration through history and reports', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
   await signIn(page);
+  await page.reload();
+  await expect(page).toHaveURL(/dashboard\/home/);
   await page.goto('/#/dashboard/registration');
 
   const marker = `E2E${Date.now()}`;
@@ -74,6 +88,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page).toHaveURL(/dashboard\/test-order/);
 
   await expect(page.getByRole('heading', { name: 'Test Order' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /CBC — Complete blood count/ })).toBeVisible();
   await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
   await page.getByRole('button', { name: /CBC — Complete blood count/ }).click();
   await expect(page.getByText('1 tests selected')).toBeVisible();
