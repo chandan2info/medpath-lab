@@ -97,13 +97,11 @@ export class PatientFlowFacade {
     // Discard the unsafe legacy cross-session state, then restore only the
     // tab-scoped workflow created by an explicit registration/selection.
     try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.removeItem('medpath.active-patient-flow.v1');
-        localStorage.removeItem('medpath.patient-directory.v1');
-        localStorage.removeItem('medpath.patient-directory.demo.v2');
-      }
+      localStorage.removeItem('medpath.active-patient-flow.v1');
+      localStorage.removeItem('medpath.patient-directory.v1');
+      localStorage.removeItem('medpath.patient-directory.demo.v2');
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
-    try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(ACTIVE_FLOW_KEY); }
+    try { sessionStorage.removeItem(ACTIVE_FLOW_KEY); }
     catch { /* Remove legacy patient snapshots when storage is available. */ }
     // Active patient details remain in memory only. Reload recovery comes from backend records, not browser storage.
   }
@@ -391,8 +389,8 @@ export class PatientFlowFacade {
     this._payMode.set('cash');
     this.activeDraftId.set(null);
     try {
-      if (typeof localStorage !== 'undefined') localStorage.removeItem('medpath.active-patient-flow.v1');
-      if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(ACTIVE_FLOW_KEY);
+      localStorage.removeItem('medpath.active-patient-flow.v1');
+      sessionStorage.removeItem(ACTIVE_FLOW_KEY);
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
   }
 
