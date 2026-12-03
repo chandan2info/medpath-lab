@@ -1,7 +1,7 @@
 package com.medpath.lis.patient.controller;
 
-import com.medpath.lis.common.api.ApiEnvelope;
-import com.medpath.lis.common.api.PageResponse;
+import com.medpath.lis.common.response.ApiEnvelope;
+import com.medpath.lis.common.response.PageResponse;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.domain.model.PatientRegistration;
 import com.medpath.lis.patient.model.dto.CreatePatientRequest;
