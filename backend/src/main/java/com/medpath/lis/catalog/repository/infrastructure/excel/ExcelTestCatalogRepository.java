@@ -38,7 +38,16 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
         // An empty or fully inactive master is a valid configured state.
         // Return an empty catalogue so the API can respond 200 and the UI can
         // explain that the laboratory must configure active tests.
-        return readRows().stream().map(this::toDomain).filter(TestDefinition::active).toList();
+        return readRows().stream().map(row -> {
+            try {
+                return new TestDefinition(row.get(0), row.get(1), row.get(2), Long.parseLong(row.get(3)),
+                        Integer.parseInt(row.get(4)), row.get(5), row.get(6), row.get(7),
+                        Boolean.parseBoolean(row.get(8)));
+            } catch (RuntimeException error) {
+                throw new TestCatalogWorkbookException(
+                        "Test master workbook contains an invalid row for test: " + row.get(0), error);
+            }
+        }).filter(TestDefinition::active).toList();
     }
 
     @Override
