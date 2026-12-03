@@ -49,7 +49,7 @@ class DashboardControllerTest {
         var response = controller.alerts(null, 20);
 
         assertEquals(1, response.data().items().size());
-        assertEquals("critical-result", response.data().items().getFirst().id());
+        assertEquals("critical-result", response.data().items().get(0).id());
         assertEquals("critical_result", response.data().items().getFirst().type());
         assertEquals("critical-result", response.data().items().getFirst().resourceId());
     }
