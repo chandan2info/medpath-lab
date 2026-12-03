@@ -561,3 +561,16 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - First-login hardening: public /auth/login, /auth/setup, and /auth/setup-status requests no longer inherit a stored bearer token, and their 401 responses no longer invalidate an unrelated browser session. This avoids leaking stale credentials to public auth endpoints. The backend currently permits these endpoints and its bearer filter does not itself reject an invalid token on a public route, so the screenshots do not prove this was the first-login root cause. Regression tests cover public login/setup-status and protected /auth/me requests.
 - Dashboard summary/alerts failures were also made non-fatal to initial landing: each dashboard data source now degrades independently and exposes a retryable warning instead of failing the entire dashboard request group.
 - The actual clinical test list still requires the laboratory's real active rows in MedPath_Data/Configuration/Test_Master.xlsx. The application deliberately does not seed demo test names, specimen types, or prices.
+
+
+## 2026-12-03 — Patient Overview UI implementation
+
+- Added the contextual route `/dashboard/patients/:patientId` and a Patient Overview screen matching the approved reference: patient summary banner, patient details, visit history table, All/Open/Completed filters, Quick Actions and explicit New Visit action.
+- The overview loads patient master details and visit history through the existing patient and visit APIs. It does not create or mutate a clinical record when opened.
+- Home and Patient Registration existing-patient selection now navigate to Patient Overview without creating a visit.
+- New patient registration now saves the patient master from the Personal Details screen and navigates to Patient Overview. Visit-specific clinical details are captured only after the operator clicks New Visit.
+- New Visit opens the visit-specific details step for the selected patient. Confirming that step creates the visit through the existing Excel-backed visit API and then enters Test Order with the returned backend visit ID.
+- Patient editing opens the existing patient editor and returns to Patient Overview after a successful version-checked update.
+- Cancelling visit registration returns to the selected patient's overview. The Patient Overview route is contextual and does not mark the Register Patient sidebar item active.
+- Updated the clean-install E2E lifecycle to assert that a new patient starts with zero visits, selecting that patient from Home still leaves the visit count at zero, and only explicit New Visit confirmation creates the visit.
+- Frontend CI passed on commit `49b1ea64dbf59b5e17a83bc8581bde8e52fec911` after correcting the Angular template binding. The clean-install E2E and the latest follow-up CI runs must finish before this workflow can be considered fully verified.
