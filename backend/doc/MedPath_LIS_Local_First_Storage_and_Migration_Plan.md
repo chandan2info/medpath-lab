@@ -544,3 +544,15 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - The visit response ID is passed into `PatientFlowFacade.registerPatient`; this is required because the order workflow must be scoped to a backend-confirmed visit.
 - Previously Home called `registerPatient` with only the patient ID. The facade requires a persisted visit ID and threw synchronously, so the Select action appeared unresponsive and navigation never happened.
 - Added a per-patient in-progress state to prevent duplicate clicks and visible API error feedback if visit creation fails. No local/demo visit fallback is used.
+
+## 2026-12-03 — Login landing, catalogue errors, and order-route lifecycle
+
+- Dashboard data loading no longer uses fail-fast behaviour for its summary, alerts, invoices, and visits requests. Each source now degrades independently; successful dashboard sections remain visible and the Home page shows a retryable warning for failed sources.
+- A missing test master remains a configuration error and is surfaced as HTTP 503 with the explicit Configuration/Test_Master.xlsx setup instruction. It is not replaced with invented/demo tests.
+- A valid test master with zero active rows now returns an empty catalogue (HTTP 200) so the UI can show its configured-empty state rather than a server error.
+- Test packages are optional in Phase 1. If Configuration/Test_Packages.xlsx is absent, the package endpoint returns an empty list; it does not fail the whole Test Order experience.
+- Added route guards: Test Order requires an active patient and backend visit; Review Order additionally requires at least one selected active catalogue test. A direct Review Order URL or workflow-stepper click without tests redirects to Test Order with an explanatory message.
+- Patient context remains active when temporarily navigating away from Test Order. It is cleared on logout or replaced only after a different patient has a backend-confirmed visit. Search alone does not change the active patient.
+- PatientFlowFacade.registerPatient validates the backend visit ID before mutating state and resets visit-scoped tests, priority, drafts, order, discount, and payment state when switching patients.
+- First-login symptom: the captured browser evidence shows /auth/login and /auth/me requests alongside failed dashboard summary/alerts calls. This is consistent with successful authentication followed by dashboard data-source failures; it does not by itself prove /auth/login failed. The UI now tolerates independent dashboard source failures. Confirm any remaining authentication failure using the first /auth/login status and backend log entry.
+- The actual clinical test list still requires the laboratory's real active rows in MedPath_Data/Configuration/Test_Master.xlsx. The application deliberately does not seed demo test names, specimen types, or prices.
