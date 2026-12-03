@@ -8,7 +8,7 @@ const allowed = new Map([
   ['core/services/interaction-preferences.service.ts', /localStorage\.(getItem|setItem)/],
   ['core/services/pdf-preferences.service.ts', /localStorage/],
   ['core/services/auth-token.service.ts', /sessionStorage\.(getItem|setItem|removeItem)/],
-  ['features/test-order/data-access/patient-flow.facade.ts', /localStorage|sessionStorage/],
+  ['features/test-order/data-access/patient-flow.facade.ts', /removeItem/],
   ['core/services/user-session.service.ts', /sessionStorage\.removeItem/],
   ['features/lis-home/lis-landing.component.ts', /localStorage/],
 ]);
