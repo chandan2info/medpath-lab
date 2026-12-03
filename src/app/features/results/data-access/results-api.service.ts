@@ -33,6 +33,11 @@ export interface ResultSetDto {
   reviewNote?: string;
 }
 
+
+export interface CriticalNotificationDto {
+  id: string; resultSetId: string; specimenId: string; criticalValues: string;
+  recipient: string; channel: string; notes: string; confirmedAt: string; confirmedBy: string;
+}
 export interface SaveResultDraftRequestDto {
   values: ResultValueDto[];
 }
@@ -95,6 +100,14 @@ export class ResultsApiService {
     return this.http.post<ApiEnvelope<ResultSetDto>>(this.urls.endpoint(`validation/${encodeURIComponent(resultSetId)}/reopen`), { reason }, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
     });
+  }
+
+
+  confirmCriticalNotification(resultSetId: string, recipient: string, notes: string, confirmed: boolean, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<CriticalNotificationDto>> {
+    return this.http.post<ApiEnvelope<CriticalNotificationDto>>(
+      this.urls.endpoint(`results/${encodeURIComponent(resultSetId)}/critical-notifications`),
+      { recipient, notes, confirmed }, { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
   }
 
   criticalValues(resultSetId: string): Observable<ApiEnvelope<{ values: ResultValueDto[]; notificationState: string }>> {
