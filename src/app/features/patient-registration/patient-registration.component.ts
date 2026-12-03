@@ -73,7 +73,6 @@ export class PatientRegistrationComponent implements OnInit {
   showSuccess   = signal(false);
   savedPatient  = signal<RegisteredPatient | null>(null);
   countdown     = signal(3);
-  showWorkflowSelection = signal(false);
 
   // Duplicate-patient detection (Personal Details step)
   duplicateMatch  = signal<KnownPatientRecord | null>(null);
@@ -204,9 +203,7 @@ export class PatientRegistrationComponent implements OnInit {
       }
       this.currentStep.set(1);
       if (!search) {
-        this.showWorkflowSelection.set(true);
-        this.showExistingPatientSearch.set(false);
-        this.showNewPatientForm.set(false);
+        this.startNewPatientRegistration();
         return;
       }
       this.showExistingPatientSearch.set(true);
@@ -546,29 +543,7 @@ export class PatientRegistrationComponent implements OnInit {
     this.showExistingPatientSearch.set(true);
   }
 
-  chooseNewPatientWorkflow(): void {
-    this.showWorkflowSelection.set(false);
-    this.currentStep.set(1);
-    this.startNewPatientRegistration();
-  }
-
-  chooseExistingPatientWorkflow(): void {
-    this.showWorkflowSelection.set(false);
-    this.currentStep.set(1);
-    this.visitMode.set(false);
-    this.newPatientVisit.set(false);
-    this.showExistingPatientSearch.set(true);
-    this.showNewPatientForm.set(false);
-    this.selectedExistingPatient.set(null);
-    this.selectedExistingPatientId.set(null);
-    this.patientSearchQuery.set('');
-    this.patientSearchResults.set([]);
-    this.searchAttempted.set(false);
-    this.searchError.set('');
-  }
-
   startNewPatientRegistration(): void {
-    this.showWorkflowSelection.set(false);
     this.visitMode.set(false);
     this.newPatientVisit.set(false);
     this.patientSearchRequestId++;
@@ -660,7 +635,7 @@ export class PatientRegistrationComponent implements OnInit {
     this.registrationError.set('');
     this.saving.set(true);
 
-    // Visit creation is allowed only in the explicit New Visit flow.
+    // Existing-patient visit mode creates only a visit for the selected patient.
     if (this.visitMode()) {
       const existing = this.selectedExistingPatient();
       if (!existing) {
@@ -672,7 +647,14 @@ export class PatientRegistrationComponent implements OnInit {
       return;
     }
 
-    const request = this.toCreatePatientRequest(this.form.getRawValue());
+    // A previous attempt may have created the patient but failed to create
+    // the visit. Retry the visit with the same patient instead of creating
+    // a duplicate patient record.
+    if (this.pendingCreatedPatient) {
+      this.continueWithPatient(this.pendingCreatedPatient);
+      return;
+    }
+
     const existing = this.selectedExistingPatient();
     if (existing) {
       this.saving.set(false);
@@ -680,24 +662,9 @@ export class PatientRegistrationComponent implements OnInit {
       return;
     }
 
-    if (this.pendingCreatedPatient) {
-      const pending = this.pendingCreatedPatient;
-      this.patientApi.update(pending.id, request, pending.version).pipe(
-        takeUntilDestroyed(this.destroyRef),
-      ).subscribe({
-        next: response => {
-          this.pendingCreatedPatient = response.data;
-          this.saving.set(false);
-          this.router.navigate(['/dashboard/patients', response.data.id]);
-        },
-        error: error => {
-          this.saving.set(false);
-          this.registrationError.set(this.apiErrors.normalize(error).message);
-        },
-      });
-      return;
-    }
-
+    // New-patient master creation is deliberately deferred until Step 2 is
+    // complete and validated. Only then create the patient and its visit.
+    const request = this.toCreatePatientRequest(this.form.getRawValue());
     const patientSignature = JSON.stringify(request);
     if (!this.pendingPatientKey || this.pendingPatientSignature !== patientSignature) {
       this.pendingPatientKey = this.idempotency.create();
@@ -710,23 +677,8 @@ export class PatientRegistrationComponent implements OnInit {
         this.pendingPatientKey = null;
         this.pendingPatientSignature = null;
         this.pendingCreatedPatient = response.data;
-        const patient = this.toKnownPatientRecord(response.data);
-        this.selectedExistingPatient.set(patient);
-        this.selectedExistingPatientId.set(patient.id);
-        this.visitMode.set(true);
         this.newPatientVisit.set(true);
-        this.showExistingPatientSearch.set(false);
-        this.showNewPatientForm.set(false);
-        this.form.patchValue({
-          firstName: patient.firstName, lastName: patient.lastName, mobile: patient.mobile,
-          dob: patient.dob, gender: patient.gender, bloodGroup: patient.bloodGroup,
-          email: patient.email, address: patient.address
-        });
-        this.form.markAsPristine();
-        this.saving.set(false);
-        // Patient master is saved. Continue to clinical/visit details;
-        // the visit is created only after the operator submits Step 2.
-        this.currentStep.set(2);
+        this.continueWithPatient(response.data);
       },
       error: error => {
         this.saving.set(false);
