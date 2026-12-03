@@ -112,24 +112,23 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
                     if (values.stream().allMatch(String::isBlank)) continue;
                     TestDefinition test;
                     try {
-                        test = toDomain(values);
+                        if (values.get(0).isBlank() || values.get(1).isBlank() || values.get(2).isBlank()) {
+                            throw new IllegalArgumentException("test ID, name and category are required.");
+                        }
+                        long pricePaise = Long.parseLong(values.get(3));
+                        int tatHours = Integer.parseInt(values.get(4));
+                        if (pricePaise < 0 || tatHours < 0) {
+                            throw new IllegalArgumentException("price and TAT cannot be negative.");
+                        }
+                        if (!(values.get(8).equalsIgnoreCase("true") || values.get(8).equalsIgnoreCase("false"))) {
+                            throw new IllegalArgumentException("active must be true or false.");
+                        }
+                        test = new TestDefinition(values.get(0), values.get(1), values.get(2), pricePaise,
+                                tatHours, values.get(5), values.get(6), values.get(7),
+                                Boolean.parseBoolean(values.get(8)));
                     } catch (RuntimeException error) {
                         throw new IllegalArgumentException("Invalid values in row " + (rowIndex + 1)
                                 + " (test ID '" + values.get(0) + "'). " + error.getMessage(), error);
-                    }
-                    if (test.id().isBlank() || test.name().isBlank() || test.category().isBlank()) {
-                        throw new IllegalArgumentException("Row " + (rowIndex + 1)
-                                + " must include test ID, name and category.");
-                    }
-                    if (test.pricePaise() < 0 || test.tatHours() < 0) {
-                        throw new IllegalArgumentException("Row " + (rowIndex + 1)
-                                + " cannot have a negative price or TAT.");
-                    }
-                    if (values.get(8).isBlank()
-                            || !(values.get(8).equalsIgnoreCase("true")
-                            || values.get(8).equalsIgnoreCase("false"))) {
-                        throw new IllegalArgumentException("Row " + (rowIndex + 1)
-                                + " active value must be true or false.");
                     }
                     if (!ids.add(test.id().trim().toUpperCase(Locale.ROOT))) {
                         throw new IllegalArgumentException("Duplicate test ID '" + test.id() + "'.");
