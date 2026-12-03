@@ -522,16 +522,10 @@
               <label for="refDoctor">Referring doctor <span class="opt-label">(Optional)</span></label>
               <div class="ref-select-wrap" [class.ref-select-wrap--error]="isInvalid('refDoctor')">
                 <i class="ti ti-stethoscope ref-select-wrap__icon" aria-hidden="true"></i>
-                <select id="refDoctor" formControlName="refDoctor" class="ref-select-wrap__select">
-                  <option value="Self / Walk-in">Self / Walk-in</option>
-                  @for (d of flow.doctors; track d) {
-                    <option [value]="d">{{ d }}</option>
-                  }
-                  <option value="new">+ Add new doctor</option>
-                </select>
-                <i class="ti ti-chevron-down ref-select-wrap__chevron" aria-hidden="true"></i>
+                <input id="refDoctor" formControlName="refDoctor" type="text" class="ref-select-wrap__select"
+                  placeholder="Doctor name or Self / Walk-in" autocomplete="off" />
               </div>
-              <span class="helper-text">Choose a referring doctor, or keep Self / Walk-in for self-referred patients.</span>
+              <span class="helper-text">Enter the referring doctor, or keep Self / Walk-in for self-referred patients.</span>
             </div>
 
             <!-- Visit type -->
