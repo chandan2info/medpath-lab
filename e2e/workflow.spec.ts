@@ -309,6 +309,26 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.locator('#report-version-select')).toHaveValue('2');
 });
 
+test('first login succeeds when browser contains an expired token', async ({ page }) => {
+  const setupResponse = await page.request.get('http://127.0.0.1:8081/api/v1/auth/setup-status');
+  const setup = await setupResponse.json() as { setupRequired?: boolean };
+  if (setup.setupRequired) {
+    const created = await page.request.post('http://127.0.0.1:8081/api/v1/auth/setup', {
+      data: { username: 'e2e.operator', displayName: 'E2E Operator', password: 'E2E-Local-Only-2026!' },
+    });
+    expect(created.status()).toBe(201);
+  }
+
+  await page.goto('/#/lis-home');
+  await page.evaluate(() => localStorage.setItem('medpath.auth.accessToken', 'expired-token-from-previous-session'));
+  await page.locator('#lp-user').fill('e2e.operator');
+  await page.locator('#lp-pass').fill('E2E-Local-Only-2026!');
+  await page.getByRole('button', { name: /Sign in to dashboard/ }).click();
+  await expect(page).toHaveURL(/dashboard\/home/, { timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('medpath.auth.accessToken')))
+    .not.toBe('expired-token-from-previous-session');
+});
+
 test('Review Order redirects when no active patient visit exists', async ({ page }) => {
   await signIn(page);
   await page.goto('/#/dashboard/review-order');
