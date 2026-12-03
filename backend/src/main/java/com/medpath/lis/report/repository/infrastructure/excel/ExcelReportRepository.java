@@ -21,8 +21,8 @@ import java.io.OutputStream;
 import java.nio.file.*;
 import java.security.MessageDigest;
 import java.time.Instant;
-import java.time.YearMonth;
 import java.time.ZoneId;
+import com.medpath.lis.common.util.BusinessIdGenerator;
 import java.time.format.TextStyle;
 import java.util.*;
 
@@ -68,7 +68,8 @@ public class ExcelReportRepository implements ReportRepository {
         LabReport previous=data.reports().stream().filter(r->r.resultSetId().equals(resultSetId))
                 .max(Comparator.comparingInt(LabReport::version)).orElse(null);
         if(previous!=null&&action.equals("generate"))return previous;
-        String reportId=previous==null?"RPT-"+UUID.randomUUID().toString().substring(0,8).toUpperCase(Locale.ROOT):previous.id();
+        String reportId=previous==null?BusinessIdGenerator.next("RPT-",
+                data.reports().stream().map(LabReport::id).toList()):previous.id();
         String reportNumber=previous==null?reportId:previous.reportNumber();
         int version=previous==null?1:previous.version()+1;
         String now=Instant.now().toString();
