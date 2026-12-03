@@ -103,6 +103,8 @@ export class PatientFlowFacade {
         localStorage.removeItem('medpath.patient-directory.demo.v2');
       }
     } catch { /* Storage can be unavailable in restricted browser contexts. */ }
+    try { if (typeof sessionStorage !== 'undefined') sessionStorage.removeItem(ACTIVE_FLOW_KEY); }
+    catch { /* Remove legacy patient snapshots when storage is available. */ }
     // Active patient details remain in memory only. Reload recovery comes from backend records, not browser storage.
   }
 
