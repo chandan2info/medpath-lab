@@ -538,12 +538,16 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - The clean-install E2E workflow creates isolated test-only Excel master workbooks before starting the backend. These fixtures are CI-only and do not seed production lab data.
 - Verification: Frontend CI passed on commit `4b02304ddbda66dbf35d5c775b050870da90311e` (browser-storage audit and Angular build). Clean-install E2E is still running; do not report it as passed until the workflow completes.
 
-## 2026-12-03 — Home existing-patient selection fix
+## 2026-12-03 — Patient selection and visit creation separation
 
-- Fixed Home dashboard patient selection: selecting an existing patient now creates a new visit through the backend `POST /api/v1/visits` before entering Test Order.
-- The visit response ID is passed into `PatientFlowFacade.registerPatient`; this is required because the order workflow must be scoped to a backend-confirmed visit.
-- Previously Home called `registerPatient` with only the patient ID. The facade requires a persisted visit ID and threw synchronously, so the Select action appeared unresponsive and navigation never happened.
-- Added a per-patient in-progress state to prevent duplicate clicks and visible API error feedback if visit creation fails. No local/demo visit fallback is used.
+- Corrected the Home existing-patient selection behaviour: selecting a patient is read-only and navigates to Patient Overview. It does not call `POST /api/v1/visits`.
+- Patient Registration existing-patient selection follows the same route to Patient Overview.
+- New patient registration persists only the patient master record. After the patient API confirms creation, Angular navigates to Patient Overview; no visit is created as a side effect.
+- Patient Overview loads the patient master and visit history from the backend and offers explicit `New Visit` and `Resume` actions.
+- `New Visit` opens the existing visit-specific Clinical Details step with the selected patient loaded. Only its explicit confirmation calls `POST /api/v1/visits`; the returned visit ID is then passed to `PatientFlowFacade.registerPatient` before entering Test Order.
+- The Patient Overview is a contextual route (`/dashboard/patients/:patientId`), not a permanent sidebar module. Its breadcrumb provides navigation context without highlighting Register Patient as the current page.
+- Phase 1 remains single-operator and Excel-backed. No cloud database, multi-staff workflow or demo clinical data was introduced.
+- Follow-up verification required: run frontend unit/build checks, backend `mvn clean verify`, and the clean-install Playwright workflow. Do not consider the change release-ready until CI passes.
 
 ## 2026-12-03 — Login landing, catalogue errors, and order-route lifecycle
 
