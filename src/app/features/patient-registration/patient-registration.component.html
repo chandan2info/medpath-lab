@@ -165,34 +165,42 @@
   </section>
 }
 
-@if (visitMode()) {
-  <section class="registration-overview" [attr.aria-label]="newPatientVisit() ? 'Complete patient registration' : 'Start new visit'">
+@if (currentStep() === 2) {
+  <section class="registration-overview"
+    [attr.aria-label]="(visitMode() || selectedExistingPatient()) ? 'Start new visit' : 'Complete patient registration'">
     <div class="registration-overview__top">
       <div class="registration-overview__title">
         <div class="page-header__icon" aria-hidden="true">
-          <i class="ti" [class.ti-user-plus]="newPatientVisit()" [class.ti-calendar-plus]="!newPatientVisit()"></i>
+          <i class="ti"
+            [class.ti-user-plus]="!(visitMode() || selectedExistingPatient())"
+            [class.ti-calendar-plus]="visitMode() || !!selectedExistingPatient()"></i>
         </div>
         <div>
           <div class="registration-flow-title">
-            <h1 class="page-title">{{ newPatientVisit() ? 'Complete Patient Registration' : 'Start New Visit' }}</h1>
-            <span class="registration-flow-badge" [class.registration-flow-badge--new]="newPatientVisit()">
-              {{ newPatientVisit() ? 'New Patient' : 'Existing Patient' }}
+            <h1 class="page-title">
+              {{ (visitMode() || selectedExistingPatient()) ? 'Start New Visit' : 'Complete Patient Registration' }}
+            </h1>
+            <span class="registration-flow-badge"
+              [class.registration-flow-badge--new]="!(visitMode() || selectedExistingPatient())">
+              {{ (visitMode() || selectedExistingPatient()) ? 'Existing Patient' : 'New Patient' }}
             </span>
           </div>
           <nav aria-label="Breadcrumb">
             <ol class="breadcrumb">
               <li><a routerLink="/dashboard/home">Home</a></li>
-              @if (newPatientVisit()) {
-                <li><a routerLink="/dashboard/registration" [queryParams]="{ new: true }">Patient Registration</a></li>
-                <li aria-current="page">Clinical Details</li>
-              } @else {
+              @if (visitMode() || selectedExistingPatient()) {
                 <li><a [routerLink]="['/dashboard/patients', selectedExistingPatient()?.id]">Patient Overview</a></li>
                 <li aria-current="page">New Visit</li>
+              } @else {
+                <li><a routerLink="/dashboard/registration" [queryParams]="{ new: true }">Patient Registration</a></li>
+                <li aria-current="page">Clinical Details</li>
               }
             </ol>
           </nav>
         </div>
       </div>
+      <span class="registration-overview__divider" aria-hidden="true"></span>
+      <lis-workflow-stepper [steps]="workflowSteps" [activeIndex]="workflowActiveIndex" />
     </div>
   </section>
 }
