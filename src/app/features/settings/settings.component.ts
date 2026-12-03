@@ -18,6 +18,33 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </div>
 
     <div class="settings-layout">
+    @if (isAdministrator()) {
+      <section class="settings-card administrator-card" aria-labelledby="administrator-heading">
+        <div class="settings-card-head">
+          <i class="ti ti-shield-check settings-card-icon" aria-hidden="true"></i>
+          <div>
+            <h2 id="administrator-heading" class="settings-card-title">Administrator controls</h2>
+            <p class="settings-card-sub">Administrator access is active for {{ session.profile()?.displayName || session.profile()?.username }}.</p>
+          </div>
+        </div>
+        <div class="mode-row">
+          <div class="mode-row-text">
+            <span class="theme-label">Current operating mode</span>
+            <span class="theme-desc">{{ multiStaffEnabled ? (operatingMode() ? 'Multi-Staff Mode' : 'Single-Operator Mode') : 'Single-Operator Mode · Phase 1' }}</span>
+          </div>
+          <span class="admin-access-state"><i class="ti ti-check-circle-filled" aria-hidden="true"></i> Administrator</span>
+        </div>
+        <div class="admin-permission-list" aria-label="Administrator permissions">
+          @if (session.hasPermission('SETTINGS_MANAGE')) { <span><i class="ti ti-check"></i> Settings management</span> }
+          @if (session.hasPermission('STAFF_MANAGE')) { <span><i class="ti ti-check"></i> Staff management permission</span> }
+          @if (session.hasPermission('TEST_CATALOG_MANAGE')) { <span><i class="ti ti-check"></i> Test catalogue management permission</span> }
+          @if (session.hasPermission('AUDIT_READ')) { <span><i class="ti ti-check"></i> Audit access</span> }
+        </div>
+        @if (!multiStaffEnabled) {
+          <p class="admin-phase-note">Staff management and operating-mode switching are intentionally disabled in Phase 1. MedPath remains in Single-Operator Mode; administrator permissions are still enforced by the backend.</p>
+        }
+      </section>
+    }
     @if (multiStaffEnabled && canManageOperatingMode()) {
       <section class="settings-card operating-mode-card" aria-labelledby="operating-mode-heading">
         <div class="settings-card-head">
@@ -451,6 +478,12 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     .color-preset.selected { border-color:var(--primary-deeper); background:var(--primary-xlight); }
     .pdf-preference-row { margin-top:0; padding-top:0; border-top:0; }
     .pdf-preference-status { margin:auto 0 0; padding-top:18px; }
+
+    .admin-access-state { display:inline-flex; align-items:center; gap:7px; color:var(--primary-deeper); font-size:12px; font-weight:700; white-space:nowrap; }
+    .admin-permission-list { display:flex; flex-wrap:wrap; gap:8px; padding-top:14px; }
+    .admin-permission-list span { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:999px; padding:7px 10px; color:var(--text-secondary); font-size:11px; font-weight:600; }
+    .admin-permission-list i { color:var(--primary-deeper); }
+    .admin-phase-note { margin:14px 0 0; padding:11px 13px; border-radius:9px; background:var(--bg-surface-alt); color:var(--text-secondary); font-size:12px; line-height:1.55; }
     .placeholder-page { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; gap:14px; text-align:center; }
     .placeholder-icon { font-size:48px; color:var(--lis-primary,#1D9E75); opacity:.35; }
     .placeholder-title { font-size:18px; font-weight:500; color:var(--text-primary); margin:0; }
@@ -494,8 +527,12 @@ export class SettingsComponent implements OnInit {
   readonly modeSaving = signal(false);
   readonly modeError = signal('');
   readonly pendingMode = signal<boolean | null>(null);
+  isAdministrator(): boolean {
+    return this.session.profile()?.role?.toUpperCase() === 'ADMINISTRATOR';
+  }
+
   canManageOperatingMode(): boolean {
-    return this.session.profile()?.role === 'ADMINISTRATOR' && this.session.hasPermission('SETTINGS_MANAGE');
+    return this.isAdministrator() && this.session.hasPermission('SETTINGS_MANAGE');
   }
 
   async ngOnInit(): Promise<void> {
