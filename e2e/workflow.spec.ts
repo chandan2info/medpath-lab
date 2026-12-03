@@ -70,6 +70,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   const marker = `E2E${Date.now()}`;
   const firstName = 'Synthetic';
   const lastName = marker;
+  await page.getByRole('switch', { name: 'Find existing patient' }).check();
   await page.locator('#patientSearch').fill(marker);
   await page.getByRole('button', { name: 'Register New Patient' }).click();
   await page.locator('#firstName').fill(firstName);
