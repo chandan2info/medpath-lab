@@ -206,7 +206,6 @@ export class ResultEntryFacade {
   recordNotification(record: ResultEntryRecord, notification: {
     parameterId: string; parameterName: string; value: string; unit: string; recipient: string; channel: string;
   }): Observable<CriticalNotificationDto> {
-    if (!record.resultSetId) return throwError(() => new Error('Save the result draft before recording a critical notification.'));
     if (notification.channel !== 'phone') return throwError(() => new Error('Only manually confirmed phone notifications are supported.'));
     return this.saveDraft(record).pipe(
       switchMap(saved => {
