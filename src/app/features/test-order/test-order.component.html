@@ -17,7 +17,7 @@
       <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='catalogue'" [attr.aria-selected]="activeView()==='catalogue'" (click)="setView('catalogue')"><i class="ti ti-apps"></i> Test Catalogue</button>
       <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='packages'" [attr.aria-selected]="activeView()==='packages'" (click)="setView('packages')"><i class="ti ti-stack-2"></i> Packages</button>
       <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='recent'" [attr.aria-selected]="activeView()==='recent'" (click)="setView('recent')"><i class="ti ti-history"></i> Recently Ordered</button>
-      <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='favorites'" [attr.aria-selected]="activeView()==='favorites'" (click)="setView('favorites')"><i class="ti ti-heart"></i> Favorites</button>
+      <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='favorites'" [attr.aria-selected]="activeView()==='favorites'" (click)="setView('favorites')"><i class="ti ti-heart"></i> Frequently Ordered</button>
     </div>
     <div class="search-bar-wrap lis-search-control" [class.is-invalid]="testQuery().trim().length > 0 && (activeView() === 'packages' ? filteredPackages().length === 0 : visibleTests().length === 0)">
       <i class="ti ti-search search-ico" aria-hidden="true"></i>
@@ -41,8 +41,12 @@
 
   <div class="test-list" [class.test-list--packages]="activeView()==='packages'" role="region" [attr.aria-label]="viewHeading()" tabindex="0">
     @if (activeView()==='packages') {
-      @if (filteredPackages().length===0) {
-        <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-package-off"></i>No packages match “{{ testQuery() }}”</div>
+      @if (flow.packagesLoading()) {
+        <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading packages from the local package master…</div>
+      } @else if (flow.packagesError()) {
+        <div class="empty-tests" role="alert"><i class="ti ti-alert-circle"></i>{{ flow.packagesError() }}</div>
+      } @else if (filteredPackages().length===0) {
+        <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-package-off"></i>{{ testQuery() ? 'No packages match “' + testQuery() + '”' : 'No active packages are configured in the local Excel package master.' }}</div>
       }
       @for (pkg of filteredPackages(); track pkg.id) {
         <article class="package-row" [class.package-row--selected]="isPackageSelected(pkg)">
@@ -64,6 +68,10 @@
           <div class="empty-tests" role="alert"><i class="ti ti-alert-circle"></i>{{ recentError() }}</div>
         } @else if (activeView() === 'recent' && recentTestIds().length === 0) {
           <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-history"></i>No previous tests found for this patient.</div>
+        } @else if (activeView() === 'favorites' && flow.usageLoading()) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading order history…</div>
+        } @else if (activeView() === 'favorites' && flow.popularTests().length === 0) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-chart-bar"></i>Frequently ordered tests will appear after orders are placed.</div>
         } @else {
           <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-search-off"></i>No tests match “{{ testQuery() }}”</div>
         }
