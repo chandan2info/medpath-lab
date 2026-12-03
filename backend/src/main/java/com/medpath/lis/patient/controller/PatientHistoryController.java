@@ -3,7 +3,7 @@ package com.medpath.lis.patient.controller;
 import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.domain.model.Payment;
 import com.medpath.lis.billing.service.BillingService;
-import com.medpath.lis.common.api.ApiEnvelope;
+import com.medpath.lis.common.response.ApiEnvelope;
 import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.patient.domain.model.Patient;
