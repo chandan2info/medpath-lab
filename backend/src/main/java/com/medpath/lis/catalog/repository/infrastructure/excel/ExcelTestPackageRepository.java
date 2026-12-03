@@ -1,7 +1,6 @@
 package com.medpath.lis.catalog.repository.infrastructure.excel;
 
 import com.medpath.lis.catalog.domain.model.TestPackageDefinition;
-import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.catalog.repository.TestPackageRepository;
 import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.common.constants.StorageConstants;
@@ -20,9 +19,8 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
     private static final String[] HEADERS = {"id", "name", "testIds", "active"};
     private final Path workbookPath;
 
-    public ExcelTestPackageRepository(StorageProperties storage, TestCatalogRepository catalog) {
+    public ExcelTestPackageRepository(StorageProperties storage) {
         this.workbookPath = storage.resolve(StorageConstants.CONFIGURATION_DIRECTORY, FILE_NAME);
-
     }
 
     /** Validate package mappings without changing the configured package workbook. */
