@@ -48,18 +48,39 @@ class ExcelTestPackageRepositoryTest {
     private void createPackageWorkbook(String[][] packages) throws Exception {
         Path directory = tempDirectory.resolve("Configuration");
         Files.createDirectories(directory);
-        try (XSSFWorkbook workbook = new XSSFWorkbook();
-             OutputStream out = Files.newOutputStream(directory.resolve("Test_Master.xlsx"))) {
-            Sheet sheet = workbook.createSheet("Packages");
-            Row header = sheet.createRow(0);
-            String[] headers = {"id", "name", "testIds", "active"};
-            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
-            for (int r = 0; r < packages.length; r++) {
-                Row row = sheet.createRow(r + 1);
-                for (int c = 0; c < packages[r].length; c++) row.createCell(c).setCellValue(packages[r][c]);
+        Path path = directory.resolve("Test_Master.xlsx");
+        XSSFWorkbook workbook;
+        if (Files.exists(path)) {
+            try (var in = Files.newInputStream(path)) { workbook = new XSSFWorkbook(in); }
+        } else {
+            workbook = new XSSFWorkbook();
+            Sheet tests = workbook.createSheet("Tests");
+            Row testHeader = tests.createRow(0);
+            String[] testHeaders = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
+            for (int i = 0; i < testHeaders.length; i++) testHeader.createCell(i).setCellValue(testHeaders[i]);
+            String[][] testRows = {
+                {"CBC","Complete blood count","Haematology","20000","4","EDTA","Whole blood","None","true"},
+                {"HBA","HbA1c","Biochemistry","40000","4","EDTA","Whole blood","None","true"},
+                {"GLU","Glucose","Biochemistry","12000","2","Grey","Plasma","Fasting","true"},
+                {"LIP","Lipid profile","Biochemistry","45000","6","SST","Serum","Fasting","true"},
+                {"OLD","Inactive test","Legacy","1000","1","Tube","Blood","None","false"}
+            };
+            for (int r = 0; r < testRows.length; r++) {
+                Row row = tests.createRow(r + 1);
+                for (int col = 0; col < testRows[r].length; col++) row.createCell(col).setCellValue(testRows[r][col]);
             }
-            workbook.write(out);
         }
+        Sheet existing = workbook.getSheet("Packages");
+        if (existing != null) workbook.removeSheetAt(workbook.getSheetIndex(existing));
+        Sheet sheet = workbook.createSheet("Packages");
+        Row header = sheet.createRow(0);
+        String[] headers = {"id", "name", "testIds", "active"};
+        for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+        for (int r = 0; r < packages.length; r++) {
+            Row row = sheet.createRow(r + 1);
+            for (int col = 0; col < packages[r].length; col++) row.createCell(col).setCellValue(packages[r][col]);
+        }
+        try (workbook; OutputStream out = Files.newOutputStream(path)) { workbook.write(out); }
     }
 
     @Test
