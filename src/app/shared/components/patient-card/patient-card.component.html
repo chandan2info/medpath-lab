@@ -10,11 +10,6 @@
       <div class="patient-card__name-row">
         <strong class="patient-card__name">{{ patient().firstName }} {{ patient().lastName }}</strong>
         <span class="patient-card__id lis-mono">{{ patient().patientCode || patient().id }}</span>
-        @if (patientType()) {
-          <span class="patient-card__type-badge" [class.patient-card__type-badge--new]="patientType() === 'new'">
-            {{ patientType() === 'new' ? 'New Patient' : 'Existing Patient' }}
-          </span>
-        }
         @if (showViewDetails()) {
           <button type="button" class="patient-card__view" aria-label="View patient details" title="View patient details" (click)="openDetails()">
             <i class="ti ti-eye" aria-hidden="true"></i>
