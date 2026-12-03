@@ -220,7 +220,7 @@
       <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="notification-title" (click)="$event.stopPropagation()">
         <header><div><h2 id="notification-title">Record Critical Notification</h2><p>Contact the recipient by phone first, then record the confirmation for the audit trail.</p></div><button type="button" class="icon-button" (click)="closeNotification()" aria-label="Close dialog"><i class="ti ti-x"></i></button></header>
         <div class="dialog-content"><label for="notification-recipient">Referring physician / recipient</label><input id="notification-recipient" [value]="notificationDraft()?.recipient || ''" (input)="updateRecipient($any($event.target).value)" /><p>Critical result: {{ activeParameter()?.name || criticalParameters()[0].name }} · {{ activeParameter()?.value || criticalParameters()[0].value }}</p><label class="notification-confirm-check"><input type="checkbox" [checked]="notificationConfirmed()" (change)="notificationConfirmed.set($any($event.target).checked)"><span>I confirm that I have contacted this recipient by phone.</span></label></div>
-        <footer><button type="button" class="secondary-button" (click)="closeNotification()">Cancel</button><button type="button" class="primary-action" [disabled]="!notificationConfirmed() || !notificationDraft()?.recipient?.trim()" (click)="confirmNotificationDemo()">Save notification record</button></footer>
+        <footer><button type="button" class="secondary-button" (click)="closeNotification()">Cancel</button><button type="button" class="primary-action" [disabled]="!notificationConfirmed() || !notificationDraft()?.recipient?.trim()" (click)="confirmCriticalNotification()">Save notification record</button></footer>
       </section>
     </div>
   }
