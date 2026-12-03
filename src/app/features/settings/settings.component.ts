@@ -625,7 +625,7 @@ export class SettingsComponent implements OnInit {
       const result = await firstValueFrom(this.http.post<{ data?: { data?: { importedRows?: number; activeTests?: number; configured?: boolean } }; importedRows?: number; activeTests?: number; configured?: boolean }>(
         environment.apiUrl + '/test-catalog/master/import', body
       ));
-      const data = result.data ?? result as any;
+      const data = (result.data as any)?.data ?? result.data ?? result as any;
       this.testCatalogConfigured.set(!!data.configured);
       this.testCatalogActiveCount.set(Number(data.activeTests ?? 0));
       this.testCatalogMessage.set(`Test Master uploaded successfully. ${data.importedRows ?? 0} tests imported; ${data.activeTests ?? 0} active.`);
