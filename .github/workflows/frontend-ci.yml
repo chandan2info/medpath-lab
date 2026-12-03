@@ -18,6 +18,9 @@ on:
   pull_request:
     paths:
       - "src/**"
+      - "e2e/**"
+      - "scripts/**"
+      - "playwright.config.ts"
       - "package.json"
       - "package-lock.json"
       - "angular.json"
