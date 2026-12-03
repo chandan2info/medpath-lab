@@ -47,6 +47,23 @@ public class ExcelDashboardAlertRepository implements DashboardAlertRepository {
     }
 
     @Override
+    public synchronized DashboardAlert save(DashboardAlert alert) {
+        List<DashboardAlert> items = findAll();
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).id().equals(alert.id())) {
+                DashboardAlert current = items.get(i);
+                if ("acknowledged".equals(current.status())) return current;
+                items.set(i, alert);
+                write(items);
+                return alert;
+            }
+        }
+        items.add(alert);
+        write(items);
+        return alert;
+    }
+
+    @Override
     public synchronized Optional<DashboardAlert> findById(String id) {
         return findAll().stream().filter(item -> item.id().equals(id)).findFirst();
     }
