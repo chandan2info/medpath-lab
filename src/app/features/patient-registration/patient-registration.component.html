@@ -197,8 +197,8 @@
           <h2 class="lis-card__title">{{ isEditingExistingPatient() ? 'Edit Patient Details' : (showNewPatientForm() ? 'Personal Details' : (selectedExistingPatient() ? 'Patient Selected' : 'Patient Lookup')) }}</h2>
           @if (showNewPatientForm()) {
             <div class="mini-steps" aria-label="Form sub-steps">
-              <span class="mini-step mini-step--active">Personal</span>
-              <span class="mini-step">Clinical</span>
+              <span class="mini-step mini-step--active">Patient</span>
+              <span class="mini-step">Visit after saving</span>
             </div>
           }
         </div>
