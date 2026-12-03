@@ -1,6 +1,8 @@
 package com.medpath.lis.dashboard;
 
 import com.medpath.lis.dashboard.controller.DashboardController;
+import com.medpath.lis.dashboard.domain.model.DashboardAlert;
+import com.medpath.lis.dashboard.repository.DashboardAlertRepository;
 import com.medpath.lis.report.service.ReportService;
 import com.medpath.lis.result.domain.model.LabResultSet;
 import com.medpath.lis.result.domain.model.ResultValue;
@@ -20,7 +22,8 @@ class DashboardControllerTest {
     private final SpecimenService specimens = mock(SpecimenService.class);
     private final ResultService results = mock(ResultService.class);
     private final ReportService reports = mock(ReportService.class);
-    private final DashboardController controller = new DashboardController(specimens, results, reports);
+    private final DashboardAlertRepository alertRepository = mock(DashboardAlertRepository.class);
+    private final DashboardController controller = new DashboardController(specimens, results, reports, alertRepository);
 
     @Test
     void summaryCountsActiveSpecimensValidationQueueAndGeneratedReports() {
@@ -42,14 +45,13 @@ class DashboardControllerTest {
 
     @Test
     void alertsReturnsCriticalClassifiedResultsOnly() {
-        when(results.list()).thenReturn(List.of(
-                resultWithValue("critical-result", "critical high"),
-                resultWithValue("normal-result", "normal")));
+        when(results.list()).thenReturn(List.of(\n                resultWithValue("critical-result", "critical high"),\n                resultWithValue("normal-result", "normal")));\n        when(alertRepository.findAll()).thenReturn(List.of(new DashboardAlert("critical-result",\n                "critical_result", "critical", "Critical result requires attention: CBC.HB",\n                "2026-12-03T10:00:00Z", "critical-result", "open", "", "", "", "")));
 
         var response = controller.alerts(null, 20);
 
         assertEquals(1, response.data().items().size());
         assertEquals("critical-result", response.data().items().get(0).id());
+        assertEquals("open", response.data().items().get(0).status());
         assertEquals("critical_result", response.data().items().getFirst().type());
         assertEquals("critical-result", response.data().items().getFirst().resourceId());
     }
