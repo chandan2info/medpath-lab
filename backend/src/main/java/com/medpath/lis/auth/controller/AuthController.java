@@ -1,6 +1,6 @@
 package com.medpath.lis.auth.controller;
 
-import com.medpath.lis.constants.AppConstants;
+import com.medpath.lis.common.constants.AppConstants;
 
 import com.medpath.lis.auth.model.dto.AuthResponse;
 import com.medpath.lis.auth.model.dto.LoginRequest;
