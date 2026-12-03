@@ -17,7 +17,7 @@
         </div>
       </header>
       <section class="overview-patient-banner" aria-label="Patient summary">
-        <div class="overview-avatar">{{ (patient()?.givenName[0] || '') + (patient()?.familyName[0] || '') }}</div>
+        <div class="overview-avatar">{{ (patient()?.givenName?.charAt(0) || '') + (patient()?.familyName?.charAt(0) || '') }}</div>
         <div class="overview-identity">
           <div class="overview-identity__name">{{ fullName() }} <span>{{ visits().length ? 'Existing Patient' : 'New Patient' }}</span></div>
           <div class="overview-identity__code">{{ patient()?.patientCode }}</div>
