@@ -510,6 +510,7 @@ export class PatientRegistrationComponent implements OnInit {
         this.patientSearchQuery.set(updated.patientCode || updated.id);
         this.searchAttempted.set(false);
         this.saving.set(false);
+        this.router.navigate(['/dashboard/patients', updated.id]);
       },
       error: error => {
         this.saving.set(false);
