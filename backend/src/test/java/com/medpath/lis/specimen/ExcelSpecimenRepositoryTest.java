@@ -70,7 +70,9 @@ class ExcelSpecimenRepositoryTest {
 
 
     @Test
-    void createsCollectionAndEnforcesPaymentAndVersionRules() {
+    void createsCollectionAndEnforcesPaymentAndVersionRules() throws Exception {
+        createTestMaster();
+        createTestPackageMaster();
         ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
         var patient = patients.create(new PatientRegistration("A", "B", "1990-01-01", "female",
                 "9876543210", "", "", ""));
