@@ -7,7 +7,7 @@
     <div class="overview-state" role="status"><i class="ti ti-loader-2"></i> Loading patient details and visit history…</div>
   } @else if (error()) {
     <div class="overview-state overview-state--error" role="alert">{{ error() }} <button type="button" class="overview-btn" (click)="load()">Retry</button></div>
-  } @else if (patient(); as p) {
+  } @else if (patient()) {
     <section class="overview-shell">
       <header class="overview-heading">
         <div><h1>Patient Overview</h1><p>Review patient details, visits and start a new visit for the laboratory.</p></div>
@@ -17,17 +17,17 @@
         </div>
       </header>
       <section class="overview-patient-banner" aria-label="Patient summary">
-        <div class="overview-avatar">{{ (p.givenName[0] || '') + (p.familyName[0] || '') }}</div>
+        <div class="overview-avatar">{{ (patient()?.givenName[0] || '') + (patient()?.familyName[0] || '') }}</div>
         <div class="overview-identity">
           <div class="overview-identity__name">{{ fullName() }} <span>{{ visits().length ? 'Existing Patient' : 'New Patient' }}</span></div>
-          <div class="overview-identity__code">{{ p.patientCode }}</div>
+          <div class="overview-identity__code">{{ patient()?.patientCode }}</div>
           <div class="overview-identity__meta">
-            <span><i class="ti ti-gender-bigender"></i> {{ p.administrativeSex || 'Unknown' }}</span>
-            <span><i class="ti ti-calendar"></i> {{ age() }} @if (p.dateOfBirth) { (DOB: {{ p.dateOfBirth | date:'dd MMM yyyy' }}) }</span>
-            <span><i class="ti ti-phone"></i> {{ p.mobile || 'Mobile not recorded' }}</span>
+            <span><i class="ti ti-gender-bigender"></i> {{ patient()?.administrativeSex || 'Unknown' }}</span>
+            <span><i class="ti ti-calendar"></i> {{ age() }} @if (patient()?.dateOfBirth) { (DOB: {{ patient()?.dateOfBirth | date:'dd MMM yyyy' }}) }</span>
+            <span><i class="ti ti-phone"></i> {{ patient()?.mobile || 'Mobile not recorded' }}</span>
           </div>
         </div>
-        <div class="overview-stat"><i class="ti ti-droplet"></i><small>Blood Group</small><strong>{{ p.bloodGroup || 'Unknown' }}</strong></div>
+        <div class="overview-stat"><i class="ti ti-droplet"></i><small>Blood Group</small><strong>{{ patient()?.bloodGroup || 'Unknown' }}</strong></div>
         <div class="overview-stat"><i class="ti ti-shield-check"></i><small>Allergies</small><strong>Not recorded</strong></div>
         <div class="overview-stat"><i class="ti ti-calendar-event"></i><small>Last Visit</small><strong>{{ visits()[0]?.createdAt ? (visits()[0].createdAt | date:'dd MMM yyyy') : 'No visits yet' }}</strong></div>
         <div class="overview-stat"><i class="ti ti-stack-2"></i><small>Total Visits</small><strong>{{ visits().length }}</strong></div>
@@ -38,10 +38,10 @@
             <h2><i class="ti ti-user"></i> Patient Details</h2>
             <dl>
               <dt>Full Name</dt><dd>{{ fullName() }}</dd>
-              <dt>Gender</dt><dd>{{ p.administrativeSex || 'Unknown' }}</dd>
-              <dt>Date of Birth</dt><dd>{{ p.dateOfBirth ? (p.dateOfBirth | date:'dd MMM yyyy') : 'Not recorded' }} ({{ age() }})</dd>
-              <dt>Mobile</dt><dd>{{ p.mobile || 'Not recorded' }}</dd>
-              <dt>Address</dt><dd>{{ p.address || 'Not recorded' }}</dd>
+              <dt>Gender</dt><dd>{{ patient()?.administrativeSex || 'Unknown' }}</dd>
+              <dt>Date of Birth</dt><dd>{{ patient()?.dateOfBirth ? (patient()?.dateOfBirth | date:'dd MMM yyyy') : 'Not recorded' }} ({{ age() }})</dd>
+              <dt>Mobile</dt><dd>{{ patient()?.mobile || 'Not recorded' }}</dd>
+              <dt>Address</dt><dd>{{ patient()?.address || 'Not recorded' }}</dd>
             </dl>
             <button type="button" class="overview-text-btn" (click)="editPatient()">Edit patient details <i class="ti ti-chevron-right"></i></button>
           </section>
