@@ -468,7 +468,7 @@
       <button type="button" class="report-confirm-close" aria-label="Close correction dialog" (click)="cancelCorrection()"><i class="ti ti-x"></i></button>
       <div class="report-confirm-icon"><i class="ti ti-file-pencil"></i></div>
       <h2 id="correction-dialog-title">Create corrected report</h2>
-      <p>This creates a new immutable revision of <strong>{{ report.id }}</strong>. Previous PDF versions remain available.</p>
+      <p>This creates a new report revision from the same approved result set. To change clinical values, reopen, correct and re-approve the result set first. Previous PDF versions remain available.</p>
       <label for="report-correction-reason">Correction reason</label>
       <textarea id="report-correction-reason" rows="3" [value]="correctionReason()" (input)="correctionReason.set($any($event.target).value)" placeholder="Explain why this report is being corrected"></textarea>
       @if (dispatchError()) { <p role="alert">{{ dispatchError() }}</p> }
