@@ -468,8 +468,9 @@
             <i class="ti ti-device-floppy" aria-hidden="true"></i> Update Patient
           </button>
         } @else {
-          <button type="button" class="lis-btn lis-btn--primary" (click)="nextStep()" title="Ctrl+Enter">
-            Continue to Clinical <i class="ti ti-arrow-right" aria-hidden="true"></i>
+          <button type="button" class="lis-btn lis-btn--primary" (click)="saveAndContinue()" [disabled]="saving()" [attr.aria-busy]="saving()" title="Ctrl+Enter">
+            @if (saving()) { <i class="ti ti-loader-2 spin" aria-hidden="true"></i> Saving… }
+            @else { <i class="ti ti-device-floppy" aria-hidden="true"></i> Save Patient & View Overview <i class="ti ti-arrow-right" aria-hidden="true"></i> }
           </button>
         }
       </div>
