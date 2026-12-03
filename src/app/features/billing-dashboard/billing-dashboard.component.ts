@@ -9,7 +9,7 @@ import { BillingApiService, InvoiceDto } from '../billing/data-access/billing-ap
 import { OrderApiService } from '../test-order/data-access/order-api.service';
 import { VisitApiService } from '../patient-registration/data-access/visit-api.service';
 import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
-import { ReportsApiService, ReportDto } from '../reports/data-access/reports-api.service';
+import { ReportsApiService } from '../reports/data-access/reports-api.service';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
@@ -104,7 +104,6 @@ export class BillingDashboardComponent implements OnInit {
           .map(invoice => {
             const order = orders.find(item => item.id === invoice.orderId);
             const sample = samples.find(item => item.orderId === invoice.orderId);
-            const visit = order ? visits.find(item => item.id === order.visitId) : undefined;
             const linkedReports = reports.filter(report =>
               report.orderId === invoice.orderId || (!!sample && report.sampleId === sample.id));
             const tests = (order?.testIds ?? sample?.testIds ?? []).map(id =>
@@ -123,7 +122,7 @@ export class BillingDashboardComponent implements OnInit {
               patientName: sample?.patientName ?? (order ? `Patient ${order.patientId}` : 'Patient details unavailable'),
               patientId: sample?.patientId ?? order?.patientId ?? '—',
               orderId: invoice.orderId,
-              visitId: visit?.id ?? sample?.orderId ?? invoice.orderId,
+              visitId: order?.visitId ?? invoice.orderId,
               tests,
               reportCount: linkedReports.length,
               readyReportCount: linkedReports.filter(report => report.status === 'generated').length,
