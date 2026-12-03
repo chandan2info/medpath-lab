@@ -80,9 +80,10 @@
   </section>
 
   @if (dash.error()) {
-    <div class="home-patient-lookup__empty" role="status" aria-live="polite">
-      <span>{{ dash.error() }}</span>
-      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="dash.refresh()">Retry dashboard data</button>
+    <div class="home-data-status" role="status" aria-live="polite">
+      <i class="ti ti-info-circle" aria-hidden="true"></i>
+      <span>Some dashboard data is temporarily unavailable.</span>
+      <button type="button" (click)="dash.refresh()" [disabled]="dash.loading()">Retry</button>
     </div>
   }
 
