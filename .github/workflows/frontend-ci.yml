@@ -7,6 +7,9 @@ on:
       - feature/local-first-multistaff-disabled
     paths:
       - "src/**"
+      - "e2e/**"
+      - "scripts/**"
+      - "playwright.config.ts"
       - "package.json"
       - "package-lock.json"
       - "angular.json"
@@ -34,5 +37,7 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Audit browser storage dependencies
+        run: npm run audit:browser-storage
       - name: Build Angular application
         run: npm run build -- --configuration development
