@@ -25,6 +25,24 @@ class ExcelTestCatalogRepositoryTest {
     }
 
     @Test
+    void returnsEmptyCatalogueWhenWorkbookHasNoActiveTests() throws Exception {
+        Path directory = tempDirectory.resolve("Configuration");
+        Files.createDirectories(directory);
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); OutputStream out = Files.newOutputStream(directory.resolve("Test_Master.xlsx"))) {
+            Sheet sheet = workbook.createSheet("Tests");
+            Row header = sheet.createRow(0);
+            String[] headers = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+            Row inactive = sheet.createRow(1);
+            String[] values = {"OLD","Inactive test","Legacy","1000","1","Tube","Blood","None","false"};
+            for (int i = 0; i < values.length; i++) inactive.createCell(i).setCellValue(values[i]);
+            workbook.write(out);
+        }
+
+        assertTrue(new ExcelTestCatalogRepository(tempDirectory.toString()).findActive().isEmpty());
+    }
+
+    @Test
     void readsActiveTestsAndIgnoresInactiveRowsFromConfiguredWorkbook() throws Exception {
         Path directory = tempDirectory.resolve("Configuration");
         Files.createDirectories(directory);
