@@ -18,6 +18,7 @@ export interface AlertDto {
   title: string;
   createdAt: string;
   resourceId: string;
+  status: 'open' | 'acknowledged' | 'closed';
 }
 
 export interface SearchHitDto {
