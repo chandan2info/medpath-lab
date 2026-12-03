@@ -15,7 +15,7 @@ import java.util.*;
 
 @Repository
 public class ExcelTestPackageRepository implements TestPackageRepository {
-    private static final String FILE_NAME = "Test_Packages.xlsx";
+    private static final String FILE_NAME = "Test_Master.xlsx";
     private static final String SHEET_NAME = "Packages";
     private static final String[] HEADERS = {"id", "name", "testIds", "active"};
     private final Path workbookPath;
