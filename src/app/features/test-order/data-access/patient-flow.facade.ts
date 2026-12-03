@@ -9,6 +9,7 @@ import { LabTest, Priority, PaymentMode, TestPackage } from '../../../shared/mod
 import { CatalogueApiService } from './catalogue-api.service';
 import { OrderApiService, BackendOrderDto, OrderUsageDto } from './order-api.service';
 import { TestPackageApiService } from './test-package-api.service';
+import { AuthTokenService } from '../../../core/services/auth-token.service';
 
 export interface RegisteredPatient {
   id: string;           // Backend patient ID
@@ -86,11 +87,13 @@ const LEGACY_ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
 export class PatientFlowFacade {
   private readonly catalogueApi = inject(CatalogueApiService);
   private readonly packageApi = inject(TestPackageApiService);
+  private readonly authTokens = inject(AuthTokenService);
   private readonly _allTests = signal<LabTest[]>([]);
   readonly catalogueLoading = signal(true);
   readonly catalogueError = signal('');
 
   constructor() {
+    this.authTokens.sessionCleared$.subscribe(() => this.clearActiveWorkflow());
     this.loadCatalogue();
     this.loadTestPackages();
     this.loadOrderUsage();
@@ -122,6 +125,12 @@ export class PatientFlowFacade {
   });
   get categories(): string[] { return ['All', ...new Set(this.allTests.map(test => test.category))]; }
 
+  reloadCatalogue(): void {
+    this.catalogueError.set('');
+    this.catalogueLoading.set(true);
+    this.loadCatalogue();
+  }
+
   private loadCatalogue(): void {
     this.catalogueApi.tests('', undefined, 200).subscribe({
       next: response => {
@@ -134,7 +143,10 @@ export class PatientFlowFacade {
       },
       error: error => {
         this._allTests.set([]);
-        this.catalogueError.set(error instanceof Error ? error.message : 'Unable to load the local test catalogue.');
+        const detail = error?.error?.message ?? error?.message;
+        this.catalogueError.set(typeof detail === 'string' && detail.trim()
+          ? detail
+          : 'Unable to load the test master from the backend. Check Configuration/Test_Master.xlsx in the MedPath data directory.');
         this.catalogueLoading.set(false);
       },
     });
