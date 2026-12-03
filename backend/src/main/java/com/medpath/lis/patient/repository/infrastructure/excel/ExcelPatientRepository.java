@@ -2,7 +2,7 @@ package com.medpath.lis.patient.repository.infrastructure.excel;
 
 import com.medpath.lis.common.constants.StorageConstants;
 
-import com.medpath.lis.common.constants.IdentifierFormatConstants;
+import com.medpath.lis.common.util.BusinessIdGenerator;
 import com.medpath.lis.patient.constants.PatientConstants;
 
 import com.medpath.lis.patient.domain.model.PatientRegistration;
@@ -17,7 +17,6 @@ import org.springframework.stereotype.Repository;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.file.*;
-import java.time.YearMonth;
 import java.util.*;
 
 @Repository
@@ -69,11 +68,8 @@ public class ExcelPatientRepository implements PatientRepository {
         String mobile = clean(request.mobile());
         if (!mobile.isBlank() && patients.stream().anyMatch(p -> mobile.equals(p.mobile())))
             throw new DuplicatePatientException("A patient with this mobile number already exists.");
-        int sequence = patients.stream().map(Patient::patientCode)
-                .filter(code -> code != null && code.startsWith(PatientConstants.PATIENT_CODE_PREFIX + YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER)))
-                .mapToInt(code -> { try { return Integer.parseInt(code.substring(code.lastIndexOf('-') + 1)); } catch (Exception ex) { return 0; } })
-                .max().orElse(0) + 1;
-        String code = PatientConstants.PATIENT_CODE_PREFIX + YearMonth.now().format(IdentifierFormatConstants.YEAR_MONTH_FORMATTER) + "-" + String.format(IdentifierFormatConstants.SEQUENCE_NUMBER_FORMAT, sequence);
+        String code = BusinessIdGenerator.next(PatientConstants.PATIENT_CODE_PREFIX,
+                patients.stream().map(Patient::patientCode).toList());
         Patient dto = new Patient(UUID.randomUUID().toString(), code, clean(request.givenName()),
                 clean(request.familyName()), clean(request.dateOfBirth()), clean(request.administrativeSex()),
                 mobile, clean(request.email()), clean(request.bloodGroup()), clean(request.address()), 1);
