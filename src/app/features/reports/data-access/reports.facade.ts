@@ -55,9 +55,20 @@ export class ReportsFacade {
     );
   }
 
-  getReportDetail(reportId: string): ReportDetail | null {
-    const report = this.records().find(item => item.id === reportId);
-    return report ? this.toDetail(report) : null;
+  getReportDetail(reportId: string, snapshot?: ReportDto): ReportDetail | null {
+    const report = snapshot ?? this.records().find(item => item.id === reportId);
+    return report && report.id === reportId ? this.toDetail(report) : null;
+  }
+
+  getVersion(reportId: string, version: number): Observable<ReportDto> {
+    return this.api.getVersion(reportId, version).pipe(map(response => response.data));
+  }
+
+  correct(reportId: string, reason: string): Observable<ReportDto> {
+    return this.api.correct(reportId, reason.trim(), 'medpath-default-v1').pipe(
+      map(response => response.data),
+      tap(corrected => this.records.update(items => [corrected, ...items.filter(item => item.id !== corrected.id)])),
+    );
   }
 
   markAsDispatched(reportId: string, version: number, channel: 'portal' | 'email' | 'sms' | 'print', recipientRef = ''): Observable<void> {
