@@ -2,6 +2,7 @@ import { Component, signal, computed, ChangeDetectionStrategy, inject, OnInit, D
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportsFacade } from './data-access/reports.facade';
 import type { ReportRow } from './data-access/reports.facade';
+import type { ReportDto } from './data-access/reports-api.service';
 import { RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
@@ -27,6 +28,11 @@ export class ReportsComponent implements OnInit {
   dispatchChannel = signal<'portal' | 'email' | 'sms' | 'print'>('print');
   dispatchRecipientRef = signal('');
   dispatchError = signal('');
+  selectedVersion = signal<number | null>(null);
+  versionSnapshot = signal<ReportDto | null>(null);
+  versionLoading = signal(false);
+  showCorrectionDialog = signal(false);
+  correctionReason = signal('');
   mobileView = signal<'list' | 'preview'>('list');
   previewExpanded = signal(false);
   testListExpanded = signal(false);
@@ -51,7 +57,7 @@ export class ReportsComponent implements OnInit {
 
   selectedDetail = computed(() => {
     const id = this.selected()?.id;
-    return id ? this.reportsData.getReportDetail(id) : null;
+    return id ? this.reportsData.getReportDetail(id, this.versionSnapshot() ?? undefined) : null;
   });
   selectedTestNames = computed(() => this.selectedDetail()?.testNames ?? []);
   hiddenTestCount = computed(() => Math.max(0, this.selectedTestNames().length - 3));
@@ -112,6 +118,8 @@ export class ReportsComponent implements OnInit {
 
   selectReport(report: ReportRow): void {
     this.selected.set(report);
+    this.selectedVersion.set(report.version);
+    this.versionSnapshot.set(null);
     this.previewExpanded.set(false);
     this.testListExpanded.set(false);
     this.mobileView.set('preview');
@@ -122,6 +130,39 @@ export class ReportsComponent implements OnInit {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  selectVersion(version: number): void {
+    const report = this.selected();
+    if (!report || version < 1 || version > report.version) return;
+    this.versionLoading.set(true);
+    this.reportsData.getVersion(report.id, version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: snapshot => { this.selectedVersion.set(version); this.versionSnapshot.set(snapshot); this.versionLoading.set(false); },
+      error: error => { this.versionLoading.set(false); this.dispatchError.set(error instanceof Error ? error.message : 'Unable to load the selected report version.'); },
+    });
+  }
+
+  openCorrection(): void {
+    if (!this.selected() || this.selected()?.status === 'pending') return;
+    this.correctionReason.set('');
+    this.dispatchError.set('');
+    this.showCorrectionDialog.set(true);
+  }
+  cancelCorrection(): void { this.showCorrectionDialog.set(false); }
+
+  confirmCorrection(): void {
+    const report = this.selected();
+    const reason = this.correctionReason().trim();
+    if (!report || !reason) { this.dispatchError.set('Enter a reason for correcting this report.'); return; }
+    this.reportsData.correct(report.id, reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: corrected => {
+        this.showCorrectionDialog.set(false);
+        this.selected.set(this.reports().find(item => item.id === corrected.id) ?? report);
+        this.selectedVersion.set(corrected.version);
+        this.versionSnapshot.set(corrected);
+        this.dispatchError.set('');
+      },
+      error: error => this.dispatchError.set(error instanceof Error ? error.message : 'Unable to create the corrected report revision.'),
+    });
+  }
   markAsDispatched(): void {
     const report = this.selected();
     if (!report || report.status === 'dispatched') return;
@@ -162,6 +203,8 @@ export class ReportsComponent implements OnInit {
   private selectFirstVisible(): void {
     const first = this.pagedReports()[0] ?? null;
     this.selected.set(first);
+    this.selectedVersion.set(first?.version ?? null);
+    this.versionSnapshot.set(null);
     this.previewExpanded.set(false);
     this.testListExpanded.set(false);
   }
@@ -185,12 +228,12 @@ export class ReportsComponent implements OnInit {
   downloadPdf(): void {
     const report = this.selected();
     if (!report) return;
-    this.reportsData.content(report.id, report.version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.reportsData.content(report.id, this.selectedVersion() ?? report.version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: blob => {
         const url = URL.createObjectURL(blob);
         const anchor = document.createElement('a');
         anchor.href = url;
-        anchor.download = `${report.id}-v${report.version}.pdf`;
+        anchor.download = `${report.id}-v${this.selectedVersion() ?? report.version}.pdf`;
         document.body.appendChild(anchor);
         anchor.click();
         anchor.remove();
