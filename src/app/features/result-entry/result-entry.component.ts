@@ -14,9 +14,9 @@ import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade
 import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
 import { ResultFlag, Sample } from '../../shared/models/lis.models';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
-import { ResultEntryFacade, MockOrderedTest, MockParameter, NoteDraft, NotificationDraft, TestFilter, TestStatus, flagFromValue } from '../results/data-access/result-entry.facade';
+import { ResultEntryFacade, OrderedTestDraft, ResultParameterDraft, NoteDraft, NotificationDraft, TestFilter, TestStatus, flagFromValue } from '../results/data-access/result-entry.facade';
 
-const EMPTY_ORDERED_TEST: MockOrderedTest = {
+const EMPTY_ORDERED_TEST: OrderedTestDraft = {
   id: '', code: '', name: 'Loading results', shortName: 'Loading results…',
   status: 'PENDING', parameters: [],
 };
@@ -199,7 +199,7 @@ export class ResultEntryComponent implements OnInit {
     if (months < 0) { years -= 1; months += 12; }
     return `${years}y ${months}m ${days}d`;
   });
-  readonly tests = signal<MockOrderedTest[]>([]);
+  readonly tests = signal<OrderedTestDraft[]>([]);
   readonly selectedTestId = signal('');
   readonly testSearch = signal('');
   readonly filter = signal<TestFilter>('ALL');
@@ -241,7 +241,7 @@ export class ResultEntryComponent implements OnInit {
    * on the initial demo status. This keeps the chips and list accurate after
    * a result is entered or cleared.
    */
-  effectiveTestStatus(test: MockOrderedTest): TestStatus {
+  effectiveTestStatus(test: OrderedTestDraft): TestStatus {
     const entered = test.parameters.filter(parameter => parameter.value.trim() !== '').length;
     if (entered === 0) return 'PENDING';
     if (entered === test.parameters.length) return 'COMPLETED';
@@ -389,7 +389,7 @@ export class ResultEntryComponent implements OnInit {
     this.updateParameter(parameterId, { value });
     this.demoSavedState.set('unsaved');
   }
-  private updateParameter(parameterId: string, patch: Partial<MockParameter>): void {
+  private updateParameter(parameterId: string, patch: Partial<ResultParameterDraft>): void {
     this.tests.update(tests => tests.map(test => test.id !== this.selectedTestId() ? test : {
       ...test,
       parameters: test.parameters.map(parameter => { if(parameter.id!==parameterId)return parameter; const updated={...parameter,...patch}; if(patch.value!==undefined)updated.flag=flagFromValue(updated.value,updated.range,updated.criticalLow,updated.criticalHigh); return updated; }),
@@ -400,16 +400,16 @@ export class ResultEntryComponent implements OnInit {
     return ({ normal:'ti-check', high:'ti-alert-triangle', low:'ti-alert-triangle', critical:'ti-x', unavailable:'ti-help-circle' } as const)[flag];
   }
   flagLabel(flag: ResultFlag): string { return ({normal:'Normal',high:'High',low:'Low',critical:'Critical',unavailable:'Unavailable'})[flag]; }
-  testEntered(test: MockOrderedTest): number { return test.parameters.filter(p => p.value.trim() !== '').length; }
+  testEntered(test: OrderedTestDraft): number { return test.parameters.filter(p => p.value.trim() !== '').length; }
   testStatusLabel(status: TestStatus): string { return ({PENDING:'Pending',IN_PROGRESS:'In Progress',COMPLETED:'Completed'})[status]; }
   ageBreakdown(): string { return this.patientAge(); }
-  rangePct(parameter: MockParameter): number {
+  rangePct(parameter: ResultParameterDraft): number {
     const [low, high] = parameter.range.match(/[\d.]+/g)?.map(Number) ?? [];
     const value = Number(parameter.value);
     if (!Number.isFinite(value) || !Number.isFinite(low) || !Number.isFinite(high) || high <= low) return 50;
     return Math.max(4, Math.min(96, ((value - low) / (high - low)) * 100));
   }
-  openNotes(parameter: MockParameter): void {
+  openNotes(parameter: ResultParameterDraft): void {
     this.noteDraft.set({ parameterId: parameter.id, text: parameter.note ?? '' });
     this.moreMenuId.set(null);
   }
@@ -423,20 +423,20 @@ export class ResultEntryComponent implements OnInit {
   }
   closeNotes(): void { this.noteDraft.set(null); }
   toggleMore(id: string): void { this.moreMenuId.update(current => current === id ? null : id); }
-  restorePrevious(parameter: MockParameter): void {
+  restorePrevious(parameter: ResultParameterDraft): void {
     if (parameter.previousValue === undefined) return;
     this.updateParameter(parameter.id, { value: parameter.previousValue });
     this.persistResults();
     this.moreMenuId.set(null);
   }
-  clearResult(parameter: MockParameter): void {
+  clearResult(parameter: ResultParameterDraft): void {
     const confirmed = window.confirm(`Clear the result for "${parameter.name}"? This action clears the current unsaved result value.`);
     if (!confirmed) return;
     this.updateParameter(parameter.id, { value: '' });
     this.persistResults();
     this.moreMenuId.set(null);
   }
-  viewHistory(parameter: MockParameter): void {
+  viewHistory(parameter: ResultParameterDraft): void {
     if (!parameter.resultValueId) {
       this.demoNoticeMessage.set('No saved value history exists for this parameter yet.');
       this.showDemoNotice.set(true);
@@ -455,7 +455,7 @@ export class ResultEntryComponent implements OnInit {
     });
     this.moreMenuId.set(null);
   }
-  openNotification(parameter: MockParameter): void {
+  openNotification(parameter: ResultParameterDraft): void {
     this.notificationDraft.set({ parameterId: parameter.id, recipient: this.patient()?.refDoctor ?? '', channel: 'Phone' });
     this.showNotificationDialog.set(true);
   }
