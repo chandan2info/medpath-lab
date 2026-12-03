@@ -17,7 +17,7 @@ class BusinessIdGeneratorTest {
 
     @Test
     void ignoresMalformedAndUnrelatedIdentifiers() {
-        assertEquals("ORD-00004", BusinessIdGenerator.next("ORD-",
+        assertEquals("ORD-00003", BusinessIdGenerator.next("ORD-",
                 List.of("ORD-ABC", "ORD-00003-extra", "VIS-99999", "ORD-00002")));
     }
 
