@@ -50,6 +50,19 @@ describe('bearerTokenInterceptor', () => {
     request.flush({ setupRequired: false });
   });
 
+  it('does not clear a newer login token when an older in-flight request returns 401', () => {
+    http.get(`${environment.apiUrl}/alerts?limit=50`).subscribe({ error: () => undefined });
+    const staleRequest = httpTesting.expectOne(`${environment.apiUrl}/alerts?limit=50`);
+    expect(staleRequest.request.headers.get('Authorization')).toBe('Bearer expired-token');
+
+    // A successful login replaces the token while the old dashboard request is still in flight.
+    tokens.set('fresh-login-token');
+    staleRequest.flush({ detail: 'Unauthorized' }, { status: 401, statusText: 'Unauthorized' });
+
+    expect(tokens.get()).toBe('fresh-login-token');
+    expect(tokens.invalidated()).toBeFalse();
+  });
+
   it('continues attaching the bearer token to protected endpoints', () => {
     http.get(`${environment.apiUrl}/auth/me`).subscribe();
     const request = httpTesting.expectOne(`${environment.apiUrl}/auth/me`);
