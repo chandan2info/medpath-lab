@@ -166,18 +166,33 @@
 }
 
 @if (visitMode()) {
-  <section class="registration-overview" aria-label="New visit registration">
+  <section class="registration-overview" [attr.aria-label]="newPatientVisit() ? 'Complete patient registration' : 'Start new visit'">
     <div class="registration-overview__top">
       <div class="registration-overview__title">
-        <div class="page-header__icon" aria-hidden="true"><i class="ti ti-calendar-plus"></i></div>
+        <div class="page-header__icon" aria-hidden="true">
+          <i class="ti" [class.ti-user-plus]="newPatientVisit()" [class.ti-calendar-plus]="!newPatientVisit()"></i>
+        </div>
         <div>
-          <h1 class="page-title">New Visit Registration</h1>
-          <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a routerLink="/dashboard/home">Home</a></li><li><a [routerLink]="['/dashboard/patients', selectedExistingPatient()?.id]">Patient Overview</a></li><li aria-current="page">New Visit</li></ol></nav>
+          <div class="registration-flow-title">
+            <h1 class="page-title">{{ newPatientVisit() ? 'Complete Patient Registration' : 'Start New Visit' }}</h1>
+            <span class="registration-flow-badge" [class.registration-flow-badge--new]="newPatientVisit()">
+              {{ newPatientVisit() ? 'New Patient' : 'Existing Patient' }}
+            </span>
+          </div>
+          <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+              <li><a routerLink="/dashboard/home">Home</a></li>
+              @if (newPatientVisit()) {
+                <li><a routerLink="/dashboard/registration" [queryParams]="{ new: true }">Patient Registration</a></li>
+                <li aria-current="page">Clinical Details</li>
+              } @else {
+                <li><a [routerLink]="['/dashboard/patients', selectedExistingPatient()?.id]">Patient Overview</a></li>
+                <li aria-current="page">New Visit</li>
+              }
+            </ol>
+          </nav>
         </div>
       </div>
-      @if (selectedExistingPatient(); as patient) {
-        <div class="existing-patient-selection__eyebrow"><i class="ti ti-user-check"></i> {{ patient.name }} · {{ patient.patientCode }}</div>
-      }
     </div>
   </section>
 }
@@ -499,6 +514,9 @@
             <div class="recap-info">
               <span class="patient-recap__eyebrow"><i class="ti ti-user-check" aria-hidden="true"></i> PATIENT PROFILE</span>
               <div class="recap-name">{{ form.value.firstName }} {{ form.value.lastName }}</div>
+              <span class="registration-flow-badge registration-flow-badge--profile" [class.registration-flow-badge--new]="newPatientVisit()">
+                {{ newPatientVisit() ? 'New Patient' : 'Existing Patient' }}
+              </span>
               <span class="patient-recap__caption">Patient information confirmed for this visit</span>
             </div>
             <button type="button" class="recap-edit lis-btn lis-btn--secondary lis-btn--sm"
@@ -690,7 +708,7 @@
             <i class="ti ti-loader-2 spin" aria-hidden="true"></i> Saving…
           } @else {
             <i class="ti ti-device-floppy" aria-hidden="true"></i>
-            {{ visitMode() ? "Register Visit & Continue →" : "Save Patient & Continue →" }}
+            {{ visitMode() ? (newPatientVisit() ? "Register Visit & Continue →" : "Create Visit & Continue →") : "Save Patient & Continue →" }}
           }
         </button>
       </div>
