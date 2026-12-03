@@ -1,5 +1,6 @@
 package com.medpath.lis.common.exception;
 
+import com.medpath.lis.catalog.repository.infrastructure.excel.ExcelTestCatalogRepository.TestCatalogWorkbookException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -40,6 +41,12 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(BusinessValidationException.class)
     ProblemDetail handleBusinessValidation(BusinessValidationException exception) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(TestCatalogWorkbookException.class)
+    ProblemDetail handleTestCatalogUnavailable(TestCatalogWorkbookException exception) {
+        log.error("Laboratory test catalogue is unavailable: {}", exception.getMessage(), exception);
+        return ProblemDetail.forStatusAndDetail(HttpStatus.SERVICE_UNAVAILABLE, exception.getMessage());
     }
 
     @ExceptionHandler({LocalStorageException.class, UserStorageException.class})
