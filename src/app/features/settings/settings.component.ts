@@ -585,10 +585,10 @@ export class SettingsComponent implements OnInit {
     this.testCatalogLoading.set(true);
     this.testCatalogError.set('');
     try {
-      const result = await firstValueFrom(this.http.get<{ data?: { configured?: boolean; activeTests?: number } }>(
+      const result = await firstValueFrom(this.http.get<{ data?: { data?: { configured?: boolean; activeTests?: number } }; configured?: boolean; activeTests?: number }>(
         environment.apiUrl + '/test-catalog/master/status'
       ));
-      const data = result.data ?? result as any;
+      const data = (result.data as any)?.data ?? result.data ?? result as any;
       this.testCatalogConfigured.set(!!data.configured);
       this.testCatalogActiveCount.set(Number(data.activeTests ?? 0));
     } catch (error: any) {
@@ -622,7 +622,7 @@ export class SettingsComponent implements OnInit {
     this.testCatalogError.set('');
     this.testCatalogMessage.set('');
     try {
-      const result = await firstValueFrom(this.http.post<{ data?: { importedRows?: number; activeTests?: number; configured?: boolean } }>(
+      const result = await firstValueFrom(this.http.post<{ data?: { data?: { importedRows?: number; activeTests?: number; configured?: boolean } }; importedRows?: number; activeTests?: number; configured?: boolean }>(
         environment.apiUrl + '/test-catalog/master/import', body
       ));
       const data = result.data ?? result as any;
