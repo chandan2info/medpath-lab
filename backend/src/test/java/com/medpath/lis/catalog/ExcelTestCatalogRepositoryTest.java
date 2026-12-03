@@ -1,8 +1,13 @@
 package com.medpath.lis.catalog;
 
 import com.medpath.lis.catalog.repository.infrastructure.excel.ExcelTestCatalogRepository;
+import org.apache.poi.ss.usermodel.Row;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import java.io.OutputStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -10,11 +15,36 @@ class ExcelTestCatalogRepositoryTest {
     @TempDir Path tempDirectory;
 
     @Test
-    void createsVersionedExcelTestMasterWithExpectedActiveTests() {
+    void rejectsMissingTestMasterInsteadOfSeedingDemoTests() {
         ExcelTestCatalogRepository catalog = new ExcelTestCatalogRepository(tempDirectory.toString());
-        var tests = catalog.findActive();
-        assertEquals(15, tests.size());
+
+        var error = assertThrows(ExcelTestCatalogRepository.TestCatalogWorkbookException.class, catalog::findActive);
+
+        assertTrue(error.getMessage().contains("Test master workbook is missing"));
+        assertFalse(tempDirectory.resolve("Configuration/Test_Master.xlsx").toFile().exists());
+    }
+
+    @Test
+    void readsActiveTestsAndIgnoresInactiveRowsFromConfiguredWorkbook() throws Exception {
+        Path directory = tempDirectory.resolve("Configuration");
+        Files.createDirectories(directory);
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); OutputStream out = Files.newOutputStream(directory.resolve("Test_Master.xlsx"))) {
+            Sheet sheet = workbook.createSheet("Tests");
+            Row header = sheet.createRow(0);
+            String[] headers = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+            Row active = sheet.createRow(1);
+            String[] values = {"CBC","Complete blood count","Haematology","20000","4","EDTA","Whole blood","None","true"};
+            for (int i = 0; i < values.length; i++) active.createCell(i).setCellValue(values[i]);
+            Row inactive = sheet.createRow(2);
+            String[] inactiveValues = {"OLD","Inactive test","Legacy","1000","1","Tube","Blood","None","false"};
+            for (int i = 0; i < inactiveValues.length; i++) inactive.createCell(i).setCellValue(inactiveValues[i]);
+            workbook.write(out);
+        }
+
+        ExcelTestCatalogRepository catalog = new ExcelTestCatalogRepository(tempDirectory.toString());
+        assertEquals(1, catalog.findActive().size());
         assertEquals(20000, catalog.findById("CBC").orElseThrow().pricePaise());
-        assertTrue(tempDirectory.resolve("Configuration/Test_Master.xlsx").toFile().isFile());
+        assertTrue(catalog.findById("OLD").isEmpty());
     }
 }
