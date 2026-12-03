@@ -112,7 +112,11 @@ export class TestOrderComponent implements OnInit {
     this.recentLoading.set(true);
     this.patientHistoryApi.get(patient.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
-        const ordered = [...response.data.orders].sort((a, b) => b.order.createdAt.localeCompare(a.order.createdAt));
+        // Patient history can include drafts and cancelled orders. Recent tests
+        // must represent only orders that were actually placed.
+        const ordered = [...response.data.orders]
+          .filter(item => (item.order.status ?? '').toLowerCase() === 'placed')
+          .sort((a, b) => b.order.createdAt.localeCompare(a.order.createdAt));
         const seen = new Set<string>();
         const ids = ordered.flatMap(item => item.order.testIds).filter(id => {
           if (seen.has(id)) return false;
@@ -124,6 +128,7 @@ export class TestOrderComponent implements OnInit {
         this.recentLoading.set(false);
       },
       error: error => {
+        this.recentTestIds.set([]);
         this.recentError.set(error instanceof Error ? error.message : 'Unable to load this patient’s recent tests.');
         this.recentLoading.set(false);
       },
