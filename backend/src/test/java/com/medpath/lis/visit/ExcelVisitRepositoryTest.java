@@ -33,6 +33,7 @@ class ExcelVisitRepositoryTest {
         assertEquals(1, loaded.size());
         assertEquals(created.id(), loaded.getFirst().id());
         assertEquals(patient.id(), created.patientId());
+        assertTrue(created.visitCode().matches("VIS-\\d{5}"));
         assertEquals("registered", created.status());
         assertEquals(1, created.version());
         assertTrue(tempDirectory.resolve("Data/Visits.xlsx").toFile().isFile());
