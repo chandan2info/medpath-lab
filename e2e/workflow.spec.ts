@@ -82,9 +82,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('gridcell', { name: '15', exact: true }).click();
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.locator('#mobile').fill(String(6000000000 + (Date.now() % 999999999)).slice(0, 10));
-  await page.getByRole('button', { name: /Continue to Clinical/ }).click();
-  await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
-  await page.getByRole('button', { name: /Save Patient & Continue/ }).click();
+  await page.getByRole('button', { name: /Save Patient & View Overview/ }).click();
   await expect(page).toHaveURL(/dashboard\/patients\//);
   await expect(page.getByRole('heading', { name: 'Patient Overview' })).toBeVisible();
   // Saving a new patient creates only the patient master. Visit creation is explicit.
