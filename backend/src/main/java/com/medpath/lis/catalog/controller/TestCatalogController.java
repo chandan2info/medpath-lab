@@ -26,6 +26,31 @@ public class TestCatalogController {
         this.excelRepository = excelRepository;
     }
 
+    @GetMapping(value = "/master/template", produces = MediaType.APPLICATION_OCTET_STREAM_VALUE)
+    @PreAuthorize("hasAuthority('TEST_CATALOG_MANAGE')")
+    public org.springframework.http.ResponseEntity<byte[]> downloadTemplate() {
+        try (org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+            var sheet = workbook.createSheet("Tests");
+            var header = sheet.createRow(0);
+            String[] columns = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
+            for (int index = 0; index < columns.length; index++) {
+                header.createCell(index).setCellValue(columns[index]);
+                sheet.setColumnWidth(index, 22 * 256);
+            }
+            workbook.write(output);
+            return org.springframework.http.ResponseEntity.ok()
+                    .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"Test_Master_Template.xlsx\"")
+                    .contentType(MediaType.parseMediaType(
+                            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                    .body(output.toByteArray());
+        } catch (java.io.IOException error) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Unable to generate the Test Master template.", error);
+        }
+    }
+
     @GetMapping("/master/status")
     @PreAuthorize("hasAuthority('TEST_CATALOG_MANAGE')")
     public ApiEnvelope<TestCatalogImportResponse> status() {
