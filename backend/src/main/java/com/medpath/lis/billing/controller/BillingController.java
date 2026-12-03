@@ -31,6 +31,13 @@ public class BillingController {
         return ApiEnvelope.of(toDto(billing.issueInvoice(request.orderId())));
     }
 
+    @GetMapping("/invoices")
+    @PreAuthorize("hasAuthority('BILLING_READ')")
+    public ApiEnvelope<PageResponse<InvoiceDto>> listInvoices() {
+        return ApiEnvelope.of(new PageResponse<>(
+                billing.findAllInvoices().stream().map(this::toDto).toList(), ""));
+    }
+
     @GetMapping("/invoices/{invoiceId}")
     @PreAuthorize("hasAuthority('BILLING_READ')")
     public ApiEnvelope<InvoiceDto> getInvoice(@PathVariable String invoiceId) {
