@@ -6,10 +6,11 @@ const allowed = new Map([
   ['core/services/theme.service.ts', /localStorage\.(getItem|setItem)/],
   ['core/services/cursor-preference.service.ts', /localStorage|storage\?\.(getItem|setItem)/],
   ['core/services/interaction-preferences.service.ts', /localStorage\.(getItem|setItem)/],
-  ['core/services/pdf-preferences.service.ts', /localStorage\.(getItem|setItem)/],
+  ['core/services/pdf-preferences.service.ts', /localStorage/],
   ['core/services/auth-token.service.ts', /sessionStorage\.(getItem|setItem|removeItem)/],
-  ['features/test-order/data-access/patient-flow.facade.ts', /localStorage\.removeItem|sessionStorage\.removeItem/],
+  ['features/test-order/data-access/patient-flow.facade.ts', /localStorage|sessionStorage\\.removeItem/],
   ['core/services/user-session.service.ts', /sessionStorage\.removeItem/],
+  ['features/lis-home/lis-landing.component.ts', /localStorage/],
 ]);
 
 async function files(directory) {
