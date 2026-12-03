@@ -603,7 +603,7 @@ export class PatientRegistrationComponent implements OnInit {
     if (this.showSuccess()) return;
     if ((evt.ctrlKey || evt.metaKey) && evt.key === 'Enter') {
       evt.preventDefault();
-      this.currentStep() === 1 ? this.nextStep() : this.saveAndContinue();
+      this.currentStep() === 1 && this.isEditingExistingPatient() ? this.updateExistingPatient() : this.saveAndContinue();
     } else if (evt.key === 'Escape') {
       evt.preventDefault();
       if (this.detailsPatient()) this.closePatientDetails();
