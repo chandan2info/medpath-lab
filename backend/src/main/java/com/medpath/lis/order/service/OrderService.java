@@ -13,4 +13,5 @@ public interface OrderService {
     boolean deleteDraft(String id, long version);
     Optional<LabOrder> findById(String id);
     List<LabOrder> findByVisitId(String visitId);
+    List<LabOrder> findAllPlaced();
 }
