@@ -90,12 +90,11 @@ export class BillingDashboardComponent implements OnInit {
       orders: this.orderApi.placed(),
       samples: this.specimenApi.queue({ limit: 100 }),
       reports: this.reportsApi.list({ limit: 100 }),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false))).subscribe({
       next: data => {
         const reports = data.reports.data.items;
         const orders = data.orders.data.items;
         const samples = data.samples.data.items;
-        const visits = data.visits.data.items;
         const baseRows: BillingRow[] = data.invoices.data.items
           .filter(invoice => invoice.status !== 'void')
           .map(invoice => {
@@ -144,10 +143,8 @@ export class BillingDashboardComponent implements OnInit {
           return { ...row, visitAmountReceived: payment.received, visitMinimumPayment: minimum,
             collectionEligible: payment.received >= minimum };
         }).sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')));
-        this.loading.set(false);
       },
       error: error => {
-        this.loading.set(false);
         this.loadError.set(this.apiErrors.normalize(error).message);
       },
     });
