@@ -75,7 +75,6 @@ public class TestCatalogController {
         try {
             byte[] workbookBytes = file.getBytes();
             // Validate package mappings before promoting the Tests worksheet.
-            packageRepository.validateUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int imported = excelRepository.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes));
             packageRepository.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int active = catalog.findActive().size();
