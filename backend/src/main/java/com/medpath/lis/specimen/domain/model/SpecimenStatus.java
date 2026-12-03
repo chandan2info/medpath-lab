@@ -5,6 +5,8 @@ public enum SpecimenStatus {
     RECEIVED("received"),
     PROCESSING("processing"),
     RESULTS_ENTERED("results_entered"),
+    REPORT_GENERATED("report_generated"),
+    DISPATCHED("dispatched"),
     REJECTED("rejected");
 
     private final String value;
