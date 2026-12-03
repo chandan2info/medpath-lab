@@ -103,10 +103,10 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
         // no configured packages, not a failed test-catalogue or order workflow.
         if (!Files.exists(workbookPath)) return List.of();
         Set<String> activeTestIds = new HashSet<>();
-        catalog.findActive().forEach(test -> activeTestIds.add(test.id()));
+        catalog.findActive().forEach(test -> activeTestIds.add(test.id().toUpperCase(Locale.ROOT)));
         return readRows().stream().map(this::toDomain)
                 .filter(TestPackageDefinition::active)
-                .filter(pkg -> !pkg.testIds().isEmpty() && activeTestIds.containsAll(pkg.testIds()))
+                .filter(pkg -> !pkg.testIds().isEmpty() && pkg.testIds().stream().allMatch(id -> activeTestIds.contains(id.toUpperCase(Locale.ROOT))))
                 .toList();
     }
 
