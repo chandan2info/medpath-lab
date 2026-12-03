@@ -354,6 +354,42 @@ export class PatientRegistrationComponent implements OnInit {
     return 'ti-gender-genderless';
   }
 
+  /** Build the shared patient card model for the Clinical Information step.
+   * New patients are represented as pending until the final save creates the master record.
+   */
+  clinicalPatientCard(): RegisteredPatient {
+    const value = this.form.getRawValue();
+    const existing = this.selectedExistingPatient();
+    return {
+      id: existing?.id ?? 'pending-registration',
+      patientCode: existing?.patientCode,
+      version: existing?.version,
+      firstName: existing?.firstName ?? String(value.firstName ?? ''),
+      lastName: existing?.lastName ?? String(value.lastName ?? ''),
+      dob: existing?.dob ?? String(value.dob ?? ''),
+      ageYears: this.flow.calcAge(existing?.dob ?? String(value.dob ?? '')),
+      gender: existing?.gender ?? String(value.gender ?? 'Unknown'),
+      bloodGroup: existing?.bloodGroup ?? String(value.bloodGroup ?? 'Unknown'),
+      mobile: existing?.mobile ?? String(value.mobile ?? ''),
+      email: existing?.email ?? String(value.email ?? ''),
+      address: existing?.address ?? String(value.address ?? ''),
+      refDoctor: String(value.refDoctor || 'Self / Walk-in'),
+      visitType: String(value.visitType || 'Walk-in'),
+      fasting: String(value.fasting || 'Unknown'),
+      collection: String(value.collection || 'At lab counter'),
+      clinicalNotes: String(value.clinicalNotes || ''),
+      medications: String(value.medications || ''),
+      collectionAddress: String(value.collectionAddress || ''),
+      collectionDate: String(value.collectionDate || ''),
+      collectionTime: String(value.collectionTime || ''),
+      collectionInstructions: String(value.collectionInstructions || ''),
+    };
+  }
+
+  clinicalPatientFlowLabel(): string {
+    return this.selectedExistingPatient() ? 'Existing Patient' : 'New Patient';
+  }
+
   // Counts how many of the Step 1 required fields currently hold a
   // non-empty value, powering the progress chip in the card header.
   private updateStep1Progress(): void {
