@@ -592,6 +592,10 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   goBack(): void {
+    if (this.visitMode() && this.selectedExistingPatient()) {
+      this.router.navigate(['/dashboard/patients', this.selectedExistingPatient()!.id]);
+      return;
+    }
     if (this.currentStep() === 2) { this.currentStep.set(1); }
     else { this.router.navigate(['/dashboard/home']); }
   }
