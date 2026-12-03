@@ -1,9 +1,6 @@
 import { Component, ChangeDetectionStrategy, computed, signal, inject, HostListener, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { ReportsApiService } from '../reports/data-access/reports-api.service';
-import { ResultFlag } from '../../shared/models/lis.models';
-import { ReportPreviewFacade } from '../reports/data-access/report-preview.facade';
 import { PatientHistoryFacade, HistoryPatientRecord, HistoryVisitRecord, HistoryInvoiceRecord } from './data-access/patient-history.facade';
 
 type VisitRecord = HistoryVisitRecord;
@@ -17,9 +14,7 @@ interface PatientRow { patient: PatientRecord; latest: VisitRecord; }
 })
 export class PatientHistoryComponent {
   private readonly router = inject(Router);
-  private readonly reportsApi = inject(ReportsApiService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly reportPreview = inject(ReportPreviewFacade);
   private readonly historyService = inject(PatientHistoryFacade);
   get allPatients(): PatientRecord[] { return this.historyService.patients(); }
   readonly viewTabs = ['All Patients', 'By Patient', 'By Test', 'Report Comparison', 'Trends & Analytics'];
@@ -219,43 +214,10 @@ export class PatientHistoryComponent {
     this.selectedCompareOrders.update(ids => checked ? (ids.length < 3 ? [...ids,orderId] : ids) : ids.filter(id => id !== orderId));
   }
   openReport(visit: VisitRecord, reprint = false): void {
-    if (!visit.reportId) { this.notice.set('No finalized report is available for this order.'); return; }
-    const patient = this.selectedPatient();
-    if (!patient) return;
-    this.reportsApi.get(visit.reportId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: response => {
-        const report = response.data;
-        const params = (report.values ?? []).map((value, index) => {
-          const raw = value.valueKind === 'numeric' ? String(value.valueNumeric ?? '')
-            : value.valueKind === 'boolean' ? String(value.valueBoolean ?? '')
-            : value.valueText ?? value.valueCode ?? '';
-          const refLabel = value.referenceText || 'Not configured';
-          const bounds = refLabel.match(/[0-9]+(?:\.[0-9]+)?/g)?.map(Number) ?? [];
-          const flag: ResultFlag = value.classification === 'critical_low' || value.classification === 'critical_high' ? 'critical'
-            : value.classification === 'high' ? 'high'
-            : value.classification === 'low' ? 'low'
-            : value.classification === 'normal' ? 'normal' : 'unavailable';
-          return {
-            id: 'result-' + index, name: value.analyteId, value: raw || 'Not available',
-            unit: value.unit || 'Not configured', refLow: bounds.length > 1 ? bounds[0] : null,
-            refHigh: bounds.length > 1 ? bounds[1] : null, refLabel, flag,
-          };
-        });
-        this.reportPreview.stage({
-          patientName: report.patientName || patient.name, patientId: report.patientId || patient.id,
-          ageGender: patient.age ? patient.age + ' years / ' + patient.sex : patient.sex,
-          referredBy: visit.refDoctor, sampleId: report.sampleId || visit.sampleId || '',
-          sampleType: (report.specimenTypes ?? []).join(', '), collectedAt: report.collectedAt || '',
-          reportedAt: report.createdAt, priority: 'Routine',
-          testName: visit.tests.join(', '), testCode: (report.testIds ?? []).join(', '), department: 'Laboratory',
-          criticalNote: null, params, reportDate: new Date(report.createdAt).toLocaleDateString('en-GB'),
-          verifyUrl: report.id, invoiceId: visit.invoiceRecordId ?? visit.orderId,
-          showRefRange: true, showFlags: true, showNotes: false,
-        });
-        this.activeDetailTab.set('Reports');
-        this.router.navigate(['/dashboard/report-preview'], { state: { printAfterOpen: reprint, reportId: report.id } });
-      },
-      error: error => this.notice.set(error instanceof Error ? error.message : 'Unable to load the archived report.'),
+    if (!visit.reportId) { this.notice.set('No report is available for this order.'); return; }
+    this.activeDetailTab.set('Reports');
+    this.router.navigate(['/dashboard/reports'], {
+      state: { reportId: visit.reportId, printAfterOpen: reprint },
     });
   }
   startNewOrder(patient: PatientRecord): void {
