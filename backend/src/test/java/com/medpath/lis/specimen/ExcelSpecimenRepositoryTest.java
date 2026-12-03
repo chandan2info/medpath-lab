@@ -23,6 +23,52 @@ import static org.junit.jupiter.api.Assertions.*;
 class ExcelSpecimenRepositoryTest {
     @TempDir Path tempDirectory;
 
+    private void createTestMaster() throws Exception {
+        Path directory = tempDirectory.resolve("Configuration");
+        java.nio.file.Files.createDirectories(directory);
+        Path path = directory.resolve("Test_Master.xlsx");
+        if (java.nio.file.Files.exists(path)) return;
+        try (org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             java.io.OutputStream out = java.nio.file.Files.newOutputStream(path)) {
+            org.apache.poi.ss.usermodel.Sheet sheet = workbook.createSheet("Tests");
+            org.apache.poi.ss.usermodel.Row header = sheet.createRow(0);
+            String[] headers = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+            String[][] tests = {
+                {"CBC","Complete blood count","Haematology","20000","4","EDTA","Whole blood","None","true"},
+                {"ESR","ESR","Haematology","8000","2","EDTA","Whole blood","None","true"},
+                {"KFT","Kidney function test","Biochemistry","50000","6","SST","Serum","None","true"}
+            };
+            for (int r = 0; r < tests.length; r++) {
+                org.apache.poi.ss.usermodel.Row row = sheet.createRow(r + 1);
+                for (int c = 0; c < tests[r].length; c++) row.createCell(c).setCellValue(tests[r][c]);
+            }
+            workbook.write(out);
+        }
+    }
+
+    private void createTestPackageMaster() throws Exception {
+        Path directory = tempDirectory.resolve("Configuration");
+        java.nio.file.Files.createDirectories(directory);
+        Path path = directory.resolve("Test_Packages.xlsx");
+        if (java.nio.file.Files.exists(path)) return;
+        try (org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             java.io.OutputStream out = java.nio.file.Files.newOutputStream(path)) {
+            org.apache.poi.ss.usermodel.Sheet sheet = workbook.createSheet("Packages");
+            org.apache.poi.ss.usermodel.Row header = sheet.createRow(0);
+            String[] headers = {"id","name","testIds","active"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+            String[][] packages = {{"PKG-CBC","CBC Package","CBC","true"}};
+            for (int r = 0; r < packages.length; r++) {
+                org.apache.poi.ss.usermodel.Row row = sheet.createRow(r + 1);
+                for (int c = 0; c < packages[r].length; c++) row.createCell(c).setCellValue(packages[r][c]);
+            }
+            workbook.write(out);
+        }
+    }
+
+
+
     @Test
     void createsCollectionAndEnforcesPaymentAndVersionRules() {
         ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
