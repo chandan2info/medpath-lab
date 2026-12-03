@@ -29,6 +29,22 @@
   }
 </div>
 
+@if (selected()) {
+  <section class="report-version-tools lis-card" aria-label="Report version history">
+    <div class="report-version-tools__heading"><strong>Report history</strong><span>Latest version v{{ selected()?.version }}</span></div>
+    <div class="report-version-tools__controls">
+      <label for="report-version-select">View version</label>
+      <select id="report-version-select" [value]="selectedVersion() ?? selected()?.version" [disabled]="versionLoading()" (change)="selectVersion(+$any($event.target).value)">
+        @for (version of reportVersions(); track version) { <option [value]="version">Version {{ version }}{{ version === selected()?.version ? ' · Latest' : '' }}</option> }
+      </select>
+      @if ((selectedVersion() ?? selected()?.version) === selected()?.version && selected()?.status !== 'pending') {
+        <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="openCorrection()">Create corrected version</button>
+      }
+    </div>
+    @if (versionLoading()) { <span role="status">Loading report version…</span> }
+    @if (selectedVersion() !== selected()?.version) { <span class="report-version-tools__notice">Historical version · Read only</span> }
+  </section>
+}
 <div class="reports-layout"
   [class.reports-layout--mobile-list]="mobileView() === 'list'"
   [class.reports-layout--mobile-preview]="mobileView() === 'preview'">
@@ -442,6 +458,21 @@
           Mark as dispatched
         </button>
       </div>
+    </section>
+  </div>
+}
+
+@if (showCorrectionDialog() && selected(); as report) {
+  <div class="report-confirm-overlay">
+    <section class="report-confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="correction-dialog-title">
+      <button type="button" class="report-confirm-close" aria-label="Close correction dialog" (click)="cancelCorrection()"><i class="ti ti-x"></i></button>
+      <div class="report-confirm-icon"><i class="ti ti-file-pencil"></i></div>
+      <h2 id="correction-dialog-title">Create corrected report</h2>
+      <p>This creates a new immutable revision of <strong>{{ report.id }}</strong>. Previous PDF versions remain available.</p>
+      <label for="report-correction-reason">Correction reason</label>
+      <textarea id="report-correction-reason" rows="3" [value]="correctionReason()" (input)="correctionReason.set($any($event.target).value)" placeholder="Explain why this report is being corrected"></textarea>
+      @if (dispatchError()) { <p role="alert">{{ dispatchError() }}</p> }
+      <footer><button type="button" class="lis-btn lis-btn--secondary" (click)="cancelCorrection()">Cancel</button><button type="button" class="lis-btn lis-btn--primary" [disabled]="!correctionReason().trim()" (click)="confirmCorrection()">Create revision</button></footer>
     </section>
   </div>
 }
