@@ -30,7 +30,7 @@
 
     @if (feedback()) { <div class="feedback" role="status"><i class="ti ti-info-circle"></i>{{ feedback() }}<button type="button" aria-label="Dismiss message" (click)="feedback.set('')"><i class="ti ti-x"></i></button></div> }
     @if (loading()) { <div class="feedback" role="status"><i class="ti ti-loader"></i>Loading invoices from the local billing workbook…</div> }
-    @if (loadError()) { <div class="feedback feedback--error" role="alert"><i class="ti ti-alert-circle"></i>{{ loadError() }}<button type="button" (click)="loadInvoices()">Retry</button></div> }
+    @if (loadError()) { <div class="feedback feedback--error" role="alert"><i class="ti ti-alert-circle"></i>{{ loadError() }}<button type="button" (click)="refresh()">Retry</button></div> }
 
     <div class="table-wrap">
       <table class="invoice-table">
@@ -71,7 +71,6 @@
 </div>
 
 @if (selectedRow(); as selected) {
-  @if (loadError()) { <div class="billing-error" role="alert">{{ loadError() }}</div> }
   <div class="payment-backdrop" role="presentation" (click)="closePayment()">
     <section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-title" (click)="$event.stopPropagation()">
       <header><div><span class="dialog-kicker">RECEIVE PAYMENT</span><h2 id="payment-title">Collect balance</h2></div><button type="button" class="close-dialog" aria-label="Close payment dialog" (click)="closePayment()"><i class="ti ti-x"></i></button></header>
