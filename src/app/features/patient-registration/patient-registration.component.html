@@ -165,6 +165,23 @@
   </section>
 }
 
+@if (visitMode()) {
+  <section class="registration-overview" aria-label="New visit registration">
+    <div class="registration-overview__top">
+      <div class="registration-overview__title">
+        <div class="page-header__icon" aria-hidden="true"><i class="ti ti-calendar-plus"></i></div>
+        <div>
+          <h1 class="page-title">New Visit Registration</h1>
+          <nav aria-label="Breadcrumb"><ol class="breadcrumb"><li><a routerLink="/dashboard/home">Home</a></li><li><a [routerLink]="['/dashboard/patients', selectedExistingPatient()?.id]">Patient Overview</a></li><li aria-current="page">New Visit</li></ol></nav>
+        </div>
+      </div>
+      @if (selectedExistingPatient(); as patient) {
+        <div class="existing-patient-selection__eyebrow"><i class="ti ti-user-check"></i> {{ patient.name }} · {{ patient.patientCode }}</div>
+      }
+    </div>
+  </section>
+}
+
 <!-- ── Form ──────────────────────────────────────────────── -->
 <div class="reg-form-wrap">
   <form [formGroup]="form" novalidate>
@@ -465,7 +482,7 @@
       <div class="lis-card reg-card" aria-label="Clinical information">
         <div class="lis-card__header">
           <i class="ti ti-stethoscope lis-card-icon" aria-hidden="true"></i>
-          <h2 class="lis-card__title">Clinical Information</h2>
+          <h2 class="lis-card__title">{{ visitMode() ? "Visit Details" : "Clinical Information" }}</h2>
           <div class="mini-steps" aria-label="Form sub-steps">
             <span class="mini-step mini-step--done">Personal</span>
             <span class="mini-step mini-step--active">Clinical</span>
@@ -672,7 +689,7 @@
             <i class="ti ti-loader-2 spin" aria-hidden="true"></i> Saving…
           } @else {
             <i class="ti ti-device-floppy" aria-hidden="true"></i>
-            Save &amp; Continue →
+            {{ visitMode() ? "Register Visit &amp; Continue →" : "Save Patient &amp; Continue →" }}
           }
         </button>
       </div>
