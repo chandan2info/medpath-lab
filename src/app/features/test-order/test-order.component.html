@@ -62,7 +62,19 @@
       }
     } @else {
       @if (visibleTests().length===0) {
-        @if (activeView() === 'recent' && recentLoading()) {
+        @if (activeView() === 'catalogue' && flow.catalogueLoading()) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading active tests from the backend catalogue…</div>
+        } @else if (activeView() === 'catalogue' && flow.catalogueError()) {
+          <div class="empty-tests" role="alert">
+            <i class="ti ti-alert-circle"></i>
+            <strong>Backend test catalogue unavailable</strong>
+            <span>{{ flow.catalogueError() }}</span>
+            <span>Configure the laboratory master workbook at Configuration/Test_Master.xlsx in the MedPath data directory. No demo tests are substituted.</span>
+            <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="flow.reloadCatalogue()">Retry catalogue</button>
+          </div>
+        } @else if (activeView() === 'catalogue') {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-flask-off"></i>No active tests are configured in the backend test master.</div>
+        } @else if (activeView() === 'recent' && recentLoading()) {
           <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading recent tests…</div>
         } @else if (activeView() === 'recent' && recentError()) {
           <div class="empty-tests" role="alert"><i class="ti ti-alert-circle"></i>{{ recentError() }}</div>
