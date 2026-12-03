@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { activePatientVisitGuard, reviewOrderGuard } from './core/guards/order-workflow.guard';
 import { environment } from '../environments/environment';
 
 export const routes: Routes = [
@@ -41,6 +42,7 @@ export const routes: Routes = [
       },
       {
         path: 'test-order',
+        canActivate: [activePatientVisitGuard],
         loadComponent: () =>
           import('./features/test-order/test-order.component')
             .then(m => m.TestOrderComponent),
@@ -48,6 +50,7 @@ export const routes: Routes = [
       },
       {
         path: 'review-order',
+        canActivate: [reviewOrderGuard],
         loadComponent: () => import('./features/review-order/review-order.component').then(m => m.ReviewOrderComponent),
         title: 'Review Order — MedPath LIS',
       },
