@@ -28,10 +28,9 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
 
     @Override
     public synchronized List<TestPackageDefinition> findActive() {
-        if (!Files.exists(workbookPath)) {
-            throw new ExcelTestCatalogRepository.TestCatalogWorkbookException(
-                    "Test package workbook is missing. Create Configuration/Test_Packages.xlsx and configure the package master before taking orders.", null);
-        }
+        // Packages are optional in Phase 1. A missing package master means
+        // no configured packages, not a failed test-catalogue or order workflow.
+        if (!Files.exists(workbookPath)) return List.of();
         Set<String> activeTestIds = new HashSet<>();
         catalog.findActive().forEach(test -> activeTestIds.add(test.id()));
         return readRows().stream().map(this::toDomain)
