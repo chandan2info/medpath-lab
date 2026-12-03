@@ -107,7 +107,7 @@ export class SampleTrackingFacade {
       results_entered: 'ready', ready: 'ready', 'ready-for-entry': 'ready',
       awaiting_validation: 'awaiting-validation', 'awaiting-validation': 'awaiting-validation',
       correction_required: 'correction-required', 'correction-required': 'correction-required',
-      validated: 'validated', 'report-ready': 'report-ready', report_ready: 'report-ready',
+      validated: 'validated', report_generated: 'report-ready', 'report-ready': 'report-ready', report_ready: 'report-ready',
       dispatched: 'dispatched', rejected: 'rejected', critical: 'critical',
     };
     const status: Sample['status'] = statusMap[specimen.status] ?? 'pending';
