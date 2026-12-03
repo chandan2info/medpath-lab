@@ -144,6 +144,29 @@ export class PatientRegistrationComponent implements OnInit {
       const search = params.get('search');
       const startNew = params.get('new') === 'true';
       const visitPatientId = params.get('patientId');
+      const editPatient = params.get('edit') === 'true' && !!visitPatientId;
+      if (editPatient) {
+        this.currentStep.set(1);
+        this.visitMode.set(false);
+        this.showExistingPatientSearch.set(false);
+        this.showNewPatientForm.set(true);
+        this.isEditingExistingPatient.set(true);
+        this.patientApi.get(visitPatientId!).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: response => {
+            const patient = this.toKnownPatientRecord(response.data);
+            this.selectedExistingPatient.set(patient);
+            this.selectedExistingPatientId.set(patient.id);
+            this.form.patchValue({
+              firstName: patient.firstName, lastName: patient.lastName, mobile: patient.mobile,
+              dob: patient.dob, gender: patient.gender, bloodGroup: patient.bloodGroup,
+              email: patient.email, address: patient.address
+            });
+            this.form.markAsPristine();
+          },
+          error: error => this.registrationError.set(this.apiErrors.normalize(error).message),
+        });
+        return;
+      }
       const startVisit = params.get('visit') === 'true' && !!visitPatientId;
       if (startVisit) {
         this.visitMode.set(true);
