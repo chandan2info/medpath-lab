@@ -26,6 +26,45 @@ public class ExcelTestPackageRepository implements TestPackageRepository {
         this.catalog = catalog;
     }
 
+    /** Validate package mappings without changing the configured package workbook. */
+    public synchronized void validateUpload(InputStream upload) {
+        Objects.requireNonNull(upload, "upload");
+        Set<String> activeTestIds = new HashSet<>();
+        catalog.findActive().forEach(test -> activeTestIds.add(test.id().toUpperCase(Locale.ROOT)));
+        try (Workbook workbook = new XSSFWorkbook(upload)) {
+            Sheet sheet = workbook.getSheet(SHEET_NAME);
+            if (sheet == null) return;
+            DataFormatter formatter = new DataFormatter();
+            Row header = sheet.getRow(0);
+            if (header == null) throw new IllegalArgumentException("Packages header row is missing.");
+            for (int i = 0; i < HEADERS.length; i++) {
+                String actual = formatter.formatCellValue(header.getCell(i)).trim();
+                if (!HEADERS[i].equalsIgnoreCase(actual))
+                    throw new IllegalArgumentException("Packages column " + (i + 1) + " must be '" + HEADERS[i] + "'.");
+            }
+            Set<String> ids = new HashSet<>();
+            for (int rowIndex = 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+                Row row = sheet.getRow(rowIndex);
+                if (row == null) continue;
+                String id = formatter.formatCellValue(row.getCell(0)).trim();
+                String name = formatter.formatCellValue(row.getCell(1)).trim();
+                String testIdsText = formatter.formatCellValue(row.getCell(2)).trim();
+                String active = formatter.formatCellValue(row.getCell(3)).trim();
+                if (id.isBlank() && name.isBlank() && testIdsText.isBlank() && active.isBlank()) continue;
+                if (id.isBlank() || name.isBlank() || testIdsText.isBlank())
+                    throw new IllegalArgumentException("Package row " + (rowIndex + 1) + " requires id, name and testIds.");
+                if (!active.equalsIgnoreCase("true") && !active.equalsIgnoreCase("false"))
+                    throw new IllegalArgumentException("Package row " + (rowIndex + 1) + ": active must be true or false.");
+                if (!ids.add(id.toUpperCase(Locale.ROOT))) throw new IllegalArgumentException("Duplicate package ID '" + id + "'.");
+                List<String> testIds = Arrays.stream(testIdsText.split(",")).map(String::trim).filter(v -> !v.isBlank()).distinct().toList();
+                if (testIds.isEmpty()) throw new IllegalArgumentException("Package '" + id + "' must contain at least one test.");
+                for (String testId : testIds) if (!activeTestIds.contains(testId.toUpperCase(Locale.ROOT)))
+                    throw new IllegalArgumentException("Package '" + id + "' references unknown or inactive test '" + testId + "'.");
+            }
+        } catch (IllegalArgumentException error) { throw error; }
+        catch (Exception error) { throw new ExcelTestCatalogRepository.TestCatalogWorkbookException("Unable to validate test package workbook.", error); }
+    }
+
     /** Imports the Packages worksheet from the uploaded Test Master workbook. */
     public synchronized int replaceFromUpload(InputStream upload) {
         Objects.requireNonNull(upload, "upload");
