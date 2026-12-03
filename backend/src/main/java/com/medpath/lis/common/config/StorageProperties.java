@@ -1,6 +1,6 @@
 package com.medpath.lis.common.config;
 
-import com.medpath.lis.constants.AppConstants;
+import com.medpath.lis.common.constants.AppConstants;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.nio.file.Path;
