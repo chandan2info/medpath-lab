@@ -66,6 +66,10 @@ export class OrderApiService {
   private readonly urls = inject(ApiUrlService);
   private readonly idempotency = inject(IdempotencyKeyService);
 
+  placed(): Observable<ApiEnvelope<CursorPage<BackendOrderDto>>> {
+    return this.http.get<ApiEnvelope<CursorPage<BackendOrderDto>>>(this.urls.endpoint('orders/placed'));
+  }
+
   usage(): Observable<ApiEnvelope<CursorPage<OrderUsageDto>>> {
     return this.http.get<ApiEnvelope<CursorPage<OrderUsageDto>>>(this.urls.endpoint('orders/usage'));
   }
