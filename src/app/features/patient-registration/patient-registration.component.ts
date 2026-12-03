@@ -221,9 +221,9 @@ export class PatientRegistrationComponent implements OnInit {
         return;
       }
 
-      const age = this.flow.calcAge(dob);
-      this.ageDisplay.set(`${age}`);
-      this.ageParts.set(this.flow.calcAgeParts(dob));
+      const parts = this.flow.calcAgeParts(dob);
+      this.ageParts.set(parts);
+      this.ageDisplay.set(`${parts.years}y ${parts.months}m ${parts.days}d`);
       this.dobFormatted.set(this.formatDobDisplay(dob));
       this.ageTick.update(v => v ^ 1);
     });
@@ -341,27 +341,6 @@ export class PatientRegistrationComponent implements OnInit {
     const el = evt.target as HTMLTextAreaElement;
     el.style.height = 'auto';
     el.style.height = `${el.scrollHeight}px`;
-  }
-
-  /** Formats the patient's age from the entered date of birth. */
-  ageDisplay(): string {
-    const raw = this.form?.get('dob')?.value;
-    if (!raw) return '—';
-    const dob = new Date(raw);
-    if (Number.isNaN(dob.getTime())) return '—';
-    const now = new Date();
-    let years = now.getFullYear() - dob.getFullYear();
-    let months = now.getMonth() - dob.getMonth();
-    let days = now.getDate() - dob.getDate();
-    if (days < 0) {
-      months--;
-      days += new Date(now.getFullYear(), now.getMonth(), 0).getDate();
-    }
-    if (months < 0) {
-      years--;
-      months += 12;
-    }
-    return `${years}y ${months}m ${days}d`;
   }
 
   // Icon for the gender shown in the Clinical step's patient recap —
