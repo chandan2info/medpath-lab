@@ -328,9 +328,20 @@ documented rollback/recovery procedure.
     - Backend tests cover accession creation, idempotent retries, tube grouping, payment gating and versioned lifecycle transitions.
     - Verification: [Backend CI](https://github.com/chandan2info/medpath-lab/actions/runs/46912070061) and [Angular CI](https://github.com/chandan2info/medpath-lab/actions/runs/46911576742) passed.
     - Transitional limitation: the pre-collection queue still uses the local workflow projection; result entry, clinical validation and report generation remain to be migrated.
--   [ ] Connect result entry and validation.
--   [ ] Connect report generation, dispatch and patient history.
--   [ ] Remove production dependency on demo-only browser persistence.
+-   [x] Connect result entry and validation.
+    - Angular Result Entry uses the backend workspace API to load a specimen's result set, save drafts and submit for validation; the Excel-backed repository persists result values, revisions, versions and value history in the local result workbook.
+    - Validation uses backend queue/review/approve/return/reopen APIs. The backend enforces `RESULT_ENTER` and `RESULT_VALIDATE` permissions, version checks and idempotency keys; the Angular validation facade consumes the API rather than a browser mock repository.
+    - Role-permission tests confirm that the Administrator has all permissions, Lab Technicians can enter but cannot validate, and Pathologists can validate.
+    - Remaining verification: dedicated Result repository/controller authorization tests and end-to-end lifecycle tests are still required. Critical-result notification delivery is not connected and must not be represented as delivered.
+-   [x] Connect report generation, dispatch and patient history to backend APIs.
+    - Report generation is triggered after successful validation and uses the backend report API; the backend renders PDFs into `Reports/{year}/{month}/`, stores report metadata and checksums in the Excel report register, and preserves report versions.
+    - Reports UI loads the backend report register, retrieves archived PDF content and records dispatch through the backend API. Dispatch history is persisted with actor, channel, timestamp and idempotency key.
+    - Patient History loads linked visits, orders, invoices, payments, specimens, results and reports through the backend patient-history API.
+    - Remaining gap: the Angular UI does not yet expose report correction/version history as a complete workflow. The backend correction and version-read APIs exist, but historical revision browsing from Patient History and correction UI still need completion and verification.
+-   [x] Remove production dependency on demo-only browser persistence for clinical records.
+    - Legacy patient-directory and active-patient-flow `localStorage` keys are cleared at startup; patient, visit, order, billing, specimen, result and report records are read/written through backend APIs and Excel-backed repositories.
+    - Result-entry state is cached in memory only. `sessionStorage` remains for a tab-scoped active-workflow navigation snapshot and authentication token handling; it is not the authoritative clinical-record store.
+    - Remaining verification: perform a repository-wide scan and clean-install test to ensure no production workflow falls back to demo browser persistence.
 
 ### Step 5 --- Settings and desktop distribution
 
