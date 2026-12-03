@@ -41,9 +41,13 @@ public class TestCatalogController {
             var testHeader = tests.createRow(0);
             for (int i = 0; i < testHeaders.length; i++) testHeader.createCell(i).setCellValue(testHeaders[i]);
             var packages = workbook.createSheet("Packages");
-            String[] packageHeaders = {"id","name","testIds","active"};
+            String[] packageHeaders = {"id","name","category","description","pricePaise","tatHours","active"};
             var packageHeader = packages.createRow(0);
             for (int i = 0; i < packageHeaders.length; i++) packageHeader.createCell(i).setCellValue(packageHeaders[i]);
+            var packageTests = workbook.createSheet("PackageTests");
+            String[] packageTestHeaders = {"packageId","testId","required"};
+            var packageTestHeader = packageTests.createRow(0);
+            for (int i = 0; i < packageTestHeaders.length; i++) packageTestHeader.createCell(i).setCellValue(packageTestHeaders[i]);
             workbook.write(output);
             return org.springframework.http.ResponseEntity.ok()
                     .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\\\"Test_Master_Template.xlsx\\\"")
@@ -73,9 +77,9 @@ public class TestCatalogController {
         }
         try {
             byte[] workbookBytes = file.getBytes();
-            // Validate package mappings before promoting the Tests worksheet.
+            // Validate every sheet before the test repository atomically replaces the shared workbook.
+            int packagesImported = packageRepository.validateUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int imported = excelRepository.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes));
-            packageRepository.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int active = catalog.findActive().size();
             return ApiEnvelope.of(new TestCatalogImportResponse(imported, active, true));
         } catch (IllegalArgumentException error) {
