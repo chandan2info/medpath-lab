@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, UpperCasePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ValidationResultRecord, ValidationSample, ValidationVisit, ValidationOrder } from '../results/data-access/result-validation.models';
 import { ResultValidationFacade } from '../results/data-access/result-validation.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
@@ -24,6 +24,7 @@ interface ValidationItem {
 })
 export class ResultValidationComponent {
   private readonly data = inject(ResultValidationFacade);
+  private readonly router = inject(Router);
   private readonly session = inject(UserSessionService);
   private readonly destroyRef = inject(DestroyRef);
   readonly canValidate = computed(() => this.session.hasPermission('RESULT_VALIDATE'));
@@ -38,6 +39,7 @@ export class ResultValidationComponent {
   readonly notice = signal('');
   readonly noticeType = signal<'success' | 'error'>('success');
   readonly isReviewOpen = signal(false);
+  readonly generatedReport = signal<{ id: string; patientName: string; sampleId: string } | null>(null);
 
   readonly items = computed<ValidationItem[]>(() => {
     const visits = this.data.visits();
@@ -131,7 +133,7 @@ export class ResultValidationComponent {
         next: () => {
           this.closeReview();
           this.data.generateReport(item.sample.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-            next: report => this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success'),
+            next: report => { this.generatedReport.set({ id: report.id, patientName: item.sample.patientName, sampleId: item.sample.id }); this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success'); },
             error: error => this.showNotice(error instanceof Error
               ? `Results were validated, but report generation failed: ${error.message} You can retry from the Validated queue.`
               : 'Results were validated, but report generation failed. You can retry from the Validated queue.', 'error'),
@@ -165,6 +167,15 @@ export class ResultValidationComponent {
       next: report => this.showNotice(`Report ${report.id} generated successfully.`, 'success'),
       error: error => this.showNotice(error instanceof Error ? error.message : 'Unable to generate report.', 'error'),
     });
+  }
+
+  stayOnValidation(): void { this.generatedReport.set(null); }
+
+  goToGeneratedReport(): void {
+    const report = this.generatedReport();
+    if (!report) return;
+    this.generatedReport.set(null);
+    void this.router.navigate(['/dashboard/reports'], { state: { reportId: report.id } });
   }
 
   hasReport(sampleId: string): boolean {
