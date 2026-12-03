@@ -10,11 +10,19 @@ async function signIn(page: import('@playwright/test').Page) {
     });
     expect([201, 409]).toContain(created.status());
   }
+  const loginProbe = await page.request.post('http://127.0.0.1:8081/api/v1/auth/login', {
+    data: { username: 'e2e.operator', password: 'E2E-Local-Only-2026!' },
+  });
+  const loginProbeBody = await loginProbe.text();
+  expect(loginProbe.status(), 'Backend login probe response: ' + loginProbeBody).toBe(200);
   await page.goto('/#/lis-home');
   await page.locator('#lp-user').fill('e2e.operator');
   await page.locator('#lp-pass').fill('E2E-Local-Only-2026!');
   await page.getByRole('button', { name: /Sign in to dashboard/ }).click();
-  await expect(page).toHaveURL(/dashboard\/home/);
+  await expect(page).toHaveURL(/dashboard\/home/, { timeout: 15000 }).catch(async () => {
+    const message = await page.getByRole('alert').first().textContent().catch(() => 'No login error message was rendered.');
+    throw new Error('UI sign-in did not complete: ' + message);
+  });
 }
 
 test('dashboard routes fit and survive reload across mobile, tablet, and desktop viewports', async ({ page }) => {
