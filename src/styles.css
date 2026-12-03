@@ -5678,7 +5678,9 @@
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  min-height: calc(100dvh - var(--header-height, 56px));
+  /* The outer .pc-container already accounts for the fixed topbar height.
+     Do not reserve a second viewport-sized minimum height here. */
+  min-height: 0;
 }
 
 .pc-container.lis-app-shell .pc-page-content {
@@ -5725,7 +5727,7 @@
 
   .pc-container.lis-app-shell > .pc-main-content {
     width: 100%;
-    min-height: calc(100dvh - var(--header-height, 56px));
+    min-height: 0;
   }
 }
 
