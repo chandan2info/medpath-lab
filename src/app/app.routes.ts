@@ -41,6 +41,13 @@ export const routes: Routes = [
         title: 'Patient Registration — MedPath LIS',
       },
       {
+        path: 'patients/:patientId',
+        loadComponent: () =>
+          import('./features/patient-overview/patient-overview.component')
+            .then(m => m.PatientOverviewComponent),
+        title: 'Patient Overview — MedPath LIS',
+      },
+      {
         path: 'test-order',
         canActivate: [activePatientVisitGuard],
         loadComponent: () =>
