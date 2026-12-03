@@ -90,6 +90,15 @@ test('synthetic patient lifecycle flows from registration through history and re
   // Saving a new patient creates only the patient master. Visit creation is explicit.
   const overviewVisits = await page.locator('.overview-visits').innerText();
   expect(overviewVisits).toContain('Visits (0)');
+
+  // Searching/selecting the same patient from Home is read-only and must not add a visit.
+  await page.goto('/#/dashboard/home');
+  await page.locator('#homePatientSearch').fill(marker);
+  await expect(page.locator('.home-patient-row')).toHaveCount(1);
+  await page.locator('.home-patient-row').getByRole('button', { name: /Select/ }).click();
+  await expect(page).toHaveURL(/dashboard\/patients\//);
+  await expect(page.locator('.overview-visits')).toContainText('Visits (0)');
+
   await page.getByRole('button', { name: 'New Visit' }).first().click();
   await expect(page).toHaveURL(/dashboard\/registration\?patientId=.*visit=true/);
   await expect(page.getByRole('heading', { name: 'New Visit Registration' })).toBeVisible();
