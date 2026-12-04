@@ -17,77 +17,66 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     <section class="admin-page">
       <header class="admin-heading">
         <div class="heading-title"><span class="heading-icon"><i class="ti ti-shield-check"></i></span><div><h1>Admin Center</h1><p>Manage laboratory configuration, master data and system operations.</p></div></div>
+        <span class="admin-access"><i class="ti ti-crown"></i> Administrator Access</span>
       </header>
 
       <nav class="admin-tabs" aria-label="Admin Center sections">
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'overview'" (click)="selectSection('overview')"><i class="ti ti-home"></i> Overview</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'master-data'" (click)="selectSection('master-data')"><i class="ti ti-stack-2"></i> Master Data</button>
-        <button type="button" class="admin-tab" [class.active]="activeSection() === 'data-management'" (click)="selectSection('data-management')"><i class="ti ti-database-cog"></i> Data Management</button>
-        <button type="button" class="admin-tab" [class.active]="activeSection() === 'activity-logs'" (click)="selectSection('activity-logs')"><i class="ti ti-list-details"></i> Activity Logs</button>
+        <button type="button" class="admin-tab" [class.active]="activeSection() === 'data-management'" (click)="selectSection('data-management')"><i class="ti ti-database"></i> Data Management</button>
+        <button type="button" class="admin-tab" [class.active]="activeSection() === 'activity-logs'" (click)="selectSection('activity-logs')"><i class="ti ti-file-text"></i> Activity Logs</button>
+        <button type="button" class="admin-tab" [class.active]="activeSection() === 'system-information'" (click)="selectSection('system-information')"><i class="ti ti-info-circle"></i> System Information</button>
       </nav>
 
       @if (activeSection() === 'overview') {
-        <section class="overview-landing">
-          <div class="overview-welcome"><span class="welcome-mark"><i class="ti ti-shield-check"></i></span><div><h2>Welcome to Admin Center</h2><p>Choose an administration area to manage your laboratory configuration and system operations.</p></div></div>
-          <div class="overview-destinations">
-            <button type="button" class="destination-card" (click)="selectSection('master-data')">
-              <span class="destination-icon"><i class="ti ti-test-pipe"></i></span><span class="destination-copy"><strong>Test Master</strong><small>Manage laboratory tests, packages and related mappings.</small></span><span class="destination-action">Open <i class="ti ti-arrow-right"></i></span>
-            </button>
-            <button type="button" class="destination-card" (click)="selectSection('data-management')">
-              <span class="destination-icon data-destination-icon"><i class="ti ti-database-cog"></i></span><span class="destination-copy"><strong>Data Management</strong><small>Maintain local test data and access protected reset operations.</small></span><span class="destination-action">Open <i class="ti ti-arrow-right"></i></span>
-            </button>
-            <button type="button" class="destination-card" (click)="selectSection('activity-logs')">
-              <span class="destination-icon activity-destination-icon"><i class="ti ti-list-details"></i></span><span class="destination-copy"><strong>Activity Logs</strong><small>Review administrative actions recorded by the backend.</small></span><span class="destination-action">Open <i class="ti ti-arrow-right"></i></span>
-            </button>
-          </div>
-        </section>
-      }
-
-      @if (activeSection() === 'master-data') {
-        <section class="workspace-section" id="master-data">
-          <div class="section-heading"><div><h2>Test Master</h2><p>Manage laboratory tests, packages and mappings.</p></div><span class="test-count">{{ testCatalogLoading() ? 'Checking…' : testCatalogConfigured() ? testCatalogActiveCount() + ' active tests' : 'Setup required' }}</span></div>
-          @if (canManageTestCatalog()) {
-            <div class="catalog-status"><span class="status-dot" [class.status-ready]="testCatalogConfigured()"></span><div><strong>{{ testCatalogConfigured() ? 'Catalogue is configured' : 'Catalogue not configured' }}</strong><small>{{ testCatalogLoading() ? 'Checking workbook status…' : testCatalogConfigured() ? 'Current active test catalogue is available.' : 'Upload an approved workbook to configure the catalogue.' }}</small></div></div>
-            <div class="master-workspace">
-              <div class="master-tabs" role="tablist" aria-label="Test Master tools">
-                <button type="button" role="tab" [attr.aria-selected]="masterTab() === 'import'" [class.active]="masterTab() === 'import'" (click)="masterTab.set('import')"><i class="ti ti-upload"></i> Import / Update</button>
-                <button type="button" role="tab" [attr.aria-selected]="masterTab() === 'catalogue'" [class.active]="masterTab() === 'catalogue'" (click)="masterTab.set('catalogue')"><i class="ti ti-list"></i> Catalogue</button>
-                <button type="button" role="tab" [attr.aria-selected]="masterTab() === 'packages'" [class.active]="masterTab() === 'packages'" (click)="masterTab.set('packages')"><i class="ti ti-stack-2"></i> Packages</button>
-                <button type="button" role="tab" [attr.aria-selected]="masterTab() === 'package-tests'" [class.active]="masterTab() === 'package-tests'" (click)="masterTab.set('package-tests')"><i class="ti ti-layout-grid"></i> Package Tests</button>
-              </div>
-              @if (masterTab() === 'import') {
-                <div class="import-panel">
-                  <div class="import-copy"><span class="excel-icon"><i class="ti ti-file-spreadsheet"></i></span><div><h3>Import Test Master workbook</h3><p>Upload a validated .xlsx file containing a <b>Tests</b> worksheet. Optional <b>Packages</b> and <b>PackageTests</b> worksheets define package mappings.</p></div></div>
-                  <label class="file-picker" for="admin-test-master-file"><i class="ti ti-paperclip"></i><span>{{ testCatalogFileName() || 'Choose an Excel workbook (.xlsx)' }}</span><i class="ti ti-folder-open"></i></label>
-                  <input class="visually-hidden-input" id="admin-test-master-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onTestMasterFileSelected($event)" [disabled]="testCatalogUploading()" />
-                  <div class="import-actions"><button class="primary-button" type="button" [disabled]="!testCatalogFile() || testCatalogUploading()" (click)="uploadTestMaster()"><i class="ti ti-upload"></i>{{ testCatalogUploading() ? 'Validating and uploading…' : 'Upload workbook' }}</button><button class="secondary-button" type="button" [disabled]="testCatalogLoading() || testCatalogUploading()" (click)="downloadTestMasterTemplate()"><i class="ti ti-download"></i>Download template</button></div>
+        <div class="overview-heading"><div><h2>Workspace Overview</h2><p>Key configuration and master data status.</p></div><span class="mode-chip"><i class="ti ti-user"></i> Single-Operator</span></div>
+        <div class="overview-layout">
+          <div class="overview-left">
+            <section class="overview-metrics">
+              <div class="metric-item"><span class="metric-icon test-metric"><i class="ti ti-flask"></i></span><div><small>Active Tests</small><strong>{{ testCatalogLoading() ? '—' : testCatalogConfigured() ? testCatalogActiveCount() : '—' }}</strong></div></div>
+              <span class="metric-divider"></span>
+              <div class="metric-item"><span class="metric-icon catalogue-metric"><i class="ti ti-stack-2"></i></span><div><small>Catalogue Status</small><strong>{{ testCatalogLoading() ? 'Checking…' : testCatalogConfigured() ? 'Configured' : 'Not configured' }} <i class="ti ti-circle-check status-check" [class.hidden]="!testCatalogConfigured()"></i></strong></div></div>
+            </section>
+            <section class="overview-panel test-master-panel">
+              <div class="overview-panel-heading"><span class="overview-panel-icon"><i class="ti ti-flask"></i></span><div><h2>Test Master</h2><p>Manage laboratory tests, packages and mappings.</p></div><span class="test-count">{{ testCatalogLoading() ? '…' : testCatalogConfigured() ? testCatalogActiveCount() + ' Tests' : 'Setup required' }}</span></div>
+              @if (canManageTestCatalog()) {
+                <div class="master-workspace">
+                  <div class="master-tabs" role="tablist" aria-label="Test Master tools">
+                    <button type="button" role="tab" [attr.aria-selected]="masterTab() === 'import'" [class.active]="masterTab() === 'import'" (click)="masterTab.set('import')"><i class="ti ti-upload"></i> Import / Update</button>
+                    <button type="button" role="tab" [attr.aria-selected]="masterTab() === 'catalogue'" [class.active]="masterTab() === 'catalogue'" (click)="masterTab.set('catalogue')"><i class="ti ti-list"></i> Catalogue</button>
+                    <button type="button" role="tab" [attr.aria-selected]="masterTab() === 'packages'" [class.active]="masterTab() === 'packages'" (click)="masterTab.set('packages')"><i class="ti ti-stack-2"></i> Packages</button>
+                    <button type="button" role="tab" [attr.aria-selected]="masterTab() === 'package-tests'" [class.active]="masterTab() === 'package-tests'" (click)="masterTab.set('package-tests')"><i class="ti ti-layout-grid"></i> Package Tests</button>
+                  </div>
+                  @if (masterTab() === 'import') {
+                    <div class="import-panel">
+                      <div class="import-copy"><span class="excel-icon"><i class="ti ti-file-spreadsheet"></i></span><div><h3>Import Test Master Workbook</h3><p>Upload a validated .xlsx file with a <b>Tests</b> worksheet.<br>Optional <b>Packages</b> and <b>PackageTests</b> worksheets define mappings.</p></div></div>
+                      <label class="file-picker" for="admin-test-master-file"><i class="ti ti-paperclip"></i><span>{{ testCatalogFileName() || 'Choose an Excel workbook (.xlsx)' }}</span><i class="ti ti-folder"></i></label>
+                      <input class="visually-hidden-input" id="admin-test-master-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onTestMasterFileSelected($event)" [disabled]="testCatalogUploading()" />
+                      <div class="import-actions"><button class="primary-button" type="button" [disabled]="!testCatalogFile() || testCatalogUploading()" (click)="uploadTestMaster()"><i class="ti ti-upload"></i>{{ testCatalogUploading() ? 'Uploading…' : 'Upload Workbook' }}</button><button class="secondary-button" type="button" [disabled]="testCatalogLoading() || testCatalogUploading()" (click)="downloadTestMasterTemplate()"><i class="ti ti-download"></i>Download Template</button></div>
+                    </div>
+                  } @else {
+                    <div class="feature-placeholder"><i class="ti ti-tool"></i><strong>{{ masterTab() === 'catalogue' ? 'Test Catalogue' : masterTab() === 'packages' ? 'Test Packages' : 'Package Test Mapping' }}</strong><p>This view will be enabled when its dedicated read and update APIs are available. Workbook import remains available under Import / Update.</p></div>
+                  }
+                  @if (testCatalogMessage()) { <p class="feedback success" role="status"><i class="ti ti-circle-check"></i>{{ testCatalogMessage() }}</p> }
+                  @if (testCatalogError()) { <p class="feedback error" role="alert">{{ testCatalogError() }}</p> }
                 </div>
-              } @else {
-                <div class="feature-placeholder"><i class="ti ti-tool"></i><strong>{{ masterTab() === 'catalogue' ? 'Test Catalogue' : masterTab() === 'packages' ? 'Test Packages' : 'Package Test Mapping' }}</strong><p>This management view will be enabled when its read and update APIs are available. Existing workbook import remains available under Import / Update.</p></div>
-              }
-              @if (testCatalogMessage()) { <p class="feedback success" role="status"><i class="ti ti-circle-check"></i>{{ testCatalogMessage() }}</p> }
-              @if (testCatalogError()) { <p class="feedback error" role="alert">{{ testCatalogError() }}</p> }
-            </div>
-          } @else { <div class="permission-warning"><i class="ti ti-lock"></i><span>Your account does not have Test Master management permission.</span></div> }
-        </section>
-      }
-
-      @if (activeSection() === 'data-management') {
-        <section class="workspace-section data-section" id="data-management">
-          <div class="section-heading"><div><h2>Data Management</h2><p>Maintenance tools for local test data.</p></div></div>
-          <div class="maintenance-layout">
-            <div class="maintenance-description"><span class="maintenance-icon"><i class="ti ti-database-cog"></i></span><div><h3>Reset Test Data</h3><p>Removes patient and workflow test records, including visits, orders, billing, samples, results and reports. Test Master, settings and administrator accounts are preserved.</p><span class="availability-label" [class.available]="resetEnabled()">{{ resetLoading() ? 'Checking status' : resetEnabled() ? 'Enabled for this environment' : 'Protected · Disabled' }}</span></div></div>
-            <div class="maintenance-action"><button class="danger-button" type="button" [disabled]="!resetEnabled() || resetLoading() || resetRunning()" (click)="openResetConfirmation()"><i class="ti ti-trash"></i>{{ resetRunning() ? 'Resetting…' : 'Reset test data' }}</button><small><i class="ti ti-shield-lock"></i> Requires two confirmation steps</small></div>
+              } @else { <div class="permission-warning"><i class="ti ti-lock"></i><span>Your account does not have Test Master management permission.</span></div> }
+            </section>
           </div>
-          <div class="notice"><i class="ti ti-info-circle"></i><span>{{ resetEnabled() ? 'Destructive development/test operation. Confirm that required data is backed up before proceeding.' : 'The backend safety setting MEDPATH_ALLOW_DATA_RESET is off. This operation cannot be started here.' }}</span></div>
-          @if (resetMessage()) { <p class="feedback success" role="status">{{ resetMessage() }}</p> }
-          @if (resetError()) { <p class="feedback error" role="alert">{{ resetError() }}</p> }
-        </section>
-      }
 
-      @if (activeSection() === 'activity-logs') {
-        <section class="workspace-section activity-section" id="activity-logs">
-          <div class="section-heading"><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div>
+          <div class="overview-right">
+            <section class="overview-panel reset-panel">
+              <div class="overview-panel-heading"><span class="overview-panel-icon reset-icon"><i class="ti ti-trash"></i></span><div><h2>Reset Test Data</h2><p>Destructive environment maintenance</p></div></div>
+              <div class="reset-description"><p>This will permanently delete patient and workflow test records, including visits, orders, billing, samples, results and reports. Test Master, settings and administrator accounts are preserved.</p><span class="availability-label" [class.available]="resetEnabled()">{{ resetLoading() ? 'Checking availability…' : resetEnabled() ? 'Enabled for this environment' : 'Protected · Disabled' }}</span></div>
+              <button class="danger-button reset-open-button" type="button" [disabled]="!resetEnabled() || resetLoading() || resetRunning()" (click)="openResetConfirmation()"><i class="ti ti-trash"></i> Reset test data</button>
+              <small class="reset-safety"><i class="ti ti-shield-lock"></i> Requires two confirmation steps</small>
+              @if (resetMessage()) { <p class="feedback success" role="status">{{ resetMessage() }}</p> }
+              @if (resetError()) { <p class="feedback error" role="alert">{{ resetError() }}</p> }
+            </section>
+          </div>
+        </div>
+        <section class="overview-panel activity-overview">
+          <div class="overview-panel-heading activity-heading"><span class="overview-panel-icon"><i class="ti ti-list"></i></span><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div>
           <div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Activity</th><th>Details</th></tr></thead><tbody>
             @for (item of activities(); track item.timestamp) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type"><i class="ti ti-trash"></i> Test Data Reset</span></td><td>{{ item.deletedFiles }} files removed</td></tr> }
             @empty { <tr><td colspan="4" class="empty-state">{{ activityLoading() ? 'Loading activity…' : 'No administrative activity has been recorded yet.' }}</td></tr> }
@@ -96,22 +85,33 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
         </section>
       }
 
+      @if (activeSection() === 'master-data') {
+        <section class="workspace-section"><div class="section-heading"><div><h2>Master Data</h2><p>Manage tests, packages and mappings.</p></div></div><p class="section-hint">Test Master tools are available in the Overview workspace. Select the relevant Test Master tab there.</p><button type="button" class="secondary-button" (click)="selectSection('overview')"><i class="ti ti-arrow-left"></i> Back to Overview</button></section>
+      }
+      @if (activeSection() === 'data-management') {
+        <section class="workspace-section"><div class="section-heading"><div><h2>Data Management</h2><p>Maintenance tools for local test data.</p></div></div><p class="section-hint">Reset Test Data is available in the Overview workspace with two-step confirmation.</p><button type="button" class="secondary-button" (click)="selectSection('overview')"><i class="ti ti-arrow-left"></i> Back to Overview</button></section>
+      }
+      @if (activeSection() === 'activity-logs') {
+        <section class="workspace-section activity-section"><div class="section-heading"><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div><div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Activity</th><th>Details</th></tr></thead><tbody>@for (item of activities(); track item.timestamp) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type"><i class="ti ti-trash"></i> Test Data Reset</span></td><td>{{ item.deletedFiles }} files removed</td></tr> } @empty { <tr><td colspan="4" class="empty-state">{{ activityLoading() ? 'Loading activity…' : 'No administrative activity has been recorded yet.' }}</td></tr> }</tbody></table></div></section>
+      }
+      @if (activeSection() === 'system-information') {
+        <section class="workspace-section"><div class="section-heading"><div><h2>System Information</h2><p>Current application and storage configuration.</p></div></div><div class="system-list"><div><i class="ti ti-app-window"></i><span>Application</span><strong>{{ systemInfo()?.application || 'MedPath LIS' }}</strong></div><div><i class="ti ti-code"></i><span>Release</span><strong>Phase 1 · Local-first</strong></div><div><i class="ti ti-database"></i><span>Storage</span><strong>Excel · Local</strong></div><div><i class="ti ti-users"></i><span>Operating mode</span><strong>Single-Operator</strong></div><div><i class="ti ti-shield-check"></i><span>Access</span><strong>Administrator</strong></div></div>@if(systemError()){<p class="feedback error">{{systemError()}}</p>}</section>
+      }
+
       @if (showResetDialog()) {
-        <div class="dialog-backdrop" role="presentation" (click)="closeResetDialog()">
-          <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="reset-dialog-title" (click)="$event.stopPropagation()">
-            <button class="dialog-close" type="button" aria-label="Close confirmation" (click)="closeResetDialog()" [disabled]="resetRunning()"><i class="ti ti-x"></i></button>
-            <div class="dialog-stepper"><span [class.current]="resetDialogStep() === 1" [class.complete]="resetDialogStep() > 1">1</span><i></i><span [class.current]="resetDialogStep() === 2">2</span></div>
-            @if (resetDialogStep() === 1) {
-              <span class="dialog-warning"><i class="ti ti-alert-triangle"></i></span><h2 id="reset-dialog-title">Confirm data reset</h2><p class="dialog-intro">You are about to permanently delete the following local test data:</p>
-              <ul class="reset-impact-list"><li><i class="ti ti-check"></i> Patient and visit records</li><li><i class="ti ti-check"></i> Test orders and billing data</li><li><i class="ti ti-check"></i> Sample and result entries</li><li><i class="ti ti-check"></i> Reports and related workflow data</li></ul>
-              <div class="dialog-actions"><button class="secondary-button" type="button" (click)="closeResetDialog()">Cancel</button><button class="danger-button" type="button" (click)="goToFinalResetConfirmation()">Proceed to final confirmation <i class="ti ti-arrow-right"></i></button></div>
-            } @else {
-              <span class="dialog-warning"><i class="ti ti-shield-lock"></i></span><h2 id="reset-dialog-title">Final confirmation required</h2><p class="dialog-intro">This action cannot be undone. Test Master, settings and administrator accounts will be preserved.</p>
-              <label for="admin-reset-confirm">Type the exact phrase to authorize deletion</label><input id="admin-reset-confirm" type="text" autocomplete="off" [value]="confirmation()" (input)="confirmation.set($any($event.target).value)" placeholder="DELETE ALL TEST DATA">
-              <div class="dialog-actions"><button class="secondary-button" type="button" (click)="resetDialogStep.set(1)" [disabled]="resetRunning()">Back</button><button class="danger-button" type="button" [disabled]="confirmation() !== 'DELETE ALL TEST DATA' || resetRunning()" (click)="resetTestData()">{{ resetRunning() ? 'Resetting…' : 'Permanently delete data' }}</button></div>
-            }
-          </section>
-        </div>
+        <div class="dialog-backdrop" role="presentation" (click)="closeResetDialog()"><section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="reset-dialog-title" (click)="$event.stopPropagation()">
+          <button class="dialog-close" type="button" aria-label="Close confirmation" (click)="closeResetDialog()" [disabled]="resetRunning()"><i class="ti ti-x"></i></button>
+          <div class="dialog-stepper"><span [class.current]="resetDialogStep() === 1" [class.complete]="resetDialogStep() > 1">1</span><i></i><span [class.current]="resetDialogStep() === 2">2</span></div>
+          @if (resetDialogStep() === 1) {
+            <span class="dialog-warning"><i class="ti ti-alert-triangle"></i></span><h2 id="reset-dialog-title">Are you sure you want to reset test data?</h2><p class="dialog-intro">This will permanently delete the following data:</p>
+            <ul class="reset-impact-list"><li><i class="ti ti-check"></i> Patient and visit records</li><li><i class="ti ti-check"></i> Test orders and billing data</li><li><i class="ti ti-check"></i> Sample and result entries</li><li><i class="ti ti-check"></i> Reports and related workflow data</li></ul>
+            <div class="dialog-actions"><button class="secondary-button" type="button" (click)="closeResetDialog()">Cancel</button><button class="danger-button" type="button" (click)="goToFinalResetConfirmation()">Proceed to Final Confirmation <i class="ti ti-arrow-right"></i></button></div>
+          } @else {
+            <span class="dialog-warning"><i class="ti ti-shield-lock"></i></span><h2 id="reset-dialog-title">Final Confirmation</h2><p class="dialog-intro">This action cannot be undone. Test Master, settings and administrator accounts will be preserved.</p>
+            <label for="admin-reset-confirm">Type the exact phrase to authorize deletion</label><input id="admin-reset-confirm" type="text" autocomplete="off" [value]="confirmation()" (input)="confirmation.set($any($event.target).value)" placeholder="DELETE ALL TEST DATA">
+            <div class="dialog-actions"><button class="secondary-button" type="button" (click)="resetDialogStep.set(1)" [disabled]="resetRunning()">Back</button><button class="danger-button" type="button" [disabled]="confirmation() !== 'DELETE ALL TEST DATA' || resetRunning()" (click)="resetTestData()">{{ resetRunning() ? 'Resetting…' : 'Permanently delete data' }}</button></div>
+          }
+        </section></div>
       }
     </section>
   `,
@@ -152,6 +152,18 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     .dialog-warning{display:grid;place-items:center;width:42px;height:42px;margin-bottom:12px;border-radius:11px;background:var(--secondary-xlight);color:var(--color-danger);font-size:22px}.confirm-dialog h2{margin:0 0 7px;font-size:17px;font-weight:750}.dialog-intro{margin:0 0 12px;font-size:10px;line-height:1.5;color:var(--text-secondary)}.reset-impact-list{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface-alt);list-style:none}.reset-impact-list li{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--text-primary)}.reset-impact-list i{color:var(--color-success);font-size:13px}.confirm-dialog label{display:block;margin:12px 0 6px;font-size:9px;font-weight:750}.confirm-dialog input{width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:10px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}
     @media(max-width:760px){.overview-destinations{grid-template-columns:1fr}.destination-card{min-height:84px}.admin-heading h1{font-size:19px}.admin-tabs{justify-content:flex-start}.admin-tab{flex:0 0 auto;padding:9px 11px;font-size:9px}.workspace-section{padding:11px}.maintenance-layout{align-items:flex-start;flex-direction:column;gap:12px}.maintenance-action{align-items:flex-start}.reset-impact-list{grid-template-columns:1fr}.confirm-dialog{padding:17px}.dialog-actions{flex-wrap:wrap}.dialog-actions button{flex:1}}
     @media(prefers-reduced-motion:reduce){.admin-tab{transition:none}}
+
+    .admin-access{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--color-success);border-radius:22px;background:var(--bg-surface);color:var(--text-primary);font-size:10px;font-weight:750;white-space:nowrap}.admin-access i{color:var(--color-success);font-size:16px}
+    .overview-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 2px 12px}.overview-heading h2{margin:0 0 3px;font-size:17px;font-weight:750}.overview-heading p{margin:0;font-size:10px;color:var(--text-secondary)}.mode-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--primary);border-radius:20px;background:var(--primary-xlight);color:var(--primary-dark);font-size:10px;font-weight:750}
+    .overview-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.9fr);gap:14px;align-items:stretch;margin-bottom:14px}.overview-left,.overview-right{display:flex;flex-direction:column;gap:12px;min-width:0}
+    .overview-metrics{display:flex;align-items:center;gap:16px;min-height:80px;padding:12px 16px;border:1px solid var(--border-strong);border-radius:12px;background:var(--bg-surface);box-shadow:var(--shadow-card)}.metric-item{display:flex;align-items:center;gap:12px;flex:1;min-width:0}.metric-icon{width:46px;height:46px;display:grid;place-items:center;flex:0 0 auto;border-radius:11px;background:var(--primary-xlight);color:var(--primary-dark);font-size:24px}.catalogue-metric{background:var(--accent-light);color:var(--primary-dark)}.metric-item div{display:grid;gap:3px}.metric-item small{font-size:10px;color:var(--text-secondary)}.metric-item strong{font-size:15px;font-weight:750;color:var(--text-primary)}.metric-divider{height:44px;width:1px;background:var(--border-strong)}.status-check{margin-left:5px;color:var(--color-success)}.status-check.hidden{display:none}
+    .overview-panel{min-width:0;padding:14px;border:1px solid var(--border-strong);border-radius:12px;background:var(--bg-surface);box-shadow:var(--shadow-card)}.overview-panel-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}.overview-panel-icon{width:42px;height:42px;display:grid;place-items:center;flex:0 0 auto;border-radius:10px;background:var(--primary-xlight);color:var(--primary-dark);font-size:21px}.overview-panel-heading h2{margin:0 0 3px;font-size:15px;font-weight:750}.overview-panel-heading p{margin:0;font-size:10px;color:var(--text-secondary)}.test-count{margin-left:auto;padding:7px 11px;border-radius:20px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:10px;font-weight:750;white-space:nowrap}
+    .test-master-panel{flex:1}.master-workspace{border:1px solid var(--border);border-radius:9px;overflow:hidden}.master-tabs{display:flex;gap:3px;padding:5px;border-bottom:1px solid var(--border);background:var(--bg-surface-alt);overflow-x:auto}.master-tabs button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:max-content;padding:9px 11px;border:0;border-radius:7px;background:transparent;color:var(--text-secondary);font:650 10px var(--font-sans,system-ui,sans-serif);cursor:pointer}.master-tabs button i{font-size:14px;color:var(--primary-dark)}.master-tabs button.active{background:var(--primary-dark);color:var(--text-on-primary)}.master-tabs button.active i{color:inherit}
+    .import-panel{padding:13px}.import-copy{display:flex;align-items:flex-start;gap:10px;margin-bottom:11px}.excel-icon{width:43px;height:43px;display:grid;place-items:center;flex:0 0 auto;border-radius:10px;background:var(--primary-xlight);color:var(--primary-dark);font-size:24px}.import-copy h3{margin:1px 0 4px;font-size:12px;font-weight:750}.import-copy p{margin:0;font-size:10px;line-height:1.5;color:var(--text-secondary)}.visually-hidden-input{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}.file-picker{display:flex;align-items:center;gap:9px;min-height:38px;padding:8px 11px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:10px;cursor:pointer}.file-picker span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.file-picker i:last-child{color:var(--primary-dark)}.import-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+    .reset-panel{display:flex;flex-direction:column;min-height:100%}.reset-icon{background:var(--secondary-xlight);color:var(--color-danger)}.reset-description{flex:1;padding:13px;border:1px solid var(--border);border-radius:9px;background:var(--bg-surface-alt)}.reset-description p{margin:0 0 11px;font-size:10px;line-height:1.55;color:var(--text-secondary)}.availability-label{display:inline-flex;padding:5px 9px;border-radius:16px;background:var(--bg-surface);color:var(--text-secondary);font-size:9px;font-weight:750}.availability-label.available{background:var(--accent-light);color:var(--primary-dark)}.reset-open-button{align-self:flex-end;margin-top:11px}.reset-safety{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin-top:7px;color:var(--text-tertiary);font-size:9px}.activity-overview{margin-bottom:0}.activity-heading{margin-bottom:10px}.activity-heading .refresh-button{margin-left:auto}
+    .section-hint{margin:0 0 12px;color:var(--text-secondary);font-size:11px}.system-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;overflow:hidden}.system-list>div{display:grid;grid-template-columns:16px 1fr;column-gap:6px;align-items:center;padding:10px;border-right:1px solid var(--border)}.system-list>div:last-child{border:0}.system-list i{grid-row:span 2;color:var(--primary-dark);font-size:14px}.system-list span{font-size:9px;color:var(--text-secondary)}.system-list strong{font-size:10px;color:var(--text-primary);font-weight:700;overflow-wrap:anywhere}
+    @media(max-width:950px){.overview-layout{grid-template-columns:1fr}.overview-right{order:2}.reset-panel{min-height:0}.reset-description{flex:initial}.system-list{grid-template-columns:repeat(3,minmax(0,1fr))}.system-list>div:nth-child(3){border-right:0}.system-list>div:nth-child(-n+3){border-bottom:1px solid var(--border)}}
+    @media(max-width:700px){.admin-heading{align-items:flex-start}.admin-access{padding:6px 8px;font-size:8px}.admin-tabs{justify-content:flex-start}.admin-tab{flex:0 0 auto}.overview-heading{align-items:flex-start}.overview-metrics{gap:9px;padding:9px}.metric-icon{width:35px;height:35px;font-size:18px}.metric-item{gap:7px}.metric-item small{font-size:8px}.metric-item strong{font-size:12px}.overview-panel{padding:10px}.master-tabs button{padding:8px;font-size:9px}.import-actions button{flex:1}.system-list{grid-template-columns:repeat(2,minmax(0,1fr))}.system-list>div:nth-child(2n){border-right:0}.system-list>div:nth-child(3){border-right:1px solid var(--border)}.system-list>div{border-bottom:1px solid var(--border)}.system-list>div:last-child{border-bottom:0}}
   `],
 
 })
@@ -274,7 +286,7 @@ export class AdminComponent implements OnInit {
     await Promise.all([this.loadResetStatus(), this.loadActivities(), this.loadSystemInfo(), this.loadTestCatalogStatus()]);
   }
 
-  selectSection(section: 'overview' | 'master-data' | 'data-management' | 'activity-logs'): void {
+  selectSection(section: 'overview' | 'master-data' | 'data-management' | 'activity-logs' | 'system-information'): void {
     this.activeSection.set(section);
     if (section === 'overview') this.masterTab.set('import');
   }
