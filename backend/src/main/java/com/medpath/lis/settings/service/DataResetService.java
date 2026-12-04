@@ -40,8 +40,16 @@ public class DataResetService {
     public boolean isEnabled() { return enabled; }
 
     public synchronized ResetResult reset(String confirmation, String actor) {
-        if (!enabled) throw new BusinessValidationException("Test data reset is disabled. Enable it explicitly for a development/test installation.");
-        if (!CONFIRMATION.equals(confirmation)) throw new BusinessValidationException("Confirmation phrase does not match.");
+        if (!enabled) {
+            auditService.record(actor, "TEST_DATA_RESET", "DATA_MANAGEMENT",
+                    "Test data reset was rejected because reset is disabled for this environment.", "FAILED");
+            throw new BusinessValidationException("Test data reset is disabled. Enable it explicitly for a development/test installation.");
+        }
+        if (!CONFIRMATION.equals(confirmation)) {
+            auditService.record(actor, "TEST_DATA_RESET", "DATA_MANAGEMENT",
+                    "Test data reset was rejected because the confirmation phrase did not match.", "FAILED");
+            throw new BusinessValidationException("Confirmation phrase does not match.");
+        }
         if (Files.isSymbolicLink(root)) throw new BusinessValidationException("The configured data root cannot be a symbolic link.");
 
         Path data = root.resolve(StorageConstants.DATA_DIRECTORY).normalize();
@@ -93,6 +101,13 @@ public class DataResetService {
                 }
             }
             try { deleteTree(staging); } catch (Exception cleanupFailure) { failure.addSuppressed(cleanupFailure); }
+            try {
+                auditService.record(safeActor, "TEST_DATA_RESET", "DATA_MANAGEMENT",
+                        "Test data reset failed: " + (failure.getMessage() == null ? "Unexpected error" : failure.getMessage()),
+                        "FAILED");
+            } catch (RuntimeException auditFailure) {
+                failure.addSuppressed(auditFailure);
+            }
             throw new IllegalStateException("Test data reset failed. The service attempted to restore moved files; inspect the backend log before retrying.", failure);
         }
         try {
