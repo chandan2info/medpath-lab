@@ -76,10 +76,17 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
         </div>
         <section class="overview-panel activity-overview">
           <div class="overview-panel-heading activity-heading"><span class="overview-panel-icon"><i class="ti ti-list"></i></span><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div>
-          <div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Activity</th><th>Details</th></tr></thead><tbody>
-            @for (item of activities(); track item.timestamp) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type"><i class="ti ti-trash"></i> Test Data Reset</span></td><td>{{ item.deletedFiles }} files removed</td></tr> }
-            @empty { <tr><td colspan="4" class="empty-state">{{ activityLoading() ? 'Loading activity…' : 'No administrative activity has been recorded yet.' }}</td></tr> }
-          </tbody></table></div>
+          @if (activityLoading() || activities().length > 0) {
+            <div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Activity</th><th>Details</th></tr></thead><tbody>
+              @for (item of activities(); track item.timestamp) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type"><i class="ti ti-trash"></i> Test Data Reset</span></td><td>{{ item.deletedFiles }} files removed</td></tr> }
+              @empty { <tr><td colspan="4" class="empty-state">Loading activity…</td></tr> }
+            </tbody></table></div>
+          } @else {
+            <div class="activity-empty-state" role="status">
+              <i class="ti ti-history" aria-hidden="true"></i>
+              <div><strong>No recent admin activity</strong><p>Completed test-data resets will appear here.</p></div>
+            </div>
+          }
           @if (activityError()) { <p class="feedback error">{{ activityError() }}</p> }
         </section>
       }
@@ -282,18 +289,22 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     .test-master-panel{flex:0 0 auto}
     .reset-panel{height:auto;min-height:0;align-self:start}
     .reset-description{flex:initial}
-    .activity-overview{min-height:clamp(260px,34vh,360px);display:flex;flex-direction:column}
-    .activity-overview .activity-table-wrap{flex:1;min-height:160px}
-    .activity-overview table{height:100%;min-height:160px}
-    .activity-overview tbody tr:only-child td.empty-state{height:120px}
+    .activity-overview{min-height:0;display:flex;flex-direction:column;gap:10px}
+    .activity-overview .activity-table-wrap{min-height:0;max-height:360px;overflow:auto}
+    .activity-overview table{width:100%;height:auto;min-height:0}
+    .activity-overview .activity-empty-state{display:flex;align-items:center;gap:12px;min-height:76px;padding:14px 16px;border:1px dashed var(--border);border-radius:9px;background:var(--bg-surface-alt)}
+    .activity-overview .activity-empty-state>i{display:grid;place-items:center;width:36px;height:36px;flex:0 0 auto;border-radius:9px;background:var(--primary-xlight);color:var(--primary-dark);font-size:19px}
+    .activity-overview .activity-empty-state strong{display:block;margin:0 0 3px;font-size:11px;font-weight:750;color:var(--text-primary)}
+    .activity-overview .activity-empty-state p{margin:0;font-size:10px;line-height:1.4;color:var(--text-secondary)}
+    .activity-overview .activity-table-wrap tbody tr:only-child td.empty-state{height:52px}
     @media(max-width:950px){
       .overview-layout{align-items:stretch}
       .overview-left,.overview-right{align-self:stretch}
       .reset-panel{align-self:stretch}
-      .activity-overview{min-height:230px}
+      .activity-overview{min-height:0}
     }
     @media(max-width:520px){
-      .activity-overview{min-height:210px}
+      .activity-overview{min-height:0}
     }
 `],
 
