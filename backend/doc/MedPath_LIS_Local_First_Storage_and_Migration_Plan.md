@@ -787,3 +787,110 @@ workflow data stores are introduced.
 - Excel workbook `System/Admin_Activity.xlsx` remains the source of truth; this change does not introduce a database or message broker.
 
 Implementation note: the current Excel-backed page query scans the audit workbook to apply filters and calculate totals. This is suitable for the current single-operator Phase 1 workload, but it is not indexed pagination. If the workbook becomes large, introduce a measured archival/partitioning strategy or migrate the audit read model during the planned Phase 2 storage migration without changing the API contract.
+
+
+# Phase 1 continuation checkpoint — 2026-12-04
+
+This section is the handoff source of truth for continuing Phase 1 work in a new ChatGPT conversation. Read this checkpoint and the implementation notes above before starting new work. Continue on the existing branch; do not create another branch.
+
+## Product and architecture decisions (do not change without explicit approval)
+
+- Phase 1 is a single-lab, single-operator, offline-first desktop application for Windows and macOS.
+- Excel workbooks in the configured local data directory remain the Phase 1 source of truth. Generated PDFs remain in the local year/month archive.
+- Do not introduce PostgreSQL, cloud sync, a message broker, or concurrent multi-computer access in Phase 1.
+- Do not introduce SQLite unless the user explicitly changes the approved Excel-only direction. Explain Excel's durability limitations and implement safe serialized/atomic file operations and recoverable error handling instead.
+- Multi-Staff Mode remains disabled in the Phase 1 product. Do not expose or activate the runtime switch as part of current work.
+- Continue all work on `feature/local-first-multistaff-disabled`. The user explicitly requested no new branch.
+- Update this document after each meaningful milestone and commit code plus documentation together where practical.
+
+## Current implementation baseline
+
+- Patient registration/lookup, visits, test orders, billing/payments, sample collection/tracking, result entry/validation, report generation/dispatch, patient history and browser-demo clinical persistence removal are recorded as implemented in the workflow sections above.
+- The Admin Center includes centralized Excel-backed audit history, authenticated SSE updates, latest-10 Overview summary and paginated Activity Logs with search and filters.
+- The latest Admin Activity pagination work added `GET /api/v1/system/admin/activity/page`, Excel-backed filtering/pagination, bounded scroll area, sticky headers, and documentation. Backend CI and Frontend CI passed on the corresponding commits.
+- Do not assume that implementation notes alone prove release readiness. The full clean-install lifecycle still needs a green E2E run.
+
+## Active release-stabilization milestone
+
+**Current milestone: Milestone 1 — Complete workflow stabilization. Do not start storage hardening, backup/restore or desktop packaging until this milestone is completed and verified.**
+
+Work through these tasks in order:
+
+1. Diagnose and fix the failing clean-install Playwright checks without weakening product assertions:
+   - Settings test at `e2e/workflow.spec.ts`: locator `getByRole('heading', { name: 'Settings' })` matches both the page heading and the "More settings — Coming soon" heading. Use an exact/landmarked locator for the page title.
+   - Synthetic patient lifecycle test: expected CBC test button is missing after entering Test Order. Investigate the E2E-only Test Master workbook fixture created by the clean-install workflow and the backend test-catalog response. Do not add demo test data to production startup. The E2E fixture must explicitly contain the CBC record and expected price/description used by the test, or update the test to match the intended fixture contract.
+2. Rerun Frontend CI, Backend CI and clean-install E2E on the latest branch head. Record exact run URLs and results.
+3. Run/verify the full registration → visit → order → billing/payment → collection/tracking → result entry → validation/correction/revalidation → report generation/dispatch/revision → patient history workflow from a clean data directory.
+4. Audit remaining frontend code for clinical workflow mock/demo/localStorage dependencies. Browser storage may be used for UI preferences and authentication handling, but not as the authoritative store for clinical records. Remove remaining mock dependencies only after tracing their runtime use and backend replacement.
+5. Verify backend permission checks at controller/service boundaries for every protected clinical/financial operation; add controller-level authorization tests where missing. Frontend route guards and hidden controls are not security controls.
+6. Verify result repository/controller authorization tests and clinical critical-limit configuration assumptions. Critical notifications currently record a manually completed phone call; do not describe them as automated SMS/phone/email delivery. Lab-approved critical limits must be configured before relying on critical alerts.
+7. Verify complete audit coverage for consequential actions and document any intentionally unaudited actions. Shared AdminAuditService/SSE only publishes actions that explicitly call the audit service.
+
+## Known latest CI state at checkpoint
+
+- Backend CI passed on commit `b997b6b00507bd210d1d5d586453682ce64381ad`: [run 47383186606](https://github.com/chandan2info/medpath-lab/actions/runs/47383186606).
+- Frontend CI passed on commit `f84735ccf5a268527aaf67ed466ce2dc748d5b35`: [run 47383139432](https://github.com/chandan2info/medpath-lab/actions/runs/47383139432).
+- Clean-install E2E failed on commit `b997b6b00507bd210d1d5d586453682ce64381ad`: [run 47383186563](https://github.com/chandan2info/medpath-lab/actions/runs/47383186563).
+- E2E failure details: Settings heading locator strict-mode violation (two headings matched); synthetic lifecycle could not find the expected CBC test button. The backend service did start successfully and E2E-only workbook preparation completed. Five other tests passed in that run.
+- Latest repository head at the time of writing this checkpoint may be newer than the CI commit above; always fetch the current branch head and workflow runs before making changes.
+
+## Remaining Phase 1 milestones after workflow stabilization
+
+### Milestone 2 — Storage foundation hardening
+
+- Configurable local data-root path and safe path/folder validation.
+- Workbook manifest and schema-version management, including compatibility checks and safe upgrade behavior.
+- Safe Excel write pipeline: per-workbook serialized writes, lock detection, temporary write, reopen/validate, atomic replacement where supported.
+- Structured storage health and write status: last successful write, last error, available disk space where supported.
+- Explicit failure/retry/recovery behavior for permission denied, locked workbook, corrupted workbook, disk full and interrupted writes.
+- Keep Excel-only source-of-truth decision. Do not claim database-grade ACID/crash recovery guarantees.
+
+### Milestone 3 — Backup and recovery
+
+- Timestamped automatic backups and pre-risk-operation backups.
+- Include workbooks, PDFs, configuration and system metadata.
+- Configurable backup destination, frequency and retention.
+- Backup completeness/integrity verification.
+- Full restore workflow with pre-restore safety backup and post-restore validation.
+- Recovery tests and clear operator guidance.
+
+### Milestone 4 — Settings and Admin integration
+
+- Data Storage & Backup settings UI.
+- Show configured data root, storage health, available space, last successful write, last backup, retention and errors.
+- Safe data-root change flow: validate target, create/verify backup, ensure no active unsaved workflow, then switch.
+- Complete audit coverage for consequential administrative and clinical/financial actions.
+- Do not expose nonfunctional controls.
+
+### Milestone 5 — Desktop distribution
+
+- Evaluate and select desktop packaging technology (e.g. Electron/Tauri) based on Angular + local Spring Boot requirements; do not decide without a small proof of concept.
+- Bundle or reliably provision the Java runtime and Spring Boot service.
+- Start/stop lifecycle management and local-only API binding.
+- Windows installer and macOS package/installer.
+- Data-folder selection/permissions and upgrade/uninstall behavior.
+- Clean install, upgrade, startup, shutdown and uninstall tests on both platforms.
+
+### Milestone 6 — Phase 1 release certification
+
+- Offline clean-install operation.
+- Workbook lock/corruption, disk-full, permission and interrupted-write fault tests.
+- Automatic backup, integrity verification and full restore.
+- Cross-month/year patient and visit relationship validation.
+- Report revision/history and PDF checksum validation.
+- Business ID, relationships, billing/payment totals and timestamps reconciliation.
+- Production credential/configuration audit; no demo credentials or demo clinical persistence.
+- Windows/macOS packaged smoke and full workflow tests.
+- Publish a release checklist and known-limitations statement.
+
+## Explicitly out of scope for this Phase 1 continuation
+
+- PostgreSQL adapter or Excel-to-PostgreSQL migration.
+- Cloud hosting/synchronization or remote access.
+- Concurrent multi-staff/multi-computer operation.
+- Enabling Multi-Staff Mode.
+- External SMS/email/telephony provider integration unless separately approved.
+
+## How to resume in a new chat
+
+Start by reading this continuation checkpoint and the latest commit/CI state on `feature/local-first-multistaff-disabled`. Then continue **Milestone 1, task 1 only**: inspect the clean-install E2E fixture setup and CBC test-catalog response, fix the Settings locator and identify why CBC is missing. Do not jump ahead to Milestone 2. Preserve the existing product assertions and Excel-only single-operator architecture.
