@@ -3,6 +3,7 @@ package com.medpath.lis.settings.service;
 import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.common.constants.StorageConstants;
 import com.medpath.lis.common.exception.BusinessValidationException;
+import com.medpath.lis.system.service.AdminAuditService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,11 +27,14 @@ public class DataResetService {
     );
     private final Path root;
     private final boolean enabled;
+    private final AdminAuditService auditService;
 
     public DataResetService(StorageProperties storage,
-            @Value("${medpath.data-reset.enabled:false}") boolean enabled) {
+            @Value("${medpath.data-reset.enabled:false}") boolean enabled,
+            AdminAuditService auditService) {
         this.root = storage.getRoot().toAbsolutePath().normalize();
         this.enabled = enabled;
+        this.auditService = auditService;
     }
 
     public boolean isEnabled() { return enabled; }
@@ -76,8 +80,8 @@ public class DataResetService {
             String timestamp = Instant.now().toString();
             String safeActor = actor == null || actor.isBlank() ? "administrator" : actor.replaceAll("[\\r\\n\\t]", " ");
             log.warn("TEST DATA RESET completed: actor={}, timestamp={}, deletedFiles={}", safeActor, timestamp, deletedFiles);
-            try { appendAudit(timestamp + " | actor=" + safeActor + " | deletedFiles=" + deletedFiles); }
-            catch (IOException auditFailure) { log.error("Test data reset completed but audit file could not be updated.", auditFailure); }
+            auditService.record(safeActor, "TEST_DATA_RESET", "DATA_MANAGEMENT",
+                    "Test data reset completed; " + deletedFiles + " files removed.", "SUCCESS");
             return new ResetResult(true, deletedFiles, timestamp);
         } catch (Exception failure) {
             for (int i = moved.size() - 1; i >= 0; i--) {
@@ -98,12 +102,6 @@ public class DataResetService {
     private void moveSafely(Path source, Path target) throws IOException {
         try { Files.move(source, target, StandardCopyOption.ATOMIC_MOVE); }
         catch (AtomicMoveNotSupportedException ex) { Files.move(source, target); }
-    }
-
-    private void appendAudit(String line) throws IOException {
-        Path audit = root.resolve(StorageConstants.SYSTEM_DIRECTORY).resolve("data-reset-audit.log");
-        Files.createDirectories(audit.getParent());
-        Files.writeString(audit, line + System.lineSeparator(), StandardOpenOption.CREATE, StandardOpenOption.APPEND);
     }
 
     private int countFiles(Path path) throws IOException {
