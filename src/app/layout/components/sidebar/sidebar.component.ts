@@ -46,6 +46,7 @@ const NAV: NavEntry[] = [
   { label: 'Patient History',      route: '/dashboard/history',      icon: 'history'       },
   { label: 'Analytics',            route: '/dashboard/analytics',    icon: 'chart-bar'     },
   { label: 'Settings',             route: '/dashboard/settings',     icon: 'settings'      },
+  { label: 'Admin Center',         route: '/dashboard/admin',         icon: 'shield-check'  },
 ];
 
 @Component({
