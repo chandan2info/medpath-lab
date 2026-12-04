@@ -272,6 +272,12 @@ export class AdminComponent implements OnInit {
     await Promise.all([this.loadResetStatus(), this.loadActivities(), this.loadSystemInfo(), this.loadTestCatalogStatus()]);
   }
 
+  openTestMasterPicker(): void {
+    if (!this.canManageTestCatalog() || this.testCatalogUploading()) return;
+    document.getElementById('admin-test-master-file')?.click();
+    this.scrollTo('master-data');
+  }
+
   scrollTo(id: string): void {
     this.activeSection.set(id === 'admin-overview' ? 'overview' : id);
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
