@@ -9,6 +9,8 @@ import java.util.Optional;
 public interface PatientService {
     List<Patient> search(String query, int limit);
     Optional<Patient> findById(String id);
+    List<Patient> findDuplicateCandidates(String givenName, String familyName, String dateOfBirth,
+                                          String administrativeSex, String excludePatientId);
     Patient create(PatientRegistration request, String key);
     Optional<Patient> update(String id, PatientRegistration request, long version);
 }
