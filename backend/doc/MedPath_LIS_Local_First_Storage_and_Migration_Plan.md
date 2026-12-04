@@ -676,3 +676,15 @@ workflow data stores are introduced.
 - The activity view currently records the data-reset audit events written to `System/data-reset-audit.log`; it is not yet a complete audit trail for every workflow action.
 - Phase 1 remains Single-Operator with Excel storage. Staff/user administration and operating-mode switching remain unavailable while multi-staff is disabled.
 - Backup creation and opening the local data folder are not exposed as working actions until secure backend APIs and desktop-shell integration are implemented. The UI must not imply these capabilities are active.
+
+
+## Admin Workspace Layout (December 2026)
+
+- Reorganized the dedicated Admin Center into an expandable workspace with its own section navigation while retaining the existing MedPath global navigation.
+- The workspace navigation currently exposes only implemented areas: Overview, Master Data, Data Management, Activity Logs and System Information. Future administration areas must be added only when their backend/API and authorization behavior are implemented.
+- Replaced the oversized overview and quick-access card grids with a compact status strip and a single-row quick-action area to preserve vertical space for future features.
+- Grouped Test Master and Data Management as the primary management panels; System Information is presented as a compact configuration panel and recent administrative activity remains a full-width table.
+- Summary values use available API-backed Test Master status, reset availability and loaded activity entries. Do not fabricate package counts, storage size, user totals or audit events when no backend source exists.
+- The current activity API represents data-reset audit entries only. The UI must label these accurately and must not infer that user creation, permission changes, backups or operating-mode changes are being audited until those backend events exist.
+- Responsive behavior: the section navigation becomes a horizontally scrollable tab strip on narrow screens; summary values and management panels reflow to fit mobile widths.
+- Phase 1 remains Single-Operator with Excel-backed local persistence. Multi-staff user management, operating-mode switching, backup/restore and broader audit/security controls remain future capabilities until implemented end to end.
