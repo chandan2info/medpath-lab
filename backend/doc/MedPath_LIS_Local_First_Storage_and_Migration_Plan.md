@@ -713,3 +713,11 @@ workflow data stores are introduced.
 - Restored compact hierarchy: Test Master title 17px, description 11px, tabs 11px, import heading 13px, body copy 11px and workbook controls approximately 40-44px high. Narrow-screen overrides remain smaller and responsive.
 - Removed the reset panel's forced full-height behavior so the card no longer stretches into unused vertical space.
 - This is a presentation-only correction. Existing Test Master import/status/template APIs, reset API, permissions and confirmation behavior are unchanged.
+## Admin Overview layout refinement (December 2026)
+
+- Removed the redundant Active Tests / Catalogue Status summary card from the Overview dashboard. Test count remains in the Test Master card header.
+- Moved the Single-Operator badge into the top header beside Administrator Access.
+- Reduced Test Master card padding, icon, heading, internal tab, file selector and action-button dimensions to a compact desktop hierarchy.
+- Reworked Reset Test Data copy into a scannable scope list, a separate preservation statement, environment availability status and a clearly separated destructive action. The existing two-step confirmation remains mandatory.
+- Removed the reset panel's stretched-height behavior. The Recent Admin Activity panel now starts higher and has a larger minimum workspace/table area.
+- No backend API or permission behavior changed.
