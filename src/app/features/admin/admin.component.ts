@@ -84,7 +84,7 @@ interface AdminActivity { timestamp: string; actor: string; action: string; modu
           } @else {
             <div class="activity-empty-state" role="status">
               <i class="ti ti-history" aria-hidden="true"></i>
-              <div><strong>No recent admin activity</strong><p>Completed test-data resets will appear here.</p></div>
+              <div><strong>No recent admin activity</strong><p>Recorded administrator actions will appear here.</p></div>
             </div>
           }
           @if (activityError()) { <p class="feedback error">{{ activityError() }}</p> }
