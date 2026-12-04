@@ -894,3 +894,14 @@ Work through these tasks in order:
 ## How to resume in a new chat
 
 Start by reading this continuation checkpoint and the latest commit/CI state on `feature/local-first-multistaff-disabled`. Then continue **Milestone 1, task 1 only**: inspect the clean-install E2E fixture setup and CBC test-catalog response, fix the Settings locator and identify why CBC is missing. Do not jump ahead to Milestone 2. Preserve the existing product assertions and Excel-only single-operator architecture.
+
+
+## Milestone 1 progress update — 2026-12-04
+
+- Added the Phase 1 continuation checkpoint and ordered milestone plan in commit `5ab98f59e5a379f78c886d298e5ee9a055421447`.
+- Inspected the clean-install workflow and confirmed the E2E-only fixture generator creates `Configuration/Test_Master.xlsx`, worksheet `Tests`, with active CBC / Complete blood count / 20,000 paise. The fixture headers match the backend repository's required schema and the backend's configured worksheet name.
+- Fixed the Settings E2E locator to match the page title exactly, avoiding collision with the separate "More settings — Coming soon" heading.
+- Added a diagnostic assertion to the synthetic lifecycle E2E: capture the first authenticated `GET /api/v1/test-catalog` response and assert it contains an active CBC record before checking the rendered test button. This distinguishes a backend fixture/API problem from an Angular rendering/timing problem without weakening the product assertion.
+- E2E diagnostic/test commit: `55d551bae00a45a01d91dc02b3b681be48756e17`.
+- The clean-install E2E run for the preceding documentation commit `5ab98f59` was still running at the time of this update. Check the latest branch workflow state before continuing. Do not infer a pass from an in-progress run.
+- Next action: inspect the E2E result for commit `55d551b`. If the API assertion fails, fix the backend/catalogue/auth/data-root cause; if it passes but the UI button assertion fails, fix Angular catalogue loading/rendering. Then rerun the clean-install workflow and update this checkpoint with the confirmed result.
