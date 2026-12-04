@@ -32,6 +32,26 @@ public class PatientServiceImpl implements PatientService {
     }
 
     @Override
+    public List<Patient> findDuplicateCandidates(String givenName, String familyName, String dateOfBirth,
+                                                  String administrativeSex, String excludePatientId) {
+        String expectedName = normalize(givenName) + " " + normalize(familyName);
+        String expectedDob = normalize(dateOfBirth);
+        String expectedSex = normalize(administrativeSex);
+        if (expectedName.isBlank() || expectedDob.isBlank()) return List.of();
+        return repository.findAll().stream()
+                .filter(patient -> !patient.id().equals(excludePatientId))
+                .filter(patient -> (normalize(patient.givenName()) + " " + normalize(patient.familyName())).equals(expectedName))
+                .filter(patient -> normalize(patient.dateOfBirth()).equals(expectedDob))
+                .filter(patient -> expectedSex.isBlank() || normalize(patient.administrativeSex()).equals(expectedSex))
+                .limit(20)
+                .toList();
+    }
+
+    private String normalize(String value) {
+        return value == null ? "" : value.trim().replaceAll("\\s+", " ").toLowerCase(Locale.ROOT);
+    }
+
+    @Override
     public Optional<Patient> findById(String id) {
         return repository.findById(id);
     }
