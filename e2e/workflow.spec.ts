@@ -98,15 +98,27 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.getByRole('heading', { name: 'Visit Registered Successfully' })).toBeVisible();
   await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
   const catalogueResponse = await catalogueResponsePromise;
-  const cataloguePayload = await catalogueResponse.json().catch(() => null) as {
+  const catalogueBody = await catalogueResponse.text();
+  let cataloguePayload: {
     data?: { items?: Array<{ id?: string; name?: string; active?: boolean }> };
     message?: string;
-  } | null;
-  expect(catalogueResponse.status(), 'Backend test-catalog response should be successful; body: '
-    + JSON.stringify(cataloguePayload)).toBe(200);
+  } | null = null;
+  try {
+    cataloguePayload = JSON.parse(catalogueBody);
+  } catch {
+    // Preserve the raw response below so a non-JSON/empty HTTP 200 is diagnosable.
+  }
+  const responseDetails = JSON.stringify({
+    url: catalogueResponse.url(),
+    status: catalogueResponse.status(),
+    contentType: catalogueResponse.headers()['content-type'] ?? null,
+    body: catalogueBody.slice(0, 2000),
+  });
+  expect(catalogueResponse.status(), 'Backend test-catalog response should be successful; '
+    + responseDetails).toBe(200);
   expect(cataloguePayload?.data?.items?.some(test => test.id === 'CBC' && test.active),
     'E2E Test Master workbook should return an active CBC record; response: '
-    + JSON.stringify(cataloguePayload)).toBe(true);
+    + responseDetails).toBe(true);
 
   // Searching/selecting the patient from Home is read-only and opens Patient Overview.
   await page.goto('/#/dashboard/home');
