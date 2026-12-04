@@ -1,6 +1,7 @@
 package com.medpath.lis.settings.service;
 
 import com.medpath.lis.common.config.StorageProperties;
+import com.medpath.lis.system.service.AdminAuditService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -24,7 +25,7 @@ class DataResetServiceTest {
         Files.writeString(configuration.resolve("Test_Master.xlsx"), "catalogue");
         Files.writeString(system.resolve("settings.json"), "settings");
 
-        DataResetService service = new DataResetService(new StorageProperties(temp.toString()), true);
+        DataResetService service = new DataResetService(new StorageProperties(temp.toString()), true, new AdminAuditService(new StorageProperties(temp.toString())));
         DataResetService.ResetResult result = service.reset("DELETE ALL TEST DATA", "admin");
 
         assertTrue(result.reset());
@@ -34,12 +35,13 @@ class DataResetServiceTest {
         assertFalse(Files.exists(temp.resolve("reports")));
         assertEquals("catalogue", Files.readString(configuration.resolve("Test_Master.xlsx")));
         assertEquals("settings", Files.readString(system.resolve("settings.json")));
-        assertTrue(Files.exists(system.resolve("data-reset-audit.log")));
+        assertTrue(Files.exists(system.resolve("Admin_Activity.xlsx")));
+        assertEquals("TEST_DATA_RESET", new AdminAuditService(new StorageProperties(temp.toString())).findRecent().get(0).action());
     }
 
     @Test
     void resetIsDisabledUnlessExplicitlyEnabled() {
-        DataResetService service = new DataResetService(new StorageProperties(temp.toString()), false);
+        DataResetService service = new DataResetService(new StorageProperties(temp.toString()), false, new AdminAuditService(new StorageProperties(temp.toString())));
         assertFalse(service.isEnabled());
         assertThrows(RuntimeException.class, () -> service.reset("DELETE ALL TEST DATA", "admin"));
     }
