@@ -8,6 +8,7 @@ import { AuthTokenService } from '../../core/services/auth-token.service';
 
 interface AdminSystemInfo { application?: string; service?: string; mode?: string; status?: string; }
 interface AdminActivity { timestamp: string; actor: string; action: string; module: string; description: string; status: string; }
+interface AdminActivityPage { content: AdminActivity[]; page: number; size: number; totalElements: number; totalPages: number; }
 
 @Component({
   selector: 'app-admin',
@@ -79,7 +80,7 @@ interface AdminActivity { timestamp: string; actor: string; action: string; modu
           <div class="overview-panel-heading activity-heading"><span class="overview-panel-icon"><i class="ti ti-list"></i></span><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div>
           @if (activityLoading() || activities().length > 0) {
             <div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr></thead><tbody>
-              @for (item of activities(); track item.timestamp + item.action) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type">{{ formatActivityAction(item.action) }}</span></td><td>{{ formatActivityAction(item.module) }}</td><td>{{ item.description }}</td><td><span class="activity-status" [class.failed]="item.status === 'FAILED'">{{ item.status }}</span></td></tr> }
+              @for (item of activities().slice(0, 10); track item.timestamp + item.action) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type">{{ formatActivityAction(item.action) }}</span></td><td>{{ formatActivityAction(item.module) }}</td><td>{{ item.description }}</td><td><span class="activity-status" [class.failed]="item.status === 'FAILED'">{{ item.status }}</span></td></tr> }
               @empty { <tr><td colspan="6" class="empty-state">Loading activity…</td></tr> }
             </tbody></table></div>
           } @else {
@@ -99,7 +100,18 @@ interface AdminActivity { timestamp: string; actor: string; action: string; modu
         <section class="workspace-section"><div class="section-heading"><div><h2>Data Management</h2><p>Maintenance tools for local test data.</p></div></div><p class="section-hint">Reset Test Data is available in the Overview workspace with two-step confirmation.</p><button type="button" class="secondary-button" (click)="selectSection('overview')"><i class="ti ti-arrow-left"></i> Back to Overview</button></section>
       }
       @if (activeSection() === 'activity-logs') {
-        <section class="workspace-section activity-section"><div class="section-heading"><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div><div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr></thead><tbody>@for (item of activities(); track item.timestamp + item.action) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type">{{ formatActivityAction(item.action) }}</span></td><td>{{ formatActivityAction(item.module) }}</td><td>{{ item.description }}</td><td><span class="activity-status" [class.failed]="item.status === 'FAILED'">{{ item.status }}</span></td></tr> } @empty { <tr><td colspan="6" class="empty-state">{{ activityLoading() ? 'Loading activity…' : 'No administrative activity has been recorded yet.' }}</td></tr> }</tbody></table></div></section>
+        <section class="workspace-section activity-section">
+          <div class="section-heading"><div><h2>Activity Logs</h2><p>Search and review the complete administrator audit history.</p></div><button type="button" class="refresh-button" (click)="loadActivityPage()" [disabled]="activityPageLoading()"><i class="ti ti-refresh"></i>{{ activityPageLoading() ? 'Refreshing…' : 'Refresh' }}</button></div>
+          <div class="activity-filters">
+            <label class="activity-search"><span>Search activities</span><input type="search" placeholder="Administrator, action or details…" [value]="activitySearch()" (input)="activitySearch.set($any($event.target).value); applyActivityFilters()" /></label>
+            <label><span>Module</span><select [value]="activityModule()" (change)="activityModule.set($any($event.target).value); applyActivityFilters()"><option value="">All modules</option><option value="TEST_MASTER">Test Master</option><option value="DATA_MANAGEMENT">Data Management</option><option value="SYSTEM">System</option><option value="ADMIN">Admin</option></select></label>
+            <label><span>Status</span><select [value]="activityStatus()" (change)="activityStatus.set($any($event.target).value); applyActivityFilters()"><option value="">All statuses</option><option value="SUCCESS">Success</option><option value="FAILED">Failed</option></select></label>
+            <label><span>From</span><input type="date" [value]="activityFrom()" (change)="activityFrom.set($any($event.target).value); applyActivityFilters()" /></label>
+            <label><span>To</span><input type="date" [value]="activityTo()" (change)="activityTo.set($any($event.target).value); applyActivityFilters()" /></label>
+          </div>
+          <div class="activity-table-wrap"><table><thead><tr><th>Date &amp; Time</th><th>Administrator</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr></thead><tbody>@for (item of activityPageItems(); track item.timestamp + item.action + item.actor) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type">{{ formatActivityAction(item.action) }}</span></td><td>{{ formatActivityAction(item.module) }}</td><td>{{ item.description }}</td><td><span class="activity-status" [class.failed]="item.status === 'FAILED'">{{ item.status }}</span></td></tr> } @empty { <tr><td colspan="6" class="empty-state">{{ activityPageLoading() ? 'Loading activity…' : 'No matching administrative activity.' }}</td></tr> }</tbody></table></div>
+          <div class="activity-pagination"><span>Showing {{ activityTotalElements() === 0 ? 0 : activityPage() * activityPageSize() + 1 }}–{{ Math.min((activityPage() + 1) * activityPageSize(), activityTotalElements()) }} of {{ activityTotalElements() }} activities</span><div><label>Rows <select [value]="activityPageSize()" (change)="activityPageSize.set(+$any($event.target).value); loadActivityPage(0)"><option value="10">10</option><option value="20">20</option><option value="50">50</option></select></label><button type="button" class="secondary-button" [disabled]="activityPage() === 0 || activityPageLoading()" (click)="loadActivityPage(activityPage() - 1)">Previous</button><span>Page {{ activityTotalPages() === 0 ? 0 : activityPage() + 1 }} of {{ activityTotalPages() }}</span><button type="button" class="secondary-button" [disabled]="activityPage() + 1 >= activityTotalPages() || activityPageLoading()" (click)="loadActivityPage(activityPage() + 1)">Next</button></div></div>
+        </section>
       }
       @if (activeSection() === 'system-information') {
         <section class="workspace-section"><div class="section-heading"><div><h2>System Information</h2><p>Current application and storage configuration.</p></div></div><div class="system-list"><div><i class="ti ti-app-window"></i><span>Application</span><strong>{{ systemInfo()?.application || 'MedPath LIS' }}</strong></div><div><i class="ti ti-code"></i><span>Release</span><strong>Phase 1 · Local-first</strong></div><div><i class="ti ti-database"></i><span>Storage</span><strong>Excel · Local</strong></div><div><i class="ti ti-users"></i><span>Operating mode</span><strong>Single-Operator</strong></div><div><i class="ti ti-shield-check"></i><span>Access</span><strong>Administrator</strong></div></div>@if(systemError()){<p class="feedback error">{{systemError()}}</p>}</section>
@@ -330,6 +342,18 @@ interface AdminActivity { timestamp: string; actor: string; action: string; modu
       .test-master-panel,.reset-panel{height:auto}
     }
 
+    .activity-filters{display:grid;grid-template-columns:minmax(220px,2fr) repeat(4,minmax(110px,1fr));gap:9px;margin:0 0 12px}
+    .activity-filters label{display:grid;gap:5px;min-width:0;color:var(--text-secondary);font-size:9px;font-weight:650}
+    .activity-filters input,.activity-filters select,.activity-pagination select{width:100%;min-width:0;box-sizing:border-box;padding:8px 9px;border:1px solid var(--border-strong);border-radius:7px;background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:10px}
+    .activity-table-wrap{max-height: min(58vh, 560px);overflow:auto;border:1px solid var(--border);border-radius:8px}
+    .activity-section .activity-table-wrap table{width:100%;min-width:900px;border-collapse:separate;border-spacing:0}
+    .activity-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:11px;color:var(--text-secondary);font-size:9px}
+    .activity-pagination>div{display:flex;align-items:center;gap:8px}
+    .activity-pagination label{display:flex;align-items:center;gap:5px}
+    .activity-pagination select{width:auto;padding:6px}
+    .activity-pagination .secondary-button{min-height:29px;padding:5px 9px}
+    @media(max-width:900px){.activity-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.activity-search{grid-column:1/-1}}
+    @media(max-width:560px){.activity-pagination{align-items:flex-start;flex-direction:column}.activity-pagination>div{width:100%;flex-wrap:wrap}}
     .activity-status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:var(--primary-xlight);color:var(--color-success);font-size:9px;font-weight:750;white-space:nowrap}
     .activity-status.failed{background:var(--bg-surface-alt);color:var(--color-danger)}
     .activity-overview .activity-table-wrap,.activity-section .activity-table-wrap{overflow:auto}
@@ -352,6 +376,18 @@ export class AdminComponent implements OnInit, OnDestroy {
   readonly showResetDialog = signal(false);
   readonly confirmation = signal('');
   readonly activities = signal<AdminActivity[]>([]);
+  readonly activityPageItems = signal<AdminActivity[]>([]);
+  readonly activityPage = signal(0);
+  readonly activityPageSize = signal(20);
+  readonly activityTotalElements = signal(0);
+  readonly activityTotalPages = signal(0);
+  readonly activityPageLoading = signal(false);
+  readonly activitySearch = signal('');
+  readonly activityModule = signal('');
+  readonly activityStatus = signal('');
+  readonly activityFrom = signal('');
+  readonly activityTo = signal('');
+  readonly Math = Math;
   readonly testCatalogLoading = signal(false);
   readonly testCatalogUploading = signal(false);
   readonly testCatalogConfigured = signal(false);
@@ -532,6 +568,7 @@ export class AdminComponent implements OnInit, OnDestroy {
   selectSection(section: 'overview' | 'master-data' | 'data-management' | 'activity-logs' | 'system-information'): void {
     this.activeSection.set(section);
     if (section === 'overview') this.masterTab.set('import');
+    if (section === 'activity-logs') void this.loadActivityPage(0);
   }
   openResetConfirmation(): void {
     if (!this.resetEnabled() || this.resetLoading() || this.resetRunning()) return;
@@ -562,6 +599,37 @@ export class AdminComponent implements OnInit, OnDestroy {
       this.resetError.set(error?.status === 403 ? 'Administrator permission is required.' : 'Reset availability could not be loaded.');
       if (error?.status === 401) await this.session.logout();
     } finally { this.resetLoading.set(false); }
+  }
+
+  applyActivityFilters(): void {
+    void this.loadActivityPage(0);
+  }
+
+  async loadActivityPage(page = this.activityPage()): Promise<void> {
+    this.activityPageLoading.set(true);
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(this.activityPageSize())
+    });
+    if (this.activitySearch().trim()) params.set('search', this.activitySearch().trim());
+    if (this.activityModule()) params.set('module', this.activityModule());
+    if (this.activityStatus()) params.set('status', this.activityStatus());
+    if (this.activityFrom()) params.set('from', this.activityFrom());
+    if (this.activityTo()) params.set('to', this.activityTo());
+    try {
+      const response = await firstValueFrom(this.http.get<any>(environment.apiUrl + '/system/admin/activity/page?' + params.toString()));
+      const result = this.unwrap<AdminActivityPage>(response);
+      this.activityPageItems.set(result.content ?? []);
+      this.activityPage.set(result.page ?? page);
+      this.activityPageSize.set(result.size ?? this.activityPageSize());
+      this.activityTotalElements.set(result.totalElements ?? 0);
+      this.activityTotalPages.set(result.totalPages ?? 0);
+    } catch (error: any) {
+      this.activityError.set(error?.status === 403 ? 'You do not have permission to view administrative activity.' : 'Activity log could not be loaded.');
+      if (error?.status === 401) await this.session.logout();
+    } finally {
+      this.activityPageLoading.set(false);
+    }
   }
 
   async loadActivities(): Promise<void> {
