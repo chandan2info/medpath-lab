@@ -739,3 +739,9 @@ workflow data stores are introduced.
 - The activity table remains visible while loading and when audit entries exist. Populated activity is scrollable within a bounded table area so a long audit list does not dominate the Overview page.
 - The empty-state message accurately describes the currently supported audit scope: completed test-data resets. No placeholder activity or fabricated audit events are displayed.
 - No API changes were needed. The existing `GET /api/v1/system/admin/activity` endpoint remains the source of activity data.
+
+## Admin Overview card width balance (December 2026)
+
+- Updated the desktop Overview grid to use two equal-width columns for Test Master and Reset Test Data, with consistent spacing and border-box sizing.
+- Kept the existing single-column stacked layout at tablet/mobile breakpoints.
+- No workflow, API, permission or data behavior changed.
