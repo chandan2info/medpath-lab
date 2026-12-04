@@ -29,6 +29,18 @@ public class PatientController {
                 patients.search(query, limit).stream().map(this::toDto).toList(), ""));
     }
 
+    @GetMapping("/duplicate-candidates")
+    @PreAuthorize("hasAuthority('PATIENT_READ')")
+    public ApiEnvelope<java.util.List<PatientDto>> duplicateCandidates(
+            @RequestParam String givenName,
+            @RequestParam String familyName,
+            @RequestParam(required = false, defaultValue = "") String dateOfBirth,
+            @RequestParam(required = false, defaultValue = "") String administrativeSex,
+            @RequestParam(required = false, defaultValue = "") String excludePatientId) {
+        return ApiEnvelope.of(patients.findDuplicateCandidates(givenName, familyName, dateOfBirth,
+                administrativeSex, excludePatientId).stream().map(this::toDto).toList());
+    }
+
     @GetMapping("/{id}")
     @PreAuthorize("hasAuthority('PATIENT_READ')")
     public ApiEnvelope<PatientDto> get(@PathVariable String id) {
