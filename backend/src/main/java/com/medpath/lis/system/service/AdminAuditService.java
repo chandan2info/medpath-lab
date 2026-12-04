@@ -119,7 +119,7 @@ public class AdminAuditService {
             }
         }
 
-        entries.addAll(readLegacyResetEntries(entries.size()));
+        entries.addAll(readLegacyResetEntries(AdminAuditConstants.MAX_RECENT_ENTRIES - entries.size()));
         return entries.stream()
                 .sorted(Comparator.comparing(AdminActivityEntry::timestamp).reversed())
                 .limit(AdminAuditConstants.MAX_RECENT_ENTRIES)
