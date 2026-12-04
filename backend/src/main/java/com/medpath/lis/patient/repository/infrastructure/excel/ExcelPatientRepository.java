@@ -65,9 +65,9 @@ public class ExcelPatientRepository implements PatientRepository {
             return toDomain(prior);
         }
         List<Patient> patients = rows.stream().map(this::toDomain).toList();
+        // A mobile number is a shared contact attribute, not a patient identifier.
+        // Multiple family members may legitimately use the same phone number.
         String mobile = clean(request.mobile());
-        if (!mobile.isBlank() && patients.stream().anyMatch(p -> mobile.equals(p.mobile())))
-            throw new DuplicatePatientException("A patient with this mobile number already exists.");
         String code = BusinessIdGenerator.next(PatientConstants.PATIENT_CODE_PREFIX,
                 patients.stream().map(Patient::patientCode).toList());
         Patient dto = new Patient(UUID.randomUUID().toString(), code, clean(request.givenName()),
@@ -91,9 +91,8 @@ public class ExcelPatientRepository implements PatientRepository {
             if (row.get(0).equals(id) || row.get(1).equalsIgnoreCase(id)) {
                 long version = Long.parseLong(row.get(10));
                 if (version != expectedVersion) throw new StalePatientVersionException();
+                // Do not enforce mobile uniqueness: family members can share a contact number.
                 String mobile = clean(request.mobile());
-                if (!mobile.isBlank() && rows.stream().anyMatch(other -> other != row && mobile.equals(clean(other.get(6)))))
-                    throw new DuplicatePatientException("A patient with this mobile number already exists.");
                 row.set(2, clean(request.givenName())); row.set(3, clean(request.familyName()));
                 row.set(4, clean(request.dateOfBirth())); row.set(5, clean(request.administrativeSex()));
                 row.set(6, mobile); row.set(7, clean(request.email())); row.set(8, clean(request.bloodGroup()));
