@@ -240,18 +240,21 @@
         }
 
         @if (showNewPatientForm()) {
-        @if (duplicateMatch() && !duplicateDismissed()) {
-          <div class="dup-banner" role="alert">
-            <i class="ti ti-alert-triangle dup-banner__icon" aria-hidden="true"></i>
+        @if (duplicateMatches().length > 0 && !duplicateDismissed()) {
+          <div class="dup-banner" role="status" aria-live="polite">
+            <i class="ti ti-users dup-banner__icon" aria-hidden="true"></i>
             <div class="dup-banner__body">
-              <div class="dup-banner__title">Possible existing patient</div>
-              <div class="dup-banner__meta">{{ duplicateMatch()?.name }} · {{ duplicateMatch()?.id }} · +91 {{ duplicateMatch()?.mobile }}</div>
-            </div>
-            <div class="dup-banner__actions">
-              <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
-                (click)="selectExistingPatient(duplicateMatch()!)">Use existing record</button>
-              <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
-                (click)="dismissDuplicateWarning()">Continue as new</button>
+              <div class="dup-banner__title">This mobile number is already used by {{ duplicateMatches().length }} patient record{{ duplicateMatches().length === 1 ? '' : 's' }}</div>
+              <div class="dup-banner__meta">A family may share one number. Review these records and select the same person if already registered.</div>
+              @for (match of duplicateMatches(); track match.id) {
+                <div class="dup-banner__meta">{{ match.name }} · {{ match.patientCode || match.id }} · {{ match.dob ? (match.dob | date:'dd MMM yyyy') : 'DOB not recorded' }} · {{ match.gender }}</div>
+                <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
+                  (click)="selectExistingPatient(match)">Use {{ match.name }}</button>
+              }
+              <div class="dup-banner__actions">
+                <button type="button" class="lis-btn lis-btn--primary lis-btn--sm"
+                  (click)="dismissDuplicateWarning()">I reviewed these records — register a different person</button>
+              </div>
             </div>
           </div>
         }
