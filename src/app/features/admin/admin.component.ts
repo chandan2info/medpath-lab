@@ -549,6 +549,16 @@ export class AdminComponent implements OnInit, OnDestroy {
                   activity,
                   ...current.filter(item => item.timestamp !== activity.timestamp || item.action !== activity.action || item.actor !== activity.actor)
                 ].slice(0, 100));
+                if (this.activeSection() === 'activity-logs'
+                    && !this.activitySearch() && !this.activityModule() && !this.activityStatus()
+                    && !this.activityFrom() && !this.activityTo() && this.activityPage() === 0) {
+                  this.activityPageItems.update(current => [
+                    activity,
+                    ...current.filter(item => item.timestamp !== activity.timestamp || item.action !== activity.action || item.actor !== activity.actor)
+                  ].slice(0, this.activityPageSize()));
+                  this.activityTotalElements.update(total => total + 1);
+                  this.activityTotalPages.set(Math.ceil(this.activityTotalElements() / this.activityPageSize()));
+                }
               } catch { /* Ignore malformed frames and keep the stream alive. */ }
             }
             boundary = buffer.indexOf('\n\n');
