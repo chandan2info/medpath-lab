@@ -707,3 +707,9 @@ workflow data stores are introduced.
 - Reset Test Data opens the existing two-step confirmation dialog. The final step requires the exact confirmation phrase before calling the backend endpoint.
 - The overview shows only API-backed test catalogue status, reset availability and audit events. It does not fabricate sample users, event types or record totals.
 - Responsive layout stacks the Test Master and reset panels on narrower screens while keeping Recent Admin Activity full width.
+## Admin Overview Test Master sizing correction (December 2026)
+
+- Corrected the Test Master desktop sizing after review of the rendered page. The previous desktop-only overrides used oversized typography, tab controls and workbook controls, causing excessive wrapping and vertical growth in the two-column Overview layout.
+- Restored compact hierarchy: Test Master title 17px, description 11px, tabs 11px, import heading 13px, body copy 11px and workbook controls approximately 40-44px high. Narrow-screen overrides remain smaller and responsive.
+- Removed the reset panel's forced full-height behavior so the card no longer stretches into unused vertical space.
+- This is a presentation-only correction. Existing Test Master import/status/template APIs, reset API, permissions and confirmation behavior are unchanged.
