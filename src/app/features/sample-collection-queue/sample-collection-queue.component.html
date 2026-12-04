@@ -24,7 +24,7 @@
     <tbody>
       @for (row of filteredRows(); track row.visitId) {
         <tr>
-          <td class="mono" [title]="row.visitId">VIS-{{ row.visitId.slice(0, 8).toUpperCase() }}</td>
+          <td class="mono" [title]="row.visitId">{{ row.visitCode }}</td>
           <td><strong>{{ row.patientName }}</strong><small [title]="row.patientId">{{ row.patient.patientCode }}</small></td>
           <td>{{ row.age || '—' }} / {{ row.gender || '—' }}</td>
           <td><div class="test-tags">@for (test of row.tests; track test) { <span>{{ test }}</span> }</div></td>
