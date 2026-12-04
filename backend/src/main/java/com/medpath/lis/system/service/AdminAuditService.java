@@ -22,6 +22,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
+/** Persists the Phase 1 administrator audit trail in a local Excel workbook. */
 @Service
 public class AdminAuditService {
     private static final String[] HEADERS = {
