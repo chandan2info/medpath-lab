@@ -6,6 +6,7 @@ import com.medpath.lis.system.service.AdminAuditService;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -45,6 +46,18 @@ public class AdminActivityController {
 
     @GetMapping("/activity")
     public ApiEnvelope<List<AdminAuditService.AdminActivityEntry>> activities() {
-        return ApiEnvelope.of(auditService.findRecent());
+        return ApiEnvelope.of(auditService.findRecent().stream().limit(10).toList());
+    }
+
+    @GetMapping("/activity/page")
+    public ApiEnvelope<AdminAuditService.AdminActivityPage> activityPage(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) String module,
+            @RequestParam(required = false) String status,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to) {
+        return ApiEnvelope.of(auditService.findPage(page, size, search, module, status, from, to));
     }
 }
