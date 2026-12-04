@@ -18,63 +18,6 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </div>
 
     <div class="settings-layout">
-    @if (isAdministrator()) {
-      <section class="settings-card administrator-card" aria-labelledby="administrator-heading">
-        <div class="settings-card-head">
-          <i class="ti ti-shield-check settings-card-icon" aria-hidden="true"></i>
-          <div>
-            <h2 id="administrator-heading" class="settings-card-title">Administrator controls</h2>
-            <p class="settings-card-sub">Administrator access is active for {{ session.profile()?.displayName || session.profile()?.username }}.</p>
-          </div>
-        </div>
-        <div class="mode-row">
-          <div class="mode-row-text">
-            <span class="theme-label">Current operating mode</span>
-            <span class="theme-desc">{{ multiStaffEnabled ? (operatingMode() ? 'Multi-Staff Mode' : 'Single-Operator Mode') : 'Single-Operator Mode · Phase 1' }}</span>
-          </div>
-          <span class="admin-access-state"><i class="ti ti-check-circle-filled" aria-hidden="true"></i> Administrator</span>
-        </div>
-        <div class="admin-permission-list" aria-label="Administrator permissions">
-          @if (session.hasPermission('SETTINGS_MANAGE')) { <span><i class="ti ti-check"></i> Settings management</span> }
-          @if (session.hasPermission('STAFF_MANAGE')) { <span><i class="ti ti-check"></i> Staff management permission</span> }
-          @if (session.hasPermission('TEST_CATALOG_MANAGE')) { <span><i class="ti ti-check"></i> Test catalogue management permission</span> }
-          @if (session.hasPermission('AUDIT_READ')) { <span><i class="ti ti-check"></i> Audit access</span> }
-        </div>
-        @if (!multiStaffEnabled) {
-          <p class="admin-phase-note">Staff management and operating-mode switching are intentionally disabled in Phase 1. MedPath remains in Single-Operator Mode; administrator permissions are still enforced by the backend.</p>
-        }
-      </section>
-      <section class="settings-card" aria-labelledby="data-reset-heading">
-        <div class="settings-card-head">
-          <i class="ti ti-database-x settings-card-icon" aria-hidden="true"></i>
-          <div>
-            <h2 id="data-reset-heading" class="settings-card-title">Test data reset</h2>
-            <p class="settings-card-sub">Permanently clears workflow test records and generated report PDFs. Test Master, application settings and administrator accounts are preserved.</p>
-          </div>
-        </div>
-        <div class="mode-row">
-          <div class="mode-row-text">
-            <span class="theme-label">Reset availability</span>
-            <span class="theme-desc">{{ dataResetLoading() ? 'Checking backend…' : dataResetEnabled() ? 'Enabled for this development/test installation' : 'Disabled by backend safety configuration' }}</span>
-          </div>
-          <span class="admin-access-state"><i class="ti ti-shield-check" aria-hidden="true"></i> Admin only</span>
-        </div>
-        @if (dataResetEnabled()) {
-          <p class="theme-desc">This removes patients, visits, orders, invoices, payments, samples, results, critical notifications, report metadata and archived report PDFs. Export or back up anything you want to keep first.</p>
-          <label class="theme-label" for="data-reset-confirmation">Type DELETE ALL TEST DATA to confirm</label>
-          <input id="data-reset-confirmation" type="text" autocomplete="off" [value]="dataResetConfirmation()" (input)="dataResetConfirmation.set(($any($event.target)).value)" [disabled]="dataResetRunning()" />
-          <div class="mode-switch-control">
-            <button type="button" class="mode-confirm-submit" [disabled]="dataResetRunning() || dataResetConfirmation() !== 'DELETE ALL TEST DATA'" (click)="resetTestData()">
-              {{ dataResetRunning() ? 'Resetting…' : 'Permanently delete all test data' }}
-            </button>
-          </div>
-        } @else {
-          <p class="admin-phase-note">To enable locally, start the backend with MEDPATH_ALLOW_DATA_RESET=true. The default is disabled.</p>
-        }
-        @if (dataResetMessage()) { <p class="mode-feedback" role="status">{{ dataResetMessage() }}</p> }
-        @if (dataResetError()) { <p class="mode-feedback mode-feedback-error" role="alert">{{ dataResetError() }}</p> }
-      </section>
-    }
     @if (canManageTestCatalog()) {
       <section class="settings-card test-catalog-card" aria-labelledby="test-catalog-heading">
         <div class="settings-card-head">
@@ -705,7 +648,6 @@ export class SettingsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.loadTestCatalogStatus();
-    if (this.canManageOperatingMode()) await this.loadDataResetStatus();
     if (!this.multiStaffEnabled || !this.canManageOperatingMode()) return;
     this.modeLoading.set(true);
     try {
