@@ -62,14 +62,15 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
 
 test('synthetic patient lifecycle flows from registration through history and reports', async ({ page }, testInfo) => {
   test.setTimeout(180_000);
-  await signIn(page);
-  await page.reload();
-  await expect(page).toHaveURL(/dashboard\/home/);
-  // PatientFlowFacade loads the catalogue when Registration is first entered.
-  // Start observing before navigation so the test cannot miss the initial request.
+  // PatientFlowFacade is provided in the root injector and loads the catalogue
+  // on first construction, which can happen during sign-in/bootstrap. Observe
+  // from the start of the test so the assertion cannot miss that request.
   const catalogueResponsePromise = page.waitForResponse(response =>
     response.url().includes('/api/v1/test-catalog') && response.request().method() === 'GET'
   );
+  await signIn(page);
+  await page.reload();
+  await expect(page).toHaveURL(/dashboard\/home/);
   await page.goto('/#/dashboard/registration');
 
   const marker = `E2E${Date.now()}`;
