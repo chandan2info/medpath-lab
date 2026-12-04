@@ -7,6 +7,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
+
+import java.io.IOException;
 
 import java.util.List;
 
@@ -18,6 +21,26 @@ public class AdminActivityController {
 
     public AdminActivityController(AdminAuditService auditService) {
         this.auditService = auditService;
+    }
+
+
+    @GetMapping(path = "/activity/stream", produces = "text/event-stream")
+    public SseEmitter activityStream() {
+        SseEmitter emitter = new SseEmitter(0L);
+        AutoCloseable subscription = auditService.subscribe(entry -> {
+            try {
+                emitter.send(SseEmitter.event().name("activity").id(entry.timestamp()).data(entry));
+            } catch (IOException | IllegalStateException error) {
+                emitter.complete();
+            }
+        });
+        Runnable cleanup = () -> {
+            try { subscription.close(); } catch (Exception ignored) { }
+        };
+        emitter.onCompletion(cleanup);
+        emitter.onTimeout(() -> { cleanup.run(); emitter.complete(); });
+        emitter.onError(error -> cleanup.run());
+        return emitter;
     }
 
     @GetMapping("/activity")
