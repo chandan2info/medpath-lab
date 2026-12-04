@@ -721,3 +721,13 @@ workflow data stores are introduced.
 - Reworked Reset Test Data copy into a scannable scope list, a separate preservation statement, environment availability status and a clearly separated destructive action. The existing two-step confirmation remains mandatory.
 - Removed the reset panel's stretched-height behavior. The Recent Admin Activity panel now starts higher and has a larger minimum workspace/table area.
 - No backend API or permission behavior changed.
+
+## Admin Overview whitespace and CI alignment (December 2026)
+
+- Corrected the desktop Overview grid so the Reset Test Data panel sizes to its content instead of inheriting the Test Master column height. The two cards remain in a balanced two-column layout; Recent Admin Activity is the full-width section below them and now receives a taller, responsive workspace.
+- Kept the narrow-screen layout stacked and stretch-aligned so the reset card and activity panel remain readable on tablet/mobile widths.
+- No new API was needed for this layout correction. The UI already consumes `GET /api/v1/system/admin/activity`, `GET /api/v1/system/settings/data-reset`, and the existing Test Master status/import/template endpoints. The current admin activity endpoint is intentionally limited to data-reset audit entries; do not represent it as a complete audit trail until additional backend event types are implemented.
+- Corrected repository test expectations to the monthly business identifier format emitted by `BusinessIdGenerator`: `PREFIX-yyyyMM-00001` (for example, PAT/VIS/ORD/INV/SMP prefixes). The previous tests incorrectly asserted the legacy prefix-plus-five-digit format.
+- Updated clean-install E2E expectations to match the current Phase 1 Settings behavior (multi-staff controls are absent) and the current new-patient flow: Step 2 is titled Clinical Information and the final action registers the patient and creates the visit after clinical details are validated.
+- CI validation is running for the frontend build and clean-install browser workflow. Backend unit tests must also be rerun through the pull-request/backend workflow before considering this correction fully verified.
+- Phase 1 remains single-operator and Excel-backed. No operating-mode, staff-management or unrelated workflow APIs were added.
