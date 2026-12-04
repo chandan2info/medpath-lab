@@ -1,6 +1,8 @@
 package com.medpath.lis.catalog.controller;
 
 import com.medpath.lis.catalog.domain.model.TestDefinition;
+import com.medpath.lis.auth.domain.model.MedPathUser;
+import com.medpath.lis.system.service.AdminAuditService;
 import com.medpath.lis.catalog.model.dto.TestCatalogDto;
 import com.medpath.lis.catalog.model.dto.TestCatalogImportResponse;
 import com.medpath.lis.catalog.repository.infrastructure.excel.ExcelTestCatalogRepository;
@@ -14,6 +16,7 @@ import com.medpath.lis.catalog.service.TestCatalogService;
 import com.medpath.lis.common.response.ApiEnvelope;
 import com.medpath.lis.common.response.PageResponse;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,18 +25,20 @@ public class TestCatalogController {
     private final TestCatalogService catalog;
     private final ExcelTestCatalogRepository excelRepository;
     private final ExcelTestPackageRepository packageRepository;
+    private final AdminAuditService auditService;
 
     public TestCatalogController(TestCatalogService catalog, ExcelTestCatalogRepository excelRepository,
-                                 ExcelTestPackageRepository packageRepository) {
+                                 ExcelTestPackageRepository packageRepository, AdminAuditService auditService) {
         this.catalog = catalog;
         this.excelRepository = excelRepository;
         this.packageRepository = packageRepository;
+        this.auditService = auditService;
     }
 
 
     @GetMapping("/master/template")
     @PreAuthorize("hasAuthority('TEST_CATALOG_MANAGE')")
-    public org.springframework.http.ResponseEntity<byte[]> downloadTemplate() {
+    public org.springframework.http.ResponseEntity<byte[]> downloadTemplate(Authentication authentication) {
         try (org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
              java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
             var tests = workbook.createSheet("Tests");
@@ -49,12 +54,17 @@ public class TestCatalogController {
             var packageTestHeader = packageTests.createRow(0);
             for (int i = 0; i < packageTestHeaders.length; i++) packageTestHeader.createCell(i).setCellValue(packageTestHeaders[i]);
             workbook.write(output);
+            auditService.record(actorName(authentication), "TEST_MASTER_TEMPLATE_DOWNLOAD", "TEST_MASTER",
+                    "Downloaded Test Master workbook template.", "SUCCESS");
             return org.springframework.http.ResponseEntity.ok()
                     .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\\\"Test_Master_Template.xlsx\\\"")
                     .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
                     .body(output.toByteArray());
-        } catch (java.io.IOException error) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "Unable to generate Test Master template.", error);
+        } catch (java.io.IOException | RuntimeException error) {
+            auditService.record(actorName(authentication), "TEST_MASTER_TEMPLATE_DOWNLOAD", "TEST_MASTER",
+                    "Test Master workbook template download failed: " + safeMessage(error), "FAILED");
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "Unable to generate Test Master template.", error);
         }
     }
 
@@ -68,25 +78,48 @@ public class TestCatalogController {
 
     @PostMapping(value = "/master/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize("hasAuthority('TEST_CATALOG_MANAGE')")
-    public ApiEnvelope<TestCatalogImportResponse> importMaster(@RequestParam("file") MultipartFile file) {
-        if (file == null || file.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a non-empty .xlsx workbook.");
-        }
-        if (file.getOriginalFilename() == null || !file.getOriginalFilename().toLowerCase().endsWith(".xlsx")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only .xlsx workbooks are supported.");
-        }
+    public ApiEnvelope<TestCatalogImportResponse> importMaster(
+            @RequestParam("file") MultipartFile file, Authentication authentication) {
         try {
+            if (file == null || file.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a non-empty .xlsx workbook.");
+            }
+            if (file.getOriginalFilename() == null || !file.getOriginalFilename().toLowerCase().endsWith(".xlsx")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Only .xlsx workbooks are supported.");
+            }
             byte[] workbookBytes = file.getBytes();
             // Validate every sheet before the test repository atomically replaces the shared workbook.
-            int packagesImported = packageRepository.validateUpload(new java.io.ByteArrayInputStream(workbookBytes));
+            packageRepository.validateUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int imported = excelRepository.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int active = catalog.findActive().size();
+            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
+                    "Imported " + imported + " tests; " + active + " active tests are now configured.", "SUCCESS");
             return ApiEnvelope.of(new TestCatalogImportResponse(imported, active, true));
         } catch (IllegalArgumentException error) {
+            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
+                    "Test Master import failed: " + safeMessage(error), "FAILED");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, error.getMessage(), error);
         } catch (IOException error) {
+            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
+                    "Test Master import failed: " + safeMessage(error), "FAILED");
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to read the uploaded workbook.", error);
+        } catch (ResponseStatusException error) {
+            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
+                    "Test Master import failed: " + safeMessage(error), "FAILED");
+            throw error;
         }
+    }
+
+    private String actorName(Authentication authentication) {
+        if (authentication != null && authentication.getPrincipal() instanceof MedPathUser user) {
+            return user.username();
+        }
+        return authentication == null ? "administrator" : authentication.getName();
+    }
+
+    private String safeMessage(Exception error) {
+        return error.getMessage() == null || error.getMessage().isBlank()
+                ? error.getClass().getSimpleName() : error.getMessage().replaceAll("[\\r\\n\\t]", " ");
     }
 
     @GetMapping
