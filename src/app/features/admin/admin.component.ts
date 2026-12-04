@@ -153,6 +153,64 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     @media(max-width:760px){.overview-destinations{grid-template-columns:1fr}.destination-card{min-height:84px}.admin-heading h1{font-size:19px}.admin-tabs{justify-content:flex-start}.admin-tab{flex:0 0 auto;padding:9px 11px;font-size:9px}.workspace-section{padding:11px}.maintenance-layout{align-items:flex-start;flex-direction:column;gap:12px}.maintenance-action{align-items:flex-start}.reset-impact-list{grid-template-columns:1fr}.confirm-dialog{padding:17px}.dialog-actions{flex-wrap:wrap}.dialog-actions button{flex:1}}
     @media(prefers-reduced-motion:reduce){.admin-tab{transition:none}}
 
+    /* Test Master sizing aligned to the approved reference screenshot */
+    .test-master-panel{padding:28px;border:2px solid var(--border-strong);border-radius:22px}
+    .test-master-panel>.overview-panel-heading{gap:20px;margin-bottom:24px}
+    .test-master-panel>.overview-panel-heading .overview-panel-icon{width:84px;height:84px;border-radius:20px;font-size:36px}
+    .test-master-panel>.overview-panel-heading h2{font-size:30px;line-height:1.2;letter-spacing:-.02em}
+    .test-master-panel>.overview-panel-heading p{font-size:20px;line-height:1.4}
+    .test-master-panel>.overview-panel-heading .test-count{padding:18px 24px;font-size:18px;border:0;border-radius:40px}
+    .test-master-panel .master-workspace{border:2px solid var(--border);border-radius:18px}
+    .test-master-panel .master-tabs{gap:8px;padding:10px;background:var(--bg-surface-alt)}
+    .test-master-panel .master-tabs button{gap:12px;padding:18px 24px;border-radius:14px;font-size:20px;font-weight:700}
+    .test-master-panel .master-tabs button i{font-size:24px}
+    .test-master-panel .import-panel{padding:26px}
+    .test-master-panel .import-copy{align-items:flex-start;gap:20px;margin-bottom:24px}
+    .test-master-panel .excel-icon{width:86px;height:86px;border-radius:20px;font-size:40px}
+    .test-master-panel .import-copy h3{margin:2px 0 10px;font-size:24px;line-height:1.3;font-weight:800;letter-spacing:.025em;text-transform:uppercase}
+    .test-master-panel .import-copy p{max-width:none;font-size:20px;line-height:1.5}
+    .test-master-panel .file-picker{min-height:76px;gap:16px;padding:16px 22px;border-width:2px;border-radius:16px;font-size:20px}
+    .test-master-panel .file-picker i{font-size:20px}
+    .test-master-panel .import-actions{gap:16px;margin-top:20px}
+    .test-master-panel .import-actions .primary-button,.test-master-panel .import-actions .secondary-button{min-height:68px;padding:14px 26px;border-radius:14px;font-size:20px;font-weight:750}
+    .test-master-panel .import-actions button i{font-size:22px}
+    .test-master-panel .feature-placeholder{min-height:230px;font-size:16px}
+    @media(max-width:900px){
+      .test-master-panel{padding:18px;border-radius:16px}
+      .test-master-panel>.overview-panel-heading{gap:12px;margin-bottom:16px}
+      .test-master-panel>.overview-panel-heading .overview-panel-icon{width:56px;height:56px;border-radius:14px;font-size:25px}
+      .test-master-panel>.overview-panel-heading h2{font-size:21px}
+      .test-master-panel>.overview-panel-heading p{font-size:13px}
+      .test-master-panel>.overview-panel-heading .test-count{padding:10px 14px;font-size:12px}
+      .test-master-panel .master-tabs{gap:3px;padding:5px}
+      .test-master-panel .master-tabs button{gap:7px;padding:11px 12px;border-radius:8px;font-size:12px}
+      .test-master-panel .master-tabs button i{font-size:16px}
+      .test-master-panel .import-panel{padding:16px}
+      .test-master-panel .import-copy{gap:12px;margin-bottom:15px}
+      .test-master-panel .excel-icon{width:52px;height:52px;border-radius:12px;font-size:25px}
+      .test-master-panel .import-copy h3{font-size:15px;margin-bottom:5px}
+      .test-master-panel .import-copy p{font-size:12px}
+      .test-master-panel .file-picker{min-height:48px;padding:10px 13px;font-size:12px;border-radius:9px}
+      .test-master-panel .import-actions{gap:9px;margin-top:12px}
+      .test-master-panel .import-actions .primary-button,.test-master-panel .import-actions .secondary-button{min-height:42px;padding:9px 14px;font-size:12px;border-radius:8px}
+      .test-master-panel .import-actions button i{font-size:15px}
+    }
+    @media(max-width:560px){
+      .test-master-panel{padding:12px}
+      .test-master-panel>.overview-panel-heading .overview-panel-icon{width:44px;height:44px;font-size:20px}
+      .test-master-panel>.overview-panel-heading h2{font-size:17px}
+      .test-master-panel>.overview-panel-heading p{font-size:11px}
+      .test-master-panel .master-tabs{overflow-x:auto}
+      .test-master-panel .master-tabs button{flex:0 0 auto;padding:9px;font-size:10px}
+      .test-master-panel .import-copy{gap:9px}
+      .test-master-panel .excel-icon{width:40px;height:40px;font-size:20px}
+      .test-master-panel .import-copy h3{font-size:12px}
+      .test-master-panel .import-copy p{font-size:10px}
+      .test-master-panel .file-picker{min-height:42px;font-size:10px}
+      .test-master-panel .import-actions{display:grid;grid-template-columns:1fr}
+      .test-master-panel .import-actions .primary-button,.test-master-panel .import-actions .secondary-button{width:100%;min-height:40px;font-size:11px}
+    }
+
     .admin-access{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border:1px solid var(--color-success);border-radius:22px;background:var(--bg-surface);color:var(--text-primary);font-size:10px;font-weight:750;white-space:nowrap}.admin-access i{color:var(--color-success);font-size:16px}
     .overview-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 2px 12px}.overview-heading h2{margin:0 0 3px;font-size:17px;font-weight:750}.overview-heading p{margin:0;font-size:10px;color:var(--text-secondary)}.mode-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid var(--primary);border-radius:20px;background:var(--primary-xlight);color:var(--primary-dark);font-size:10px;font-weight:750}
     .overview-layout{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(300px,.9fr);gap:14px;align-items:stretch;margin-bottom:14px}.overview-left,.overview-right{display:flex;flex-direction:column;gap:12px;min-width:0}
