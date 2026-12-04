@@ -688,3 +688,14 @@ workflow data stores are introduced.
 - The current activity API represents data-reset audit entries only. The UI must label these accurately and must not infer that user creation, permission changes, backups or operating-mode changes are being audited until those backend events exist.
 - Responsive behavior: the section navigation becomes a horizontally scrollable tab strip on narrow screens; summary values and management panels reflow to fit mobile widths.
 - Phase 1 remains Single-Operator with Excel-backed local persistence. Multi-staff user management, operating-mode switching, backup/restore and broader audit/security controls remain future capabilities until implemented end to end.
+
+## Admin Center approved layout and reset confirmation (December 2026)
+
+- Replaced the left-side Admin navigation rail with a horizontal Admin Center tab bar: Overview, Master Data, Data Management and Activity Logs. The global MedPath navigation remains unchanged.
+- Removed the redundant Administrator Access badge, Data Reset and Recent Audit Entries summary cards, and the separate System Information card.
+- Overview now prioritizes Test Master status and the actual administrative workspaces without invented totals or unsupported system metrics.
+- Test Master is organized into Import / Update, Catalogue, Packages and Package Tests tabs. Import / Update remains connected to the existing workbook status, import and template-download APIs. Catalogue, Packages and Package Tests are presented as unavailable until their read/update APIs are implemented; no sample data is fabricated.
+- Data Management is a compact maintenance section. Reset Test Data is gated by the backend MEDPATH_ALLOW_DATA_RESET setting and administrator authorization.
+- Reset confirmation is a two-step flow: first show the affected record categories and require the user to proceed; second require the exact phrase DELETE ALL TEST DATA before invoking the existing backend endpoint. Cancel/close resets the dialog state.
+- Recent Admin Activity remains connected to the existing reset audit endpoint. It currently reports test-data-reset audit entries only; other activity types must not be implied until backend audit events are implemented.
+- Phase 1 remains Single-Operator and Excel-backed. Multi-staff access management, operating-mode switching and broader audit event coverage remain future work.
