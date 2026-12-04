@@ -17,7 +17,7 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     <section class="admin-page">
       <header class="admin-heading">
         <div class="heading-title"><span class="heading-icon"><i class="ti ti-shield-check"></i></span><div><h1>Admin Center</h1><p>Manage laboratory configuration, master data and system operations.</p></div></div>
-        <span class="admin-access"><i class="ti ti-crown"></i> Administrator Access</span>
+        <div class="header-status"><span class="mode-chip"><i class="ti ti-user"></i> Single-Operator</span><span class="admin-access"><i class="ti ti-crown"></i> Administrator Access</span></div>
       </header>
 
       <nav class="admin-tabs" aria-label="Admin Center sections">
@@ -29,14 +29,9 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
       </nav>
 
       @if (activeSection() === 'overview') {
-        <div class="overview-heading"><div><h2>Workspace Overview</h2><p>Key configuration and master data status.</p></div><span class="mode-chip"><i class="ti ti-user"></i> Single-Operator</span></div>
+        <div class="overview-heading"><div><h2>Workspace Overview</h2><p>Key configuration and master data status.</p></div></div>
         <div class="overview-layout">
           <div class="overview-left">
-            <section class="overview-metrics">
-              <div class="metric-item"><span class="metric-icon test-metric"><i class="ti ti-flask"></i></span><div><small>Active Tests</small><strong>{{ testCatalogLoading() ? '—' : testCatalogConfigured() ? testCatalogActiveCount() : '—' }}</strong></div></div>
-              <span class="metric-divider"></span>
-              <div class="metric-item"><span class="metric-icon catalogue-metric"><i class="ti ti-stack-2"></i></span><div><small>Catalogue Status</small><strong>{{ testCatalogLoading() ? 'Checking…' : testCatalogConfigured() ? 'Configured' : 'Not configured' }} <i class="ti ti-circle-check status-check" [class.hidden]="!testCatalogConfigured()"></i></strong></div></div>
-            </section>
             <section class="overview-panel test-master-panel">
               <div class="overview-panel-heading"><span class="overview-panel-icon"><i class="ti ti-flask"></i></span><div><h2>Test Master</h2><p>Manage laboratory tests, packages and mappings.</p></div><span class="test-count">{{ testCatalogLoading() ? '…' : testCatalogConfigured() ? testCatalogActiveCount() + ' Tests' : 'Setup required' }}</span></div>
               @if (canManageTestCatalog()) {
@@ -67,9 +62,13 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
           <div class="overview-right">
             <section class="overview-panel reset-panel">
               <div class="overview-panel-heading"><span class="overview-panel-icon reset-icon"><i class="ti ti-trash"></i></span><div><h2>Reset Test Data</h2><p>Destructive environment maintenance</p></div></div>
-              <div class="reset-description"><p>This will permanently delete patient and workflow test records, including visits, orders, billing, samples, results and reports. Test Master, settings and administrator accounts are preserved.</p><span class="availability-label" [class.available]="resetEnabled()">{{ resetLoading() ? 'Checking availability…' : resetEnabled() ? 'Enabled for this environment' : 'Protected · Disabled' }}</span></div>
-              <button class="danger-button reset-open-button" type="button" [disabled]="!resetEnabled() || resetLoading() || resetRunning()" (click)="openResetConfirmation()"><i class="ti ti-trash"></i> Reset test data</button>
-              <small class="reset-safety"><i class="ti ti-shield-lock"></i> Requires two confirmation steps</small>
+              <div class="reset-description">
+                <p class="reset-impact">This permanently removes patient and workflow test records:</p>
+                <ul class="reset-scope-list"><li>Patients and visits</li><li>Orders and billing</li><li>Samples and results</li><li>Generated reports</li></ul>
+                <p class="reset-preserve"><i class="ti ti-shield-check"></i> Test Master, settings and administrator accounts are preserved.</p>
+                <div class="reset-status-row"><span class="availability-label" [class.available]="resetEnabled()"><i class="ti ti-circle-check"></i>{{ resetLoading() ? 'Checking…' : resetEnabled() ? 'Enabled for this environment' : 'Protected · Disabled' }}</span><small class="reset-safety"><i class="ti ti-shield-lock"></i> Two-step confirmation required</small></div>
+              </div>
+              <div class="reset-action-row"><button class="danger-button reset-open-button" type="button" [disabled]="!resetEnabled() || resetLoading() || resetRunning()" (click)="openResetConfirmation()"><i class="ti ti-trash"></i> Reset test data</button></div>
               @if (resetMessage()) { <p class="feedback success" role="status">{{ resetMessage() }}</p> }
               @if (resetError()) { <p class="feedback error" role="alert">{{ resetError() }}</p> }
             </section>
@@ -214,7 +213,68 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     .section-hint{margin:0 0 12px;color:var(--text-secondary);font-size:11px}.system-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:1px solid var(--border);border-radius:8px;overflow:hidden}.system-list>div{display:grid;grid-template-columns:16px 1fr;column-gap:6px;align-items:center;padding:10px;border-right:1px solid var(--border)}.system-list>div:last-child{border:0}.system-list i{grid-row:span 2;color:var(--primary-dark);font-size:14px}.system-list span{font-size:9px;color:var(--text-secondary)}.system-list strong{font-size:10px;color:var(--text-primary);font-weight:700;overflow-wrap:anywhere}
     @media(max-width:950px){.overview-layout{grid-template-columns:1fr}.overview-right{order:2}.reset-panel{min-height:0}.reset-description{flex:initial}.system-list{grid-template-columns:repeat(3,minmax(0,1fr))}.system-list>div:nth-child(3){border-right:0}.system-list>div:nth-child(-n+3){border-bottom:1px solid var(--border)}}
     @media(max-width:700px){.admin-heading{align-items:flex-start}.admin-access{padding:6px 8px;font-size:8px}.admin-tabs{justify-content:flex-start}.admin-tab{flex:0 0 auto}.overview-heading{align-items:flex-start}.overview-metrics{gap:9px;padding:9px}.metric-icon{width:35px;height:35px;font-size:18px}.metric-item{gap:7px}.metric-item small{font-size:8px}.metric-item strong{font-size:12px}.overview-panel{padding:10px}.master-tabs button{padding:8px;font-size:9px}.import-actions button{flex:1}.system-list{grid-template-columns:repeat(2,minmax(0,1fr))}.system-list>div:nth-child(2n){border-right:0}.system-list>div:nth-child(3){border-right:1px solid var(--border)}.system-list>div{border-bottom:1px solid var(--border)}.system-list>div:last-child{border-bottom:0}}
-  `],
+  
+    /* Overview space optimisation: keep controls compact and give audit history room. */
+    .header-status{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+    .admin-heading{gap:16px}
+    .overview-heading{margin:14px 2px 10px}
+    .overview-layout{grid-template-columns:minmax(0,1.25fr) minmax(300px,.9fr);gap:12px;align-items:start;margin-bottom:12px}
+    .overview-left,.overview-right{gap:0;min-width:0}
+    .test-master-panel{padding:14px;border-radius:12px}
+    .test-master-panel>.overview-panel-heading{gap:11px;margin-bottom:12px}
+    .test-master-panel>.overview-panel-heading .overview-panel-icon{width:42px;height:42px;border-radius:10px;font-size:21px}
+    .test-master-panel>.overview-panel-heading h2{font-size:16px;line-height:1.25}
+    .test-master-panel>.overview-panel-heading p{font-size:10px;line-height:1.35}
+    .test-master-panel>.overview-panel-heading .test-count{padding:7px 11px;font-size:10px}
+    .test-master-panel .master-tabs{gap:2px;padding:4px}
+    .test-master-panel .master-tabs button{gap:6px;padding:9px 10px;border-radius:7px;font-size:10px}
+    .test-master-panel .master-tabs button i{font-size:14px}
+    .test-master-panel .import-panel{padding:12px}
+    .test-master-panel .import-copy{gap:10px;margin-bottom:10px}
+    .test-master-panel .excel-icon{width:40px;height:40px;border-radius:9px;font-size:20px}
+    .test-master-panel .import-copy h3{font-size:12px;margin:0 0 4px}
+    .test-master-panel .import-copy p{font-size:10px;line-height:1.4}
+    .test-master-panel .file-picker{min-height:38px;padding:8px 10px;font-size:10px}
+    .test-master-panel .import-actions{gap:8px;margin-top:9px}
+    .test-master-panel .import-actions .primary-button,.test-master-panel .import-actions .secondary-button{min-height:36px;padding:7px 12px;font-size:10px}
+    .reset-panel{padding:14px;min-height:0;align-self:start}
+    .reset-panel .overview-panel-heading{margin-bottom:9px}
+    .reset-panel .overview-panel-icon{width:40px;height:40px;font-size:20px}
+    .reset-panel .overview-panel-heading h2{font-size:15px}
+    .reset-panel .overview-panel-heading p{font-size:10px}
+    .reset-description{padding:11px 12px;border:1px solid var(--border);border-radius:9px;background:var(--bg-surface-alt)}
+    .reset-description .reset-impact{margin:0 0 7px;font-size:10px;font-weight:700;color:var(--text-primary)}
+    .reset-scope-list{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;margin:0 0 9px;padding:0;list-style:none}
+    .reset-scope-list li{position:relative;padding-left:13px;font-size:10px;line-height:1.35;color:var(--text-secondary)}
+    .reset-scope-list li:before{content:"";position:absolute;left:0;top:5px;width:5px;height:5px;border-radius:50%;background:var(--color-danger)}
+    .reset-preserve{display:flex;align-items:flex-start;gap:6px;margin:0 0 9px;padding-top:8px;border-top:1px solid var(--border);font-size:9px;line-height:1.4;color:var(--text-secondary)}
+    .reset-preserve i{flex:0 0 auto;color:var(--color-success);font-size:13px}
+    .reset-status-row{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .reset-status-row .availability-label{align-items:center;gap:5px;font-size:9px}
+    .reset-status-row .reset-safety{margin:0;font-size:8px}
+    .reset-action-row{display:flex;justify-content:flex-end;margin-top:9px}
+    .reset-action-row .reset-open-button{margin:0}
+    .activity-overview{min-height:240px;padding:14px}
+    .activity-overview .activity-table-wrap{min-height:135px}
+    .activity-overview table{min-height:135px}
+    .activity-overview tbody tr:only-child td.empty-state{height:90px}
+    @media(max-width:950px){
+      .overview-layout{grid-template-columns:1fr;gap:12px}
+      .reset-panel{align-self:stretch}
+      .reset-description{flex:initial}
+    }
+    @media(max-width:700px){
+      .header-status{gap:6px}
+      .header-status .mode-chip,.header-status .admin-access{padding:6px 8px;font-size:8px}
+      .reset-scope-list{grid-template-columns:1fr 1fr}
+      .activity-overview{min-height:200px}
+    }
+    @media(max-width:520px){
+      .admin-heading{align-items:flex-start}
+      .header-status{align-items:flex-end;flex-direction:column}
+      .reset-scope-list{grid-template-columns:1fr}
+    }
+`],
 
 })
 export class AdminComponent implements OnInit {
