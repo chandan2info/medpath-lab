@@ -53,6 +53,8 @@ public class DataResetService {
         Path staging = root.resolve(".reset-staging-" + UUID.randomUUID()).normalize();
         List<Path[]> moved = new ArrayList<>();
         int deletedFiles = 0;
+        String timestamp;
+        String safeActor = actor == null || actor.isBlank() ? "administrator" : actor.replaceAll("[\\r\\n\\t]", " ");
         try {
             Files.createDirectories(staging);
             for (String workbook : WORKBOOKS) {
@@ -77,12 +79,8 @@ public class DataResetService {
                 deleteTree(entry[1]);
             }
             Files.deleteIfExists(staging);
-            String timestamp = Instant.now().toString();
-            String safeActor = actor == null || actor.isBlank() ? "administrator" : actor.replaceAll("[\\r\\n\\t]", " ");
+            timestamp = Instant.now().toString();
             log.warn("TEST DATA RESET completed: actor={}, timestamp={}, deletedFiles={}", safeActor, timestamp, deletedFiles);
-            auditService.record(safeActor, "TEST_DATA_RESET", "DATA_MANAGEMENT",
-                    "Test data reset completed; " + deletedFiles + " files removed.", "SUCCESS");
-            return new ResetResult(true, deletedFiles, timestamp);
         } catch (Exception failure) {
             for (int i = moved.size() - 1; i >= 0; i--) {
                 Path[] entry = moved.get(i);
@@ -97,6 +95,14 @@ public class DataResetService {
             try { deleteTree(staging); } catch (Exception cleanupFailure) { failure.addSuppressed(cleanupFailure); }
             throw new IllegalStateException("Test data reset failed. The service attempted to restore moved files; inspect the backend log before retrying.", failure);
         }
+        try {
+            auditService.record(safeActor, "TEST_DATA_RESET", "DATA_MANAGEMENT",
+                    "Test data reset completed; " + deletedFiles + " files removed.", "SUCCESS");
+        } catch (RuntimeException auditFailure) {
+            throw new IllegalStateException("Test data reset completed, but the administrator audit event could not be persisted.",
+                    auditFailure);
+        }
+        return new ResetResult(true, deletedFiles, timestamp);
     }
 
     private void moveSafely(Path source, Path target) throws IOException {
