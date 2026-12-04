@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UserSessionService } from '../../core/services/user-session.service';
+import { AuthTokenService } from '../../core/services/auth-token.service';
 
 interface AdminSystemInfo { application?: string; service?: string; mode?: string; status?: string; }
 interface AdminActivity { timestamp: string; actor: string; action: string; module: string; description: string; status: string; }
@@ -336,9 +337,12 @@ interface AdminActivity { timestamp: string; actor: string; action: string; modu
 `],
 
 })
-export class AdminComponent implements OnInit {
+export class AdminComponent implements OnInit, OnDestroy {
   private readonly http = inject(HttpClient);
   private readonly session = inject(UserSessionService);
+  private readonly tokenStore = inject(AuthTokenService);
+  private activityStreamAbort: AbortController | null = null;
+  private activityStreamStopped = false;
   readonly resetEnabled = signal(false);
   readonly resetLoading = signal(true);
   readonly resetRunning = signal(false);
@@ -461,6 +465,67 @@ export class AdminComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await Promise.all([this.loadResetStatus(), this.loadActivities(), this.loadSystemInfo(), this.loadTestCatalogStatus()]);
+    this.activityStreamStopped = false;
+    void this.connectActivityStream();
+  }
+
+  ngOnDestroy(): void {
+    this.activityStreamStopped = true;
+    this.activityStreamAbort?.abort();
+    this.activityStreamAbort = null;
+  }
+
+  private async connectActivityStream(): Promise<void> {
+    while (!this.activityStreamStopped && this.session.isLoggedIn()) {
+      const token = this.tokenStore.get();
+      if (!token) return;
+      const abort = new AbortController();
+      this.activityStreamAbort = abort;
+      try {
+        const response = await fetch(environment.apiUrl + '/system/admin/activity/stream', {
+          method: 'GET',
+          headers: { Authorization: 'Bearer ' + token, Accept: 'text/event-stream' },
+          cache: 'no-store',
+          signal: abort.signal
+        });
+        if (response.status === 401) {
+          await this.session.logout();
+          return;
+        }
+        if (!response.ok || !response.body) throw new Error('Activity stream unavailable');
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (!this.activityStreamStopped) {
+          const chunk = await reader.read();
+          if (chunk.done) break;
+          buffer += decoder.decode(chunk.value, { stream: true });
+          let boundary = buffer.indexOf('\n\n');
+          while (boundary >= 0) {
+            const frame = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+            const payload = frame.split('\n').find(line => line.startsWith('data:'));
+            if (payload) {
+              try {
+                const activity = JSON.parse(payload.slice(5).trim()) as AdminActivity;
+                this.activities.update(current => [
+                  activity,
+                  ...current.filter(item => item.timestamp !== activity.timestamp || item.action !== activity.action || item.actor !== activity.actor)
+                ].slice(0, 100));
+              } catch { /* Ignore malformed frames and keep the stream alive. */ }
+            }
+            boundary = buffer.indexOf('\n\n');
+          }
+        }
+      } catch {
+        if (this.activityStreamStopped || abort.signal.aborted) return;
+      } finally {
+        if (this.activityStreamAbort === abort) this.activityStreamAbort = null;
+      }
+      if (!this.activityStreamStopped) {
+        await new Promise(resolve => window.setTimeout(resolve, 2000));
+      }
+    }
   }
 
   selectSection(section: 'overview' | 'master-data' | 'data-management' | 'activity-logs' | 'system-information'): void {
