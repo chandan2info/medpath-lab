@@ -332,8 +332,9 @@ interface AdminActivity { timestamp: string; actor: string; action: string; modu
 
     .activity-status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:var(--primary-xlight);color:var(--color-success);font-size:9px;font-weight:750;white-space:nowrap}
     .activity-status.failed{background:var(--bg-surface-alt);color:var(--color-danger)}
-    .activity-overview .activity-table-wrap,.activity-section .activity-table-wrap{overflow-x:auto}
-    .activity-overview table,.activity-section table{min-width:760px}
+    .activity-overview .activity-table-wrap,.activity-section .activity-table-wrap{overflow:auto}
+    .activity-overview table,.activity-section table{min-width:760px;border-collapse:separate;border-spacing:0}
+    .activity-overview .activity-table-wrap thead th,.activity-section .activity-table-wrap thead th{position:sticky;top:0;z-index:2;background:var(--bg-surface-alt)}
 `],
 
 })
