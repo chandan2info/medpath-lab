@@ -614,3 +614,12 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - Patient creation remains deferred until clinical information is completed; visit creation remains a separate idempotent operation after patient creation.
 - Backend repository tests now cover creating and updating separate family members with the same mobile number.
 - Limitation: this implementation provides family-aware review based on exact mobile matches. It does not yet perform fuzzy matching across different mobile numbers or automatically block exact name/DOB/gender matches; those require a dedicated duplicate-candidate scoring endpoint and an audited override decision.
+
+
+## 2026-12-04 — Exact identity duplicate-candidate lookup
+
+- Added `GET /api/v1/patients/duplicate-candidates`, protected by `PATIENT_READ`, to find existing patients by normalized given name + family name + DOB + administrative sex. The current patient can be excluded during edit checks.
+- The registration UI combines exact-mobile family matches with exact identity matches, de-duplicates by patient ID, and presents all candidates for operator review.
+- Name and DOB fields trigger another check on blur, while mobile entry triggers the combined check. Candidate matches are reviewed before advancing and again before final patient/visit persistence.
+- Matching is intentionally conservative: exact normalized name, DOB and sex only. It does not fuzzy-match spelling variations or infer identity from name alone. A possible match is a prompt for human review, not an automatic merge or automatic selection.
+- Added service tests for exact identity matching and excluding the current patient during edits.
