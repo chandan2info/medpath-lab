@@ -634,7 +634,7 @@ export class PatientRegistrationComponent implements OnInit {
     const step1 = ['firstName', 'lastName', 'dob', 'gender', 'mobile'];
     step1.forEach(f => this.form.get(f)?.markAsTouched());
     const valid = step1.every(f => this.form.get(f)?.valid ?? true);
-    if (!valid) return;
+    if (!valid || this.mobileCheckLoading() || this.registrationError()) return;
     // A shared mobile number is allowed, but the operator must review
     // the matching family records and explicitly confirm a new person.
     if (this.duplicateMatches().length > 0 && !this.duplicateDismissed()) return;
@@ -672,6 +672,11 @@ export class PatientRegistrationComponent implements OnInit {
 
   saveAndContinue(): void {
     this.syncCollectionRules();
+    if (this.duplicateMatches().length > 0 && !this.duplicateDismissed() && !this.selectedExistingPatient()) {
+      this.saving.set(false);
+      this.registrationError.set('Review the patients using this mobile number and confirm whether this is a different person.');
+      return;
+    }
     if (this.form.value.collection === 'Home collection') {
       const requiredFields = ['collectionAddress', 'collectionDate', 'collectionTime'];
       requiredFields.forEach(name => this.form.get(name)?.markAsTouched());
