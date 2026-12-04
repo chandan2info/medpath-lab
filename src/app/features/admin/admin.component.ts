@@ -6,7 +6,7 @@ import { environment } from '../../../environments/environment';
 import { UserSessionService } from '../../core/services/user-session.service';
 
 interface AdminSystemInfo { application?: string; service?: string; mode?: string; status?: string; }
-interface AdminActivity { timestamp: string; actor: string; deletedFiles: number; }
+interface AdminActivity { timestamp: string; actor: string; action: string; module: string; description: string; status: string; }
 
 @Component({
   selector: 'app-admin',
@@ -77,9 +77,9 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
         <section class="overview-panel activity-overview">
           <div class="overview-panel-heading activity-heading"><span class="overview-panel-icon"><i class="ti ti-list"></i></span><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div>
           @if (activityLoading() || activities().length > 0) {
-            <div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Activity</th><th>Details</th></tr></thead><tbody>
-              @for (item of activities(); track item.timestamp) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type"><i class="ti ti-trash"></i> Test Data Reset</span></td><td>{{ item.deletedFiles }} files removed</td></tr> }
-              @empty { <tr><td colspan="4" class="empty-state">Loading activity…</td></tr> }
+            <div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr></thead><tbody>
+              @for (item of activities(); track item.timestamp + item.action) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type">{{ formatActivityAction(item.action) }}</span></td><td>{{ formatActivityAction(item.module) }}</td><td>{{ item.description }}</td><td><span class="activity-status" [class.failed]="item.status === 'FAILED'">{{ item.status }}</span></td></tr> }
+              @empty { <tr><td colspan="6" class="empty-state">Loading activity…</td></tr> }
             </tbody></table></div>
           } @else {
             <div class="activity-empty-state" role="status">
@@ -98,7 +98,7 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
         <section class="workspace-section"><div class="section-heading"><div><h2>Data Management</h2><p>Maintenance tools for local test data.</p></div></div><p class="section-hint">Reset Test Data is available in the Overview workspace with two-step confirmation.</p><button type="button" class="secondary-button" (click)="selectSection('overview')"><i class="ti ti-arrow-left"></i> Back to Overview</button></section>
       }
       @if (activeSection() === 'activity-logs') {
-        <section class="workspace-section activity-section"><div class="section-heading"><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div><div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Activity</th><th>Details</th></tr></thead><tbody>@for (item of activities(); track item.timestamp) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type"><i class="ti ti-trash"></i> Test Data Reset</span></td><td>{{ item.deletedFiles }} files removed</td></tr> } @empty { <tr><td colspan="4" class="empty-state">{{ activityLoading() ? 'Loading activity…' : 'No administrative activity has been recorded yet.' }}</td></tr> }</tbody></table></div></section>
+        <section class="workspace-section activity-section"><div class="section-heading"><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div><div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Action</th><th>Module</th><th>Details</th><th>Status</th></tr></thead><tbody>@for (item of activities(); track item.timestamp + item.action) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type">{{ formatActivityAction(item.action) }}</span></td><td>{{ formatActivityAction(item.module) }}</td><td>{{ item.description }}</td><td><span class="activity-status" [class.failed]="item.status === 'FAILED'">{{ item.status }}</span></td></tr> } @empty { <tr><td colspan="6" class="empty-state">{{ activityLoading() ? 'Loading activity…' : 'No administrative activity has been recorded yet.' }}</td></tr> }</tbody></table></div></section>
       }
       @if (activeSection() === 'system-information') {
         <section class="workspace-section"><div class="section-heading"><div><h2>System Information</h2><p>Current application and storage configuration.</p></div></div><div class="system-list"><div><i class="ti ti-app-window"></i><span>Application</span><strong>{{ systemInfo()?.application || 'MedPath LIS' }}</strong></div><div><i class="ti ti-code"></i><span>Release</span><strong>Phase 1 · Local-first</strong></div><div><i class="ti ti-database"></i><span>Storage</span><strong>Excel · Local</strong></div><div><i class="ti ti-users"></i><span>Operating mode</span><strong>Single-Operator</strong></div><div><i class="ti ti-shield-check"></i><span>Access</span><strong>Administrator</strong></div></div>@if(systemError()){<p class="feedback error">{{systemError()}}</p>}</section>
@@ -328,6 +328,11 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
       .overview-left>.overview-panel,.overview-right>.overview-panel{height:auto}
       .test-master-panel,.reset-panel{height:auto}
     }
+
+    .activity-status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:999px;background:var(--primary-xlight);color:var(--color-success);font-size:9px;font-weight:750;white-space:nowrap}
+    .activity-status.failed{background:var(--bg-surface-alt);color:var(--color-danger)}
+    .activity-overview .activity-table-wrap,.activity-section .activity-table-wrap{overflow-x:auto}
+    .activity-overview table,.activity-section table{min-width:760px}
 `],
 
 })
@@ -358,6 +363,14 @@ export class AdminComponent implements OnInit {
   readonly activeSection = signal('overview');
   readonly masterTab = signal<'import' | 'catalogue' | 'packages' | 'package-tests'>('import');
   readonly resetDialogStep = signal<1 | 2>(1);
+
+  formatActivityAction(value: string): string {
+    return (value || 'ADMIN ACTION')
+      .toLowerCase()
+      .split('_')
+      .map(part => part.charAt(0).toUpperCase() + part.slice(1))
+      .join(' ');
+  }
 
   isAdministrator(): boolean {
     return this.session.profile()?.role?.toUpperCase() === 'ADMINISTRATOR';
