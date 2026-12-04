@@ -274,6 +274,27 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
       .header-status{align-items:flex-end;flex-direction:column}
       .reset-scope-list{grid-template-columns:1fr}
     }
+
+    /* Prevent the right-hand maintenance card from stretching to the Test Master height.
+       The activity panel below now owns the available vertical space instead. */
+    .overview-layout{align-items:start}
+    .overview-left,.overview-right{align-self:start}
+    .test-master-panel{flex:0 0 auto}
+    .reset-panel{height:auto;min-height:0;align-self:start}
+    .reset-description{flex:initial}
+    .activity-overview{min-height:clamp(260px,34vh,360px);display:flex;flex-direction:column}
+    .activity-overview .activity-table-wrap{flex:1;min-height:160px}
+    .activity-overview table{height:100%;min-height:160px}
+    .activity-overview tbody tr:only-child td.empty-state{height:120px}
+    @media(max-width:950px){
+      .overview-layout{align-items:stretch}
+      .overview-left,.overview-right{align-self:stretch}
+      .reset-panel{align-self:stretch}
+      .activity-overview{min-height:230px}
+    }
+    @media(max-width:520px){
+      .activity-overview{min-height:210px}
+    }
 `],
 
 })
