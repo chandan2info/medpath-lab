@@ -623,3 +623,14 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - Name and DOB fields trigger another check on blur, while mobile entry triggers the combined check. Candidate matches are reviewed before advancing and again before final patient/visit persistence.
 - Matching is intentionally conservative: exact normalized name, DOB and sex only. It does not fuzzy-match spelling variations or infer identity from name alone. A possible match is a prompt for human review, not an automatic merge or automatic selection.
 - Added service tests for exact identity matching and excluding the current patient during edits.
+
+
+## 2026-12-04 — Monthly business identifier standard
+
+- Standardized generated operational identifiers to `PREFIX-YYMM-NNNNN`, where `YYMM` is the creation month in Asia/Kolkata (IST) and `NNNNN` is a five-digit sequence.
+- Monthly sequences reset independently for each entity and prefix. Examples: `PAT-2612-00001`, `VIS-2612-00001`, `ORD-2612-00001`, `SMP-2612-00001`, `INV-2612-00001`, and `RPT-2612-00001`.
+- Patient, visit, order, invoice, specimen/accession, and report repositories use the shared `BusinessIdGenerator`. Internal UUIDs remain unchanged as stable relationship keys; business IDs are the human-readable operational references.
+- The generator scans existing IDs for the same prefix and current YYMM period, selects the highest valid five-digit suffix, and increments it. IDs from previous months and legacy continuous formats are ignored for the new monthly sequence; existing stored IDs are never rewritten.
+- The business period uses the explicit `Asia/Kolkata` time zone rather than the machine's default zone. The sequence is bounded at 99,999 per entity per month and fails explicitly on overflow.
+- Added deterministic tests for monthly reset, month rollover, legacy IDs, malformed IDs, and overflow.
+- Phase 1 concurrency assumption remains single-operator with synchronized Excel repository writes. A future multi-staff PostgreSQL implementation should use a database-backed counter keyed by entity prefix and YYMM, preserving the same external format.
