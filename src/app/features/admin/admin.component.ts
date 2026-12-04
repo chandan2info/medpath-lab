@@ -154,7 +154,7 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     @media(max-width:720px){.admin-heading{align-items:flex-start}.admin-heading h1{font-size:19px}.admin-heading p{font-size:10px}.admin-role{font-size:8px}.admin-workspace{grid-template-columns:1fr;gap:10px}.admin-section-nav{position:static;display:flex;flex-direction:row;overflow-x:auto;gap:4px;padding:6px;border-radius:9px}.nav-caption,.nav-help{display:none}.section-nav-item{width:auto;min-width:max-content;min-height:32px;padding:7px 9px;font-size:9px}.section-nav-item.active{box-shadow:inset 0 -2px 0 var(--primary)}.summary-strip{grid-template-columns:repeat(2,minmax(0,1fr))}.summary-item{border-bottom:1px solid var(--border)}.summary-item:nth-child(2){border-right:0}.summary-item:nth-child(3),.summary-item:nth-child(4){border-bottom:0}.summary-item{padding:8px}.summary-icon{width:29px;height:29px;font-size:14px}.quick-actions{gap:6px}.quick-label{width:100%;padding-bottom:3px}.quick-action{flex:1 1 calc(50% - 6px);font-size:8px}.admin-panel{padding:11px}.system-list{grid-template-columns:repeat(2,minmax(0,1fr))}.system-list>div{border-bottom:1px solid var(--border)}.system-list>div:nth-child(2n){border-right:0}.system-list>div:last-child{border-bottom:0}.system-list>div:nth-child(3){border-right:1px solid var(--border)}table{min-width:570px}}
     @media(prefers-reduced-motion:reduce){.section-nav-item{transition:none}}
   `],
-)
+})
 export class AdminComponent implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly session = inject(UserSessionService);
