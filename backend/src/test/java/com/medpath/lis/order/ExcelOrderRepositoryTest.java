@@ -70,7 +70,7 @@ class ExcelOrderRepositoryTest {
         assertEquals(5000, order.discountPaise());
         assertEquals(23000, order.totalPaise());
         assertEquals(patient.id(), order.patientId());
-        assertTrue(order.orderCode().matches("ORD-\\d{6}-\\d{5}"));
+        assertTrue(order.orderCode().matches("ORD-\\d{4}-\\d{5}"));
         assertEquals(order.id(), orders.findByVisitId(visit.id()).getFirst().id());
         assertTrue(tempDirectory.resolve("Data/Test_Orders.xlsx").toFile().isFile());
     }
