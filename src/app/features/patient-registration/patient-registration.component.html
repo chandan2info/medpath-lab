@@ -244,7 +244,7 @@
           <div class="dup-banner" role="status" aria-live="polite">
             <i class="ti ti-users dup-banner__icon" aria-hidden="true"></i>
             <div class="dup-banner__body">
-              <div class="dup-banner__title">This mobile number is already used by {{ duplicateMatches().length }} patient record{{ duplicateMatches().length === 1 ? '' : 's' }}</div>
+              <div class="dup-banner__title">These details match {{ duplicateMatches().length }} existing patient record{{ duplicateMatches().length === 1 ? '' : 's' }}</div>
               <div class="dup-banner__meta">A family may share one number. Review these records and select the same person if already registered.</div>
               @for (match of duplicateMatches(); track match.id) {
                 <div class="dup-banner__meta">{{ match.name }} · {{ match.patientCode || match.id }} · {{ match.dob ? (match.dob | date:'dd MMM yyyy') : 'DOB not recorded' }} · {{ match.gender }}</div>
@@ -267,7 +267,7 @@
               <label for="firstName">First Name <span class="req-ast" title="Required" aria-hidden="true">*</span><span class="sr-only">Required</span></label>
               <input id="firstName" formControlName="firstName"
                 [class.input-error]="isInvalid('firstName')"
-                autocomplete="given-name" placeholder="e.g. Ananya" />
+                autocomplete="given-name" placeholder="e.g. Ananya" (blur)="onMobileChange()" />
               @if (isInvalid('firstName')) {
                 <span class="err-msg" role="alert">
                   <i class="ti ti-alert-circle"></i> First name is required
@@ -280,7 +280,7 @@
               <label for="lastName">Last Name <span class="req-ast" title="Required" aria-hidden="true">*</span><span class="sr-only">Required</span></label>
               <input id="lastName" formControlName="lastName"
                 [class.input-error]="isInvalid('lastName')"
-                autocomplete="family-name" placeholder="e.g. Krishnaswamy" />
+                autocomplete="family-name" placeholder="e.g. Krishnaswamy" (blur)="onMobileChange()" />
               @if (isInvalid('lastName')) {
                 <span class="err-msg" role="alert">
                   <i class="ti ti-alert-circle"></i> Last name is required
@@ -292,7 +292,7 @@
             <div class="lis-field">
               <label for="dob">Date of Birth <span class="req-ast" title="Required" aria-hidden="true">*</span><span class="sr-only">Required</span></label>
               <app-dob-date-picker
-                formControlName="dob"
+                formControlName="dob" (focusout)="onMobileChange()"
                 inputId="dob"
                 [invalid]="isInvalid('dob')"
                 [max]="todayISO">
