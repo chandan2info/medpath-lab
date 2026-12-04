@@ -667,3 +667,12 @@ not production clinical data.
 The current reset is an all-workflow-data reset, not an individual-record
 delete facility. The workbook allowlist must be updated when new persistent
 workflow data stores are introduced.
+
+
+## Admin Center (Phase 1)
+
+- Added a dedicated administrator-only route at `/dashboard/admin`, guarded by `SETTINGS_MANAGE` and surfaced in the sidebar only to permitted administrators.
+- The Admin Center centralizes the existing development/test data reset, administrative activity history, Test Master navigation, and system/storage information.
+- The activity view currently records the data-reset audit events written to `System/data-reset-audit.log`; it is not yet a complete audit trail for every workflow action.
+- Phase 1 remains Single-Operator with Excel storage. Staff/user administration and operating-mode switching remain unavailable while multi-staff is disabled.
+- Backup creation and opening the local data folder are not exposed as working actions until secure backend APIs and desktop-shell integration are implemented. The UI must not imply these capabilities are active.
