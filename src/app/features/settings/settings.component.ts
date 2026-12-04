@@ -18,42 +18,6 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </div>
 
     <div class="settings-layout">
-    @if (canManageTestCatalog()) {
-      <section class="settings-card test-catalog-card" aria-labelledby="test-catalog-heading">
-        <div class="settings-card-head">
-          <i class="ti ti-file-spreadsheet settings-card-icon" aria-hidden="true"></i>
-          <div>
-            <h2 id="test-catalog-heading" class="settings-card-title">Test Master</h2>
-            <p class="settings-card-sub">Upload your laboratory's Test Master Excel workbook. Active tests, prices, turnaround times, sample types and preparation instructions will update from the uploaded file.</p>
-          </div>
-        </div>
-        <div class="mode-row">
-          <div class="mode-row-text">
-            <span class="theme-label">Current catalogue</span>
-            <span class="theme-desc">{{ testCatalogLoading() ? 'Checking workbook…' : testCatalogConfigured() ? testCatalogActiveCount() + ' active tests configured' : 'Not configured yet' }}</span>
-          </div>
-          <span class="admin-access-state"><i class="ti ti-shield-check" aria-hidden="true"></i> Admin only</span>
-        </div>
-        <div class="catalog-upload">
-          <label class="theme-label" for="test-master-file">Test Master workbook (.xlsx)</label>
-          <input id="test-master-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            (change)="onTestMasterFileSelected($event)" [disabled]="testCatalogUploading()" />
-          <p class="theme-desc">Required worksheet: <strong>Tests</strong> (id, name, category, pricePaise, tatHours, tubeType, sampleType, preparation, active). Optional package worksheets: <strong>Packages</strong> (id, name, category, description, pricePaise, tatHours, active) and <strong>PackageTests</strong> (packageId, testId, required). Each package mapping must reference an active test ID from Tests. All worksheets are validated before the workbook is replaced.</p>
-          @if (testCatalogFileName()) { <span class="theme-desc">Selected: {{ testCatalogFileName() }}</span> }
-          <div class="mode-switch-control">
-            <button type="button" class="mode-confirm-submit" [disabled]="!testCatalogFile() || testCatalogUploading()" (click)="uploadTestMaster()">
-              {{ testCatalogUploading() ? 'Validating and uploading…' : 'Upload Test Master' }}
-            </button>
-            <button type="button" class="mode-confirm-cancel" [disabled]="testCatalogLoading() || testCatalogUploading()" (click)="downloadTestMasterTemplate()">
-              Download template
-            </button>
-          </div>
-        </div>
-        @if (testCatalogMessage()) { <p class="mode-feedback" role="status">{{ testCatalogMessage() }}</p> }
-        @if (testCatalogError()) { <p class="mode-feedback mode-feedback-error" role="alert">{{ testCatalogError() }}</p> }
-      </section>
-    }
-
     @if (multiStaffEnabled && canManageOperatingMode()) {
       <section class="settings-card operating-mode-card" aria-labelledby="operating-mode-heading">
         <div class="settings-card-head">
@@ -540,103 +504,12 @@ export class SettingsComponent implements OnInit {
   readonly modeSaving = signal(false);
   readonly modeError = signal('');
   readonly pendingMode = signal<boolean | null>(null);
-  readonly testCatalogLoading = signal(false);
-  readonly testCatalogUploading = signal(false);
-  readonly testCatalogConfigured = signal(false);
-  readonly testCatalogActiveCount = signal(0);
-  readonly testCatalogFile = signal<File | null>(null);
-  readonly testCatalogFileName = signal('');
-  readonly testCatalogMessage = signal('');
-  readonly testCatalogError = signal('');
   readonly dataResetLoading = signal(false);
   readonly dataResetEnabled = signal(false);
   readonly dataResetRunning = signal(false);
   readonly dataResetConfirmation = signal('');
   readonly dataResetMessage = signal('');
   readonly dataResetError = signal('');
-
-  canManageTestCatalog(): boolean {
-    return this.isAdministrator() && this.session.hasPermission('TEST_CATALOG_MANAGE');
-  }
-
-  private async loadTestCatalogStatus(): Promise<void> {
-    if (!this.canManageTestCatalog()) return;
-    this.testCatalogLoading.set(true);
-    this.testCatalogError.set('');
-    try {
-      const result = await firstValueFrom(this.http.get<{ data?: { data?: { configured?: boolean; activeTests?: number } }; configured?: boolean; activeTests?: number }>(
-        environment.apiUrl + '/test-catalog/master/status'
-      ));
-      const data = (result.data as any)?.data ?? result.data ?? result as any;
-      this.testCatalogConfigured.set(!!data.configured);
-      this.testCatalogActiveCount.set(Number(data.activeTests ?? 0));
-    } catch (error: any) {
-      this.testCatalogError.set(error?.status === 403 ? 'You do not have permission to manage the test master.'
-        : error?.status === 401 ? 'Your session has expired. Please sign in again.'
-        : 'Test Master status could not be loaded. Please retry.');
-      if (error?.status === 401) await this.session.logout();
-    } finally { this.testCatalogLoading.set(false); }
-  }
-
-  onTestMasterFileSelected(event: Event): void {
-    const input = event.target;
-    if (!(input instanceof HTMLInputElement)) return;
-    const file = input.files?.[0] ?? null;
-    this.testCatalogFile.set(file);
-    this.testCatalogFileName.set(file?.name ?? '');
-    this.testCatalogMessage.set('');
-    this.testCatalogError.set('');
-  }
-
-  async uploadTestMaster(): Promise<void> {
-    const file = this.testCatalogFile();
-    if (!file || !this.canManageTestCatalog() || this.testCatalogUploading()) return;
-    if (!file.name.toLowerCase().endsWith('.xlsx')) {
-      this.testCatalogError.set('Select an .xlsx workbook.');
-      return;
-    }
-    const body = new FormData();
-    body.append('file', file, file.name);
-    this.testCatalogUploading.set(true);
-    this.testCatalogError.set('');
-    this.testCatalogMessage.set('');
-    try {
-      const result = await firstValueFrom(this.http.post<{ data?: { data?: { importedRows?: number; activeTests?: number; configured?: boolean } }; importedRows?: number; activeTests?: number; configured?: boolean }>(
-        environment.apiUrl + '/test-catalog/master/import', body
-      ));
-      const data = (result.data as any)?.data ?? result.data ?? result as any;
-      this.testCatalogConfigured.set(!!data.configured);
-      this.testCatalogActiveCount.set(Number(data.activeTests ?? 0));
-      this.testCatalogMessage.set(`Test Master uploaded successfully. ${data.importedRows ?? 0} tests imported; ${data.activeTests ?? 0} active.`);
-      this.testCatalogFile.set(null);
-      this.testCatalogFileName.set('');
-      const input = document.getElementById('test-master-file') as HTMLInputElement | null;
-      if (input) input.value = '';
-    } catch (error: any) {
-      this.testCatalogError.set(error?.status === 400 ? (error?.error?.detail || error?.error?.message || 'The workbook is invalid. The current catalogue was not changed.')
-        : error?.status === 403 ? 'Only an administrator with test catalogue management permission can upload this workbook.'
-        : error?.status === 401 ? 'Your session has expired. Please sign in again.'
-        : 'Upload failed. The active catalogue was not changed. Please retry.');
-      if (error?.status === 401) await this.session.logout();
-    } finally {
-      this.testCatalogUploading.set(false);
-    }
-  }
-
-  async downloadTestMasterTemplate(): Promise<void> {
-    if (!this.canManageTestCatalog()) return;
-    try {
-      const blob = await firstValueFrom(this.http.get(environment.apiUrl + '/test-catalog/master/template', { responseType: 'blob' }));
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement('a');
-      anchor.href = url;
-      anchor.download = 'Test_Master_Template.xlsx';
-      anchor.click();
-      URL.revokeObjectURL(url);
-    } catch {
-      this.testCatalogError.set('Template download failed. Please retry.');
-    }
-  }
 
   isAdministrator(): boolean {
     return this.session.profile()?.role?.toUpperCase() === 'ADMINISTRATOR';
@@ -647,7 +520,6 @@ export class SettingsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    await this.loadTestCatalogStatus();
     if (!this.multiStaffEnabled || !this.canManageOperatingMode()) return;
     this.modeLoading.set(true);
     try {
