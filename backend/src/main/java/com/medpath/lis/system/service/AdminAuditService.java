@@ -127,7 +127,7 @@ public class AdminAuditService {
     }
 
     private List<AdminActivityEntry> readLegacyResetEntries(int remainingCapacity) {
-        if (remainingCapacity >= AdminAuditConstants.MAX_RECENT_ENTRIES) return List.of();
+        if (remainingCapacity <= 0) return List.of();
         Path legacy = root.resolve(StorageConstants.SYSTEM_DIRECTORY)
                 .resolve("data-reset-audit.log").normalize();
         if (!legacy.startsWith(root) || Files.isSymbolicLink(legacy)
