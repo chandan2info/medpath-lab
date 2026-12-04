@@ -745,3 +745,11 @@ workflow data stores are introduced.
 - Updated the desktop Overview grid to use two equal-width columns for Test Master and Reset Test Data, with consistent spacing and border-box sizing.
 - Kept the existing single-column stacked layout at tablet/mobile breakpoints.
 - No workflow, API, permission or data behavior changed.
+
+## Admin Overview equal card height (December 2026)
+
+- Updated the desktop Overview grid to stretch both card columns to the height of the taller card.
+- Test Master and Reset Test Data panels now fill their respective grid cells with border-box sizing, producing matching outer heights.
+- Reset Test Data keeps its action aligned to the bottom of the card while its description remains content-sized.
+- At tablet/mobile widths, the cards return to natural content height in the existing stacked layout.
+- No API, permission or workflow behavior changed.
