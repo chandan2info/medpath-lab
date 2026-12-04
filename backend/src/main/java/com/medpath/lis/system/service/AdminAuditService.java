@@ -21,6 +21,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.function.Consumer;
 
 /** Persists the Phase 1 administrator audit trail in a local Excel workbook. */
 @Service
@@ -35,6 +37,7 @@ public class AdminAuditService {
     };
 
     private final Path root;
+    private final CopyOnWriteArrayList<Consumer<AdminActivityEntry>> subscribers = new CopyOnWriteArrayList<>();
 
     public AdminAuditService(StorageProperties storage) {
         this.root = storage.getRoot().toAbsolutePath().normalize();
@@ -82,9 +85,26 @@ public class AdminAuditService {
                     Files.deleteIfExists(temporary);
                 }
             }
+            publish(entry);
             return entry;
         } catch (IOException error) {
             throw new IllegalStateException("Administrator activity could not be persisted.", error);
+        }
+    }
+
+    /** Subscribe to persisted audit events. The returned handle removes the subscriber. */
+    public AutoCloseable subscribe(Consumer<AdminActivityEntry> subscriber) {
+        subscribers.add(subscriber);
+        return () -> subscribers.remove(subscriber);
+    }
+
+    private void publish(AdminActivityEntry entry) {
+        for (Consumer<AdminActivityEntry> subscriber : subscribers) {
+            try {
+                subscriber.accept(entry);
+            } catch (RuntimeException ignored) {
+                // A disconnected activity viewer must never fail the audited operation.
+            }
         }
     }
 
