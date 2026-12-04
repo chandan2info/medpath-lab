@@ -731,3 +731,11 @@ workflow data stores are introduced.
 - Updated clean-install E2E expectations to match the current Phase 1 Settings behavior (multi-staff controls are absent) and the current new-patient flow: Step 2 is titled Clinical Information and the final action registers the patient and creates the visit after clinical details are validated.
 - CI validation is running for the frontend build and clean-install browser workflow. Backend unit tests must also be rerun through the pull-request/backend workflow before considering this correction fully verified.
 - Phase 1 remains single-operator and Excel-backed. No operating-mode, staff-management or unrelated workflow APIs were added.
+
+## Admin Overview empty activity state refinement (December 2026)
+
+- Removed the fixed minimum-height behavior from the Recent Admin Activity panel on the Overview tab.
+- When the audit endpoint returns no entries, the overview now renders a compact empty-state row with a clear explanation instead of a tall empty table body.
+- The activity table remains visible while loading and when audit entries exist. Populated activity is scrollable within a bounded table area so a long audit list does not dominate the Overview page.
+- The empty-state message accurately describes the currently supported audit scope: completed test-data resets. No placeholder activity or fabricated audit events are displayed.
+- No API changes were needed. The existing `GET /api/v1/system/admin/activity` endpoint remains the source of activity data.
