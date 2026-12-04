@@ -418,27 +418,57 @@ export class PatientRegistrationComponent implements OnInit {
     this.duplicateMatches.set([]);
     this.registrationError.set('');
     const requestId = ++this.mobileCheckRequestId;
-    const mobile = String(this.form.get('mobile')?.value ?? '').trim();
+    const value = this.form.getRawValue();
+    const mobile = String(value.mobile ?? '').trim();
     if (!this.form.get('mobile')?.valid) {
       this.mobileCheckLoading.set(false);
       return;
     }
+
     this.mobileCheckLoading.set(true);
-    this.patientApi.search({ query: mobile, limit: 50 }).pipe(
-      takeUntilDestroyed(this.destroyRef),
-    ).subscribe({
+    const identityReady = !!String(value.firstName ?? '').trim()
+      && !!String(value.lastName ?? '').trim()
+      && !!String(value.dob ?? '').trim();
+
+    const mobileMatches$ = this.patientApi.search({ query: mobile, limit: 50 });
+    mobileMatches$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
         if (requestId !== this.mobileCheckRequestId) return;
-        const matches = (response.data?.items ?? [])
-          .filter(patient => patient.mobile === mobile && patient.id !== this.selectedExistingPatientId())
-          .map(patient => this.toKnownPatientRecord(patient));
-        this.duplicateMatches.set(matches);
-        this.mobileCheckLoading.set(false);
+        const byMobile = (response.data?.items ?? [])
+          .filter(patient => patient.mobile === mobile && patient.id !== this.selectedExistingPatientId());
+        const applyMatches = (identityMatches: PatientDto[]) => {
+          if (requestId !== this.mobileCheckRequestId) return;
+          const combined = new Map<string, KnownPatientRecord>();
+          [...byMobile, ...identityMatches].forEach(patient => {
+            if (patient.id !== this.selectedExistingPatientId()) combined.set(patient.id, this.toKnownPatientRecord(patient));
+          });
+          this.duplicateMatches.set([...combined.values()]);
+          this.mobileCheckLoading.set(false);
+        };
+        if (!identityReady) {
+          applyMatches([]);
+          return;
+        }
+        const sex = String(value.gender ?? '').toLowerCase();
+        this.patientApi.duplicateCandidates({
+          givenName: String(value.firstName ?? '').trim(),
+          familyName: String(value.lastName ?? '').trim(),
+          dateOfBirth: String(value.dob ?? ''),
+          administrativeSex: sex === 'male' || sex === 'female' || sex === 'other' ? sex : 'unknown',
+          excludePatientId: this.selectedExistingPatientId() ?? undefined,
+        }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: candidates => applyMatches(candidates.data ?? []),
+          error: () => {
+            if (requestId !== this.mobileCheckRequestId) return;
+            this.mobileCheckLoading.set(false);
+            this.registrationError.set('Unable to complete duplicate verification. Please retry before continuing.');
+          },
+        });
       },
       error: () => {
         if (requestId !== this.mobileCheckRequestId) return;
         this.mobileCheckLoading.set(false);
-        this.registrationError.set('Unable to verify this mobile number against the patient register. Please retry before saving.');
+        this.registrationError.set('Unable to verify patient details against the patient register. Please retry before saving.');
       },
     });
   }
