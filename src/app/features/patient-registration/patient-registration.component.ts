@@ -75,7 +75,7 @@ export class PatientRegistrationComponent implements OnInit {
   countdown     = signal(3);
 
   // Duplicate-patient detection (Personal Details step)
-  duplicateMatch  = signal<KnownPatientRecord | null>(null);
+  duplicateMatches = signal<KnownPatientRecord[]>([]);
   duplicateDismissed = signal(false);
   patientSearchQuery = signal('');
   patientSearchResults = signal<KnownPatientRecord[]>([]);
@@ -415,7 +415,7 @@ export class PatientRegistrationComponent implements OnInit {
   // operator proceeds to Test Order.
   onMobileChange(): void {
     this.duplicateDismissed.set(false);
-    this.duplicateMatch.set(null);
+    this.duplicateMatches.set([]);
     this.registrationError.set('');
     const requestId = ++this.mobileCheckRequestId;
     const mobile = String(this.form.get('mobile')?.value ?? '').trim();
@@ -429,9 +429,10 @@ export class PatientRegistrationComponent implements OnInit {
     ).subscribe({
       next: response => {
         if (requestId !== this.mobileCheckRequestId) return;
-        const match = (response.data?.items ?? [])
-          .find(patient => patient.mobile === mobile && patient.id !== this.selectedExistingPatientId());
-        this.duplicateMatch.set(match ? this.toKnownPatientRecord(match) : null);
+        const matches = (response.data?.items ?? [])
+          .filter(patient => patient.mobile === mobile && patient.id !== this.selectedExistingPatientId())
+          .map(patient => this.toKnownPatientRecord(patient));
+        this.duplicateMatches.set(matches);
         this.mobileCheckLoading.set(false);
       },
       error: () => {
@@ -634,6 +635,9 @@ export class PatientRegistrationComponent implements OnInit {
     step1.forEach(f => this.form.get(f)?.markAsTouched());
     const valid = step1.every(f => this.form.get(f)?.valid ?? true);
     if (!valid) return;
+    // A shared mobile number is allowed, but the operator must review
+    // the matching family records and explicitly confirm a new person.
+    if (this.duplicateMatches().length > 0 && !this.duplicateDismissed()) return;
 
     this.step1Saved.set(true);
     setTimeout(() => {
