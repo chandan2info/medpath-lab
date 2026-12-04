@@ -248,8 +248,7 @@ export class AdminComponent implements OnInit {
 
   selectSection(section: 'overview' | 'master-data' | 'data-management' | 'activity-logs'): void {
     this.activeSection.set(section);
-    if (section === 'overview') return;
-    document.getElementById(section)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (section === 'overview') this.masterTab.set('import');
   }
   openResetConfirmation(): void {
     if (!this.resetEnabled() || this.resetLoading() || this.resetRunning()) return;
