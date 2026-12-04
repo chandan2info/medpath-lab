@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { activePatientVisitGuard, reviewOrderGuard } from './core/guards/order-workflow.guard';
 import { environment } from '../environments/environment';
+import { adminGuard } from './core/guards/admin.guard';
 
 export const routes: Routes = [
   {
@@ -154,6 +155,12 @@ export const routes: Routes = [
         loadComponent: () => import('./features/staff-management/staff-management.component').then(m => m.StaffManagementComponent),
         title: 'Staff Management — MedPath LIS',
       }] : []),
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/admin/admin.component').then(m => m.AdminComponent),
+        title: 'Admin Center — MedPath LIS',
+      },
       {
         path: 'settings',
         loadComponent: () =>
