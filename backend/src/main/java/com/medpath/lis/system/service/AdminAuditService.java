@@ -132,7 +132,6 @@ public class AdminAuditService {
                                 cellValue(row, 3, formatter),
                                 cellValue(row, 4, formatter),
                                 cellValue(row, 5, formatter)));
-                        if (entries.size() >= AdminAuditConstants.MAX_RECENT_ENTRIES) break;
                     }
                 }
             } catch (IOException error) {
@@ -140,11 +139,38 @@ public class AdminAuditService {
             }
         }
 
-        entries.addAll(readLegacyResetEntries(AdminAuditConstants.MAX_RECENT_ENTRIES - entries.size()));
+        entries.addAll(readLegacyResetEntries(Integer.MAX_VALUE - entries.size()));
         return entries.stream()
                 .sorted(Comparator.comparing(AdminActivityEntry::timestamp).reversed())
-                .limit(AdminAuditConstants.MAX_RECENT_ENTRIES)
                 .toList();
+    }
+
+
+    public synchronized AdminActivityPage findPage(int page, int size, String search, String module,
+                                                     String status, String from, String to) {
+        int safePage = Math.max(0, page);
+        int safeSize = Math.max(1, Math.min(size, 100));
+        String term = search == null ? "" : search.trim().toLowerCase();
+        String moduleFilter = module == null ? "" : module.trim();
+        String statusFilter = status == null ? "" : status.trim();
+        String fromFilter = from == null ? "" : from.trim();
+        String toFilter = to == null ? "" : to.trim();
+        List<AdminActivityEntry> filtered = findRecent().stream()
+                .filter(entry -> term.isEmpty()
+                        || entry.actor().toLowerCase().contains(term)
+                        || entry.action().toLowerCase().contains(term)
+                        || entry.module().toLowerCase().contains(term)
+                        || entry.description().toLowerCase().contains(term))
+                .filter(entry -> moduleFilter.isEmpty() || entry.module().equalsIgnoreCase(moduleFilter))
+                .filter(entry -> statusFilter.isEmpty() || entry.status().equalsIgnoreCase(statusFilter))
+                .filter(entry -> fromFilter.isEmpty() || entry.timestamp().compareTo(fromFilter) >= 0)
+                .filter(entry -> toFilter.isEmpty() || entry.timestamp().compareTo(toFilter + "T23:59:59.999Z") <= 0)
+                .toList();
+        int total = filtered.size();
+        int start = Math.min(total, safePage * safeSize);
+        int end = Math.min(total, start + safeSize);
+        return new AdminActivityPage(filtered.subList(start, end), safePage, safeSize, total,
+                total == 0 ? 0 : (int) Math.ceil((double) total / safeSize));
     }
 
     private List<AdminActivityEntry> readLegacyResetEntries(int remainingCapacity) {
@@ -222,4 +248,7 @@ public class AdminAuditService {
 
     public record AdminActivityEntry(
             String timestamp, String actor, String action, String module, String description, String status) {}
+
+    public record AdminActivityPage(List<AdminActivityEntry> content, int page, int size,
+                                    int totalElements, int totalPages) {}
 }
