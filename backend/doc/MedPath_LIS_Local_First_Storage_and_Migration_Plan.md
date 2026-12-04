@@ -604,3 +604,13 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - Fixed the clean-install Playwright registration setup: the existing-patient search is behind the explicit **Find existing patient** switch, so the E2E test now enables that switch before using the search field.
 - Verification status: GitHub Frontend CI had passed on the previous branch head. The clean-install E2E failure on that head was traced to the test trying to fill hidden `#patientSearch` without enabling the search switch; the test has been corrected, but the new workflow run must complete before it can be marked green. Backend build/tests and full report lifecycle E2E must also pass on the new head before release readiness is claimed.
 - Architectural limitation to verify in tests: specimen and report data are stored in separate Excel workbooks. Report persistence and specimen status synchronization are sequential, not a cross-workbook atomic transaction. The synchronization uses idempotent actions and can be retried, but a storage failure between workbook writes can temporarily leave the two registers inconsistent. A future outbox/reconciliation mechanism is recommended if stronger crash consistency is required.
+
+
+## 2026-12-04 — Family-shared mobile numbers and duplicate review
+
+- Patient mobile numbers are contact attributes, not unique patient identifiers. Excel patient creation and updates no longer reject a patient because another patient record uses the same mobile number.
+- Registration still validates the mobile number format, but duplicate review searches all returned patient records for the exact mobile number and presents the family members together with patient code, DOB and gender.
+- The operator can open an existing patient record or explicitly acknowledge that the new registration is a different person. Moving to clinical details and final save both enforce this review when matching mobile records were returned.
+- Patient creation remains deferred until clinical information is completed; visit creation remains a separate idempotent operation after patient creation.
+- Backend repository tests now cover creating and updating separate family members with the same mobile number.
+- Limitation: this implementation provides family-aware review based on exact mobile matches. It does not yet perform fuzzy matching across different mobile numbers or automatically block exact name/DOB/gender matches; those require a dedicated duplicate-candidate scoring endpoint and an audited override decision.
