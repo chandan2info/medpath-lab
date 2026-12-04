@@ -83,7 +83,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('gridcell', { name: '15', exact: true }).click();
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.locator('#mobile').fill(String(6000000000 + (Date.now() % 999999999)).slice(0, 10));
-  await page.getByRole('button', { name: /Save Patient & Continue to Clinical/ }).click();
+  await page.getByRole('button', { name: /Continue to Clinical Details/ }).click();
   await expect(page.getByRole('heading', { name: 'Complete Patient Registration' })).toBeVisible();
   await expect(page.getByText('New Patient', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Visit Details' })).toBeVisible();
