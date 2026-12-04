@@ -634,3 +634,36 @@ Add PostgreSQL migration as a separate, verified Phase 2 capability.
 - The business period uses the explicit `Asia/Kolkata` time zone rather than the machine's default zone. The sequence is bounded at 99,999 per entity per month and fails explicitly on overflow.
 - Added deterministic tests for monthly reset, month rollover, legacy IDs, malformed IDs, and overflow.
 - Phase 1 concurrency assumption remains single-operator with synchronized Excel repository writes. A future multi-staff PostgreSQL implementation should use a database-backed counter keyed by entity prefix and YYMM, preserving the same external format.
+
+
+## 7. Administrator test-data reset (development/testing only)
+
+The Settings page exposes a destructive reset action to administrators with
+`SETTINGS_MANAGE`. It is intended for development and test installations,
+not production clinical data.
+
+- Backend endpoint: `GET/POST /api/v1/system/settings/data-reset`.
+- The operation is disabled by default. Explicitly enable it for a local
+  development/test backend with `MEDPATH_ALLOW_DATA_RESET=true`.
+- The POST requires the exact confirmation phrase
+  `DELETE ALL TEST DATA`; backend authorization and confirmation are
+  enforced independently of the UI.
+- Removes workflow workbooks in `Data/`: Patients, Visits, Test Orders,
+  Billing (Invoices and Payments), Samples, Results, report register and
+  Critical Notifications.
+- Removes the generated report archive under `reports/`.
+- Preserves `Configuration/Test_Master.xlsx`, application settings,
+  administrator/user accounts, backups, logs and other configuration.
+- Writes a reset audit entry to `System/data-reset-audit.log` and logs the
+  administrator identity, completion timestamp and number of removed files.
+- Files are first moved to a staging directory before cleanup. If staging
+  fails, the service attempts to move the files back. A reset is not a
+  substitute for a verified backup; close the application workflow and
+  back up the data root before using it.
+- When a production deployment is introduced, keep the environment flag
+  unset and add a separate deployment-level policy review before enabling
+  any destructive maintenance operation.
+
+The current reset is an all-workflow-data reset, not an individual-record
+delete facility. The workbook allowlist must be updated when new persistent
+workflow data stores are introduced.
