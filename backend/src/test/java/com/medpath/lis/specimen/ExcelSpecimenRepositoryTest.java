@@ -94,7 +94,7 @@ class ExcelSpecimenRepositoryTest {
         var retry = specimens.collect(request, "collect-1").getFirst();
         assertEquals(sample.id(), retry.id());
         assertEquals("collected", sample.status());
-        assertTrue(sample.accessionNumber().matches("SMP-\\d{6}-\\d{5}"));
+        assertTrue(sample.accessionNumber().matches("SMP-\\d{4}-\\d{5}"));
         assertEquals(1, sample.specimenGroups().size());
 
         var initialLabel = specimens.label(sample.id());
