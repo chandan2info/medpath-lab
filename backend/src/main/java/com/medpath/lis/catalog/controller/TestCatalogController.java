@@ -107,6 +107,10 @@ public class TestCatalogController {
             auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
                     "Test Master import failed: " + safeMessage(error), "FAILED");
             throw error;
+        } catch (RuntimeException error) {
+            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
+                    "Test Master import failed: " + safeMessage(error), "FAILED");
+            throw error;
         }
     }
 
