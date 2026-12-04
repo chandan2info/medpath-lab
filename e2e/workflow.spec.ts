@@ -28,7 +28,7 @@ test('Phase 1 keeps multi-staff controls disabled in Settings', async ({ page })
   await signIn(page);
   await page.reload();
   await page.goto('/#/dashboard/settings');
-  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
   await expect(page.locator('.operating-mode-card')).toHaveCount(0);
   await expect(page.getByRole('switch', { name: 'Enable Multi-Staff Mode' })).toHaveCount(0);
 });
@@ -87,10 +87,24 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.getByRole('heading', { name: 'Complete Patient Registration' })).toBeVisible();
   await expect(page.getByText('New Patient', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
+  // Capture the real backend catalogue response during the first Test Order entry.
+  const catalogueResponsePromise = page.waitForResponse(response =>
+    response.url().includes('/api/v1/test-catalog') && response.request().method() === 'GET'
+  );
   // A new patient must complete clinical/visit details before the patient and visit are created.
   await page.getByRole('button', { name: /Register Patient & Create Visit/ }).click();
   await expect(page.getByRole('heading', { name: 'Visit Registered Successfully' })).toBeVisible();
   await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
+  const catalogueResponse = await catalogueResponsePromise;
+  const cataloguePayload = await catalogueResponse.json().catch(() => null) as {
+    data?: { items?: Array<{ id?: string; name?: string; active?: boolean }> };
+    message?: string;
+  } | null;
+  expect(catalogueResponse.status(), 'Backend test-catalog response should be successful; body: '
+    + JSON.stringify(cataloguePayload)).toBe(200);
+  expect(cataloguePayload?.data?.items?.some(test => test.id === 'CBC' && test.active),
+    'E2E Test Master workbook should return an active CBC record; response: '
+    + JSON.stringify(cataloguePayload)).toBe(true);
 
   // Searching/selecting the patient from Home is read-only and opens Patient Overview.
   await page.goto('/#/dashboard/home');
