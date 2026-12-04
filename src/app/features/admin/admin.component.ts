@@ -13,124 +13,25 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
   standalone: true,
   imports: [DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <section class="admin-page">
-      <header class="admin-heading">
-        <div class="admin-heading-icon"><i class="ti ti-shield-check"></i></div>
-        <div><h1>Administrator Center</h1><p>Manage users, access, operating mode, data and system activities.</p></div>
-        <span class="admin-role"><i class="ti ti-shield-lock"></i> Administrator</span>
-      </header>
-
-      <div class="admin-stats">
-        <article class="stat-card stat-users"><span class="stat-icon"><i class="ti ti-user-shield"></i></span><div><small>Access</small><strong>Administrator</strong><span>Permission verified</span></div></article>
-        <article class="stat-card stat-data"><span class="stat-icon"><i class="ti ti-database"></i></span><div><small>Storage</small><strong>Excel</strong><span>Local-first · Phase 1</span></div></article>
-        <article class="stat-card stat-activity"><span class="stat-icon"><i class="ti ti-activity"></i></span><div><small>Recorded admin actions</small><strong>{{ activities().length }}</strong><span>Data reset audit entries</span></div></article>
-        <article class="stat-card stat-mode"><span class="stat-icon"><i class="ti ti-user-check"></i></span><div><small>Operating mode</small><strong>Single-Operator</strong><span>Active in Phase 1</span></div></article>
-      </div>
-
-      <div class="admin-section-label"><h2>Quick Actions</h2><span>Administration & maintenance</span></div>
-      <div class="admin-quick-actions">
-        <button type="button" class="quick-action" (click)="scrollTo('data-management')"><i class="ti ti-trash"></i><strong>Reset Test Data</strong><small>Development / test only</small></button>
-        <button type="button" class="quick-action" (click)="scrollTo('activity-logs')"><i class="ti ti-file-text"></i><strong>View Activity Logs</strong><small>Recorded admin actions</small></button>
-        <a class="quick-action" routerLink="/dashboard/settings"><i class="ti ti-test-pipe"></i><strong>Manage Test Master</strong><small>Catalogue configuration</small></a>
-        <button type="button" class="quick-action is-disabled" disabled><i class="ti ti-users"></i><strong>User Management</strong><small>Available in a later phase</small></button>
-        <button type="button" class="quick-action is-disabled" disabled><i class="ti ti-device-floppy"></i><strong>Backups</strong><small>Backup API not yet available</small></button>
-      </div>
-
+  template: `    <section class="admin-page">
+      <header class="admin-heading"><span class="heading-icon"><i class="ti ti-shield-check"></i></span><div><h1>Administrator Center</h1><p>System, data and laboratory configuration</p></div><span class="admin-role">Administrator access</span></header>
+      <section class="overview-section"><div class="section-heading"><h2>Overview</h2><p>Current application configuration</p></div><div class="overview-grid">
+        <article class="overview-card"><i class="ti ti-user-shield"></i><div><small>Access level</small><strong>Administrator</strong><span>Permission verified</span></div></article><article class="overview-card"><i class="ti ti-database"></i><div><small>Storage</small><strong>Excel · Local</strong><span>Phase 1 · Local-first</span></div></article>
+        <article class="overview-card"><i class="ti ti-test-pipe"></i><div><small>Test catalogue</small><strong>{{ testCatalogLoading() ? 'Checking…' : testCatalogConfigured() ? testCatalogActiveCount() + ' active tests' : 'Not configured' }}</strong><span>Master data</span></div></article><article class="overview-card"><i class="ti ti-activity"></i><div><small>Admin activity</small><strong>{{ activities().length }} records</strong><span>Available audit entries</span></div></article></div></section>
+      <section class="quick-section"><div class="section-heading"><h2>Quick access</h2><p>Jump to common administrator tasks</p></div><div class="quick-grid">
+        <button class="quick-link" type="button" (click)="scrollTo('master-data')"><i class="ti ti-test-pipe"></i><span><strong>Test Master</strong><small>Upload and maintain catalogue</small></span><i class="ti ti-chevron-right"></i></button><button class="quick-link" type="button" (click)="scrollTo('data-management')"><i class="ti ti-database-cog"></i><span><strong>Data Management</strong><small>Test data maintenance</small></span><i class="ti ti-chevron-right"></i></button><button class="quick-link" type="button" (click)="scrollTo('activity-logs')"><i class="ti ti-file-text"></i><span><strong>Activity Logs</strong><small>Review recorded actions</small></span><i class="ti ti-chevron-right"></i></button></div></section>
       <div class="admin-content-grid">
-        <section class="admin-panel data-panel" id="data-management">
-          <div class="panel-heading"><span class="panel-icon"><i class="ti ti-database-cog"></i></span><div><h2>Data Management</h2><p>Manage application data for testing and maintenance.</p></div></div>
-          <div class="reset-card">
-            <span class="reset-icon"><i class="ti ti-trash"></i></span>
-            <div class="reset-copy"><h3>Reset Test Data</h3><p>Permanently deletes test workflow records (patients, visits, orders, billing, samples, results and reports). Test Master, settings and administrator accounts are preserved.</p></div>
-            <button type="button" class="reset-button" [disabled]="!resetEnabled() || resetLoading() || resetRunning()" (click)="showResetDialog.set(true)"><i class="ti ti-refresh"></i>{{ resetEnabled() ? 'Reset Test Data' : 'Reset Disabled' }}</button>
-          </div>
-          <div class="info-note"><i class="ti ti-info-circle"></i><span>{{ resetEnabled() ? 'This action is intended for development and testing only. Ensure required data is backed up before continuing.' : 'The backend safety setting MEDPATH_ALLOW_DATA_RESET is disabled. This destructive action cannot be started.' }}</span></div>
-          @if (resetMessage()) { <p class="feedback success" role="status">{{ resetMessage() }}</p> }
-          @if (resetError()) { <p class="feedback error" role="alert">{{ resetError() }}</p> }
+        <section class="admin-panel master-panel" id="master-data"><div class="panel-heading"><span class="panel-icon"><i class="ti ti-stack-2"></i></span><div><h2>Master Data</h2><p>Manage laboratory tests and packages.</p></div></div>
+          @if (canManageTestCatalog()) { <div class="catalog-status"><div><strong>Test Master catalogue</strong><span>{{ testCatalogLoading() ? 'Checking workbook…' : testCatalogConfigured() ? testCatalogActiveCount() + ' active tests configured' : 'No catalogue configured yet' }}</span></div><span class="permission-label"><i class="ti ti-lock-check"></i> Admin permission</span></div>
+            <div class="catalog-upload"><label for="admin-test-master-file">Upload Test Master workbook</label><p>Select a validated .xlsx workbook. It must contain a <strong>Tests</strong> worksheet. Optional <strong>Packages</strong> and <strong>PackageTests</strong> worksheets define packages and mappings.</p><input id="admin-test-master-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" (change)="onTestMasterFileSelected($event)" [disabled]="testCatalogUploading()" />
+              @if (testCatalogFileName()) { <span class="selected-file"><i class="ti ti-file-spreadsheet"></i>{{ testCatalogFileName() }}</span> }<div class="catalog-actions"><button class="primary-button" type="button" [disabled]="!testCatalogFile() || testCatalogUploading()" (click)="uploadTestMaster()"><i class="ti ti-upload"></i>{{ testCatalogUploading() ? 'Validating and uploading…' : 'Upload Test Master' }}</button><button class="secondary-button" type="button" [disabled]="testCatalogLoading() || testCatalogUploading()" (click)="downloadTestMasterTemplate()"><i class="ti ti-download"></i>Download template</button></div></div>
+            @if (testCatalogMessage()) { <p class="feedback success" role="status">{{ testCatalogMessage() }}</p> } @if (testCatalogError()) { <p class="feedback error" role="alert">{{ testCatalogError() }}</p> } } @else { <div class="permission-warning">Your account does not have Test Master management permission.</div> }
         </section>
-
-        <section class="admin-panel activity-panel" id="activity-logs">
-          <div class="panel-heading"><span class="panel-icon"><i class="ti ti-list-details"></i></span><div><h2>Recent Admin Activity</h2><p>Administrative actions recorded by the backend.</p></div></div>
-          <div class="activity-table-wrap">
-            <table><thead><tr><th>Date & Time</th><th>Admin</th><th>Activity</th><th>Details</th></tr></thead>
-              <tbody>
-                @for (item of activities(); track item.timestamp) {
-                  <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type"><i class="ti ti-trash"></i> Test Data Reset</span></td><td>{{ item.deletedFiles }} files removed</td></tr>
-                } @empty { <tr><td colspan="4" class="empty-state">{{ activityLoading() ? 'Loading activity…' : 'No administrative activity has been recorded yet.' }}</td></tr> }
-              </tbody>
-            </table>
-          </div>
-          @if (activityError()) { <p class="feedback error">{{ activityError() }}</p> }
-          <button type="button" class="text-action" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i> Refresh activity</button>
-        </section>
-
-        <section class="admin-panel storage-panel">
-          <div class="panel-heading"><span class="panel-icon"><i class="ti ti-database"></i></span><div><h2>Storage & Backup</h2><p>Excel storage status and backup management.</p></div></div>
-          <dl class="system-list"><div><dt>Storage Mode</dt><dd>Local (Excel)</dd></div><div><dt>Application Phase</dt><dd>Phase 1 · Local-First</dd></div><div><dt>Data location</dt><dd>Configured backend storage root</dd></div></dl>
-          <div class="info-note"><i class="ti ti-info-circle"></i><span>Backup creation and opening local folders will be enabled after secure desktop/backend integration is available.</span></div>
-        </section>
-
-        <section class="admin-panel master-panel" id="master-data">
-          <div class="panel-heading"><span class="panel-icon"><i class="ti ti-stack-2"></i></span><div><h2>Master Data · Test Master</h2><p>Manage the laboratory test catalogue and packages.</p></div></div>
-    @if (canManageTestCatalog()) {
-      <section class="settings-card test-catalog-card" aria-labelledby="test-catalog-heading">
-        <div class="settings-card-head">
-          <i class="ti ti-file-spreadsheet settings-card-icon" aria-hidden="true"></i>
-          <div>
-            <h2 id="test-catalog-heading" class="settings-card-title">Test Master</h2>
-            <p class="settings-card-sub">Upload your laboratory's Test Master Excel workbook. Active tests, prices, turnaround times, sample types and preparation instructions will update from the uploaded file.</p>
-          </div>
-        </div>
-        <div class="mode-row">
-          <div class="mode-row-text">
-            <span class="theme-label">Current catalogue</span>
-            <span class="theme-desc">{{ testCatalogLoading() ? 'Checking workbook…' : testCatalogConfigured() ? testCatalogActiveCount() + ' active tests configured' : 'Not configured yet' }}</span>
-          </div>
-          <span class="admin-access-state"><i class="ti ti-shield-check" aria-hidden="true"></i> Admin only</span>
-        </div>
-        <div class="catalog-upload">
-          <label class="theme-label" for="admin-test-master-file">Test Master workbook (.xlsx)</label>
-          <input id="admin-test-master-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-            (change)="onTestMasterFileSelected($event)" [disabled]="testCatalogUploading()" />
-          <p class="theme-desc">Required worksheet: <strong>Tests</strong> (id, name, category, pricePaise, tatHours, tubeType, sampleType, preparation, active). Optional package worksheets: <strong>Packages</strong> (id, name, category, description, pricePaise, tatHours, active) and <strong>PackageTests</strong> (packageId, testId, required). Each package mapping must reference an active test ID from Tests. All worksheets are validated before the workbook is replaced.</p>
-          @if (testCatalogFileName()) { <span class="theme-desc">Selected: {{ testCatalogFileName() }}</span> }
-          <div class="mode-switch-control">
-            <button type="button" class="mode-confirm-submit" [disabled]="!testCatalogFile() || testCatalogUploading()" (click)="uploadTestMaster()">
-              {{ testCatalogUploading() ? 'Validating and uploading…' : 'Upload Test Master' }}
-            </button>
-            <button type="button" class="mode-confirm-cancel" [disabled]="testCatalogLoading() || testCatalogUploading()" (click)="downloadTestMasterTemplate()">
-              Download template
-            </button>
-          </div>
-        </div>
-        @if (testCatalogMessage()) { <p class="mode-feedback" role="status">{{ testCatalogMessage() }}</p> }
-        @if (testCatalogError()) { <p class="mode-feedback mode-feedback-error" role="alert">{{ testCatalogError() }}</p> }
-      </section>
-    }
-
-
-        </section>
-        <section class="admin-panel system-panel">
-          <div class="panel-heading"><span class="panel-icon"><i class="ti ti-info-circle"></i></span><div><h2>System Information</h2><p>Application and environment details.</p></div></div>
-          <div class="system-grid"><div><i class="ti ti-code"></i><span><small>Application</small><strong>{{ systemInfo()?.application || 'MedPath LIS' }}</strong></span></div><div><i class="ti ti-tag"></i><span><small>Version</small><strong>Phase 1 (Local-First)</strong></span></div><div><i class="ti ti-database"></i><span><small>Storage</small><strong>Excel</strong></span></div><div><i class="ti ti-settings"></i><span><small>Operating Mode</small><strong class="mode-pill">Single-Operator (Active)</strong></span></div></div>
-          @if (systemError()) { <p class="feedback error">{{ systemError() }}</p> }
-        </section>
-      </div>
-    </section>
-
-    @if (showResetDialog()) {
-      <div class="dialog-backdrop" role="presentation" (click)="closeResetDialog()">
-        <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="reset-dialog-title" (click)="$event.stopPropagation()">
-          <span class="dialog-warning"><i class="ti ti-alert-triangle"></i></span><h2 id="reset-dialog-title">Permanently reset all test data?</h2>
-          <p>This cannot be undone. Type the exact phrase below to continue.</p>
-          <label for="admin-reset-confirm">Confirmation phrase</label>
-          <input id="admin-reset-confirm" type="text" autocomplete="off" [value]="confirmation()" (input)="confirmation.set($any($event.target).value)" placeholder="DELETE ALL TEST DATA">
-          <div class="dialog-actions"><button type="button" class="cancel-button" (click)="closeResetDialog()" [disabled]="resetRunning()">Cancel</button><button type="button" class="reset-button" [disabled]="confirmation() !== 'DELETE ALL TEST DATA' || resetRunning()" (click)="resetTestData()">{{ resetRunning() ? 'Resetting…' : 'Permanently delete data' }}</button></div>
-        </section>
-      </div>
-    }
-  `,
+        <section class="admin-panel data-panel" id="data-management"><div class="panel-heading"><span class="panel-icon warning-panel-icon"><i class="ti ti-database-cog"></i></span><div><h2>Data Management</h2><p>Development and test environment maintenance.</p></div></div><div class="maintenance-card"><div><h3>Reset Test Data</h3><p>Deletes patient and workflow test records, including visits, orders, billing, samples, results and reports. Test Master, settings and administrator accounts are preserved.</p></div><span class="availability-label" [class.available]="resetEnabled()">{{ resetLoading() ? 'Checking' : resetEnabled() ? 'Enabled' : 'Disabled' }}</span><button class="danger-button" type="button" [disabled]="!resetEnabled() || resetLoading() || resetRunning()" (click)="showResetDialog.set(true)"><i class="ti ti-trash"></i>{{ resetRunning() ? 'Resetting…' : 'Reset test data' }}</button></div><div class="notice"><i class="ti ti-info-circle"></i><span>{{ resetEnabled() ? 'Destructive development/test operation. Confirm required data is backed up before proceeding.' : 'Reset is disabled by MEDPATH_ALLOW_DATA_RESET and cannot be started here.' }}</span></div>@if (resetMessage()) { <p class="feedback success">{{ resetMessage() }}</p> } @if (resetError()) { <p class="feedback error">{{ resetError() }}</p> }</section>
+        <section class="admin-panel activity-panel" id="activity-logs"><div class="panel-heading panel-heading-spread"><div class="panel-heading-main"><span class="panel-icon"><i class="ti ti-list-details"></i></span><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div></div><button class="refresh-button" type="button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i> Refresh</button></div><div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Activity</th><th>Details</th></tr></thead><tbody>@for (item of activities(); track item.timestamp) { <tr><td>{{ item.timestamp | date:'dd MMM yyyy, hh:mm a' }}</td><td>{{ item.actor }}</td><td><span class="activity-type">Test Data Reset</span></td><td>{{ item.deletedFiles }} files removed</td></tr> } @empty { <tr><td colspan="4" class="empty-state">{{ activityLoading() ? 'Loading activity…' : 'No administrative activity has been recorded yet.' }}</td></tr> }</tbody></table></div>@if (activityError()) { <p class="feedback error">{{ activityError() }}</p> }</section>
+        <section class="admin-panel system-panel"><div class="panel-heading"><span class="panel-icon"><i class="ti ti-info-circle"></i></span><div><h2>System Information</h2><p>Application configuration and storage mode.</p></div></div><div class="system-grid"><div><small>Application</small><strong>{{ systemInfo()?.application || 'MedPath LIS' }}</strong></div><div><small>Release</small><strong>Phase 1 · Local-first</strong></div><div><small>Persistence</small><strong>Excel workbook storage</strong></div><div><small>Operating mode</small><strong>Single-Operator</strong></div></div>@if (systemError()) { <p class="feedback error">{{ systemError() }}</p> }</section>
+      </div></section>
+      @if (showResetDialog()) { <div class="dialog-backdrop" role="presentation" (click)="closeResetDialog()"><section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="reset-dialog-title" (click)="$event.stopPropagation()"><span class="dialog-warning"><i class="ti ti-alert-triangle"></i></span><h2 id="reset-dialog-title">Permanently reset all test data?</h2><p>This cannot be undone. Type the exact phrase below to continue.</p><label for="admin-reset-confirm">Confirmation phrase</label><input id="admin-reset-confirm" type="text" autocomplete="off" [value]="confirmation()" (input)="confirmation.set($any($event.target).value)" placeholder="DELETE ALL TEST DATA"><div class="dialog-actions"><button class="secondary-button" type="button" (click)="closeResetDialog()" [disabled]="resetRunning()">Cancel</button><button class="danger-button" type="button" [disabled]="confirmation() !== 'DELETE ALL TEST DATA' || resetRunning()" (click)="resetTestData()">{{ resetRunning() ? 'Resetting…' : 'Permanently delete data' }}</button></div></section></div> }``,
   styles: [`
     :host{display:block;color:var(--text-primary);font-family:var(--font-sans,system-ui,sans-serif)}.admin-page{width:100%;max-width:1500px;margin:0 auto;padding:2px 0 28px}
     .admin-heading{display:flex;align-items:center;gap:13px;margin:0 0 21px;padding:0 0 16px;border-bottom:1px solid var(--border)}.heading-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:11px;background:var(--primary-xlight);color:var(--primary-dark);font-size:21px;flex:0 0 auto}.admin-heading h1{margin:0 0 3px;font-size:23px;line-height:1.25;font-weight:700;letter-spacing:-.025em;color:var(--text-primary)}.admin-heading p{margin:0;color:var(--text-secondary);font-size:12px}.admin-role{margin-left:auto;padding:7px 10px;border:1px solid var(--border);border-radius:20px;background:var(--bg-surface);color:var(--text-secondary);font-size:10px;font-weight:600}
