@@ -65,6 +65,11 @@ test('synthetic patient lifecycle flows from registration through history and re
   await signIn(page);
   await page.reload();
   await expect(page).toHaveURL(/dashboard\/home/);
+  // PatientFlowFacade loads the catalogue when Registration is first entered.
+  // Start observing before navigation so the test cannot miss the initial request.
+  const catalogueResponsePromise = page.waitForResponse(response =>
+    response.url().includes('/api/v1/test-catalog') && response.request().method() === 'GET'
+  );
   await page.goto('/#/dashboard/registration');
 
   const marker = `E2E${Date.now()}`;
@@ -87,10 +92,6 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.getByRole('heading', { name: 'Complete Patient Registration' })).toBeVisible();
   await expect(page.getByText('New Patient', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
-  // Capture the real backend catalogue response during the first Test Order entry.
-  const catalogueResponsePromise = page.waitForResponse(response =>
-    response.url().includes('/api/v1/test-catalog') && response.request().method() === 'GET'
-  );
   // A new patient must complete clinical/visit details before the patient and visit are created.
   await page.getByRole('button', { name: /Register Patient & Create Visit/ }).click();
   await expect(page.getByRole('heading', { name: 'Visit Registered Successfully' })).toBeVisible();
