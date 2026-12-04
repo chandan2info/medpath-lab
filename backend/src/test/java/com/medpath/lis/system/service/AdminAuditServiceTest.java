@@ -45,6 +45,26 @@ class AdminAuditServiceTest {
         assertEquals("Workbook validation failed.", entry.description());
     }
 
+
+    @Test
+    void returnsFilteredActivityPagesWithAccurateTotals() {
+        AdminAuditService service = new AdminAuditService(new StorageProperties(temporaryDirectory.toString()));
+        service.record("admin", "TEST_MASTER_IMPORT", "TEST_MASTER", "Imported tests", "SUCCESS");
+        service.record("operator", "DATA_RESET", "DATA_MANAGEMENT", "Reset failed", "FAILED");
+        service.record("admin", "TEST_MASTER_DOWNLOAD", "TEST_MASTER", "Downloaded template", "SUCCESS");
+
+        AdminAuditService.AdminActivityPage firstPage =
+                service.findPage(0, 1, "admin", "TEST_MASTER", "SUCCESS", null, null);
+        assertEquals(1, firstPage.content().size());
+        assertEquals(2, firstPage.totalElements());
+        assertEquals(2, firstPage.totalPages());
+        assertEquals("TEST_MASTER_DOWNLOAD", firstPage.content().get(0).action());
+
+        AdminAuditService.AdminActivityPage secondPage =
+                service.findPage(1, 1, "admin", "TEST_MASTER", "SUCCESS", null, null);
+        assertEquals("TEST_MASTER_IMPORT", secondPage.content().get(0).action());
+    }
+
     @Test
     void readsLegacyResetEntriesAlongsideNewAuditWorkbook() throws Exception {
         Path system = Files.createDirectories(temporaryDirectory.resolve("System"));
