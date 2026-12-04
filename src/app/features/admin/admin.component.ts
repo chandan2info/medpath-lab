@@ -26,7 +26,24 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'activity-logs'" (click)="selectSection('activity-logs')"><i class="ti ti-list-details"></i> Activity Logs</button>
       </nav>
 
-      @if (activeSection() === 'overview' || activeSection() === 'master-data') {
+      @if (activeSection() === 'overview') {
+        <section class="overview-landing">
+          <div class="overview-welcome"><span class="welcome-mark"><i class="ti ti-shield-check"></i></span><div><h2>Welcome to Admin Center</h2><p>Choose an administration area to manage your laboratory configuration and system operations.</p></div></div>
+          <div class="overview-destinations">
+            <button type="button" class="destination-card" (click)="selectSection('master-data')">
+              <span class="destination-icon"><i class="ti ti-test-pipe"></i></span><span class="destination-copy"><strong>Test Master</strong><small>Manage laboratory tests, packages and related mappings.</small></span><span class="destination-action">Open <i class="ti ti-arrow-right"></i></span>
+            </button>
+            <button type="button" class="destination-card" (click)="selectSection('data-management')">
+              <span class="destination-icon data-destination-icon"><i class="ti ti-database-cog"></i></span><span class="destination-copy"><strong>Data Management</strong><small>Maintain local test data and access protected reset operations.</small></span><span class="destination-action">Open <i class="ti ti-arrow-right"></i></span>
+            </button>
+            <button type="button" class="destination-card" (click)="selectSection('activity-logs')">
+              <span class="destination-icon activity-destination-icon"><i class="ti ti-list-details"></i></span><span class="destination-copy"><strong>Activity Logs</strong><small>Review administrative actions recorded by the backend.</small></span><span class="destination-action">Open <i class="ti ti-arrow-right"></i></span>
+            </button>
+          </div>
+        </section>
+      }
+
+      @if (activeSection() === 'master-data') {
         <section class="workspace-section" id="master-data">
           <div class="section-heading"><div><h2>Test Master</h2><p>Manage laboratory tests, packages and mappings.</p></div><span class="test-count">{{ testCatalogLoading() ? 'Checking…' : testCatalogConfigured() ? testCatalogActiveCount() + ' active tests' : 'Setup required' }}</span></div>
           @if (canManageTestCatalog()) {
@@ -55,7 +72,7 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
         </section>
       }
 
-      @if (activeSection() === 'overview' || activeSection() === 'data-management') {
+      @if (activeSection() === 'data-management') {
         <section class="workspace-section data-section" id="data-management">
           <div class="section-heading"><div><h2>Data Management</h2><p>Maintenance tools for local test data.</p></div></div>
           <div class="maintenance-layout">
@@ -68,7 +85,7 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
         </section>
       }
 
-      @if (activeSection() === 'overview' || activeSection() === 'activity-logs') {
+      @if (activeSection() === 'activity-logs') {
         <section class="workspace-section activity-section" id="activity-logs">
           <div class="section-heading"><div><h2>Recent Admin Activity</h2><p>Actions recorded by the backend audit log.</p></div><button type="button" class="refresh-button" (click)="loadActivities()" [disabled]="activityLoading()"><i class="ti ti-refresh"></i>{{ activityLoading() ? 'Refreshing…' : 'Refresh' }}</button></div>
           <div class="activity-table-wrap"><table><thead><tr><th>Date & Time</th><th>Administrator</th><th>Activity</th><th>Details</th></tr></thead><tbody>
@@ -104,6 +121,17 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     .admin-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;padding-bottom:12px;border-bottom:1px solid var(--border)}
     .heading-title{display:flex;align-items:center;gap:12px}.heading-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:11px;background:var(--primary-xlight);color:var(--primary-dark);font-size:20px}
     .admin-heading h1{margin:0 0 3px;font-size:21px;line-height:1.25;font-weight:700;letter-spacing:-.02em}.admin-heading p{margin:0;font-size:11px;color:var(--text-secondary)}
+    .overview-landing{display:grid;gap:16px;min-height:350px;padding:22px;border:1px solid var(--border);border-radius:11px;background:var(--bg-surface);box-shadow:var(--shadow-card)}
+    .overview-welcome{display:flex;align-items:center;gap:14px;padding:18px;border-radius:9px;background:var(--bg-surface-alt)}
+    .welcome-mark{display:grid;place-items:center;width:48px;height:48px;flex:0 0 auto;border-radius:12px;background:var(--primary-xlight);color:var(--primary-dark);font-size:24px}
+    .overview-welcome h2{margin:0 0 5px;font-size:18px;font-weight:750}.overview-welcome p{margin:0;max-width:680px;font-size:11px;line-height:1.5;color:var(--text-secondary)}
+    .overview-destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:stretch}
+    .destination-card{display:flex;align-items:center;gap:11px;min-width:0;min-height:112px;padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--bg-surface);color:var(--text-primary);text-align:left;cursor:pointer;transition:border-color var(--transition-fast),background var(--transition-fast),transform var(--transition-fast)}
+    .destination-card:hover{border-color:var(--primary);background:var(--bg-surface-alt);transform:translateY(-1px)}
+    .destination-icon{display:grid;place-items:center;width:42px;height:42px;flex:0 0 auto;border-radius:10px;background:var(--primary-xlight);color:var(--primary-dark);font-size:21px}
+    .data-destination-icon{background:var(--secondary-xlight);color:var(--color-danger)}.activity-destination-icon{background:var(--bg-surface-alt);color:var(--primary-dark)}
+    .destination-copy{display:grid;gap:5px;min-width:0;flex:1}.destination-copy strong{font-size:11px;font-weight:750}.destination-copy small{font-size:9px;line-height:1.45;color:var(--text-secondary)}
+    .destination-action{display:inline-flex;align-items:center;gap:4px;flex:0 0 auto;color:var(--primary-dark);font-size:9px;font-weight:750}
     .admin-tabs{display:flex;align-items:stretch;gap:3px;margin-bottom:15px;padding:5px;border:1px solid var(--border);border-radius:10px;background:var(--bg-surface);box-shadow:var(--shadow-sm);overflow-x:auto}
     .admin-tab{display:inline-flex;align-items:center;justify-content:center;gap:8px;flex:1;min-width:max-content;padding:9px 14px;border:0;border-radius:7px;background:transparent;color:var(--text-secondary);font:650 11px var(--font-sans,system-ui,sans-serif);cursor:pointer;white-space:nowrap;transition:background var(--transition-fast),color var(--transition-fast)}
     .admin-tab i{font-size:15px;color:var(--primary-dark)}.admin-tab:hover{background:var(--bg-surface-alt);color:var(--text-primary)}.admin-tab.active{background:var(--primary-dark);color:var(--text-on-primary);box-shadow:var(--shadow-btn)}.admin-tab.active i{color:inherit}
@@ -122,7 +150,7 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     .feedback{display:flex;align-items:flex-start;gap:6px;margin:9px 0 0;font-size:9px;line-height:1.45}.feedback.success{color:var(--color-success)}.feedback.error{color:var(--color-danger)}.permission-warning{display:flex;gap:8px;padding:11px;border-radius:8px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:9px}
     .dialog-backdrop{position:fixed;inset:0;z-index:var(--z-modal,400);display:grid;place-items:center;padding:16px;background:var(--bg-overlay);backdrop-filter:blur(5px)}.confirm-dialog{position:relative;width:min(500px,100%);padding:22px;border:1px solid var(--border-strong);border-radius:14px;background:var(--bg-surface);color:var(--text-primary);box-shadow:var(--shadow-float)}.dialog-close{position:absolute;top:12px;right:12px;width:30px;height:30px;border:0;border-radius:7px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:15px;cursor:pointer}.dialog-stepper{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 18px}.dialog-stepper span{display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--border-strong);border-radius:50%;color:var(--text-secondary);font-size:10px}.dialog-stepper span.current{border-color:var(--primary);background:var(--primary);color:var(--text-on-primary)}.dialog-stepper span.complete{border-color:var(--color-success);background:var(--color-success);color:#fff}.dialog-stepper i{width:50px;height:1px;background:var(--border-strong)}
     .dialog-warning{display:grid;place-items:center;width:42px;height:42px;margin-bottom:12px;border-radius:11px;background:var(--secondary-xlight);color:var(--color-danger);font-size:22px}.confirm-dialog h2{margin:0 0 7px;font-size:17px;font-weight:750}.dialog-intro{margin:0 0 12px;font-size:10px;line-height:1.5;color:var(--text-secondary)}.reset-impact-list{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface-alt);list-style:none}.reset-impact-list li{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--text-primary)}.reset-impact-list i{color:var(--color-success);font-size:13px}.confirm-dialog label{display:block;margin:12px 0 6px;font-size:9px;font-weight:750}.confirm-dialog input{width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:10px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}
-    @media(max-width:760px){.admin-heading h1{font-size:19px}.admin-tabs{justify-content:flex-start}.admin-tab{flex:0 0 auto;padding:9px 11px;font-size:9px}.workspace-section{padding:11px}.maintenance-layout{align-items:flex-start;flex-direction:column;gap:12px}.maintenance-action{align-items:flex-start}.reset-impact-list{grid-template-columns:1fr}.confirm-dialog{padding:17px}.dialog-actions{flex-wrap:wrap}.dialog-actions button{flex:1}}
+    @media(max-width:760px){.overview-destinations{grid-template-columns:1fr}.destination-card{min-height:84px}.admin-heading h1{font-size:19px}.admin-tabs{justify-content:flex-start}.admin-tab{flex:0 0 auto;padding:9px 11px;font-size:9px}.workspace-section{padding:11px}.maintenance-layout{align-items:flex-start;flex-direction:column;gap:12px}.maintenance-action{align-items:flex-start}.reset-impact-list{grid-template-columns:1fr}.confirm-dialog{padding:17px}.dialog-actions{flex-wrap:wrap}.dialog-actions button{flex:1}}
     @media(prefers-reduced-motion:reduce){.admin-tab{transition:none}}
   `],
 
