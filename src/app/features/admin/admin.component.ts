@@ -314,6 +314,20 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     @media(max-width:950px){
       .overview-layout{grid-template-columns:minmax(0,1fr)}
     }
+
+    /* Equalise the two overview cards to the height of the taller card. */
+    .overview-layout{align-items:stretch}
+    .overview-left,.overview-right{align-self:stretch;height:100%}
+    .overview-left>.overview-panel,.overview-right>.overview-panel{height:100%;box-sizing:border-box}
+    .test-master-panel,.reset-panel{height:100%;box-sizing:border-box}
+    .reset-panel{display:flex;flex-direction:column}
+    .reset-panel .reset-action-row{margin-top:auto;padding-top:9px}
+    @media(max-width:950px){
+      .overview-layout{align-items:stretch}
+      .overview-left,.overview-right{height:auto}
+      .overview-left>.overview-panel,.overview-right>.overview-panel{height:auto}
+      .test-master-panel,.reset-panel{height:auto}
+    }
 `],
 
 })
