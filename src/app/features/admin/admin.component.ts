@@ -306,6 +306,14 @@ interface AdminActivity { timestamp: string; actor: string; deletedFiles: number
     @media(max-width:520px){
       .activity-overview{min-height:0}
     }
+
+    /* Keep Test Master and Reset Test Data visually balanced on desktop. */
+    .overview-layout{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px}
+    .overview-left,.overview-right{width:100%;min-width:0}
+    .test-master-panel,.reset-panel{width:100%;box-sizing:border-box}
+    @media(max-width:950px){
+      .overview-layout{grid-template-columns:minmax(0,1fr)}
+    }
 `],
 
 })
