@@ -44,6 +44,36 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
           <p class="admin-phase-note">Staff management and operating-mode switching are intentionally disabled in Phase 1. MedPath remains in Single-Operator Mode; administrator permissions are still enforced by the backend.</p>
         }
       </section>
+      <section class="settings-card" aria-labelledby="data-reset-heading">
+        <div class="settings-card-head">
+          <i class="ti ti-database-x settings-card-icon" aria-hidden="true"></i>
+          <div>
+            <h2 id="data-reset-heading" class="settings-card-title">Test data reset</h2>
+            <p class="settings-card-sub">Permanently clears workflow test records and generated report PDFs. Test Master, application settings and administrator accounts are preserved.</p>
+          </div>
+        </div>
+        <div class="mode-row">
+          <div class="mode-row-text">
+            <span class="theme-label">Reset availability</span>
+            <span class="theme-desc">{{ dataResetLoading() ? 'Checking backend…' : dataResetEnabled() ? 'Enabled for this development/test installation' : 'Disabled by backend safety configuration' }}</span>
+          </div>
+          <span class="admin-access-state"><i class="ti ti-shield-check" aria-hidden="true"></i> Admin only</span>
+        </div>
+        @if (dataResetEnabled()) {
+          <p class="theme-desc">This removes patients, visits, orders, invoices, payments, samples, results, critical notifications, report metadata and archived report PDFs. Export or back up anything you want to keep first.</p>
+          <label class="theme-label" for="data-reset-confirmation">Type DELETE ALL TEST DATA to confirm</label>
+          <input id="data-reset-confirmation" type="text" autocomplete="off" [value]="dataResetConfirmation()" (input)="dataResetConfirmation.set(($any($event.target)).value)" [disabled]="dataResetRunning()" />
+          <div class="mode-switch-control">
+            <button type="button" class="mode-confirm-submit" [disabled]="dataResetRunning() || dataResetConfirmation() !== 'DELETE ALL TEST DATA'" (click)="resetTestData()">
+              {{ dataResetRunning() ? 'Resetting…' : 'Permanently delete all test data' }}
+            </button>
+          </div>
+        } @else {
+          <p class="admin-phase-note">To enable locally, start the backend with MEDPATH_ALLOW_DATA_RESET=true. The default is disabled.</p>
+        }
+        @if (dataResetMessage()) { <p class="mode-feedback" role="status">{{ dataResetMessage() }}</p> }
+        @if (dataResetError()) { <p class="mode-feedback mode-feedback-error" role="alert">{{ dataResetError() }}</p> }
+      </section>
     }
     @if (canManageTestCatalog()) {
       <section class="settings-card test-catalog-card" aria-labelledby="test-catalog-heading">
@@ -575,6 +605,12 @@ export class SettingsComponent implements OnInit {
   readonly testCatalogFileName = signal('');
   readonly testCatalogMessage = signal('');
   readonly testCatalogError = signal('');
+  readonly dataResetLoading = signal(false);
+  readonly dataResetEnabled = signal(false);
+  readonly dataResetRunning = signal(false);
+  readonly dataResetConfirmation = signal('');
+  readonly dataResetMessage = signal('');
+  readonly dataResetError = signal('');
 
   canManageTestCatalog(): boolean {
     return this.isAdministrator() && this.session.hasPermission('TEST_CATALOG_MANAGE');
@@ -669,6 +705,7 @@ export class SettingsComponent implements OnInit {
 
   async ngOnInit(): Promise<void> {
     await this.loadTestCatalogStatus();
+    if (this.canManageOperatingMode()) await this.loadDataResetStatus();
     if (!this.multiStaffEnabled || !this.canManageOperatingMode()) return;
     this.modeLoading.set(true);
     try {
@@ -683,6 +720,43 @@ export class SettingsComponent implements OnInit {
         : 'Operating mode could not be loaded. Please refresh and try again.');
       if (error?.status === 401) await this.session.logout();
     } finally { this.modeLoading.set(false); }
+  }
+
+
+  private async loadDataResetStatus(): Promise<void> {
+    this.dataResetLoading.set(true);
+    try {
+      const response = await firstValueFrom(this.http.get<any>(environment.apiUrl + '/system/settings/data-reset'));
+      const data = response?.data?.data ?? response?.data ?? response;
+      this.dataResetEnabled.set(!!data.enabled);
+    } catch (error: any) {
+      this.dataResetError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : error?.status === 403 ? 'Only an administrator can manage test data.'
+        : 'Test data reset status could not be loaded.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.dataResetLoading.set(false); }
+  }
+
+  async resetTestData(): Promise<void> {
+    if (!this.canManageOperatingMode() || !this.dataResetEnabled()
+        || this.dataResetConfirmation() !== 'DELETE ALL TEST DATA' || this.dataResetRunning()) return;
+    this.dataResetRunning.set(true);
+    this.dataResetError.set('');
+    this.dataResetMessage.set('');
+    try {
+      const response = await firstValueFrom(this.http.post<any>(
+        environment.apiUrl + '/system/settings/data-reset',
+        { confirmation: this.dataResetConfirmation() }
+      ));
+      const result = response?.data?.data ?? response?.data ?? response;
+      this.dataResetMessage.set(`Test data reset completed. ${result.deletedFiles ?? 0} files removed.`);
+      this.dataResetConfirmation.set('');
+    } catch (error: any) {
+      this.dataResetError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : error?.status === 403 ? 'Only an administrator can reset test data.'
+        : error?.error?.message || error?.error?.detail || 'Test data reset failed. Check the backend log before retrying.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.dataResetRunning.set(false); }
   }
 
   requestModeChange(): void {
