@@ -92,7 +92,7 @@ class ExcelBillingRepositoryTest {
 
         var invoice = billing.issueInvoice(order.id());
         assertEquals(28000, invoice.totalPaise());
-        assertTrue(invoice.invoiceNumber().matches("INV-\\d{5}"));
+        assertTrue(invoice.invoiceNumber().matches("INV-\\d{6}-\\d{5}"));
         assertEquals(invoice.id(), billing.issueInvoice(order.id()).id());
 
         var partial = billing.recordPayment(invoice.id(), new PaymentRecording(10000,"cash","cash-001"),"pay-key-1");
