@@ -48,6 +48,16 @@ export class PatientApiService {
     return this.http.get<ApiEnvelope<CursorPage<PatientDto>>>(this.urls.endpoint('patients'), { params });
   }
 
+  duplicateCandidates(details: { givenName: string; familyName: string; dateOfBirth: string; administrativeSex?: string; excludePatientId?: string }): Observable<ApiEnvelope<PatientDto[]>> {
+    let params = new HttpParams()
+      .set('givenName', details.givenName)
+      .set('familyName', details.familyName)
+      .set('dateOfBirth', details.dateOfBirth)
+      .set('administrativeSex', details.administrativeSex ?? '');
+    if (details.excludePatientId) params = params.set('excludePatientId', details.excludePatientId);
+    return this.http.get<ApiEnvelope<PatientDto[]>>(this.urls.endpoint('patients/duplicate-candidates'), { params });
+  }
+
   get(patientId: string): Observable<ApiEnvelope<PatientDto>> {
     return this.http.get<ApiEnvelope<PatientDto>>(this.urls.endpoint(`patients/${encodeURIComponent(patientId)}`));
   }
