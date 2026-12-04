@@ -24,13 +24,13 @@ async function signIn(page: import('@playwright/test').Page) {
 }
 
 
-test('administrator sees Phase 1 administrator controls in Settings', async ({ page }) => {
+test('Phase 1 keeps multi-staff controls disabled in Settings', async ({ page }) => {
   await signIn(page);
   await page.reload();
   await page.goto('/#/dashboard/settings');
-  await expect(page.getByRole('heading', { name: 'Administrator controls' })).toBeVisible();
-  await expect(page.getByText('Single-Operator Mode · Phase 1')).toBeVisible();
-  await expect(page.getByText(/Staff management and operating-mode switching are intentionally disabled in Phase 1/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible();
+  await expect(page.locator('.operating-mode-card')).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Enable Multi-Staff Mode' })).toHaveCount(0);
 });
 
 test('patient-scoped pages do not restore stale patient details after sign-in', async ({ page }) => {
@@ -86,9 +86,9 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('button', { name: /Continue to Clinical Details/ }).click();
   await expect(page.getByRole('heading', { name: 'Complete Patient Registration' })).toBeVisible();
   await expect(page.getByText('New Patient', { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'Visit Details' })).toBeVisible();
-  // A new patient must complete clinical/visit details before a visit is created.
-  await page.getByRole('button', { name: /Register Visit & Continue/ }).click();
+  await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
+  // A new patient must complete clinical/visit details before the patient and visit are created.
+  await page.getByRole('button', { name: /Register Patient & Create Visit/ }).click();
   await expect(page.getByRole('heading', { name: 'Visit Registered Successfully' })).toBeVisible();
   await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
 
