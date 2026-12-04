@@ -169,6 +169,10 @@ export class AdminComponent implements OnInit {
   readonly systemInfo = signal<AdminSystemInfo | null>(null);
   readonly systemError = signal('');
 
+  isAdministrator(): boolean {
+    return this.session.profile()?.role?.toUpperCase() === 'ADMINISTRATOR';
+  }
+
   canManageTestCatalog(): boolean {
     return this.isAdministrator() && this.session.hasPermission('TEST_CATALOG_MANAGE');
   }
