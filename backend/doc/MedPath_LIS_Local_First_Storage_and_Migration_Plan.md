@@ -699,3 +699,11 @@ workflow data stores are introduced.
 - Reset confirmation is a two-step flow: first show the affected record categories and require the user to proceed; second require the exact phrase DELETE ALL TEST DATA before invoking the existing backend endpoint. Cancel/close resets the dialog state.
 - Recent Admin Activity remains connected to the existing reset audit endpoint. It currently reports test-data-reset audit entries only; other activity types must not be implied until backend audit events are implemented.
 - Phase 1 remains Single-Operator and Excel-backed. Multi-staff access management, operating-mode switching and broader audit event coverage remain future work.
+## Admin Center Overview dashboard alignment (December 2026)
+
+- The Overview tab is now the full administrator dashboard rather than a landing page with navigation cards. It contains the active-test/catalogue summary, Test Master workbook workspace, Reset Test Data panel, and Recent Admin Activity table.
+- The top-level Admin Center tabs remain the only navigation between Overview, Master Data, Data Management, Activity Logs and System Information. The Overview content itself does not include navigation cards or links to other tabs.
+- Test Master retains its internal Import / Update, Catalogue, Packages and Package Tests tabs. Import and template download continue to use the existing API. Catalogue/package screens remain explicitly unavailable until their APIs exist.
+- Reset Test Data opens the existing two-step confirmation dialog. The final step requires the exact confirmation phrase before calling the backend endpoint.
+- The overview shows only API-backed test catalogue status, reset availability and audit events. It does not fabricate sample users, event types or record totals.
+- Responsive layout stacks the Test Master and reset panels on narrower screens while keeping Recent Admin Activity full width.
