@@ -25,7 +25,7 @@ class ExcelPatientRepositoryTest {
         Patient created = repository.create(request("9876543210"));
         Patient loaded = repository.findById(created.id()).orElseThrow();
         assertEquals(created.patientCode(), loaded.patientCode());
-        assertTrue(created.patientCode().matches("PAT-\\d{6}-\\d{5}"));
+        assertTrue(created.patientCode().matches("PAT-\\d{4}-\\d{5}"));
         assertEquals("Asha", loaded.givenName());
         assertEquals("O+", loaded.bloodGroup());
         assertEquals("Bengaluru", loaded.address());
