@@ -48,7 +48,9 @@ class DataResetServiceTest {
 
     @Test
     void resetRequiresExactConfirmation() {
-        DataResetService service = new DataResetService(new StorageProperties(temp.toString()), true);
+        AdminAuditService auditService = new AdminAuditService(new StorageProperties(temp.toString()));
+        DataResetService service = new DataResetService(new StorageProperties(temp.toString()), true, auditService);
         assertThrows(RuntimeException.class, () -> service.reset("delete", "admin"));
+        assertEquals("FAILED", auditService.findRecent().get(0).status());
     }
 }
