@@ -753,3 +753,13 @@ workflow data stores are introduced.
 - Reset Test Data keeps its action aligned to the bottom of the card while its description remains content-sized.
 - At tablet/mobile widths, the cards return to natural content height in the existing stacked layout.
 - No API, permission or workflow behavior changed.
+
+## Centralized administrator audit history (December 2026)
+
+- Replaced the reset-only activity reader with a shared `AdminAuditService` and kept the existing `GET /api/v1/system/admin/activity` endpoint.
+- Phase 1 audit entries are persisted locally in the Excel workbook `System/Admin_Activity.xlsx`, worksheet `Activity`. The workbook contains timestamp, administrator, action, module, description and success/failure status columns.
+- Test Master template downloads are audited after the workbook has been generated and before the response is returned.
+- Test Master imports record successful import counts and active test counts. Invalid workbook, validation, I/O and unexpected runtime failures are recorded as failed actions.
+- Test Data Reset success, rejected attempts and failed reset attempts are written to the same audit workbook. Existing `System/data-reset-audit.log` entries remain readable for backward compatibility.
+- The Admin Center Overview and Activity Logs views now display the structured event fields and status rather than assuming every entry is a test-data reset.
+- The activity endpoint remains administrator-permission protected and returns the latest 100 events. No database/cloud dependency was introduced; the audit workbook is preserved by the test-data reset operation.
