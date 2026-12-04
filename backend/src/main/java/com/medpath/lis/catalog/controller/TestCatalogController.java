@@ -39,6 +39,7 @@ public class TestCatalogController {
     @GetMapping("/master/template")
     @PreAuthorize("hasAuthority('TEST_CATALOG_MANAGE')")
     public org.springframework.http.ResponseEntity<byte[]> downloadTemplate(Authentication authentication) {
+        byte[] workbookBytes;
         try (org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
              java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
             var tests = workbook.createSheet("Tests");
@@ -54,18 +55,20 @@ public class TestCatalogController {
             var packageTestHeader = packageTests.createRow(0);
             for (int i = 0; i < packageTestHeaders.length; i++) packageTestHeader.createCell(i).setCellValue(packageTestHeaders[i]);
             workbook.write(output);
-            auditService.record(actorName(authentication), "TEST_MASTER_TEMPLATE_DOWNLOAD", "TEST_MASTER",
-                    "Downloaded Test Master workbook template.", "SUCCESS");
-            return org.springframework.http.ResponseEntity.ok()
-                    .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\\\"Test_Master_Template.xlsx\\\"")
-                    .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
-                    .body(output.toByteArray());
+            workbookBytes = output.toByteArray();
         } catch (java.io.IOException | RuntimeException error) {
             auditService.record(actorName(authentication), "TEST_MASTER_TEMPLATE_DOWNLOAD", "TEST_MASTER",
                     "Test Master workbook template download failed: " + safeMessage(error), "FAILED");
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "Unable to generate Test Master template.", error);
         }
+
+        auditService.record(actorName(authentication), "TEST_MASTER_TEMPLATE_DOWNLOAD", "TEST_MASTER",
+                "Downloaded Test Master workbook template.", "SUCCESS");
+        return org.springframework.http.ResponseEntity.ok()
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\\\"Test_Master_Template.xlsx\\\"")
+                .contentType(MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"))
+                .body(workbookBytes);
     }
 
     @GetMapping("/master/status")
@@ -80,6 +83,7 @@ public class TestCatalogController {
     @PreAuthorize("hasAuthority('TEST_CATALOG_MANAGE')")
     public ApiEnvelope<TestCatalogImportResponse> importMaster(
             @RequestParam("file") MultipartFile file, Authentication authentication) {
+        TestCatalogImportResponse result;
         try {
             if (file == null || file.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Select a non-empty .xlsx workbook.");
@@ -92,26 +96,28 @@ public class TestCatalogController {
             packageRepository.validateUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int imported = excelRepository.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes));
             int active = catalog.findActive().size();
-            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
-                    "Imported " + imported + " tests; " + active + " active tests are now configured.", "SUCCESS");
-            return ApiEnvelope.of(new TestCatalogImportResponse(imported, active, true));
-        } catch (IllegalArgumentException error) {
-            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
-                    "Test Master import failed: " + safeMessage(error), "FAILED");
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, error.getMessage(), error);
-        } catch (IOException error) {
-            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
-                    "Test Master import failed: " + safeMessage(error), "FAILED");
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to read the uploaded workbook.", error);
+            result = new TestCatalogImportResponse(imported, active, true);
         } catch (ResponseStatusException error) {
             auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
                     "Test Master import failed: " + safeMessage(error), "FAILED");
             throw error;
+        } catch (IOException error) {
+            auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
+                    "Test Master import failed: " + safeMessage(error), "FAILED");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unable to read the uploaded workbook.", error);
         } catch (RuntimeException error) {
             auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
                     "Test Master import failed: " + safeMessage(error), "FAILED");
+            if (error instanceof IllegalArgumentException) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, error.getMessage(), error);
+            }
             throw error;
         }
+
+        auditService.record(actorName(authentication), "TEST_MASTER_IMPORT", "TEST_MASTER",
+                "Imported " + result.importedRows() + " tests; " + result.activeTests()
+                        + " active tests are now configured.", "SUCCESS");
+        return ApiEnvelope.of(result);
     }
 
     private String actorName(Authentication authentication) {
