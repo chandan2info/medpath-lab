@@ -21,7 +21,7 @@ public final class BusinessIdGenerator {
         return next(prefix, existingIds, YearMonth.now(BUSINESS_TIME_ZONE));
     }
 
-    static String next(String prefix, Collection<String> existingIds, YearMonth period) {
+    public static String next(String prefix, Collection<String> existingIds, YearMonth period) {
         if (prefix == null || prefix.isBlank() || !prefix.endsWith("-")) {
             throw new IllegalArgumentException("A non-empty identifier prefix ending in '-' is required.");
         }
