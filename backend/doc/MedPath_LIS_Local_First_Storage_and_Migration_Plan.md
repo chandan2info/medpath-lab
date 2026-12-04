@@ -773,3 +773,17 @@ workflow data stores are introduced.
 - The stream is aborted when the Admin Center component is destroyed. Transient disconnects are retried after a short delay; an expired token triggers the normal local logout flow.
 - No database, message broker, cloud service or multi-staff infrastructure was introduced. The stream is an in-process notification mechanism for the Phase 1 single-operator Excel-backed application.
 - Audit coverage is still limited to operations that call `AdminAuditService.record(...)`; this transport makes recorded events live but does not automatically audit every Admin Center interaction or every workflow action. New auditable administrator mutations must call the shared audit service.
+
+
+## Admin activity history pagination (December 2026)
+
+- The Admin Center Overview displays only the latest 10 persisted activity entries as a compact summary.
+- The dedicated Activity Logs section uses the paginated endpoint `GET /api/v1/system/admin/activity/page`.
+- Supported query parameters: `page`, `size` (maximum 100), `search`, `module`, `status`, `from`, and `to`.
+- The response includes `content`, `page`, `size`, `totalElements`, and `totalPages`.
+- The UI provides search, module/status filters, date filters, page-size selection, and Previous/Next navigation.
+- The activity table has a bounded scroll area and sticky column headers. The page itself does not grow with the number of audit entries.
+- Live SSE events update the first page when no filters are active and the user is viewing page one.
+- Excel workbook `System/Admin_Activity.xlsx` remains the source of truth; this change does not introduce a database or message broker.
+
+Implementation note: the current Excel-backed page query scans the audit workbook to apply filters and calculate totals. This is suitable for the current single-operator Phase 1 workload, but it is not indexed pagination. If the workbook becomes large, introduce a measured archival/partitioning strategy or migrate the audit read model during the planned Phase 2 storage migration without changing the API contract.
