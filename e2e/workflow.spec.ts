@@ -67,7 +67,12 @@ test('synthetic patient lifecycle flows from registration through history and re
   // from the start of the test so the assertion cannot miss that request.
   const catalogueResponsePromise = page.waitForResponse(response =>
     response.url().includes('/api/v1/test-catalog') && response.request().method() === 'GET'
-  );
+  ).then(async response => ({
+    url: response.url(),
+    status: response.status(),
+    headers: await response.allHeaders(),
+    body: await response.text(),
+  }));
   await signIn(page);
   await page.reload();
   await expect(page).toHaveURL(/dashboard\/home/);
@@ -98,23 +103,22 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page.getByRole('heading', { name: 'Visit Registered Successfully' })).toBeVisible();
   await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
   const catalogueResponse = await catalogueResponsePromise;
-  const catalogueBody = await catalogueResponse.text();
   let cataloguePayload: {
     data?: { items?: Array<{ id?: string; name?: string; active?: boolean }> };
     message?: string;
   } | null = null;
   try {
-    cataloguePayload = JSON.parse(catalogueBody);
+    cataloguePayload = JSON.parse(catalogueResponse.body);
   } catch {
     // Preserve the raw response below so a non-JSON/empty HTTP 200 is diagnosable.
   }
   const responseDetails = JSON.stringify({
-    url: catalogueResponse.url(),
-    status: catalogueResponse.status(),
-    contentType: catalogueResponse.headers()['content-type'] ?? null,
-    body: catalogueBody.slice(0, 2000),
+    url: catalogueResponse.url,
+    status: catalogueResponse.status,
+    contentType: catalogueResponse.headers['content-type'] ?? null,
+    body: catalogueResponse.body.slice(0, 2000),
   });
-  expect(catalogueResponse.status(), 'Backend test-catalog response should be successful; '
+  expect(catalogueResponse.status, 'Backend test-catalog response should be successful; '
     + responseDetails).toBe(200);
   expect(cataloguePayload?.data?.items?.some(test => test.id === 'CBC' && test.active),
     'E2E Test Master workbook should return an active CBC record; response: '
