@@ -763,3 +763,13 @@ workflow data stores are introduced.
 - Test Data Reset success, rejected attempts and failed reset attempts are written to the same audit workbook. Existing `System/data-reset-audit.log` entries remain readable for backward compatibility.
 - The Admin Center Overview and Activity Logs views now display the structured event fields and status rather than assuming every entry is a test-data reset.
 - The activity endpoint remains administrator-permission protected and returns the latest 100 events. No database/cloud dependency was introduced; the audit workbook is preserved by the test-data reset operation.
+
+
+## Live Admin Activity updates (December 2026)
+
+- Added the authenticated administrator-only stream endpoint `GET /api/v1/system/admin/activity/stream`, using Server-Sent Events (SSE).
+- `AdminAuditService` publishes an event to active subscribers only after the corresponding entry has been persisted successfully to `System/Admin_Activity.xlsx`. A disconnected subscriber cannot cause an audited operation to fail.
+- The Angular Admin Center loads the latest activity history on entry and opens an authenticated streaming connection using the existing bearer token. New persisted events are inserted into the activity list without a manual refresh; the list is de-duplicated and capped at 100 entries.
+- The stream is aborted when the Admin Center component is destroyed. Transient disconnects are retried after a short delay; an expired token triggers the normal local logout flow.
+- No database, message broker, cloud service or multi-staff infrastructure was introduced. The stream is an in-process notification mechanism for the Phase 1 single-operator Excel-backed application.
+- Audit coverage is still limited to operations that call `AdminAuditService.record(...)`; this transport makes recorded events live but does not automatically audit every Admin Center interaction or every workflow action. New auditable administrator mutations must call the shared audit service.
