@@ -58,14 +58,14 @@ public class DataResetService {
                 }
                 if (Files.exists(source, LinkOption.NOFOLLOW_LINKS)) {
                     Path target = staging.resolve("data-" + workbook);
-                    Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
+                    moveSafely(source, target);
                     moved.add(new Path[]{source, target});
                 }
             }
             if (Files.exists(reports, LinkOption.NOFOLLOW_LINKS)) {
                 if (Files.isSymbolicLink(reports)) throw new IOException("Report archive cannot be a symbolic link.");
                 Path target = staging.resolve("reports");
-                Files.move(reports, target, StandardCopyOption.ATOMIC_MOVE);
+                moveSafely(reports, target);
                 moved.add(new Path[]{reports, target});
             }
             for (Path[] entry : moved) {
@@ -76,7 +76,8 @@ public class DataResetService {
             String timestamp = Instant.now().toString();
             String safeActor = actor == null || actor.isBlank() ? "administrator" : actor.replaceAll("[\\r\\n\\t]", " ");
             log.warn("TEST DATA RESET completed: actor={}, timestamp={}, deletedFiles={}", safeActor, timestamp, deletedFiles);
-            appendAudit(timestamp + " | actor=" + safeActor + " | deletedFiles=" + deletedFiles);
+            try { appendAudit(timestamp + " | actor=" + safeActor + " | deletedFiles=" + deletedFiles); }
+            catch (IOException auditFailure) { log.error("Test data reset completed but audit file could not be updated.", auditFailure); }
             return new ResetResult(true, deletedFiles, timestamp);
         } catch (Exception failure) {
             for (int i = moved.size() - 1; i >= 0; i--) {
@@ -92,6 +93,11 @@ public class DataResetService {
             try { deleteTree(staging); } catch (Exception cleanupFailure) { failure.addSuppressed(cleanupFailure); }
             throw new IllegalStateException("Test data reset failed. The service attempted to restore moved files; inspect the backend log before retrying.", failure);
         }
+    }
+
+    private void moveSafely(Path source, Path target) throws IOException {
+        try { Files.move(source, target, StandardCopyOption.ATOMIC_MOVE); }
+        catch (AtomicMoveNotSupportedException ex) { Files.move(source, target); }
     }
 
     private void appendAudit(String line) throws IOException {
