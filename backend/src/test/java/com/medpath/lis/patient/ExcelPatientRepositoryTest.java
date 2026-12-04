@@ -43,10 +43,27 @@ class ExcelPatientRepositoryTest {
     }
 
     @Test
-    void rejectsDuplicateMobileNumber() {
+    void allowsDifferentFamilyMembersToShareMobileNumber() {
         ExcelPatientRepository repository = repository();
-        repository.create(request("9876543210"));
-        assertThrows(ExcelPatientRepository.DuplicatePatientException.class, () -> repository.create(request("9876543210")));
+        Patient first = repository.create(request("9876543210"));
+        PatientRegistration familyMember = new PatientRegistration("Riya", "Sharma", "2018-09-03",
+                "female", "9876543210", "", "Unknown", "Bengaluru");
+        Patient second = repository.create(familyMember);
+        assertNotEquals(first.id(), second.id());
+        assertEquals(first.mobile(), second.mobile());
+        assertEquals(2, repository.findAll().size());
+    }
+
+    @Test
+    void allowsFamilyMembersToRetainSharedMobileWhenUpdatingPatient() {
+        ExcelPatientRepository repository = repository();
+        Patient first = repository.create(request("9876543210"));
+        Patient second = repository.create(new PatientRegistration("Riya", "Sharma", "2018-09-03",
+                "female", "9876543211", "", "Unknown", "Bengaluru"));
+        Patient updated = repository.update(second.id(),
+                new PatientRegistration("Riya", "Sharma", "2018-09-03", "female",
+                        "9876543210", "", "Unknown", "Bengaluru"), second.version()).orElseThrow();
+        assertEquals(first.mobile(), updated.mobile());
     }
 
     @Test
