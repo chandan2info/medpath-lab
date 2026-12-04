@@ -9,7 +9,7 @@ import { Priority } from '../../shared/models/lis.models';
 type CollectionTab = 'to-collect' | 'in-collection' | 'collected';
 type CollectionFilter = 'all' | CollectionTab;
 interface QueueRow {
-  visitId: string; orderId: string; testIds: string[]; patient: RegisteredPatient; patientId: string;
+  visitId: string; visitCode: string; orderId: string; testIds: string[]; patient: RegisteredPatient; patientId: string;
   patientName: string; age: string; gender: string; tests: string[];
   priority: Priority; paidAmount: number; registeredAt: string; collectionState: CollectionTab;
 }
@@ -49,7 +49,7 @@ export class SampleCollectionQueueComponent implements OnInit {
         collection: 'At lab counter', clinicalNotes: '', medications: '',
       };
       return [{
-        visitId: visit.visitId, orderId: visit.orderId, testIds: visit.testIds, patient: registered, patientId: patient.id,
+        visitId: visit.visitId, visitCode: visit.visitCode, orderId: visit.orderId, testIds: visit.testIds, patient: registered, patientId: patient.id,
         patientName: patient.name, age: patient.age ? String(patient.age) : '', gender: patient.sex,
         tests: visit.tests, priority: (visit.priority === 'urgent' || visit.priority === 'stat' ? visit.priority : 'routine') as Priority,
         paidAmount, registeredAt: visit.dateValue, collectionState,
@@ -61,7 +61,7 @@ export class SampleCollectionQueueComponent implements OnInit {
     const query = this.search().trim().toLowerCase();
     return this.rows().filter(row =>
       (this.activeTab() === 'all' || row.collectionState === this.activeTab()) &&
-      (!query || [row.patientName,row.patientId,row.visitId,...row.tests].some(value => value.toLowerCase().includes(query)))
+      (!query || [row.patientName,row.patientId,row.visitId,row.visitCode,...row.tests].some(value => value.toLowerCase().includes(query)))
     );
   });
   readonly allCount = computed(() => this.rows().length);
