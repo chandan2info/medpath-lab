@@ -143,15 +143,15 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
 
   await expect(page.getByRole('heading', { name: 'Test Order' })).toBeVisible();
-  await expect(page.getByRole('button', { name: /CBC — Complete blood count/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Complete blood count CBC/ })).toBeVisible();
   await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
-  await page.getByRole('button', { name: /CBC — Complete blood count/ }).click();
+  await page.getByRole('button', { name: /Complete blood count CBC/ }).click();
   await expect(page.getByText('1 tests selected')).toBeVisible();
   await expect(page.getByText('Subtotal · ₹200')).toBeVisible();
   await page.getByRole('button', { name: /Review Order/ }).click();
   await expect(page.getByRole('heading', { name: 'Review Order' })).toBeVisible();
   await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
-  await expect(page.getByRole('list', { name: 'Selected tests' })).toContainText('CBC — Complete blood count');
+  await expect(page.getByRole('list', { name: 'Selected tests' })).toContainText('Complete blood count CBC');
   await expect(page.locator('.grand-total')).toContainText('₹200');
   await page.getByRole('button', { name: /Save Order & Continue to Billing/ }).click();
   await expect(page).toHaveURL(/dashboard\/billing\/new/);
@@ -187,7 +187,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(printPreview.locator('.lab-identity h1')).toHaveText('MedPath Diagnostics');
   await expect(printPreview.locator('.document-kind strong')).toHaveText('INVOICE');
   await expect(printPreview.locator('.patient-grid')).toContainText(`${firstName} ${lastName}`);
-  await expect(printPreview.locator('table tbody')).toContainText('CBC — Complete blood count');
+  await expect(printPreview.locator('table tbody')).toContainText('Complete blood count CBC');
   await expect(printPreview.locator('.payment-box')).toContainText('Unpaid');
   const receiptPdf = await printPreview.pdf({ format: 'A4', printBackground: true });
   const pdfPageCount = (receiptPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
