@@ -905,3 +905,13 @@ Start by reading this continuation checkpoint and the latest commit/CI state on 
 - E2E diagnostic/test commit: `55d551bae00a45a01d91dc02b3b681be48756e17`.
 - The clean-install E2E run for the preceding documentation commit `5ab98f59` was still running at the time of this update. Check the latest branch workflow state before continuing. Do not infer a pass from an in-progress run.
 - Next action: inspect the E2E result for commit `55d551b`. If the API assertion fails, fix the backend/catalogue/auth/data-root cause; if it passes but the UI button assertion fails, fix Angular catalogue loading/rendering. Then rerun the clean-install workflow and update this checkpoint with the confirmed result.
+
+
+## Milestone 1 E2E diagnosis — 2026-12-05
+
+- Inspected clean-install E2E run [47515580942](https://github.com/chandan2info/medpath-lab/actions/runs/47515580942) for commit `6933419`. Backend startup and E2E fixture preparation succeeded; the active CBC catalogue API assertion passed; the CBC test was rendered, selected, and priced at ₹200. The lifecycle then stopped at the Review Order selected-test summary assertion.
+- Root cause: the selected-test summary DOM renders the name and ID in adjacent elements without a whitespace text node (actual text: `Complete blood countCBC`). The E2E assertion incorrectly expected a literal separating space. This was a separate assertion from the catalogue button assertion, which had already been corrected.
+- Corrected the selected-test summary assertion to use a whitespace-tolerant regular expression. This preserves the requirement that both the CBC name and ID appear and does not weaken the workflow/business assertions.
+- Fix committed on the existing branch as `995e39fc94a288e732f7d3144426949ad5f5e94f` (`test(e2e): make selected CBC label assertion whitespace-safe`).
+- Validation for this commit is currently running: [Clean-install E2E](https://github.com/chandan2info/medpath-lab/actions/runs/47515955796) and [Frontend CI](https://github.com/chandan2info/medpath-lab/actions/runs/47515955807). Do not mark Milestone 1 complete until the full lifecycle E2E and required backend/frontend checks pass.
+- Next action: inspect the new E2E run. If it reaches a later workflow stage and fails, diagnose that stage from the trace/logs and fix the actual cause rather than changing assertions to bypass product behavior.
