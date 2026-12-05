@@ -923,3 +923,13 @@ Start by reading this continuation checkpoint and the latest commit/CI state on 
 - Replaced the combined name/ID text assertion with two independent assertions against the Selected tests list: it must contain the CBC display name `Complete blood count` and the catalogue identifier `CBC`. This avoids coupling the test to whitespace between adjacent inline elements while preserving both required content checks.
 - Fix committed on the same branch as `260adb90c62c091cc65adf4dd44db979df7cabdc` (`test(e2e): assert CBC summary fields independently`).
 - Next action: inspect the clean-install E2E run triggered by this commit. If the lifecycle advances, continue fixing the next genuine failing stage until the full patient-to-report scenario passes. Milestone 1 remains open.
+
+
+## Milestone 2 implementation — storage-root boundary (2026-12-05)
+
+- Began Milestone 2 as explicitly requested while keeping Milestone 1 open; the clean-install E2E failure is deferred and is not treated as passed.
+- Hardened `StorageProperties`: the configured data root is normalized to an absolute path; resolved repository paths reject blank segments, absolute segments and parent-directory traversal; every resolved path is checked to remain under the configured root.
+- Added `validateAndPrepareRoot()` to create a missing data directory and verify write access using a temporary file that is removed after the probe.
+- Added focused unit tests for normalized resolution, traversal rejection, absolute/blank segment rejection, root creation/write verification and rejecting a regular file as the root.
+- This is the first storage-hardening slice only. It does not yet provide startup enforcement, workbook manifest/schema versioning, cross-repository serialized locking, backup/restore, or database-grade crash guarantees.
+- Validation status: CI has not yet run for this change. Do not treat the implementation as verified until Backend CI passes.
