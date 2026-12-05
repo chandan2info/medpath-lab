@@ -151,7 +151,9 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('button', { name: /Review Order/ }).click();
   await expect(page.getByRole('heading', { name: 'Review Order' })).toBeVisible();
   await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
-  await expect(page.getByRole('list', { name: 'Selected tests' })).toContainText(/Complete blood count\\s*CBC/);
+  const selectedTests = page.getByRole('list', { name: 'Selected tests' });
+  await expect(selectedTests).toContainText('Complete blood count');
+  await expect(selectedTests).toContainText('CBC');
   await expect(page.locator('.grand-total')).toContainText('₹200');
   await page.getByRole('button', { name: /Save Order & Continue to Billing/ }).click();
   await expect(page).toHaveURL(/dashboard\/billing\/new/);
