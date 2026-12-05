@@ -65,9 +65,10 @@ test('synthetic patient lifecycle flows from registration through history and re
   // PatientFlowFacade is provided in the root injector and loads the catalogue
   // on first construction, which can happen during sign-in/bootstrap. Observe
   // from the start of the test so the assertion cannot miss that request.
-  const catalogueResponsePromise = page.waitForResponse(response =>
-    response.url().includes('/api/v1/test-catalog') && response.request().method() === 'GET'
-  ).then(async response => ({
+  const catalogueResponsePromise = page.waitForResponse(response => {
+    const pathname = new URL(response.url()).pathname.replace(/\/+$/, '');
+    return pathname === '/api/v1/test-catalog' && response.request().method() === 'GET';
+  }).then(async response => ({
     url: response.url(),
     status: response.status(),
     headers: await response.allHeaders(),
