@@ -915,3 +915,11 @@ Start by reading this continuation checkpoint and the latest commit/CI state on 
 - Fix committed on the existing branch as `995e39fc94a288e732f7d3144426949ad5f5e94f` (`test(e2e): make selected CBC label assertion whitespace-safe`).
 - Validation for this commit is currently running: [Clean-install E2E](https://github.com/chandan2info/medpath-lab/actions/runs/47515955796) and [Frontend CI](https://github.com/chandan2info/medpath-lab/actions/runs/47515955807). Do not mark Milestone 1 complete until the full lifecycle E2E and required backend/frontend checks pass.
 - Next action: inspect the new E2E run. If it reaches a later workflow stage and fails, diagnose that stage from the trace/logs and fix the actual cause rather than changing assertions to bypass product behavior.
+
+
+## Follow-up E2E assertion correction — 2026-12-05
+
+- The first whitespace-tolerant assertion correction was itself incorrectly escaped in the TypeScript regular-expression literal. Run [47515981307](https://github.com/chandan2info/medpath-lab/actions/runs/47515981307) exposed this immediately: Playwright interpreted the expected pattern as containing a literal `\\s`, so it did not match the rendered text. This was a test-code defect, not a product workflow failure.
+- Replaced the combined name/ID text assertion with two independent assertions against the Selected tests list: it must contain the CBC display name `Complete blood count` and the catalogue identifier `CBC`. This avoids coupling the test to whitespace between adjacent inline elements while preserving both required content checks.
+- Fix committed on the same branch as `260adb90c62c091cc65adf4dd44db979df7cabdc` (`test(e2e): assert CBC summary fields independently`).
+- Next action: inspect the clean-install E2E run triggered by this commit. If the lifecycle advances, continue fixing the next genuine failing stage until the full patient-to-report scenario passes. Milestone 1 remains open.
