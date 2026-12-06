@@ -4,6 +4,7 @@ import com.medpath.lis.analytics.service.impl.AnalyticsServiceImpl;
 import com.medpath.lis.billing.domain.model.Invoice;
 import com.medpath.lis.billing.domain.model.Payment;
 import com.medpath.lis.billing.service.BillingService;
+import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.catalog.service.TestCatalogService;
 import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.result.service.ResultService;
@@ -32,7 +33,9 @@ class AnalyticsServiceImplTest {
     void summaryScopesSettledPaymentsToSelectedDatesAndKeepsOutstandingAsCurrentBalance() {
         Invoice invoice = new Invoice("invoice-id", "INV-2026-00001", "order-id", "INR",
                 10_000, 3_000, 7_000, "partial", 1);
-        when(orders.findAllPlaced()).thenReturn(List.of());
+        when(orders.findAllPlaced()).thenReturn(List.of(new LabOrder("order-id", "ORD-2026-00001",
+                "visit-id", "patient-id", List.of("test-id"), "routine", 10_000, 0, 10_000,
+                "placed", "2026-12-05T10:00:00Z", 1)));
         when(specimens.queue(null, null, null)).thenReturn(List.of());
         when(results.list()).thenReturn(List.of());
         when(billing.findAllInvoices()).thenReturn(List.of(invoice));
@@ -47,7 +50,7 @@ class AnalyticsServiceImplTest {
         var summary = service.summarize(LocalDate.parse("2026-12-01"),
                 LocalDate.parse("2026-12-07"), "all");
 
-        assertThat(summary.totalOrders()).isZero();
+        assertThat(summary.totalOrders()).isEqualTo(1);
         assertThat(summary.paymentsReceivedPaise()).isEqualTo(1_000);
         assertThat(summary.outstandingDuesPaise()).isEqualTo(7_000);
         assertThat(summary.collectionRatePct()).isZero();
