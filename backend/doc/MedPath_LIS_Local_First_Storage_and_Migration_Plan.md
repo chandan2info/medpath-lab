@@ -1127,3 +1127,6 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Offline restore engine, standalone maintenance entry point, process-lock relocation, staged verification, pre-restore backup verification, directory activation and rollback tests are committed on the existing branch. Final backend CI validation is pending the latest test corrections.
 - The earlier CI attempts caught and corrected a process-lock exception constructor mismatch, a test-source import newline, and missing test fixture directories. These were implementation/test defects, not successful validation; only the latest green Backend CI run can close this engineering checkpoint.
 - Clean-install E2E remains a separate Milestone 1 lifecycle gate and is not being repaired in this restore slice, per the earlier instruction to defer the CBC assertion.
+
+- Backend CI for the offline restore implementation checkpoint `7e599bc` passed: [run 47638720895](https://github.com/chandan2info/medpath-lab/actions/runs/47638720895). Maven `clean verify` completed with 109 tests, 0 failures, 0 errors and 0 skipped.
+- Clean-install E2E run [47638720871](https://github.com/chandan2info/medpath-lab/actions/runs/47638720871) was still in progress at this documentation update. It is not counted as a pass; the known CBC Milestone 1 assertion remains deferred.
