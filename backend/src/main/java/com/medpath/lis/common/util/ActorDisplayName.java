@@ -18,10 +18,14 @@ public final class ActorDisplayName {
             }
             return displayName + " (" + user.staffCode() + ")";
         }
-        String name = authentication.getName();
-        if (name == null || name.isBlank() || name.startsWith("MedPathUser[")) {
-            return "Authorized operator";
+        if (principal instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {
+            String username = userDetails.getUsername();
+            return username == null || username.isBlank() ? "Authorized operator" : username;
         }
-        return name;
+        if (principal instanceof CharSequence value) {
+            String name = value.toString().trim();
+            return name.isBlank() ? "Authorized operator" : name;
+        }
+        return "Authorized operator";
     }
 }
