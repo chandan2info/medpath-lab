@@ -8,6 +8,7 @@ export interface AnalyticsSummaryDto {
   from: string;
   to: string;
   department: string;
+  departments: string[];
   totalOrders: number;
   collectedSamples: number;
   processedSamples: number;
