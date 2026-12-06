@@ -1111,6 +1111,8 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Added `OfflineRestoreService` and the standalone `OfflineRestoreMaintenance` entry point. The maintenance command must run only after the desktop application/backend has been stopped.
 - Moved the application process lock file to a sibling path beside the configured data directory. This preserves exclusive OS-level ownership while allowing the data directory itself to be renamed during activation on Windows and macOS.
 - Restore acquires the same process lock as the backend; rejects archives larger than 512 MiB; enforces 10,000 entries and 2 GiB expanded data; rejects absolute paths, traversal segments, backslashes and duplicate entry names; extracts only into a generated sibling staging directory; and validates the MedPath manifest before activation.
+- The offline extractor also rejects any `Backups/` archive subtree to prevent recursive backup payloads. It rejects both slash- and backslash-based traversal, absolute paths, duplicate entries and paths outside the isolated sibling staging directory.
+- The pre-restore ZIP is reopened and every entry is read (including CRC verification) before activation; it must contain the MedPath manifest.
 - Staged-content verification reopens every `.xlsx` workbook with Apache POI and checks that it contains at least one worksheet. PDFs are checked for the expected header and EOF marker. This is structural validation, not a clinical/business-data reconciliation or full PDF rendering check.
 - Before activation, the maintenance process creates a complete pre-restore ZIP of the current data directory beside it, excluding the Backups subtree and transient lock/temp files. It then renames the active directory to a generated rollback directory and promotes the staged directory. If post-activation verification fails, it removes the failed activation and restores the prior directory. If rollback itself fails, the error explicitly identifies the preserved rollback directory and warns not to restart the application.
 - On successful activation, both the pre-restore ZIP and the previous directory are retained for manual recovery; they are not automatically deleted. The process lock is outside the data directory so the directory swap does not move or invalidate the lock.
@@ -1118,3 +1120,10 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Added tests for successful activation and retained recovery copies, rejecting unsafe archive paths without modifying active data, staged verification failure, and automatic rollback after post-activation verification failure.
 - Directory rename atomicity depends on the local filesystem. When atomic directory moves are unsupported, the implementation uses a same-filesystem move fallback; this is not a universal power-loss atomicity guarantee. Operators should retain external backups and perform restore drills on each supported OS/filesystem before production use.
 - Backend CI and clean-install E2E results for this implementation are pending. The known CBC Milestone 1 E2E assertion remains deferred as previously requested.
+
+
+### Restore implementation CI follow-up
+
+- Offline restore engine, standalone maintenance entry point, process-lock relocation, staged verification, pre-restore backup verification, directory activation and rollback tests are committed on the existing branch. Final backend CI validation is pending the latest test corrections.
+- The earlier CI attempts caught and corrected a process-lock exception constructor mismatch, a test-source import newline, and missing test fixture directories. These were implementation/test defects, not successful validation; only the latest green Backend CI run can close this engineering checkpoint.
+- Clean-install E2E remains a separate Milestone 1 lifecycle gate and is not being repaired in this restore slice, per the earlier instruction to defer the CBC assertion.
