@@ -5,6 +5,7 @@ import com.medpath.lis.common.response.PageResponse;
 import com.medpath.lis.dashboard.domain.model.DashboardAlert;
 import com.medpath.lis.dashboard.repository.DashboardAlertRepository;
 import com.medpath.lis.report.constants.ReportConstants;
+import com.medpath.lis.common.util.ActorDisplayName;
 import com.medpath.lis.report.service.ReportService;
 import com.medpath.lis.result.domain.model.LabResultSet;
 import com.medpath.lis.result.domain.model.ResultValue;
@@ -93,7 +94,7 @@ public class DashboardController {
         if (idempotencyKey == null || idempotencyKey.isBlank()) {
             throw new IllegalArgumentException("Idempotency-Key is required.");
         }
-        String actor = SecurityContextHolder.getContext().getAuthentication().getName();
+        String actor = ActorDisplayName.from(SecurityContextHolder.getContext().getAuthentication());
         DashboardAlert updated = alertRepository.acknowledge(alertId, Instant.now().toString(), actor,
                 request == null ? "" : request.note(), idempotencyKey);
         return ApiEnvelope.of(toDto(updated));
