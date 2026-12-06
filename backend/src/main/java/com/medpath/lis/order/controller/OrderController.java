@@ -160,10 +160,12 @@ public class OrderController {
     }
     private OrderDto toDto(LabOrder order) {
         String visitCode = visits.findById(order.visitId()).map(com.medpath.lis.visit.domain.model.Visit::visitCode).orElse("");
-        String patientCode = patients.findById(order.patientId()).map(com.medpath.lis.patient.domain.model.Patient::patientCode).orElse("");
+        var patient = patients.findById(order.patientId()).orElse(null);
+        String patientCode = patient == null ? "" : patient.patientCode();
+        String patientName = patient == null ? "" : (patient.givenName() + " " + patient.familyName()).trim();
         return new OrderDto(order.id(), order.orderCode(), order.visitId(), order.patientId(), order.testIds(),
                 order.priority(), order.subtotalPaise(), order.discountPaise(), order.totalPaise(),
-                order.status(), order.createdAt(), order.version(), visitCode, patientCode);
+                order.status(), order.createdAt(), order.version(), visitCode, patientCode, patientName);
     }
     public record DeletedOrderDto(String id, boolean deleted) {}
 }
