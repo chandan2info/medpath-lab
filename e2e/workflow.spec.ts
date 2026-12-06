@@ -189,7 +189,10 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(printPreview.locator('.lab-identity h1')).toHaveText('MedPath Diagnostics');
   await expect(printPreview.locator('.document-kind strong')).toHaveText('INVOICE');
   await expect(printPreview.locator('.patient-grid')).toContainText(`${firstName} ${lastName}`);
-  await expect(printPreview.locator('table tbody')).toContainText('Complete blood count CBC');
+  const receiptRows = printPreview.locator('table tbody tr');
+  await expect(receiptRows).toHaveCount(1);
+  await expect(receiptRows.first()).toContainText('CBC');
+  await expect(receiptRows.first()).toContainText('Complete blood count');
   await expect(printPreview.locator('.payment-box')).toContainText('Unpaid');
   const receiptPdf = await printPreview.pdf({ format: 'A4', printBackground: true });
   const pdfPageCount = (receiptPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
