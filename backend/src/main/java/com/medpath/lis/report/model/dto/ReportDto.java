@@ -13,7 +13,7 @@ public record ReportDto(
         String contentHash, String createdAt, String sampleId, String patientId, String patientName,
         String dateOfBirth, String administrativeSex, String accessionNumber, String collectedAt,
         String orderId, List<String> testIds, List<ResultValueDto> values, String reviewedBy,
-        List<String> specimenTypes
+        List<String> specimenTypes, String patientCode, String orderCode
 ) {
     private static String reviewerLabel(String value) {
         if (value == null || value.isBlank()) return "Not available";
@@ -21,12 +21,23 @@ public record ReportDto(
         return value;
     }
 
-    public static ReportDto from(LabReport report, LabResultSet result, Specimen specimen, Patient patient) {
+    public ReportDto(String id, String reportNumber, int version, String resultSetId, String status,
+                     String contentHash, String createdAt, String sampleId, String patientId, String patientName,
+                     String dateOfBirth, String administrativeSex, String accessionNumber, String collectedAt,
+                     String orderId, List<String> testIds, List<ResultValueDto> values, String reviewedBy,
+                     List<String> specimenTypes) {
+        this(id, reportNumber, version, resultSetId, status, contentHash, createdAt, sampleId, patientId,
+                patientName, dateOfBirth, administrativeSex, accessionNumber, collectedAt, orderId, testIds,
+                values, reviewedBy, specimenTypes, patientId, "");
+    }
+
+    public static ReportDto from(LabReport report, LabResultSet result, Specimen specimen, Patient patient, String orderCode) {
         return new ReportDto(report.id(), report.reportNumber(), report.version(), report.resultSetId(),
                 report.status(), report.contentHash(), report.createdAt(), specimen.accessionNumber(), patient.patientCode(),
                 (patient.givenName() + " " + patient.familyName()).trim(), patient.dateOfBirth(),
                 patient.administrativeSex(), specimen.accessionNumber(), specimen.collectedAt(),
                 specimen.orderId(), specimen.testIds(), result.values().stream().map(ResultValueDto::from).toList(),
-                reviewerLabel(result.reviewedBy()), specimen.specimenGroups().stream().map(group -> group.specimenType()).distinct().toList());
+                reviewerLabel(result.reviewedBy()), specimen.specimenGroups().stream().map(group -> group.specimenType()).distinct().toList(),
+                patient.patientCode(), orderCode);
     }
 }
