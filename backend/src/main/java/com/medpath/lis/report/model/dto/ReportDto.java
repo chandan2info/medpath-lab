@@ -15,12 +15,18 @@ public record ReportDto(
         String orderId, List<String> testIds, List<ResultValueDto> values, String reviewedBy,
         List<String> specimenTypes
 ) {
+    private static String reviewerLabel(String value) {
+        if (value == null || value.isBlank()) return "Not available";
+        if (value.contains("passwordHash") || value.startsWith("MedPathUser[")) return "Authorized reviewer";
+        return value;
+    }
+
     public static ReportDto from(LabReport report, LabResultSet result, Specimen specimen, Patient patient) {
         return new ReportDto(report.id(), report.reportNumber(), report.version(), report.resultSetId(),
                 report.status(), report.contentHash(), report.createdAt(), specimen.accessionNumber(), patient.patientCode(),
                 (patient.givenName() + " " + patient.familyName()).trim(), patient.dateOfBirth(),
                 patient.administrativeSex(), specimen.accessionNumber(), specimen.collectedAt(),
                 specimen.orderId(), specimen.testIds(), result.values().stream().map(ResultValueDto::from).toList(),
-                result.reviewedBy(), specimen.specimenGroups().stream().map(group -> group.specimenType()).distinct().toList());
+                reviewerLabel(result.reviewedBy()), specimen.specimenGroups().stream().map(group -> group.specimenType()).distinct().toList());
     }
 }

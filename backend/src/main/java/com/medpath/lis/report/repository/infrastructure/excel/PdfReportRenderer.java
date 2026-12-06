@@ -10,14 +10,14 @@ import java.util.List;
 
 /** Dependency-free PDF renderer for an immutable local report snapshot. */
 final class PdfReportRenderer {
-    byte[] render(String reportNumber, int version, Specimen specimen, LabResultSet result, String correctionReason) {
+    byte[] render(String reportNumber, int version, Specimen specimen, LabResultSet result, String correctionReason, String patientCode) {
         List<String> lines = new ArrayList<>();
         lines.add("MEDPATH LIS - LABORATORY REPORT");
         lines.add("Report: " + reportNumber + "   Version: " + version);
-        lines.add("Patient: " + safe(specimen.patientName()) + "   Patient ID: " + safe(specimen.patientId()));
-        lines.add("Specimen: " + safe(specimen.accessionNumber()) + "   Sample ID: " + safe(specimen.id()));
+        lines.add("Patient: " + safe(specimen.patientName()) + "   Patient ID: " + safe(patientCode));
+        lines.add("Specimen: " + safe(specimen.accessionNumber()) + "   Sample ID: " + safe(specimen.accessionNumber()));
         lines.add("Order ID: " + safe(specimen.orderId()) + "   Collected: " + safe(specimen.collectedAt()));
-        lines.add("Result revision: " + result.revision() + "   Approved by: " + safe(result.reviewedBy()));
+        lines.add("Result revision: " + result.revision() + "   Approved by: " + reviewerLabel(result.reviewedBy()));
         if (correctionReason != null && !correctionReason.isBlank()) lines.add("Correction reason: " + safe(correctionReason));
         lines.add("----------------------------------------------------------------");
         lines.add("Analyte | Result | Unit | Reference | Classification");
@@ -29,6 +29,12 @@ final class PdfReportRenderer {
         lines.add("Clinical interpretation requires review by an authorized pathologist.");
         lines.add("Generated at: " + java.time.Instant.now());
         return buildPdf(lines);
+    }
+
+    private String reviewerLabel(String value) {
+        if (value == null || value.isBlank()) return "Not available";
+        if (value.contains("passwordHash") || value.startsWith("MedPathUser[")) return "Authorized reviewer";
+        return safe(value);
     }
 
     private String display(ResultValue value) {
