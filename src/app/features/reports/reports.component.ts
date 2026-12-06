@@ -79,7 +79,7 @@ export class ReportsComponent implements OnInit {
     const status = this.statusFilter();
     return this.reports().filter(r =>
       (status === 'all' || r.status === status) &&
-      (!q || [r.patientName, r.patientId, r.test, r.id].some(value => value.toLowerCase().includes(q)))
+      (!q || [r.patientName, r.patientCode, r.test, r.id].some(value => value.toLowerCase().includes(q)))
     );
   });
 
