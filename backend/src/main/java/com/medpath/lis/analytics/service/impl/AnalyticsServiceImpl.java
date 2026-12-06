@@ -164,13 +164,6 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 : Math.round(durations.stream().mapToLong(Long::longValue).average().orElse(0));
     }
 
-    private Long averageTatMinutes(List<DepartmentTat> values) {
-        if (values.isEmpty()) return null;
-        double weighted = values.stream().mapToDouble(v -> v.averageHours() * 60 * v.samples()).sum();
-        int count = values.stream().mapToInt(DepartmentTat::samples).sum();
-        return count == 0 ? null : Math.round(weighted / count);
-    }
-
     private List<TopTest> buildTopTests(List<LabOrder> orders, Map<String, TestDefinition> tests, String department) {
         Map<String, Integer> counts = new HashMap<>();
         for (LabOrder order : orders) for (String id : order.testIds()) {
