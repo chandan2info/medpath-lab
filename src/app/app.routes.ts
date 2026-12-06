@@ -162,6 +162,11 @@ export const routes: Routes = [
         title: 'Admin Center — MedPath LIS',
       },
       {
+        path: 'data-management',
+        loadComponent: () => import('./features/backup-restore/backup-restore.component').then(m => m.BackupRestoreComponent),
+        title: 'Backup & Restore — MedPath LIS',
+      },
+      {
         path: 'settings',
         loadComponent: () =>
           import('./features/settings/settings.component').then(m => m.SettingsComponent),
