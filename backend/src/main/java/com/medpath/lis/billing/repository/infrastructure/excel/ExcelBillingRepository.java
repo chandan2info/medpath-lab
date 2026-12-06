@@ -31,7 +31,7 @@ import java.util.*;
 @Repository
 public class ExcelBillingRepository implements BillingRepository {
     private static final String[] INVOICE_HEADERS={"id","invoiceNumber","orderId","totalPaise","paidPaise","balancePaise","status","version","createdAt"};
-    private static final String[] PAYMENT_HEADERS={"id","invoiceId","amountPaise","method","status","providerReference","recordedAt","idempotencyKey"};
+    private static final String[] PAYMENT_HEADERS={"id","invoiceId","amountPaise","method","status","providerReference","recordedAt","idempotencyKey","paymentReference"};
     private final Path workbookPath;
     private final OrderRepository orders;
 
@@ -98,8 +98,10 @@ public class ExcelBillingRepository implements BillingRepository {
         long nextPaid=Math.addExact(paid,request.amountPaise()),nextBalance=total-nextPaid;
         String status=nextBalance==0?InvoiceStatus.PAID.value():InvoiceStatus.PARTIAL.value();
         String paymentId=UUID.randomUUID().toString(),recorded=java.time.Instant.now().toString();
+        String paymentReference=BusinessIdGenerator.next(BillingConstants.PAYMENT_REFERENCE_PREFIX,
+                data.payments().stream().map(row->row.get(8)).toList());
         data.payments().add(new ArrayList<>(List.of(paymentId,invoiceId,Long.toString(request.amountPaise()),method,
-                BillingConstants.PAYMENT_STATUS_SETTLED,clean(request.providerReference()),recorded,idempotencyKey)));
+                BillingConstants.PAYMENT_STATUS_SETTLED,clean(request.providerReference()),recorded,idempotencyKey,paymentReference)));
         invoice.set(4,Long.toString(nextPaid));invoice.set(5,Long.toString(nextBalance));invoice.set(6,status);
         invoice.set(7,Long.toString(Long.parseLong(invoice.get(7))+1));
         writeWorkbook(data);
@@ -109,7 +111,7 @@ public class ExcelBillingRepository implements BillingRepository {
     public synchronized List<Payment> paymentHistory(String invoiceId){
         if(findInvoiceInRows(readWorkbook().invoices(),invoiceId).isEmpty())throw new UnknownInvoiceException();
         return readWorkbook().payments().stream().filter(row->row.get(1).equals(invoiceId))
-                .map(row->new Payment(row.get(0),Long.parseLong(row.get(2)),BillingConstants.CURRENCY_CODE,row.get(3),row.get(4),row.get(5),row.get(6))).toList();
+                .map(row->new Payment(row.get(0),row.get(8),Long.parseLong(row.get(2)),BillingConstants.CURRENCY_CODE,row.get(3),row.get(4),row.get(5),row.get(6))).toList();
     }
 
     private Optional<List<String>> findInvoiceInRows(List<List<String>> rows,String id){
@@ -123,8 +125,21 @@ public class ExcelBillingRepository implements BillingRepository {
     private WorkbookData readWorkbook(){
         if(!Files.exists(workbookPath))return new WorkbookData(new ArrayList<>(),new ArrayList<>());
         try(InputStream in=Files.newInputStream(workbookPath);Workbook workbook=new XSSFWorkbook(in)){
-            return new WorkbookData(readSheet(workbook.getSheet(BillingConstants.INVOICE_SHEET_NAME),INVOICE_HEADERS.length),
-                    readSheet(workbook.getSheet(BillingConstants.PAYMENT_SHEET_NAME),PAYMENT_HEADERS.length));
+            List<List<String>> invoices = readSheet(workbook.getSheet(BillingConstants.INVOICE_SHEET_NAME), INVOICE_HEADERS.length);
+            List<List<String>> payments = readSheet(workbook.getSheet(BillingConstants.PAYMENT_SHEET_NAME), PAYMENT_HEADERS.length);
+            List<String> existingReferences = new ArrayList<>(payments.stream().map(row -> row.get(8)).toList());
+            boolean migrated = false;
+            for (List<String> payment : payments) {
+                if (payment.get(8).isBlank()) {
+                    String reference = BusinessIdGenerator.next(BillingConstants.PAYMENT_REFERENCE_PREFIX, existingReferences);
+                    payment.set(8, reference);
+                    existingReferences.add(reference);
+                    migrated = true;
+                }
+            }
+            WorkbookData data = new WorkbookData(invoices, payments);
+            if (migrated) writeWorkbook(data);
+            return data;
         }catch(Exception ex){throw new BillingWorkbookException("Unable to read billing workbook.",ex);}
     }
     private List<List<String>> readSheet(Sheet sheet,int columns){
