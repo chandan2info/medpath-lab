@@ -1130,3 +1130,32 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 
 - Backend CI for the offline restore implementation checkpoint `7e599bc` passed: [run 47638720895](https://github.com/chandan2info/medpath-lab/actions/runs/47638720895). Maven `clean verify` completed with 109 tests, 0 failures, 0 errors and 0 skipped.
 - Clean-install E2E run [47638720871](https://github.com/chandan2info/medpath-lab/actions/runs/47638720871) was still in progress at this documentation update. It is not counted as a pass; the known CBC Milestone 1 assertion remains deferred.
+
+
+---
+
+## Desktop Backup & Restore integration — Electron runtime foundation
+
+**Decision:** Adopt Electron as the native desktop shell while retaining Angular as the renderer and Spring Boot as the local backend. This decision was approved on 2026-12-06.
+
+### Initial implementation foundation
+
+- Added a dedicated `desktop/` Electron application so the existing Angular root package and its lockfile are not disturbed.
+- Added a hardened BrowserWindow configuration: context isolation enabled, Node integration disabled, sandbox enabled, and a narrow preload bridge.
+- Added native backend process lifecycle management, loopback health readiness check, and a configurable local data directory.
+- Added a native restore hand-off that accepts only a backend-generated staged archive filename, asks for explicit operator confirmation, stops the backend, invokes a separately packaged maintenance executable, and attempts to restart the backend.
+- Added packaging input contracts for the Angular production renderer, backend runtime, and maintenance runtime.
+- Added desktop packaging documentation and explicit prohibition on publishing an installer when runtime artifacts are absent.
+
+### Important status and limitations
+
+This is the Electron runtime foundation, **not the completed operator workflow**. The following work remains before production use:
+
+1. Build and package self-contained backend and maintenance binaries for Windows, macOS and Linux; the desktop builder currently expects these release inputs and does not fabricate them.
+2. Ensure the backend accepts the desktop environment contract for its port and data directory, binds only to loopback, and exposes the readiness endpoint without exposing management endpoints to the network.
+3. Add the Angular Data Management screen and integrate create/list/download/validate/prepare APIs.
+4. Add TypeScript declarations and a typed Angular service for the preload bridge; wire the restore plan result to the native restore hand-off.
+5. Build automated tests for backend process lifecycle, health timeout, graceful shutdown, invalid staged filename rejection, restore failure and restart behaviour.
+6. Validate installer packaging and restore on each supported operating system.
+
+**Safety:** Do not use the Electron shell with production clinical data yet. Do not publish installers until the runtime binaries, API contract, UI integration, and cross-platform restore tests are complete. The existing offline restore engine remains the authority for archive verification, rollback and storage locking.
