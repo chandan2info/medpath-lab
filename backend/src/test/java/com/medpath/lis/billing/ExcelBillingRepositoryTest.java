@@ -103,10 +103,14 @@ class ExcelBillingRepositoryTest {
         var retry = billing.recordPayment(invoice.id(), new PaymentRecording(10000,"cash","cash-001"),"pay-key-1");
         assertEquals(partial.version(), retry.version());
         assertEquals(1, billing.paymentHistory(invoice.id()).size());
+        String firstPaymentReference = billing.paymentHistory(invoice.id()).getFirst().paymentReference();
+        assertTrue(firstPaymentReference.matches("PAY-\\d{4}-\\d{5}"));
 
         var paid = billing.recordPayment(invoice.id(), new PaymentRecording(18000,"upi","upi-002"),"pay-key-2");
         assertEquals(0, paid.balancePaise());
         assertEquals("paid", paid.status());
+        assertEquals(2, billing.paymentHistory(invoice.id()).size());
+        assertNotEquals(firstPaymentReference, billing.paymentHistory(invoice.id()).get(1).paymentReference());
         assertTrue(tempDirectory.resolve("Data/Billing.xlsx").toFile().isFile());
         assertEquals(1, billing.findAllInvoices().size());
         assertEquals(invoice.id(), billing.findAllInvoices().getFirst().id());
