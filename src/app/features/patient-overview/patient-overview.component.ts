@@ -5,6 +5,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { PatientApiService, PatientDto } from '../patient-registration/data-access/patient-api.service';
 import { VisitApiService, VisitDto } from '../patient-registration/data-access/visit-api.service';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
+import { OrderApiService } from '../test-order/data-access/order-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 
 type VisitFilter = 'all' | 'open' | 'completed';
@@ -24,6 +25,7 @@ export class PatientOverviewComponent implements OnInit {
   private readonly patients = inject(PatientApiService);
   private readonly visitsApi = inject(VisitApiService);
   private readonly flow = inject(PatientFlowFacade);
+  private readonly orders = inject(OrderApiService);
   private readonly errors = inject(ApiErrorService);
 
   readonly patient = signal<PatientDto | null>(null);
@@ -98,20 +100,39 @@ export class PatientOverviewComponent implements OnInit {
   resumeVisit(visit: VisitDto): void {
     const patient = this.patient();
     if (!patient) return;
-    const gender = patient.administrativeSex === 'male' ? 'Male' : patient.administrativeSex === 'female' ? 'Female' : patient.administrativeSex === 'other' ? 'Other' : 'Unknown';
-    this.flow.registerPatient({
+    const registeredPatient = {
       patientCode: patient.patientCode, version: patient.version,
       firstName: patient.givenName, lastName: patient.familyName,
       dob: patient.dateOfBirth || '', ageYears: patient.dateOfBirth ? this.flow.calcAge(patient.dateOfBirth) : '',
-      gender, bloodGroup: patient.bloodGroup || 'Unknown', mobile: patient.mobile || '',
+      gender: patient.administrativeSex === 'male' ? 'Male' : patient.administrativeSex === 'female' ? 'Female' : patient.administrativeSex === 'other' ? 'Other' : 'Unknown',
+      bloodGroup: patient.bloodGroup || 'Unknown', mobile: patient.mobile || '',
       email: patient.email || '', address: patient.address || '',
       refDoctor: visit.referringDoctor || 'Self / Walk-in', visitType: visit.visitType,
       fasting: visit.fastingStatus || 'Unknown', collection: visit.collectionMethod,
       clinicalNotes: visit.clinicalNotes || '', medications: visit.medications || '',
       collectionAddress: visit.collectionAddress || '', collectionDate: visit.collectionDate || '',
       collectionTime: visit.collectionTime || '', collectionInstructions: visit.collectionInstructions || '',
-    }, patient.id, visit.id);
-    this.router.navigate(['/dashboard/test-order']);
+    };
+    this.orders.byVisit(visit.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        const order = [...(response.data?.items ?? [])]
+          .filter(item => !['cancelled', 'deleted'].includes(item.status.toLowerCase()))
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        if (!order) {
+          this.flow.registerPatient(registeredPatient, patient.id, visit.id);
+          this.router.navigate(['/dashboard/test-order']);
+          return;
+        }
+        this.flow.restoreBackendWorkflow(registeredPatient, visit.id, order.id, order.testIds, order.priority, 0);
+        const destination = visit.status === 'in-lab' ? '/dashboard/tracking'
+          : visit.status === 'billed' ? '/dashboard/sample-collection'
+          : visit.status === 'completed' ? '/dashboard/patients'
+          : '/dashboard/billing';
+        if (visit.status === 'completed') this.router.navigate(['/dashboard/patients', patient.id]);
+        else this.router.navigate([destination]);
+      },
+      error: error => this.error.set(this.errors.normalize(error).message),
+    });
   }
 
   statusLabel(status: VisitDto['status']): string {
