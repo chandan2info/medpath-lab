@@ -11,6 +11,8 @@ import com.medpath.lis.order.model.dto.OrderReviewDto;
 import com.medpath.lis.order.model.dto.OrderUsageDto;
 import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.catalog.service.TestCatalogService;
+import com.medpath.lis.visit.repository.VisitRepository;
+import com.medpath.lis.patient.repository.PatientRepository;
 import com.medpath.lis.catalog.domain.model.TestDefinition;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +27,11 @@ import org.springframework.web.bind.annotation.*;
 public class OrderController {
     private final OrderService orders;
     private final TestCatalogService catalog;
-    public OrderController(OrderService orders, TestCatalogService catalog) { this.orders = orders; this.catalog = catalog; }
+    private final VisitRepository visits;
+    private final PatientRepository patients;
+    public OrderController(OrderService orders, TestCatalogService catalog, VisitRepository visits, PatientRepository patients) {
+        this.orders = orders; this.catalog = catalog; this.visits = visits; this.patients = patients;
+    }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -153,9 +159,11 @@ public class OrderController {
         catch (NumberFormatException ex) { throw new IllegalArgumentException("If-Match must contain the current order version."); }
     }
     private OrderDto toDto(LabOrder order) {
+        String visitCode = visits.findById(order.visitId()).map(com.medpath.lis.visit.domain.model.Visit::visitCode).orElse("");
+        String patientCode = patients.findById(order.patientId()).map(com.medpath.lis.patient.domain.model.Patient::patientCode).orElse("");
         return new OrderDto(order.id(), order.orderCode(), order.visitId(), order.patientId(), order.testIds(),
                 order.priority(), order.subtotalPaise(), order.discountPaise(), order.totalPaise(),
-                order.status(), order.createdAt(), order.version());
+                order.status(), order.createdAt(), order.version(), visitCode, patientCode);
     }
     public record DeletedOrderDto(String id, boolean deleted) {}
 }
