@@ -18,7 +18,7 @@ export interface ReportRow {
   id: string;
   version: number;
   patientName: string;
-  patientId: string;
+  patientCode: string;
   test: string;
   date: string;
   status: ReportStatus;
@@ -87,7 +87,7 @@ export class ReportsFacade {
     return {
       id: report.id, version: report.version,
       patientName: report.patientName ?? 'Unknown patient',
-      patientId: report.patientCode ?? 'Not available',
+      patientCode: report.patientCode ?? 'Not available',
       test: testNames.join(', ') || 'Not available',
       date: this.formatDate(report.createdAt),
       status: report.status === 'finalized' ? 'dispatched' : report.status === 'void' ? 'pending' : 'generated',
