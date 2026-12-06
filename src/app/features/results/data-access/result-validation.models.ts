@@ -6,7 +6,7 @@ export type ValidationSampleStatus =
 
 export interface ValidationVisit {
   id: string;
-  patientId: string;
+  patientCode: string;
   patientName: string;
   createdAt: string;
   status: 'registered' | 'ordered' | 'billed' | 'in-lab' | 'completed';
