@@ -13,8 +13,14 @@ public class StorageInitializationConfiguration {
         return new ObjectMapper();
     }
 
+    @Bean(destroyMethod = "close")
+    StorageProcessLock storageProcessLock(com.medpath.lis.common.config.StorageProperties storageProperties) {
+        return new StorageProcessLock(storageProperties);
+    }
+
     @Bean
-    ApplicationRunner initializeLocalStorage(StorageManifestService manifestService) {
+    ApplicationRunner initializeLocalStorage(StorageManifestService manifestService,
+                                              StorageProcessLock processLock) {
         return arguments -> manifestService.initialize();
     }
 }
