@@ -1290,3 +1290,40 @@ All changes in this checkpoint are on `feature/local-first-multistaff-disabled`.
 - `ExcelSpecimenRepositoryTest` now covers results-entered → correction-required → results-entered → report-generated → dispatched transitions.
 - Backend CI passed for the specimen correction transition test commit `680835b3e3a37624a63fa42df03ec4591722f929` (run `47659528927`). Frontend CI passed for the matching status projection commit `697392ef8c5e869c3679dd8fe05540f067e3c3a7` (run `47659574109`).
 - Clean-install E2E run `47659574046` was still running at the time of this checkpoint. Earlier E2E run `47659258122` failed at the newly identified correction-status assertion before this fix; the current run is the verification gate.
+
+## Patient search, Patient History modal, and report template restoration — 2026-12-06
+
+### Home patient search
+
+- Changed the Find Patient input from native `type=search` to text with search input mode so Chromium no longer renders its own inline clear glyph.
+- Increased text size to 14px and added horizontal input padding. The single app-owned clear button is red with a clear hover state.
+- Added Playwright coverage for input type, font size, padding, clear-button color, and clearing the query.
+
+### Patient History modal
+
+- Promoted the patient details overlay to the browser top layer using the manual Popover API. This avoids clipping and stacking-context conflicts with the sticky header, navigation sidebar, and transformed application content.
+- Kept the existing patient history content and tabs intact; adjusted modal sizing to use viewport dimensions.
+- Added Playwright assertions that the patient dialog opens and remains within the viewport.
+
+### Report PDF and print
+
+- Restored the operator-facing Save as PDF flow to open the existing branded report-sheet preview. The final Save as PDF action prints that same HTML report template with the selected page preferences.
+- Restored Print to call the browser print path for the report sheet, using the existing `@media print` rules to hide application chrome and preserve the approved report template.
+- The previous implementation downloaded/opened the backend's compact archived PDF directly. That bypassed the branded report template and caused the visual difference reported by the operator.
+- The uploaded archived PDF also showed the internal order UUID and degraded micro/superscript unit characters. New archived PDFs now resolve the order business code through `OrderRepository` and normalize common clinical symbols for the built-in PDF font.
+- Existing archived PDF files are immutable historical snapshots and are not overwritten. The restored UI Save as PDF and Print actions use the branded HTML template for the selected report, including historical reports.
+- Added frontend unit coverage and Playwright checks for the branded PDF preview and print action.
+
+### E2E result-queue refresh correction
+
+- The result-entry queue now refreshes the result index first and then reloads specimens. This sequencing ensures the queue recomputes using the latest returned result status instead of reading a stale cache while specimen rows refresh.
+- The previous clean-install E2E run exposed a returned-result row missing after validation. The queue refresh was updated to resolve that cache-ordering issue.
+
+### Verification status
+
+- Backend CI passed for the PDF renderer/order-code changes (run `47660719248`).
+- Frontend CI passed for the report export restoration and test fixture updates (run `47660805317`).
+- Clean-install E2E run `47660954529` included the home search, patient modal bounds, and report PDF/print checks and was still in progress when this note was written.
+- The latest sequential queue-refresh change and complete E2E suite are being verified by the newer runs on the same branch.
+
+All changes remain on `feature/local-first-multistaff-disabled`. The existing clinical report content and result values were not changed.
