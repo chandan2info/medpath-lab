@@ -27,6 +27,7 @@ import java.util.function.Consumer;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 import java.util.zip.ZipOutputStream;
+import java.util.zip.ZipFile;
 
 /**
  * Offline-only restore engine. Run as a standalone maintenance command after
@@ -245,11 +246,35 @@ public final class OfflineRestoreService {
                 });
             }
             moveFile(temporary, backup);
+            verifyPreRestoreBackup(backup);
         } finally {
             Files.deleteIfExists(temporary);
         }
     }
 
+    /** Reopens the safety archive and reads every entry to detect ZIP CRC errors before activation. */
+    private static void verifyPreRestoreBackup(Path backup) throws IOException {
+        boolean manifestFound = false;
+        long expandedBytes = 0;
+        int entries = 0;
+        byte[] buffer = new byte[8192];
+        try (ZipFile zip = new ZipFile(backup.toFile())) {
+            var enumeration = zip.entries();
+            while (enumeration.hasMoreElements()) {
+                ZipEntry entry = enumeration.nextElement();
+                if (++entries > MAX_ENTRIES) throw new IOException("Pre-restore backup contains too many entries.");
+                if (MANIFEST_ENTRY.equals(entry.getName())) manifestFound = true;
+                try (InputStream input = zip.getInputStream(entry)) {
+                    int read;
+                    while ((read = input.read(buffer)) != -1) {
+                        expandedBytes += read;
+                        if (expandedBytes > MAX_EXPANDED_BYTES) throw new IOException("Pre-restore backup exceeds the supported expanded size.");
+                    }
+                }
+            }
+        }
+        if (!manifestFound) throw new IOException("Pre-restore backup does not contain the MedPath storage manifest.");
+    }
     private static void moveDirectory(Path source, Path target) throws IOException {
         try {
             Files.move(source, target, StandardCopyOption.ATOMIC_MOVE);
