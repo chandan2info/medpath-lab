@@ -1,6 +1,7 @@
 package com.medpath.lis.auth.service.impl;
 
 import com.medpath.lis.common.exception.InitialSetupAlreadyCompletedException;
+import com.medpath.lis.common.util.StaffCodeGenerator;
 import com.medpath.lis.common.exception.InvalidCredentialsException;
 import com.medpath.lis.auth.security.LocalTokenService;
 import com.medpath.lis.auth.security.LoginAttemptTracker;
@@ -52,7 +53,7 @@ public class AuthServiceImpl implements AuthService {
                                                                            String rawPassword) {
         passwordValidator.validate(rawPassword);
         if (!userRepository.findAll().isEmpty()) throw new InitialSetupAlreadyCompletedException();
-        MedPathUser administrator = new MedPathUser(UUID.randomUUID(), normalizeUsername(username),
+        MedPathUser administrator = new MedPathUser(UUID.randomUUID(), StaffCodeGenerator.next(userRepository.findAll()), normalizeUsername(username),
                 displayName.trim(), AuthConstants.ADMINISTRATOR_ROLE, passwordEncoder.encode(rawPassword), true);
         userRepository.saveAll(List.of(administrator));
         log.info("Initial administrator configured: username={}, userId={}",
@@ -103,13 +104,13 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     public AuthService.UserProfile currentUser(MedPathUser user) {
-        return new AuthService.UserProfile(user.id().toString(), user.username(), user.displayName(), user.role(),
+        return new AuthService.UserProfile(user.id().toString(), user.staffCode(), user.username(), user.displayName(), user.role(),
                 RolePermissions.forRole(user.role()).stream().map(Enum::name).sorted().toList());
     }
 
     private AuthService.AuthSession createSession(MedPathUser user) {
         return new AuthService.AuthSession(tokenService.issue(user), AuthConstants.BEARER_TOKEN_TYPE,
-                LocalTokenService.IDLE_TIMEOUT_SECONDS, user.id().toString(), user.username(),
+                LocalTokenService.IDLE_TIMEOUT_SECONDS, user.id().toString(), user.staffCode(), user.username(),
                 user.displayName(), user.role());
     }
 
