@@ -22,6 +22,7 @@ class OfflineRestoreServiceTest {
     void activatesVerifiedArchiveAndRetainsPreRestoreBackupAndRollbackDirectory() throws Exception {
         Path root = temporaryDirectory.resolve("MedPath_Data");
         Files.createDirectories(root.resolve("System"));
+        Files.createDirectories(root.resolve("Data"));
         Files.writeString(root.resolve("System/storage-manifest.json"), manifest());
         Files.writeString(root.resolve("Data/old.txt"), "old-record");
         Path archive = temporaryDirectory.resolve("restore.zip");
@@ -41,6 +42,7 @@ class OfflineRestoreServiceTest {
     void preservesOriginalDirectoryWhenStagedVerificationFails() throws Exception {
         Path root = temporaryDirectory.resolve("MedPath_Data");
         Files.createDirectories(root.resolve("System"));
+        Files.createDirectories(root.resolve("Data"));
         Files.writeString(root.resolve("System/storage-manifest.json"), manifest());
         Files.writeString(root.resolve("Data/keep.txt"), "keep-me");
         Path archive = temporaryDirectory.resolve("restore-invalid-workbook.zip");
@@ -58,6 +60,7 @@ class OfflineRestoreServiceTest {
     void restoresPreviousDirectoryWhenPostActivationVerificationFails() throws Exception {
         Path root = temporaryDirectory.resolve("MedPath_Data-Rollback");
         Files.createDirectories(root.resolve("System"));
+        Files.createDirectories(root.resolve("Data"));
         Files.writeString(root.resolve("System/storage-manifest.json"), manifest());
         Files.writeString(root.resolve("Data/keep.txt"), "original");
         Path archive = temporaryDirectory.resolve("restore-rollback.zip");
@@ -78,6 +81,7 @@ class OfflineRestoreServiceTest {
     void rejectsWindowsBackslashTraversalWithoutChangingActiveDirectory() throws Exception {
         Path root = temporaryDirectory.resolve("MedPath_Data-Windows");
         Files.createDirectories(root.resolve("System"));
+        Files.createDirectories(root.resolve("Data"));
         Files.writeString(root.resolve("System/storage-manifest.json"), manifest());
         Files.writeString(root.resolve("Data/keep.txt"), "keep-me");
         Path archive = temporaryDirectory.resolve("windows-unsafe.zip");
@@ -98,6 +102,7 @@ class OfflineRestoreServiceTest {
     void rejectsTraversalWithoutChangingActiveDirectory() throws Exception {
         Path root = temporaryDirectory.resolve("MedPath_Data");
         Files.createDirectories(root.resolve("System"));
+        Files.createDirectories(root.resolve("Data"));
         Files.writeString(root.resolve("System/storage-manifest.json"), manifest());
         Files.writeString(root.resolve("Data/keep.txt"), "keep-me");
         Path archive = temporaryDirectory.resolve("unsafe.zip");
