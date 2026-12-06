@@ -127,7 +127,7 @@ export class SampleTrackingFacade {
       fastingStatus: specimen.fastingStatus as Sample['fastingStatus'],
       visitType: 'walk-in',
       etaLabel: status === 'validated' ? 'Validated' : status === 'ready' ? 'Ready for entry'
-        : status === 'awaiting-validation' ? 'Review' : status === 'rejected' ? 'Recollection'
+        : status === 'awaiting-validation' ? 'Review' : status === 'correction-required' ? 'Correction required' : status === 'rejected' ? 'Recollection'
         : status === 'pending' ? 'Pending receipt' : 'In progress',
       tubes: (specimen.specimenGroups ?? []).map((group, index) => ({
         id: specimen.accessionNumber ? `${specimen.accessionNumber}-${index + 1}` : `Tube ${index + 1}`,
