@@ -1227,3 +1227,21 @@ Verification at checkpoint:
   - HTML: 77feadd850a9a9c92f72665ae58065ba4955531a
   - CSS: dfaae2dd1902e50e5cb1c50ace85a281d4dd942c
 - Frontend CI and clean-install workflow E2E were triggered by the HTML commit; both were still running at the time of this note. The CSS follow-up Frontend CI was also running. Do not mark this UI refinement verified until the latest frontend CI completes. The clean-install E2E is a separate lifecycle gate and remains subject to its existing deferred CBC issue.
+
+## Dashboard worklist navigation and business identifier cleanup — 2026-12-06
+
+- Made each Home → Urgent Worklist row an accessible workflow entry point. Selecting a row opens Sample Tracking with `source=workflow` and the specimen's internal key in the route query so API lookups continue to use the stable internal identifier.
+- Sample Tracking derives the active status tab from the selected specimen when entered through a workflow link. When an operator enters Sample Tracking directly through the left navigation (no workflow context), the existing All/default view remains unchanged.
+- When a contextual specimen action changes its status, the contextual tab follows the updated status. Clearing filters preserves the contextual tab for workflow entry and returns to the normal All view for direct navigation.
+- Normalized incoming specimen status values before mapping them to UI statuses, including normalized ready-for-entry aliases, so casing/separator differences do not silently classify a received specimen as pending.
+- Replaced the Home worklist's displayed `sample.id` with `accessionNumber`. Sample Tracking rows, details and print labels now use accession numbers only; internal specimen UUIDs remain available for API routing and joins.
+- Removed internal patient UUID fallbacks from the Home patient-search/details popup, registration success and duplicate-review surfaces, and shared Patient Card/details popup. If a business patient code is absent, the UI shows a neutral unavailable label rather than an internal UUID.
+- The specimen UI projection now exposes only `patientCode` as its display patient identifier and does not fall back to the backend patient UUID. Tube labels also avoid constructing a visible identifier from an absent accession number.
+- No database keys, Excel records, backend contracts or persisted clinical identifiers were changed.
+
+Implementation commits on `feature/local-first-multistaff-disabled`:
+- Home worklist navigation and sample business-code display: `b1b3dd9aed708a631697bff4ba035a816213b51e`, `270c6fb44d42ef98e97338d3abd29d7bdc2bbe51`, `06d856cc5d5399e086cc937e45b3c64021bbaf1b`.
+- Specimen projection and contextual status behavior: `30c38431071c55cce6c42382dd2b806c82f8cd0e`, `f4207b71cceaca135c2f399dbe90388ae9be2b75`, `721ea25badcc6b09d9887180da7d6f8768b5a1fb`, `f40111224367ff284fb072e66ebf09694ce05dae`.
+- Patient/sample display cleanup: `bef9412a34aecbe57a7fe5647a0910bfdbec4729`, `c848ba0f417e178aafff6e7668058438813ec029`, `1e44b6fbe2cb775feafd8d7f99a547d8d793aa94`, `e635dea098751cb9362c3688b1447a43843be155`.
+- Latest observed Frontend CI for the new specimen status-normalization commit was still running. Frontend CI for the Home type-import follow-up completed successfully. Clean-install workflow E2E was still running on the newer commits.
+- The prior duplicate-review UI E2E runs `47649069661` and `47649073611` completed with failure at `e2e/workflow.spec.ts:207`: the test timed out looking for the invoice-row **Collect payment for invoice** button. Six other tests passed. This is a billing-workflow E2E failure, not evidence of a regression in the duplicate-review panel; it remains open and must not be marked green.
