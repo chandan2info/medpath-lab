@@ -968,3 +968,13 @@ Start by reading this continuation checkpoint and the latest commit/CI state on 
 - PDF report files are intentionally not routed through the Excel writer; PDF rendering/archive is a separate artifact pipeline and needs its own atomic-write/verification work.
 - Admin audit, test catalogue/package, dashboard alert and critical notification workbooks remain to be assessed and migrated. Legacy workbook migrations and any non-Excel file writes are not covered by this commit.
 - Validation is pending Backend CI on this commit. The previous shared-writer integration commit `bc5e75a` has Backend CI passing: [run 47624273715](https://github.com/chandan2info/medpath-lab/actions/runs/47624273715). The clean-install E2E remains deferred; its run [47624273708](https://github.com/chandan2info/medpath-lab/actions/runs/47624273708) was still in progress at last inspection.
+
+
+## Milestone 2 implementation — remaining operational workbooks (2026-12-06)
+
+- Migrated Dashboard Alert and Critical Notification workbook writes to `ExcelWorkbookWriter`.
+- Shared writer coverage now includes Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboard Alert and Critical Notification workbooks.
+- Test catalogue import remains a separate write path because it validates and imports an operator-supplied workbook while preserving the workbook's existing sheets and formatting. It needs a dedicated integration that does not reconstruct or discard operator workbook content.
+- Test Package repository is read-only and uses the Test Master workbook owned by the catalogue import flow; no independent writer was found there.
+- PDF report generation remains outside the Excel writer and will require a separate safe artifact-write path.
+- Validation for this commit is pending Backend CI.

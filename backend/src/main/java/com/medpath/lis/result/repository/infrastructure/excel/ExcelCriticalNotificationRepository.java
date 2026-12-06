@@ -1,5 +1,6 @@
 package com.medpath.lis.result.repository.infrastructure.excel;
 
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.common.constants.StorageConstants;
 import com.medpath.lis.common.exception.BusinessConflictException;
@@ -71,29 +72,21 @@ public class ExcelCriticalNotificationRepository implements CriticalNotification
 
     private void write(List<CriticalNotification> items) {
         try {
-            Files.createDirectories(workbookPath.getParent());
-            Path temp = workbookPath.resolveSibling(workbookPath.getFileName() + ".tmp");
-            try (Workbook workbook = new XSSFWorkbook()) {
-                Sheet sheet = workbook.createSheet(SHEET_NAME);
-                writeRow(sheet.createRow(0), HEADERS);
-                int index = 1;
-                for (CriticalNotification item : items) {
-                    writeRow(sheet.createRow(index++), new String[] {
-                            item.id(),item.resultSetId(),item.specimenId(),item.criticalValues(),item.recipient(),
-                            item.channel(),item.notes(),item.confirmedAt(),item.confirmedBy(),item.idempotencyKey()
-                    });
+            ExcelWorkbookWriter.write(workbookPath, output -> {
+                try (Workbook workbook = new XSSFWorkbook()) {
+                    Sheet sheet = workbook.createSheet(SHEET_NAME);
+                    writeRow(sheet.createRow(0), HEADERS);
+                    int index = 1;
+                    for (CriticalNotification item : items) {
+                        writeRow(sheet.createRow(index++), new String[]{item.id(), item.resultSetId(), item.specimenId(),
+                                item.criticalValues(), item.recipient(), item.channel(), item.notes(), item.confirmedAt(),
+                                item.confirmedBy(), item.idempotencyKey()});
+                    }
+                    workbook.write(output);
                 }
-                try (OutputStream out = Files.newOutputStream(temp, StandardOpenOption.CREATE, StandardOpenOption.TRUNCATE_EXISTING)) {
-                    workbook.write(out);
-                }
-            }
-            try {
-                Files.move(temp, workbookPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException ex) {
-                Files.move(temp, workbookPath, StandardCopyOption.REPLACE_EXISTING);
-            }
-        } catch (Exception ex) {
-            throw new LocalStorageException("Unable to save critical notification workbook.", ex);
+            });
+        } catch (Exception exception) {
+            throw new LocalStorageException("Unable to save critical notification workbook.", exception);
         }
     }
 
