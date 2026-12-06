@@ -76,7 +76,8 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                             && linkedOrder.testIds().stream().anyMatch(departmentTests::contains));
                 }).toList();
         long outstanding = financialInvoices.stream().mapToLong(Invoice::balancePaise).sum();
-        long received = financialInvoices.stream().flatMap(i -> billing.paymentHistory(i.id()).stream())
+        Set<String> financialInvoiceIds = financialInvoices.stream().map(Invoice::id).collect(Collectors.toSet());
+        long received = billing.paymentHistoryForInvoices(financialInvoiceIds).stream()
                 .filter(p -> "settled".equalsIgnoreCase(p.status()) && inRange.test(p.recordedAt()))
                 .mapToLong(Payment::amountPaise).sum();
 
