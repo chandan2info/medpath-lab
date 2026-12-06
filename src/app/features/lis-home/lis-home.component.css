@@ -904,3 +904,14 @@
 @media (max-width: 520px) {
   .home-data-status { justify-content: flex-start; flex-wrap: wrap; }
 }
+
+
+/* Dashboard worklist rows are workflow entry points; keep keyboard access visible. */
+.worklist-table tbody tr { cursor: pointer; }
+.worklist-table tbody tr:hover td {
+  background: color-mix(in srgb, var(--home-purple) 9%, var(--bg-surface));
+}
+.worklist-table tbody tr:focus-visible {
+  outline: 2px solid var(--home-purple-bright);
+  outline-offset: -2px;
+}
