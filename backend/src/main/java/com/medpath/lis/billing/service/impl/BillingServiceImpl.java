@@ -8,6 +8,7 @@ import com.medpath.lis.billing.service.BillingService;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class BillingServiceImpl implements BillingService {
@@ -19,4 +20,5 @@ public class BillingServiceImpl implements BillingService {
     @Override public Optional<Invoice> findByOrderId(String orderId) { return repository.findByOrderId(orderId); }
     @Override public Invoice recordPayment(String invoiceId, PaymentRecording request, String key) { return repository.recordPayment(invoiceId, request, key); }
     @Override public List<Payment> paymentHistory(String invoiceId) { return repository.paymentHistory(invoiceId); }
+    @Override public List<Payment> paymentHistoryForInvoices(Set<String> invoiceIds) { return repository.paymentHistoryForInvoices(invoiceIds); }
 }
