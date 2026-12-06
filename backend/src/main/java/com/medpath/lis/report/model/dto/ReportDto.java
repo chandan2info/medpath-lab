@@ -28,12 +28,12 @@ public record ReportDto(
                      List<String> specimenTypes) {
         this(id, reportNumber, version, resultSetId, status, contentHash, createdAt, sampleId, patientId,
                 patientName, dateOfBirth, administrativeSex, accessionNumber, collectedAt, orderId, testIds,
-                values, reviewedBy, specimenTypes, patientId, "");
+                values, reviewedBy, specimenTypes, "", "");
     }
 
     public static ReportDto from(LabReport report, LabResultSet result, Specimen specimen, Patient patient, String orderCode) {
         return new ReportDto(report.id(), report.reportNumber(), report.version(), report.resultSetId(),
-                report.status(), report.contentHash(), report.createdAt(), specimen.accessionNumber(), patient.patientCode(),
+                report.status(), report.contentHash(), report.createdAt(), specimen.accessionNumber(), patient.id(),
                 (patient.givenName() + " " + patient.familyName()).trim(), patient.dateOfBirth(),
                 patient.administrativeSex(), specimen.accessionNumber(), specimen.collectedAt(),
                 specimen.orderId(), specimen.testIds(), result.values().stream().map(ResultValueDto::from).toList(),
