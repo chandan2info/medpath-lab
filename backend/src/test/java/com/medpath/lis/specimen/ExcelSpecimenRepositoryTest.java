@@ -119,11 +119,15 @@ class ExcelSpecimenRepositoryTest {
         assertEquals("processing", processing.status());
         var ready = specimens.transition(sample.id(), "results-entered", 3, "results-1", "");
         assertEquals("results_entered", ready.status());
-        var reportReady = specimens.transition(sample.id(), "report-generated", 4, "report-generated-1", "");
+        var correctionRequired = specimens.transition(sample.id(), "return-for-correction", 4, "result-return-1", "Correct CBC values");
+        assertEquals("correction_required", correctionRequired.status());
+        var resubmitted = specimens.transition(sample.id(), "results-entered", 5, "result-resubmit-1", "");
+        assertEquals("results_entered", resubmitted.status());
+        var reportReady = specimens.transition(sample.id(), "report-generated", 6, "report-generated-1", "");
         assertEquals("report_generated", reportReady.status());
-        var dispatched = specimens.transition(sample.id(), "dispatched", 5, "report-dispatched-1", "");
+        var dispatched = specimens.transition(sample.id(), "dispatched", 7, "report-dispatched-1", "");
         assertEquals("dispatched", dispatched.status());
-        var dispatchRetry = specimens.transition(sample.id(), "dispatched", 5, "report-dispatched-1", "");
+        var dispatchRetry = specimens.transition(sample.id(), "dispatched", 7, "report-dispatched-1", "");
         assertEquals("dispatched", dispatchRetry.status());
         assertThrows(ExcelSpecimenRepository.StaleSpecimenVersionException.class,
                 () -> specimens.transition(sample.id(), "start-processing", 1, "stale-1", ""));
