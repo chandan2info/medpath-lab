@@ -1050,3 +1050,10 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Added tests for successful replacement, invalid-PDF preservation/temp cleanup and sidecar lock conflicts.
 - PDF signature validation checks structural markers, not full PDF conformance or rendering correctness; a separate PDF parser/renderer validation would be needed for stronger guarantees.
 - Backend CI validation is pending this commit. Clean-install E2E remains the deferred Milestone 1 gate.
+
+
+## PDF pipeline CI result — 2026-12-06
+
+- Backend CI for PDF safe-write commit `6db4504f55f11eed4d47e536494416c5cd0eb274` passed: [run 47635971112](https://github.com/chandan2info/medpath-lab/actions/runs/47635971112).
+- Clean-install E2E for this commit was still in progress at the time of this checkpoint; do not infer a result.
+- Backend CI for the preceding interrupted-write fault-test commit `757f969701cc26a5a80f9e85a08c621ff0843970` passed: [run 47635842683](https://github.com/chandan2info/medpath-lab/actions/runs/47635842683).
