@@ -173,8 +173,16 @@ export class PatientHistoryComponent {
   openPatientDetails(patient: PatientRecord): void {
     this.selectPatient(patient);
     this.patientModalOpen.set(true);
+    // Promote the modal to the browser top layer so the application sidebar,
+    // sticky header, and transformed page containers cannot cover or clip it.
+    window.requestAnimationFrame(() => {
+      const modal = document.querySelector('.ph-patient-modal-backdrop') as (HTMLElement & { showPopover?: () => void }) | null;
+      if (modal && !modal.matches(':popover-open')) modal.showPopover?.();
+    });
   }
   closePatientDetails(): void {
+    const modal = document.querySelector('.ph-patient-modal-backdrop') as (HTMLElement & { hidePopover?: () => void }) | null;
+    if (modal?.matches(':popover-open')) modal.hidePopover?.();
     this.patientModalOpen.set(false);
     this.selectedPatient.set(null);
   }
