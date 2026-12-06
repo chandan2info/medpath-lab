@@ -4,6 +4,7 @@ import com.medpath.lis.billing.domain.model.InvoiceStatus;
 import com.medpath.lis.billing.domain.model.PaymentMethod;
 
 import com.medpath.lis.common.constants.StorageConstants;
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 
 import com.medpath.lis.billing.constants.BillingConstants;
 import com.medpath.lis.common.util.BusinessIdGenerator;
@@ -132,16 +133,17 @@ public class ExcelBillingRepository implements BillingRepository {
         return rows;
     }
     private void writeWorkbook(WorkbookData data){
-        try{
-            Files.createDirectories(workbookPath.getParent());Path temp=Files.createTempFile(workbookPath.getParent(),"billing-",".xlsx.tmp");
-            try{
-                try(Workbook workbook=new XSSFWorkbook();OutputStream out=Files.newOutputStream(temp)){
-                    writeSheet(workbook,BillingConstants.INVOICE_SHEET_NAME,INVOICE_HEADERS,data.invoices());writeSheet(workbook,BillingConstants.PAYMENT_SHEET_NAME,PAYMENT_HEADERS,data.payments());workbook.write(out);
+        try {
+            ExcelWorkbookWriter.write(workbookPath, output -> {
+                try (Workbook workbook = new XSSFWorkbook()) {
+                    writeSheet(workbook, BillingConstants.INVOICE_SHEET_NAME, INVOICE_HEADERS, data.invoices());
+                    writeSheet(workbook, BillingConstants.PAYMENT_SHEET_NAME, PAYMENT_HEADERS, data.payments());
+                    workbook.write(output);
                 }
-                try{Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-                catch(AtomicMoveNotSupportedException ex){Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING);}
-            }finally{Files.deleteIfExists(temp);}
-        }catch(Exception ex){throw new BillingWorkbookException("Unable to save billing workbook.",ex);}
+            });
+        } catch (Exception exception) {
+            throw new BillingWorkbookException("Unable to save billing workbook.", exception);
+        }
     }
     private void writeSheet(Workbook workbook,String name,String[] headers,List<List<String>> rows){
         Sheet sheet=workbook.createSheet(name);Row header=sheet.createRow(0);

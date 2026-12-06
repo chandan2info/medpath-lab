@@ -944,3 +944,16 @@ Start by reading this continuation checkpoint and the latest commit/CI state on 
 - The manifest is an initial storage-format marker, not yet a complete per-workbook schema inventory or migration engine.
 - Backend CI for the preceding path-boundary commit `75903b3` passed: [run 47520687303](https://github.com/chandan2info/medpath-lab/actions/runs/47520687303). Clean-install E2E remains failed/deferred: [run 47520687305](https://github.com/chandan2info/medpath-lab/actions/runs/47520687305).
 - Validation for this startup/manifest change is pending its own CI run.
+
+
+## Milestone 2 implementation — shared workbook writer (2026-12-06)
+
+- Added `ExcelWorkbookWriter`, a shared local Excel write pipeline. It serializes writes per normalized workbook path within the JVM and uses a sidecar OS file lock to coordinate cooperating processes.
+- Writes are staged in a temporary file in the destination directory, then reopened with Apache POI to confirm the file is a readable workbook with at least one worksheet before replacement. Atomic replacement is attempted first; a same-filesystem replacement fallback is used when atomic moves are unsupported.
+- Failed generation or validation deletes the temporary file and leaves the existing workbook untouched. A lock conflict fails with a clear local-storage exception rather than silently proceeding.
+- Migrated patient and billing workbook writes to the shared pipeline as the first two repository integrations. Other repositories still use their existing write paths and must be migrated in subsequent slices.
+- Added tests for valid workbook creation/reopen, invalid workbook preservation, sidecar lock conflict and successful replacement.
+- Backend CI for manifest commit `3d86637` exposed a startup wiring defect: this Spring Boot dependency set did not register an `ObjectMapper` bean. Added an explicit storage ObjectMapper bean in `StorageInitializationConfiguration`; the corrected configuration is included with this shared-writer work.
+- CI result on manifest commit: Backend CI [run 47623965798](https://github.com/chandan2info/medpath-lab/actions/runs/47623965798) failed because `StorageManifestService` could not autowire `ObjectMapper`. Clean-install E2E [run 47623965795](https://github.com/chandan2info/medpath-lab/actions/runs/47623965795) was still in progress at last inspection; it remains deferred and does not gate this user-directed storage work.
+- Validation for the corrected startup wiring and shared-writer integrations is pending CI on the current commit.
+- Limitations: the sidecar lock coordinates only processes using this writer; an external spreadsheet editor may still hold the workbook itself. File replacement can fail on platforms that prevent replacing an open workbook; the old file is not intentionally deleted first. This pipeline improves write safety but is not an ACID transaction or universal power-loss recovery mechanism.

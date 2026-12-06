@@ -1,6 +1,7 @@
 package com.medpath.lis.patient.repository.infrastructure.excel;
 
 import com.medpath.lis.common.constants.StorageConstants;
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 
 import com.medpath.lis.common.util.BusinessIdGenerator;
 import com.medpath.lis.patient.constants.PatientConstants;
@@ -123,24 +124,26 @@ public class ExcelPatientRepository implements PatientRepository {
 
     private void writeRows(List<List<String>> rows) {
         try {
-            Files.createDirectories(workbookPath.getParent());
-            Path temp = Files.createTempFile(workbookPath.getParent(), "patients-", ".xlsx.tmp");
-            try {
-                try (Workbook workbook = new XSSFWorkbook(); OutputStream out = Files.newOutputStream(temp)) {
+            ExcelWorkbookWriter.write(workbookPath, output -> {
+                try (Workbook workbook = new XSSFWorkbook()) {
                     Sheet sheet = workbook.createSheet(PatientConstants.WORKSHEET_NAME);
                     Row header = sheet.createRow(0);
-                    for (int c = 0; c < HEADERS.length; c++) header.createCell(c).setCellValue(HEADERS[c]);
+                    for (int c = 0; c < HEADERS.length; c++) {
+                        header.createCell(c).setCellValue(HEADERS[c]);
+                    }
                     int index = 1;
                     for (List<String> values : rows) {
                         Row row = sheet.createRow(index++);
-                        for (int c = 0; c < HEADERS.length; c++) row.createCell(c).setCellValue(c < values.size() ? values.get(c) : "");
+                        for (int c = 0; c < HEADERS.length; c++) {
+                            row.createCell(c).setCellValue(c < values.size() ? values.get(c) : "");
+                        }
                     }
-                    workbook.write(out);
+                    workbook.write(output);
                 }
-                try { Files.move(temp, workbookPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
-                catch (AtomicMoveNotSupportedException ex) { Files.move(temp, workbookPath, StandardCopyOption.REPLACE_EXISTING); }
-            } finally { Files.deleteIfExists(temp); }
-        } catch (Exception ex) { throw new PatientWorkbookException("Unable to save patient workbook.", ex); }
+            });
+        } catch (Exception exception) {
+            throw new PatientWorkbookException("Unable to save patient workbook.", exception);
+        }
     }
 
     private Patient toDomain(List<String> r) {
