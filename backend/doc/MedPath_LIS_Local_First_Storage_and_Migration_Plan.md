@@ -978,3 +978,37 @@ Start by reading this continuation checkpoint and the latest commit/CI state on 
 - Test Package repository is read-only and uses the Test Master workbook owned by the catalogue import flow; no independent writer was found there.
 - PDF report generation remains outside the Excel writer and will require a separate safe artifact-write path.
 - Validation for this commit is pending Backend CI.
+
+
+## Current continuation checkpoint — 2026-12-06 (supersedes older resume instructions)
+
+The older Milestone 1-only resume instructions above are historical. The user explicitly deferred the CBC clean-install E2E failure and authorized continuing Milestone 2 storage hardening on the existing branch. Keep Milestone 1 open; do not silently weaken assertions or mark the lifecycle complete.
+
+### Verified latest branch state
+
+- Branch: `feature/local-first-multistaff-disabled` (continue on this branch; do not create another branch).
+- Latest commit: `a5ac76fa8609dfd2bc8cdb9880d2a98ff1d36350` — `refactor(storage): migrate operational workbooks to shared writer`.
+- Backend CI for preceding commit `11301eedf8badca2d51124b4afdb4ca6f17a5006`: passed, [run 47624510173](https://github.com/chandan2info/medpath-lab/actions/runs/47624510173).
+- Backend CI for latest commit `a5ac76f`: passed, [run 47624604513](https://github.com/chandan2info/medpath-lab/actions/runs/47624604513).
+- Clean-install E2E for latest commit `a5ac76f`: failed, [run 47624604540](https://github.com/chandan2info/medpath-lab/actions/runs/47624604540). This is the known deferred Milestone 1 workflow failure, not a storage-backend CI failure.
+
+### Pending work — ordered
+
+1. **Test Master import safe-write integration.** Catalogue import preserves operator-supplied workbook sheets and formatting, so it must stage the uploaded workbook, validate the complete workbook and package/test references, then replace through a safe generic-file writer/validated replacement path without rebuilding or losing existing sheets.
+2. **Storage health reporting.** Add an internal status service tracking last successful workbook write, last failure with sanitized diagnostic, and usable disk-space information where supported. Expose only safe operational status to an authorized administrator; do not reveal local filesystem paths or secrets.
+3. **Fault and recovery tests.** Cover competing writer lock, replacement failure, permission denial, malformed/corrupt workbook, failed serialization, temporary-file cleanup and preservation of the previous workbook. Document platform-specific behavior when Excel or another external process has a workbook open.
+4. **PDF artifact safety.** Give generated report PDFs a separate safe write/verification pipeline (temporary file, PDF validation, replacement, cleanup). Do not send PDFs through the Excel workbook writer.
+5. **Backup/restore and recovery design.** Define operator-visible backup, restore validation, retention and recovery behavior for Excel workbooks and PDF archive. Preserve the single-computer/single-operator local-first model; no cloud sync or concurrent multi-computer access in Phase 1.
+6. **Milestone 1 E2E stabilization.** When the user asks to resume it, repair the deferred Settings/CBC/workflow assertions based on the failing trace, then pass the full clean-install patient-to-report lifecycle without weakening product assertions.
+7. **Desktop packaging/release readiness.** After storage recovery and workflow verification, validate clean install, configured data directory, permissions, app startup/shutdown, update/upgrade behavior and Windows/macOS packaging.
+
+### Current shared-writer coverage
+
+Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboard Alert and Critical Notification workbooks use `ExcelWorkbookWriter`. Test Package repository is read-only. Test Master catalogue import is the remaining known workbook mutation path outside the shared writer. PDF writes are a separate non-Excel artifact path.
+
+### Scope and release gates
+
+- Phase 1 remains local Excel source-of-truth, single lab and single operator. Multi-Staff Mode remains disabled.
+- No PostgreSQL, SQLite, cloud sync, broker or multi-computer concurrent writes in this phase.
+- Shared writer reduces partial-write risk but does not provide ACID transactions or universal power-loss recovery.
+- Do not declare Milestone 1 complete until clean-install E2E passes. Do not declare storage hardening complete until import, fault tests, health reporting and PDF safety have been implemented and CI-verified.
