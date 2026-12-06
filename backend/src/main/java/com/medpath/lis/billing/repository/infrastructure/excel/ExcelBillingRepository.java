@@ -109,9 +109,21 @@ public class ExcelBillingRepository implements BillingRepository {
     }
 
     public synchronized List<Payment> paymentHistory(String invoiceId){
-        if(findInvoiceInRows(readWorkbook().invoices(),invoiceId).isEmpty())throw new UnknownInvoiceException();
-        return readWorkbook().payments().stream().filter(row->row.get(1).equals(invoiceId))
-                .map(row->new Payment(row.get(0),row.get(8),Long.parseLong(row.get(2)),BillingConstants.CURRENCY_CODE,row.get(3),row.get(4),row.get(5),row.get(6))).toList();
+        WorkbookData data = readWorkbook();
+        if(findInvoiceInRows(data.invoices(),invoiceId).isEmpty())throw new UnknownInvoiceException();
+        return data.payments().stream().filter(row->row.get(1).equals(invoiceId)).map(this::toPayment).toList();
+    }
+
+    @Override
+    public synchronized List<Payment> paymentHistoryForInvoices(Set<String> invoiceIds) {
+        if (invoiceIds == null || invoiceIds.isEmpty()) return List.of();
+        return readWorkbook().payments().stream().filter(row -> invoiceIds.contains(row.get(1)))
+                .map(this::toPayment).toList();
+    }
+
+    private Payment toPayment(List<String> row) {
+        return new Payment(row.get(0), row.get(8), Long.parseLong(row.get(2)), BillingConstants.CURRENCY_CODE,
+                row.get(3), row.get(4), row.get(5), row.get(6));
     }
 
     private Optional<List<String>> findInvoiceInRows(List<List<String>> rows,String id){
