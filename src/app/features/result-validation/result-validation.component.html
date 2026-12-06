@@ -115,7 +115,7 @@
                 } @else if (item.result.status === 'validated') {
                   @if (hasReport(item.sample.id)) {
                     <span class="report-created"><i class="ti ti-check"></i> Report created</span>
-                  } @else if (reportGenerationFailed().has(item.sample.id) && canGenerateReport()) {
+                  } @else if (canGenerateReport()) {
                     <button type="button" class="btn-report" (click)="generateReport(item.sample.id)"><i class="ti ti-refresh"></i> Retry report generation</button>
                   } @else {
                     <span class="report-created">Report generation not required</span>
