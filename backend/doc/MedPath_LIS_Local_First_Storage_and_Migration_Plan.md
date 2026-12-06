@@ -1159,3 +1159,38 @@ This is the Electron runtime foundation, **not the completed operator workflow**
 6. Validate installer packaging and restore on each supported operating system.
 
 **Safety:** Do not use the Electron shell with production clinical data yet. Do not publish installers until the runtime binaries, API contract, UI integration, and cross-platform restore tests are complete. The existing offline restore engine remains the authority for archive verification, rollback and storage locking.
+
+
+## Phase 1 release hardening checkpoint — 2026-12-06
+
+### Verified implementation changes
+
+- Backup & Restore is presented inside Admin Center → Data Management. The standalone route and Settings shortcut were removed; access is therefore behind the existing Admin Center administrator route guard, with the backend endpoints independently protected by `SETTINGS_MANAGE`.
+- Clean-install E2E failure from commit `37715a9` was traced to an overly strict receipt assertion: the rendered invoice row contains the test name and test code as separate text nodes, not the concatenated string `Complete blood count CBC`. The test now asserts the row count and each expected value independently; no product assertion was removed.
+- Electron main-process hardening now denies new-window requests, blocks navigation outside the trusted local renderer URL, and validates that IPC calls originate from the main frame of the expected application window.
+- Restore hand-off now consumes a generated staging filename only, verifies that the resolved archive is a regular file within the restore staging directory, and interprets maintenance exit codes conservatively:
+  - `0`: restore activated and verified; restart backend and confirm health.
+  - `10`: restore failed but original data was preserved/restored; restart backend and report failure.
+  - `20`: rollback could not be verified; leave backend stopped and instruct operator to preserve recovery files.
+  - Unknown/non-zero exit: leave backend stopped pending recovery verification.
+- The standalone maintenance entry point now emits those exit codes. Electron prevents an ordinary application quit while maintenance is running.
+- Backend CI passed for commit `71a26b53e7f52698799477a7a901321728bf9c3d`; Desktop Runtime CI passed for the same commit. Frontend CI passed for preceding E2E assertion commit `a7fe7452745f698d30dcf20fe5252bc33a31e244`.
+
+### Still open — do not mark Phase 1 complete
+
+- The clean-install E2E run for `71a26b5` was still running at this checkpoint; its final result must be checked before closing the lifecycle gate.
+- The current Electron builder still expects `runtime/backend/medpath-backend[.exe]` and `runtime/maintenance/medpath-maintenance[.exe]`. Those runtime artifacts are not built by the repository yet. The current desktop CI checks JavaScript syntax and installs dependencies; it does not produce or validate Windows/macOS installers.
+- A supported production packaging pipeline is still required: backend runtime, separately executable maintenance runtime, bundled compatible Java runtime, Angular production renderer, platform-specific installers and clean-install/upgrade tests. Do not ship the current scaffold as a production installer.
+- Storage health reporting exists as an administrator-only API, but operator-facing health, last-write, free-space and backup-status presentation still needs completion and verification.
+- Automatic scheduled backups and pre-risk-operation backups have not been verified as implemented. Current local backup behavior is manual creation, listing, download and retention of the newest ten archives.
+- Restore verification currently validates the manifest, opens Excel workbooks and checks PDF header/EOF markers. It is not a clinical-data relationship/count reconciliation or full PDF rendering validation.
+- Windows/macOS restore, file-lock, permission-denied, disk-full, installer, update and uninstall tests remain platform release gates.
+
+### Latest branch checkpoint
+
+- Branch: `feature/local-first-multistaff-disabled`
+- Latest commit at this documentation checkpoint: `71a26b53e7f52698799477a7a901321728bf9c3d`
+- Backend CI: passed.
+- Desktop Runtime CI: passed.
+- Frontend CI: passed on `a7fe7452745f698d30dcf20fe5252bc33a31e244`.
+- Clean-install E2E: pending; do not infer a pass.
