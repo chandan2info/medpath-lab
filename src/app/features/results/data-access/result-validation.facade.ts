@@ -37,7 +37,10 @@ export class ResultValidationFacade {
         const mappedResults = results.data.items.map(item => this.toResult(item));
         const mappedSamples = specimens.data.items.map(item => this.toSample(item));
         const sampleByResult = new Map(mappedResults.map(item => [item.id, item.sampleId]));
-        const mappedReports = reports.data.items.map(item => this.toReport(item, sampleByResult));
+        const sampleByAccession = new Map(mappedSamples
+          .filter(sample => !!sample.accessionNumber)
+          .map(sample => [sample.accessionNumber!, sample.id]));
+        const mappedReports = reports.data.items.map(item => this.toReport(item, sampleByResult, sampleByAccession));
         this._results.set(mappedResults);
         this._samples.set(mappedSamples);
         this._reports.set(mappedReports);
@@ -72,7 +75,8 @@ export class ResultValidationFacade {
       throw new Error('Only approved results can be used to generate a report.');
     }
     return this.reportsApi.generate(result.id, 'medpath-default-v1').pipe(
-      map(response => this.toReport(response.data, new Map([[result.id, sampleId]]))),
+      map(response => this.toReport(response.data, new Map([[result.id, sampleId]]),
+        new Map(this._samples().filter(sample => !!sample.accessionNumber).map(sample => [sample.accessionNumber!, sample.id])))),
       tap(report => this._reports.update(items => [report, ...items.filter(item => item.id !== report.id)])),
     );
   }
@@ -122,7 +126,8 @@ export class ResultValidationFacade {
       : dto.status === 'awaiting_validation' ? 'awaiting-validation'
       : dto.status as ValidationSampleStatus;
     return {
-      id: dto.id, accessionNumber: dto.accessionNumber, orderId: dto.orderId, visitId: '', patientId: dto.patientCode || dto.patientId || '',
+      id: dto.id, accessionNumber: dto.accessionNumber, orderId: dto.orderId, orderCode: dto.orderCode,
+      visitId: '', patientId: dto.patientCode || '',
       patientName: dto.patientName ?? 'Unknown patient', testIds: dto.testIds ?? [],
       priority: dto.priority ?? 'routine', status, collectedAt: dto.collectedAt ?? '',
       statusChangedAt: dto.statusChangedAt, collector: dto.collector ?? '',
@@ -134,9 +139,11 @@ export class ResultValidationFacade {
     };
   }
 
-  private toReport(dto: ReportDto, sampleByResult: Map<string, string>): ValidationReport {
+  private toReport(dto: ReportDto, sampleByResult: Map<string, string>,
+                   sampleByAccession: Map<string, string> = new Map()): ValidationReport {
     return {
-      id: dto.id, sampleId: sampleByResult.get(dto.resultSetId) ?? '',
+      id: dto.id, reportNumber: dto.reportNumber,
+      sampleId: sampleByResult.get(dto.resultSetId) ?? sampleByAccession.get(dto.sampleId ?? dto.accessionNumber ?? '') ?? '',
       resultId: dto.resultSetId,
       status: dto.status === 'finalized' ? 'dispatched' : 'generated',
       generatedAt: dto.createdAt,
