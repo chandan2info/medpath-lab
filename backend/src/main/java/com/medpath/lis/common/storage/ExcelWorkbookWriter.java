@@ -64,10 +64,13 @@ public final class ExcelWorkbookWriter {
                 validateWorkbook(temporary);
                 replaceTarget(temporary, normalizedTarget);
                 temporary = null;
+                StorageWriteHealth.recordSuccess();
             }
         } catch (LocalStorageException exception) {
+            StorageWriteHealth.recordFailure();
             throw exception;
         } catch (Exception exception) {
+            StorageWriteHealth.recordFailure();
             throw new LocalStorageException("Unable to safely save workbook: " + normalizedTarget
                     + ". The previous workbook has been retained when replacement had not completed.", exception);
         } finally {

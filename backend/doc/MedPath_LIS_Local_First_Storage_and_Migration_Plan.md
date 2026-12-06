@@ -1022,3 +1022,13 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Added tests for preserving additional worksheets and styles, and for ensuring invalid uploads leave an existing configured workbook byte-for-byte unchanged.
 - This does not add a schema migration or package-mapping validator beyond the existing repository validation. It preserves the workbook structure as supplied and validates the Tests sheet contract and rows.
 - Backend CI validation is pending for this commit. Clean-install E2E remains a separate deferred Milestone 1 release gate.
+
+
+## Storage health reporting — 2026-12-06
+
+- Added process-wide, path-free write outcome telemetry to the shared Excel writer: last successful write timestamp and last failure timestamp with a sanitized operational hint.
+- Added `GET /api/v1/system/storage/health`, protected by `SETTINGS_MANAGE`. It reports LOCAL_EXCEL mode, whether the configured data directory is available, check time, write timestamps, sanitized last failure and usable disk space when the operating system exposes it.
+- The health endpoint does not return the configured directory path, workbook names, raw exception text or secrets. Disk-space telemetry is optional and returns null when unavailable.
+- Added service tests for available/unavailable roots and sanitized write status, plus controller tests for administrator-only access.
+- The status is process-local and resets when the backend restarts; it is operational telemetry, not a persistent audit history. It reflects writes routed through the shared Excel writer only.
+- Backend CI validation is pending. Clean-install E2E remains a separate deferred Milestone 1 gate.
