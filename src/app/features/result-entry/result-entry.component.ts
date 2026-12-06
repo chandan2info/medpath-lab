@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
-import { map } from 'rxjs';
+import { forkJoin, map } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
@@ -273,8 +273,15 @@ export class ResultEntryComponent implements OnInit {
 
   ngOnInit(): void {
     const routeSampleId=this.sampleId();
-    // Sidebar access opens the work queue. A sample-specific route opens the workspace.
-    if(!routeSampleId) return;
+    // The queue is revisited after validation decisions. Refresh both API-backed
+    // projections so returned results and specimen correction status are current.
+    if(!routeSampleId) {
+      forkJoin({
+        samples: this.sampleSvc.loadSamples(),
+        results: this.resultData.refreshIndex(),
+      }).subscribe({ error: () => undefined });
+      return;
+    }
     const sample=this.sample();
     if(!sample){this.router.navigate(['/dashboard/tracking']);return;}
     if(sample.status !== 'ready' && sample.status !== 'critical'){
