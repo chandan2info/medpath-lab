@@ -82,6 +82,7 @@ export class BillingApiService {
 
 export interface PaymentDto {
   id: string;
+  paymentReference: string;
   amountPaise: number;
   currency: 'INR';
   method: PaymentRequestDto['method'];
