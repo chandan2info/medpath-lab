@@ -134,7 +134,7 @@ export class AnalyticsComponent {
     yaxis: { lines: { show: true } },
   };
   protected readonly trendDataLabels: ApexDataLabels = { enabled: false };
-  protected readonly trendTooltip: ApexTooltip = { theme: 'light', shared: true };
+  protected readonly trendTooltip: ApexTooltip = { theme: 'dark', shared: true };
   protected readonly trendColors = ['#9270D8', '#19C6A5'];
   protected readonly trendLegend: ApexLegend = {
     position: 'top',
@@ -144,7 +144,11 @@ export class AnalyticsComponent {
   };
   protected readonly trendYaxis: ApexYAxis[] = [
     { title: { text: undefined }, labels: { style: { fontSize: '11px' } } },
+    { opposite: true, title: { text: 'TAT (h)' }, labels: { style: { fontSize: '10px' } } },
   ];
+  protected readonly trendPlotOptions: ApexPlotOptions = {
+    bar: { columnWidth: '42%', borderRadius: 4 },
+  };
 
   // ── Status breakdown (donut) ─────────────────────────────────
   protected readonly statusSeries = computed<ApexNonAxisChartSeries>(() =>
