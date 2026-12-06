@@ -77,7 +77,7 @@ public class StaffServiceImpl implements StaffService {
         if (isLastEnabledAdministrator(users, target) && !AuthConstants.ADMINISTRATOR_ROLE.equals(role)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "At least one enabled administrator must remain.");
         }
-        MedPathUser updated = new MedPathUser(target.id(), target.username(), target.displayName(),
+        MedPathUser updated = new MedPathUser(target.id(), target.staffCode(), target.username(), target.displayName(),
                 role, target.passwordHash(), target.enabled());
         replace(users, updated);
         userRepository.saveAll(users);
@@ -97,7 +97,7 @@ public class StaffServiceImpl implements StaffService {
         if (!enabled && isLastEnabledAdministrator(users, target)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "At least one enabled administrator must remain.");
         }
-        MedPathUser updated = new MedPathUser(target.id(), target.username(), target.displayName(),
+        MedPathUser updated = new MedPathUser(target.id(), target.staffCode(), target.username(), target.displayName(),
                 target.role(), target.passwordHash(), enabled);
         replace(users, updated);
         userRepository.saveAll(users);
@@ -116,7 +116,7 @@ public class StaffServiceImpl implements StaffService {
         }
         passwordValidator.validate(password);
         List<MedPathUser> users = new ArrayList<>(userRepository.findAll());
-        MedPathUser updated = new MedPathUser(target.id(), target.username(), target.displayName(),
+        MedPathUser updated = new MedPathUser(target.id(), target.staffCode(), target.username(), target.displayName(),
                 target.role(), passwordEncoder.encode(password), target.enabled());
         replace(users, updated);
         userRepository.saveAll(users);
