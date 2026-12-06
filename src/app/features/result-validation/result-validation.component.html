@@ -115,12 +115,10 @@
                 } @else if (item.result.status === 'validated') {
                   @if (hasReport(item.sample.id)) {
                     <span class="report-created"><i class="ti ti-check"></i> Report created</span>
+                  } @else if (reportGenerationFailed().has(item.sample.id) && canGenerateReport()) {
+                    <button type="button" class="btn-report" (click)="generateReport(item.sample.id)"><i class="ti ti-refresh"></i> Retry report generation</button>
                   } @else {
-                    @if (canGenerateReport()) {
-                    <button type="button" class="btn-report" (click)="generateReport(item.sample.id)"><i class="ti ti-file-plus"></i> Generate report</button>
-                  } @else {
-                    <span class="report-created">Awaiting authorized report generation</span>
-                  }
+                    <span class="report-created">Report generation not required</span>
                   }
                 } @else {
                   <button type="button" class="btn-review" (click)="openReview(item)">View note</button>
@@ -195,10 +193,10 @@
           </label>
         }
         <footer class="review-dialog-footer">
-          <button type="button" class="btn-cancel" (click)="closeReview()">Close</button>
+          <button type="button" class="btn-cancel" (click)="closeReview()" [disabled]="approving() || generatingReport()">Close</button>
           @if (item.result.status === 'awaiting-validation' && canValidate()) {
-            <button type="button" class="btn-return" (click)="reject()"><i class="ti ti-corner-up-left"></i> Return for correction</button>
-            <button type="button" class="btn-approve" (click)="approve()"><i class="ti ti-shield-check"></i> Approve results</button>
+            <button type="button" class="btn-return" (click)="reject()" [disabled]="approving() || generatingReport()"><i class="ti ti-corner-up-left"></i> Return for correction</button>
+            <button type="button" class="btn-approve" (click)="approve()" [disabled]="approving() || generatingReport()"><i class="ti" [class.ti-shield-check]="!approving() && !generatingReport()" [class.ti-loader-2]="approving() || generatingReport()" [class.ti-spin]="approving() || generatingReport()"></i> {{ generatingReport() ? 'Generating report…' : approving() ? 'Approving…' : 'Approve results' }}</button>
           } @else if (item.result.status === 'awaiting-validation') {
             <span class="read-only-tag"><i class="ti ti-lock"></i> Read only — Pathologist validation required</span>
           }
