@@ -45,7 +45,7 @@ export class AnalyticsFacade {
       { id: 'dues', label: 'Outstanding dues', value: money(s.outstandingDuesPaise), delta: 'Current unpaid invoice balance', deltaType: 'neutral', icon: 'wallet', variant: 'warning', spark: '' },
     ];
   });
-  readonly trend = computed<TrendPoint[]>(() => (this.snapshot()?.trend ?? []).map(p => ({ label: p.label, volume: p.samples })));
+  readonly trend = computed<TrendPoint[]>(() => (this.snapshot()?.trend ?? []).map(p => ({ label: p.label, volume: p.samples, averageTatHours: p.averageTatMinutes === null ? null : (p.averageTatMinutes ?? 0) / 60 })));
   readonly statusBreakdown = computed<StatusSlice[]>(() => (this.snapshot()?.statusBreakdown ?? []).map(s => ({
     status: s.status as StatusSlice['status'], label: s.label, count: s.count,
     color: STATUS_COLORS[s.status] ?? '#9A8AAE',
