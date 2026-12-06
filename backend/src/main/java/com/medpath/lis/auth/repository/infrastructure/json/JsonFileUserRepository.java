@@ -54,7 +54,20 @@ public class JsonFileUserRepository implements UserRepository {
     private List<MedPathUser> readFromDisk() {
         if (Files.notExists(usersFile)) return List.of();
         try {
-            return mapper.readValue(usersFile.toFile(), new TypeReference<>() {});
+            List<MedPathUser> stored = mapper.readValue(usersFile.toFile(), new TypeReference<>() {});
+            List<MedPathUser> migrated = new java.util.ArrayList<>(stored.size());
+            boolean changed = false;
+            for (MedPathUser user : stored) {
+                if (user.staffCode() == null || user.staffCode().isBlank()) {
+                    migrated.add(new MedPathUser(user.id(), com.medpath.lis.common.util.StaffCodeGenerator.next(migrated),
+                            user.username(), user.displayName(), user.role(), user.passwordHash(), user.enabled()));
+                    changed = true;
+                } else {
+                    migrated.add(user);
+                }
+            }
+            if (changed) writeToDisk(List.copyOf(migrated));
+            return List.copyOf(migrated);
         } catch (tools.jackson.core.JacksonException exception) {
             throw new UserStorageException("Unable to read the local user security store.", exception);
         }
