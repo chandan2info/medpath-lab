@@ -96,7 +96,7 @@
           <div class="rr-info">
             <div class="rr-name">{{ r.patientName }}</div>
             <div class="rr-meta">{{ r.test }} · {{ r.date }}</div>
-            <div class="lis-mono rr-identifiers"><span>{{ r.patientId }}</span><span aria-hidden="true">·</span><span>{{ r.id }}</span></div>
+            <div class="lis-mono rr-identifiers"><span>{{ r.patientCode }}</span><span aria-hidden="true">·</span><span>{{ r.id }}</span></div>
           </div>
           <div>
             @if (r.status === 'pending') {
@@ -165,7 +165,7 @@
           </div>
           <div class="rpt-pf">
             <i class="ti ti-fingerprint rpt-pf-icon" aria-hidden="true"></i>
-            <div><div class="rpt-pl">Patient ID</div><div class="rpt-pv rpt-pv--mono">{{ selected()?.patientId }}</div></div>
+            <div><div class="rpt-pl">Patient ID</div><div class="rpt-pv rpt-pv--mono">{{ selected()?.patientCode }}</div></div>
           </div>
           <div class="rpt-pf">
             <i class="ti ti-calendar-check rpt-pf-icon" aria-hidden="true"></i>
