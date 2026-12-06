@@ -14,7 +14,7 @@
 
       <div class="success-pid-block">
         <div class="success-pid-label">Patient ID</div>
-        <div class="success-pid lis-mono">{{ savedPatient()?.patientCode || savedPatient()?.id }}</div>
+        <div class="success-pid lis-mono">{{ savedPatient()?.patientCode || 'Patient code unavailable' }}</div>
       </div>
 
       <div class="success-meta">
@@ -119,7 +119,7 @@
                   <span class="patient-search-result__identity">
                     <span class="patient-search-result__tag">Existing patient</span>
                     <strong>{{ patient.name }}</strong>
-                    <small>{{ patient.patientCode || patient.id }}</small>
+                    <small>{{ patient.patientCode || 'Patient code unavailable' }}</small>
                     <small>{{ patient.dob | date:'dd MMM yyyy' }} · {{ patient.gender }} · +91 {{ patient.mobile }}</small>
                   </span>
                   <span class="patient-search-result__actions">
@@ -258,7 +258,7 @@
                 <article class="duplicate-patient">
                   <div class="duplicate-patient__identity">
                     <strong>{{ match.name }}</strong>
-                    <span class="duplicate-patient__code">{{ match.patientCode || match.id }}</span>
+                    <span class="duplicate-patient__code">{{ match.patientCode || 'Patient code unavailable' }}</span>
                   </div>
                   <div class="duplicate-patient__details">
                     <span><i class="ti ti-calendar" aria-hidden="true"></i>{{ match.dob ? (match.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
@@ -763,7 +763,7 @@
   <div class="patient-details-overlay" (click)="closePatientDetails()">
     <section class="patient-details-dialog" role="dialog" aria-modal="true" aria-labelledby="patient-details-title" (click)="$event.stopPropagation()">
       <header class="patient-details-head">
-        <div><span class="patient-details-eyebrow">Patient record</span><h2 id="patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.patientCode || patient.id }}</span></div>
+        <div><span class="patient-details-eyebrow">Patient record</span><h2 id="patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.patientCode || 'Patient code unavailable' }}</span></div>
         <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="closePatientDetails()"><i class="ti ti-x" aria-hidden="true"></i></button>
       </header>
       <div class="patient-details-grid">
