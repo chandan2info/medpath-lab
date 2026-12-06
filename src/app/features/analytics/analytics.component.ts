@@ -70,6 +70,28 @@ export class AnalyticsComponent {
     this.data.setDepartmentFilter(id);
   }
 
+  exportReport(): void {
+    const rows = [
+      ['Metric', 'Value'],
+      ...this.data.kpis().map(item => [item.label, item.value]),
+      ['Date range', this.data.range()],
+      ['Department', this.data.departmentFilter()],
+    ];
+    const csv = rows.map(row => row.map(value => '"' + String(value).replace(/"/g, '""') + '"').join(',')).join('\\r\\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = 'medpath-analytics.csv';
+    anchor.click();
+    URL.revokeObjectURL(url);
+  }
+
+  testBarWidth(value: number): number {
+    const maximum = Math.max(1, ...this.data.topTests().map(test => test.orders));
+    return Math.max(5, Math.round((value / maximum) * 100));
+  }
+
   tatFlag(avg: number, target: number): 'over' | 'at' {
     return avg > target ? 'over' : 'at';
   }
@@ -78,12 +100,15 @@ export class AnalyticsComponent {
     return Math.min(100, Math.round((avg / (target * 1.4)) * 100));
   }
 
-  // ── Revenue / volume trend (area chart) ─────────────────────
+  // ── Sample volume and turnaround trend ─────────────────────
   protected readonly trendSeries = computed<ApexAxisChartSeries>(() => {
     const t = this.data.trend();
     return [
-      { name: 'Samples collected', data: t.map(p => p.volume) },
-    ];
+      { name: 'Samples collected', type: 'column', data: t.map(p => p.volume) },
+      ...(t.some(p => p.averageTatHours !== null && p.averageTatHours !== undefined)
+        ? [{ name: 'Average TAT (h)', type: 'line', data: t.map(p => p.averageTatHours ?? null) }]
+        : []),
+    ] as ApexAxisChartSeries;
   });
 
   protected readonly trendCategories = computed<string[]>(() =>
@@ -91,17 +116,17 @@ export class AnalyticsComponent {
   );
 
   protected readonly trendChart: ApexChart = {
-    type: 'area',
+    type: 'line',
     height: 280,
     fontFamily: 'DM Sans, system-ui, sans-serif',
     toolbar: { show: false },
     zoom: { enabled: false },
     animations: { speed: 350 },
   };
-  protected readonly trendStroke: ApexStroke = { curve: 'smooth', width: 2.5 };
+  protected readonly trendStroke: ApexStroke = { curve: 'smooth', width: [0, 3] };
   protected readonly trendFill: ApexFill = {
     type: 'gradient',
-    gradient: { shadeIntensity: 1, opacityFrom: 0.35, opacityTo: 0.02, stops: [0, 90, 100] },
+    gradient: { shadeIntensity: 1, opacityFrom: 0.24, opacityTo: 0.03, stops: [0, 90, 100] },
   };
   protected readonly trendGrid: ApexGrid = {
     borderColor: 'var(--border-color)',
@@ -110,7 +135,7 @@ export class AnalyticsComponent {
   };
   protected readonly trendDataLabels: ApexDataLabels = { enabled: false };
   protected readonly trendTooltip: ApexTooltip = { theme: 'light', shared: true };
-  protected readonly trendColors = ['#3DC9A8', '#5367FE'];
+  protected readonly trendColors = ['#9270D8', '#19C6A5'];
   protected readonly trendLegend: ApexLegend = {
     position: 'top',
     horizontalAlign: 'right',
