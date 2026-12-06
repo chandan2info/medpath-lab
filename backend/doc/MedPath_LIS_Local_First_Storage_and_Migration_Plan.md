@@ -1245,3 +1245,39 @@ Implementation commits on `feature/local-first-multistaff-disabled`:
 - Patient/sample display cleanup: `bef9412a34aecbe57a7fe5647a0910bfdbec4729`, `c848ba0f417e178aafff6e7668058438813ec029`, `1e44b6fbe2cb775feafd8d7f99a547d8d793aa94`, `e635dea098751cb9362c3688b1447a43843be155`.
 - Frontend CI passed for the Home type-import follow-up (`5d496c8`) and the specimen status-normalization commit (`f401112`); the latter run is [47650044202](https://github.com/chandan2info/medpath-lab/actions/runs/47650044202). Clean-install workflow E2E run [47650044132](https://github.com/chandan2info/medpath-lab/actions/runs/47650044132) was still running at the latest check.
 - The prior duplicate-review UI E2E runs `47649069661` and `47649073611` completed with failure at `e2e/workflow.spec.ts:207`: the test timed out looking for the invoice-row **Collect payment for invoice** button. Six other tests passed. This is a billing-workflow E2E failure, not evidence of a regression in the duplicate-review panel; it remains open and must not be marked green.
+
+## Backend-wide business identifier and UUID display audit — 2026-12-06
+
+All backend API DTOs and the frontend consumers for Patient, Visit, Order, Billing, Specimen, Result, Report, Authentication/Staff, Dashboard, and Patient History were reviewed on `feature/local-first-multistaff-disabled`.
+
+### Identifier contract
+
+- UUIDs remain the immutable internal keys used by persistence, joins, optimistic concurrency, and API resource operations. They are not replaced with display codes.
+- Operator-facing identifiers are exposed separately: patient code (`PAT-...`), visit code, order code (`ORD-...`), invoice number (`INV-...`), payment reference (`PAY-...`), specimen accession (`SMP-...`), report number (`RPT-...`), and staff code (`STF-...`).
+- Staff response/profile/authentication projections keep `userId` for internal operations and expose `staffCode`. `StaffServiceImpl` now preserves the persisted staff code through role, status, and password updates.
+- `OrderDto` now includes patient name and patient code in addition to internal patient/visit keys and business order/visit codes. This also removes the billing worklist's former `Patient <UUID>` fallback when the specimen has not yet been collected.
+- `ReportDto.patientId` now correctly contains the internal patient key, while `patientCode` carries the operator-facing code. The reports frontend consumes `patientCode` rather than relying on the ambiguous `patientId` field.
+- `Payment` and `PaymentDto` now expose a distinct persisted payment reference. The Excel Payments sheet appends a `paymentReference` column; existing rows without one are migrated to `PAY-...` references. Migration writes occur only after the source workbook is closed to support Windows file replacement semantics.
+- A shared `ActorDisplayName` resolver is used by Result, Report, Dashboard acknowledgement, and Test Catalog audit controllers. It resolves a safe username/display-name plus staff code and never serializes an unknown principal. This prevents `MedPathUser.toString()` (which can contain UUID and password-hash fields) from being stored as reviewer/audit text.
+- Patient History still uses internal keys for its record joins, but its UI projection now displays order codes and payment references. Specimen accessions, invoice numbers, patient codes, and report numbers remain the visible references.
+
+### Frontend corrections
+
+- Billing payment dialog and invoice table display patient code and invoice number; internal order/patient UUIDs remain only in the data model for joins and API calls.
+- Result Validation queue and Review Results dialog display patient code, specimen accession, and order code. Missing accessions use a neutral unavailable label rather than falling back to the specimen UUID.
+- Reports list/detail display patient code.
+- Patient History displays order code and payment reference instead of internal order/payment UUIDs.
+- Staff Management displays the persisted staff code.
+- Payment confirmation feedback now uses the clear success phrase `Payment recorded successfully`.
+- Result approval no longer starts a background refresh that could race with report generation and overwrite the just-generated report list with a stale response. Report presence is checked using both the specimen relationship and the result-set relationship, preventing a generated report from appearing as missing in the validation queue.
+
+### Regression coverage and CI
+
+- Added a staff-service test proving the staff code survives role, status, and password changes.
+- Added `ActorDisplayNameTest` to ensure operator labels do not contain internal UUIDs, serialized principal text, or password hashes.
+- Extended billing repository tests for stable payment references and legacy payment-reference migration.
+- Backend CI passed for the payment-reference migration test commit `0647763add7fa032ad604b63bea415809c291ad4` (run `47659051205`).
+- Frontend CI passed for the payment-success feedback commit `b3aca2f56f5bd14f32fc696551117a551c2c5021` (run `47658956650`).
+- Clean-install workflow E2E runs `47658956665` and `47659051213` were still running at the time this checkpoint was written. The earlier E2E run `47658600356` reached payment confirmation but failed because the UI success text did not contain the phrase expected by the test; the message has been corrected and the newer runs are the verification gate.
+
+All changes in this checkpoint are on `feature/local-first-multistaff-disabled`. No other branch was modified. No clinical record primary keys or existing patient/order/specimen UUIDs were rewritten.
