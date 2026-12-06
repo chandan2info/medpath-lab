@@ -5,6 +5,7 @@ public enum SpecimenStatus {
     RECEIVED("received"),
     PROCESSING("processing"),
     RESULTS_ENTERED("results_entered"),
+    CORRECTION_REQUIRED("correction_required"),
     REPORT_GENERATED("report_generated"),
     DISPATCHED("dispatched"),
     REJECTED("rejected");
