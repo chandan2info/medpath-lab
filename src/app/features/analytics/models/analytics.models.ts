@@ -18,6 +18,7 @@ export interface AnalyticsKpi {
 export interface TrendPoint {
   label: string;
   volume: number;
+  averageTatHours?: number | null;
 }
 
 export interface StatusSlice {
