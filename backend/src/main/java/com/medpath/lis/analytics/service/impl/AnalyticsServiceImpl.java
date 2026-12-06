@@ -89,10 +89,20 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
 
         Set<String> collectedOrderIds = filteredSamples.stream().map(Specimen::orderId).collect(Collectors.toSet());
         int pendingCollection = (int) filteredOrders.stream().filter(o -> !collectedOrderIds.contains(o.id())).count();
-        int processing = (int) filteredSamples.stream().filter(s -> Set.of("received","processing","results_entered","correction_required").contains(s.status())).count();
-        int awaitingValidation = (int) filteredSamples.stream().filter(s -> "awaiting_validation".equals(s.status())).count();
-        int ready = (int) filteredSamples.stream().filter(s -> "validated".equals(s.status()) || "report_generated".equals(s.status())).count();
-        int dispatched = (int) filteredSamples.stream().filter(s -> "dispatched".equals(s.status())).count();
+        Set<String> validationSampleIds = results.validationQueue().stream()
+                .filter(result -> sampleIds.contains(result.specimenId()))
+                .map(LabResultSet::specimenId).collect(Collectors.toSet());
+        int processing = (int) filteredSamples.stream()
+                .filter(s -> Set.of("received","processing","results_entered","correction_required").contains(s.status()))
+                .filter(s -> !validationSampleIds.contains(s.id())).count();
+        int awaitingValidation = validationSampleIds.size();
+        Set<String> dispatchedSampleIds = filteredSamples.stream().filter(s -> "dispatched".equals(s.status()))
+                .map(Specimen::id).collect(Collectors.toSet());
+        int ready = (int) filteredResults.stream()
+                .filter(result -> "approved".equalsIgnoreCase(result.status()))
+                .map(LabResultSet::specimenId).distinct()
+                .filter(id -> !dispatchedSampleIds.contains(id)).count();
+        int dispatched = dispatchedSampleIds.size();
         int completedReports = deliveredSampleIds.size();
         int critical = (int) filteredResults.stream().filter(r -> r.values().stream().anyMatch(this::isCritical)).count();
 
@@ -105,7 +115,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 new StatusSlice("pending", "Awaiting collection", pendingCollection),
                 new StatusSlice("processing", "Processing", processing),
                 new StatusSlice("validation", "Awaiting validation", awaitingValidation),
-                new StatusSlice("ready", "Ready / validated", ready),
+                new StatusSlice("ready", "Ready for report", ready),
                 new StatusSlice("completed", "Reports dispatched", (int) filteredSamples.stream().filter(s -> "dispatched".equals(s.status())).count()));
         List<TopTest> topTests = buildTopTests(filteredOrders, testById, department);
         List<ReferringProvider> referrers = buildReferrers(filteredOrders, visitById);
