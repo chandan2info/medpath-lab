@@ -271,14 +271,18 @@
 
 /* Patient details: large viewport modal replaces the narrow side drawer. */
 .ph-workspace:not(.ph-compare-workspace){grid-template-columns:minmax(0,1fr)}
-.ph-patient-modal-backdrop{
-  position:fixed;inset:0;z-index:1250;display:grid;place-items:center;
-  padding:clamp(12px,3vw,36px);background:rgba(5,12,24,.68);
+.ph-patient-modal-backdrop[popover]{
+  position:fixed;inset:0;z-index:auto;display:grid;place-items:center;
+  box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:clamp(12px,3vw,36px);border:0;
+  color:var(--text-primary);background:rgba(5,12,24,.68);
   backdrop-filter:blur(4px);overflow:auto;
 }
+.ph-patient-modal-backdrop[popover]:not(:popover-open){display:none}
+.ph-patient-modal-backdrop[popover]:popover-open{display:grid}
 .ph-patient-modal{
-  display:flex;flex-direction:column;width:min(1440px,94vw);
-  height:min(88vh,900px);min-height:420px;max-height:900px;
+  display:flex;flex-direction:column;width:min(1440px,calc(100vw - 48px));
+  height:min(88dvh,900px);min-height:420px;max-height:900px;
   overflow:hidden;background:var(--card-bg);color:var(--text-primary);
   border:1px solid var(--border-color);border-radius:14px;
   box-shadow:0 28px 90px rgba(0,0,0,.42);
