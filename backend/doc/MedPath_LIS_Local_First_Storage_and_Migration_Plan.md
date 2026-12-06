@@ -1068,3 +1068,13 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Added tests for backup creation, exclusion of transient files and backup recursion, compatible archive validation, Zip Slip rejection and missing-manifest rejection.
 - Backup retention, backup export/download, scheduled backups, restore staging/activation, full Windows/macOS validation and disaster-recovery drills remain pending.
 - Backend CI and clean-install E2E for commit `1613ca3` are pending; the known Milestone 1 E2E failure remains deferred and is not treated as a storage pass.
+
+
+## Backup export and retention — 2026-12-06
+
+- Added administrator-only backup download at `GET /api/v1/system/storage/backups/{fileName}`. The service accepts only generated MedPath backup filename patterns and resolves the file beneath the configured backup directory; arbitrary paths are rejected and missing backups return not-found.
+- Added automatic retention of the 10 newest generated backups after a new backup has been successfully promoted. Older generated backups are pruned; unrelated files are not selected.
+- Added tests for retention count and strict filename/path validation.
+- Corrected filename regex escaping in the follow-up fix commit `0169113`; verify the exact final source and CI result before treating this work as complete.
+- Backup download and retention implementation is committed in `d03f9d6` with regex correction in `0169113`. Backend CI for these commits is pending. The clean-install E2E remains the known deferred Milestone 1 failure.
+- Restore remains preflight-only. Applying a restore still requires a dedicated maintenance-mode workflow that stops the application, stages and validates all content, creates a pre-restore safety backup, then activates with rollback capability.
