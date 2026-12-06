@@ -10,13 +10,13 @@ import java.util.List;
 
 /** Dependency-free PDF renderer for an immutable local report snapshot. */
 final class PdfReportRenderer {
-    byte[] render(String reportNumber, int version, Specimen specimen, LabResultSet result, String correctionReason, String patientCode) {
+    byte[] render(String reportNumber, int version, Specimen specimen, LabResultSet result, String correctionReason, String patientCode, String orderCode) {
         List<String> lines = new ArrayList<>();
         lines.add("MEDPATH LIS - LABORATORY REPORT");
         lines.add("Report: " + reportNumber + "   Version: " + version);
         lines.add("Patient: " + safe(specimen.patientName()) + "   Patient ID: " + safe(patientCode));
         lines.add("Specimen: " + safe(specimen.accessionNumber()) + "   Sample ID: " + safe(specimen.accessionNumber()));
-        lines.add("Order ID: " + safe(specimen.orderId()) + "   Collected: " + safe(specimen.collectedAt()));
+        lines.add("Order ID: " + safe(orderCode) + "   Collected: " + safe(specimen.collectedAt()));
         lines.add("Result revision: " + result.revision() + "   Approved by: " + reviewerLabel(result.reviewedBy()));
         if (correctionReason != null && !correctionReason.isBlank()) lines.add("Correction reason: " + safe(correctionReason));
         lines.add("----------------------------------------------------------------");
@@ -47,7 +47,14 @@ final class PdfReportRenderer {
     }
     private String safe(String value) {
         if (value == null) return "";
-        return value.replaceAll("[^\\x20-\\x7E]", "?");
+        // The compact archived PDF uses the built-in Helvetica font. Normalize
+        // common clinical symbols to readable ASCII rather than emitting '?'.
+        return value.replace("µ", "u").replace("μ", "u").replace("×", "x")
+                .replace("⁰", "^0").replace("¹", "^1").replace("²", "^2")
+                .replace("³", "^3").replace("⁴", "^4").replace("⁵", "^5")
+                .replace("⁶", "^6").replace("⁷", "^7").replace("⁸", "^8")
+                .replace("⁹", "^9").replace("–", "-").replace("—", "-")
+                .replaceAll("[^\\x20-\\x7E]", "?");
     }
     private byte[] buildPdf(List<String> lines) {
         StringBuilder stream = new StringBuilder("BT\n/F1 9 Tf\n48 790 Td\n");
