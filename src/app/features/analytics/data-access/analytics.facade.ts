@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { finalize } from 'rxjs/operators';
-import { AnalyticsSnapshot, DateRange, AnalyticsKpi, TrendPoint, StatusSlice, DepartmentTat, TopTest, ReferringDoctor } from '../models/analytics.models';
+import { DateRange, AnalyticsKpi, TrendPoint, StatusSlice, DepartmentTat, TopTest, ReferringDoctor } from '../models/analytics.models';
 import { AnalyticsApiService, AnalyticsSummaryDto } from './analytics-api.service';
 
 const money = (paise: number): string =>
@@ -52,7 +52,7 @@ export class AnalyticsFacade {
   })));
   readonly collectionRatePct = computed(() => this.snapshot()?.collectionRatePct ?? 0);
   readonly outstandingDues = computed(() => money(this.snapshot()?.outstandingDuesPaise ?? 0));
-  readonly allDepartments = computed<DepartmentTat[]>(() => (this.snapshot()?.departmentTat ?? []).map((d, index) => ({
+  readonly allDepartments = computed<DepartmentTat[]>(() => (this.snapshot()?.departmentTat ?? []).map(d => ({
     id: d.department, department: d.department, samples: d.samples,
     avgHours: Math.round(d.averageHours * 10) / 10, targetHours: Math.round(d.targetHours * 10) / 10,
   })));
