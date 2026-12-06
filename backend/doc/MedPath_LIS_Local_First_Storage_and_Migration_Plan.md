@@ -1012,3 +1012,13 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - No PostgreSQL, SQLite, cloud sync, broker or multi-computer concurrent writes in this phase.
 - Shared writer reduces partial-write risk but does not provide ACID transactions or universal power-loss recovery.
 - Do not declare Milestone 1 complete until clean-install E2E passes. Do not declare storage hardening complete until import, fault tests, health reporting and PDF safety have been implemented and CI-verified.
+
+
+## Test Master import safe-write integration — 2026-12-06
+
+- Updated `ExcelTestCatalogRepository.replaceFromUpload` to validate the uploaded Test Master workbook before any replacement.
+- The validated workbook is now written through `ExcelWorkbookWriter`, inheriting per-path JVM serialization, sidecar process locking, temporary-file staging, Apache POI reopen validation and replacement behavior.
+- The original uploaded workbook is retained as the content source for the write; additional worksheets, styles, package mappings and operator-maintained content are not reconstructed or intentionally discarded.
+- Added tests for preserving additional worksheets and styles, and for ensuring invalid uploads leave an existing configured workbook byte-for-byte unchanged.
+- This does not add a schema migration or package-mapping validator beyond the existing repository validation. It preserves the workbook structure as supplied and validates the Tests sheet contract and rows.
+- Backend CI validation is pending for this commit. Clean-install E2E remains a separate deferred Milestone 1 release gate.

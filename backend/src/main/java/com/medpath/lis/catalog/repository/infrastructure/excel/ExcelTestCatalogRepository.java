@@ -2,6 +2,7 @@ package com.medpath.lis.catalog.repository.infrastructure.excel;
 
 import com.medpath.lis.common.constants.StorageConstants;
 import com.medpath.lis.common.exception.ServiceUnavailableException;
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 import com.medpath.lis.catalog.constants.CatalogConstants;
 import com.medpath.lis.catalog.repository.TestCatalogRepository;
 import com.medpath.lis.catalog.domain.model.TestDefinition;
@@ -87,84 +88,71 @@ public class ExcelTestCatalogRepository implements TestCatalogRepository {
      */
     public synchronized int replaceFromUpload(InputStream upload) {
         Objects.requireNonNull(upload, "upload");
-        Path parent = workbookPath.getParent();
-        Path temporary = null;
-        try {
-            Files.createDirectories(parent);
-            List<TestDefinition> tests;
-            try (Workbook workbook = new XSSFWorkbook(upload)) {
-                Sheet sheet = workbook.getSheet(CatalogConstants.WORKSHEET_NAME);
-                if (sheet == null) {
-                    throw new IllegalArgumentException("Workbook must contain a '"
-                            + CatalogConstants.WORKSHEET_NAME + "' worksheet.");
-                }
-                Row header = sheet.getRow(0);
-                if (header == null) throw new IllegalArgumentException("Test master header row is missing.");
-                DataFormatter formatter = new DataFormatter();
-                for (int index = 0; index < HEADERS.length; index++) {
-                    String actual = formatter.formatCellValue(header.getCell(index)).trim();
-                    if (!HEADERS[index].equalsIgnoreCase(actual)) {
-                        throw new IllegalArgumentException("Column " + (index + 1)
-                                + " must be '" + HEADERS[index] + "'.");
-                    }
-                }
+        try (Workbook workbook = new XSSFWorkbook(upload)) {
+            Sheet sheet = workbook.getSheet(CatalogConstants.WORKSHEET_NAME);
+            if (sheet == null) {
+                throw new IllegalArgumentException("Workbook must contain a '"
+                        + CatalogConstants.WORKSHEET_NAME + "' worksheet.");
+            }
+            Row header = sheet.getRow(0);
+            if (header == null) throw new IllegalArgumentException("Test master header row is missing.");
 
-                List<TestDefinition> validated = new ArrayList<>();
-                Set<String> ids = new HashSet<>();
-                for (int rowIndex = 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
-                    Row row = sheet.getRow(rowIndex);
-                    if (row == null) continue;
-                    List<String> values = new ArrayList<>(HEADERS.length);
-                    for (int col = 0; col < HEADERS.length; col++) {
-                        values.add(formatter.formatCellValue(row.getCell(col)).trim());
-                    }
-                    if (values.stream().allMatch(String::isBlank)) continue;
-                    TestDefinition test;
-                    try {
-                        if (values.get(0).isBlank() || values.get(1).isBlank() || values.get(2).isBlank()) {
-                            throw new IllegalArgumentException("test ID, name and category are required.");
-                        }
-                        long pricePaise = Long.parseLong(values.get(3));
-                        int tatHours = Integer.parseInt(values.get(4));
-                        if (pricePaise < 0 || tatHours < 0) {
-                            throw new IllegalArgumentException("price and TAT cannot be negative.");
-                        }
-                        if (!(values.get(8).equalsIgnoreCase("true") || values.get(8).equalsIgnoreCase("false"))) {
-                            throw new IllegalArgumentException("active must be true or false.");
-                        }
-                        test = new TestDefinition(values.get(0), values.get(1), values.get(2), pricePaise,
-                                tatHours, values.get(5), values.get(6), values.get(7),
-                                Boolean.parseBoolean(values.get(8)));
-                    } catch (RuntimeException error) {
-                        throw new IllegalArgumentException("Invalid values in row " + (rowIndex + 1)
-                                + " (test ID '" + values.get(0) + "'). " + error.getMessage(), error);
-                    }
-                    if (!ids.add(test.id().trim().toUpperCase(Locale.ROOT))) {
-                        throw new IllegalArgumentException("Duplicate test ID '" + test.id() + "'.");
-                    }
-                    validated.add(test);
-                }
-                tests = List.copyOf(validated);
-                temporary = Files.createTempFile(parent, "Test_Master-", ".xlsx");
-                try (var output = Files.newOutputStream(temporary, StandardOpenOption.TRUNCATE_EXISTING)) {
-                    workbook.write(output);
+            DataFormatter formatter = new DataFormatter();
+            for (int index = 0; index < HEADERS.length; index++) {
+                String actual = formatter.formatCellValue(header.getCell(index)).trim();
+                if (!HEADERS[index].equalsIgnoreCase(actual)) {
+                    throw new IllegalArgumentException("Column " + (index + 1)
+                            + " must be '" + HEADERS[index] + "'.");
                 }
             }
-            try {
-                Files.move(temporary, workbookPath, StandardCopyOption.REPLACE_EXISTING,
-                        StandardCopyOption.ATOMIC_MOVE);
-            } catch (AtomicMoveNotSupportedException ignored) {
-                Files.move(temporary, workbookPath, StandardCopyOption.REPLACE_EXISTING);
+
+            List<TestDefinition> validated = new ArrayList<>();
+            Set<String> ids = new HashSet<>();
+            for (int rowIndex = 1; rowIndex <= sheet.getLastRowNum(); rowIndex++) {
+                Row row = sheet.getRow(rowIndex);
+                if (row == null) continue;
+                List<String> values = new ArrayList<>(HEADERS.length);
+                for (int col = 0; col < HEADERS.length; col++) {
+                    values.add(formatter.formatCellValue(row.getCell(col)).trim());
+                }
+                if (values.stream().allMatch(String::isBlank)) continue;
+
+                TestDefinition test;
+                try {
+                    if (values.get(0).isBlank() || values.get(1).isBlank() || values.get(2).isBlank()) {
+                        throw new IllegalArgumentException("test ID, name and category are required.");
+                    }
+                    long pricePaise = Long.parseLong(values.get(3));
+                    int tatHours = Integer.parseInt(values.get(4));
+                    if (pricePaise < 0 || tatHours < 0) {
+                        throw new IllegalArgumentException("price and TAT cannot be negative.");
+                    }
+                    if (!(values.get(8).equalsIgnoreCase("true") || values.get(8).equalsIgnoreCase("false"))) {
+                        throw new IllegalArgumentException("active must be true or false.");
+                    }
+                    test = new TestDefinition(values.get(0), values.get(1), values.get(2), pricePaise,
+                            tatHours, values.get(5), values.get(6), values.get(7),
+                            Boolean.parseBoolean(values.get(8)));
+                } catch (RuntimeException error) {
+                    throw new IllegalArgumentException("Invalid values in row " + (rowIndex + 1)
+                            + " (test ID '" + values.get(0) + "'). " + error.getMessage(), error);
+                }
+                if (!ids.add(test.id().trim().toUpperCase(Locale.ROOT))) {
+                    throw new IllegalArgumentException("Duplicate test ID '" + test.id() + "'.");
+                }
+                validated.add(test);
             }
-            return tests.size();
+
+            // Keep the uploaded workbook intact (including operator-maintained
+            // sheets, styles and mappings) while routing replacement through the
+            // same lock, temporary-file and reopen-validation pipeline as other
+            // authoritative Excel workbooks.
+            ExcelWorkbookWriter.write(workbookPath, workbook::write);
+            return validated.size();
         } catch (IllegalArgumentException error) {
             throw error;
         } catch (Exception error) {
             throw new TestCatalogWorkbookException("Unable to import test master workbook.", error);
-        } finally {
-            if (temporary != null) {
-                try { Files.deleteIfExists(temporary); } catch (Exception ignored) { /* Best-effort cleanup. */ }
-            }
         }
     }
 

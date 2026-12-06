@@ -124,4 +124,69 @@ class ExcelTestCatalogRepositoryTest {
         assertEquals(20000, catalog.findById("CBC").orElseThrow().pricePaise());
         assertTrue(catalog.findById("OLD").isEmpty());
     }
+
+    @Test
+    void preservesAdditionalWorksheetsAndFormattingWhenImportingWorkbook() throws Exception {
+        ExcelTestCatalogRepository catalog = new ExcelTestCatalogRepository(tempDirectory.toString());
+        byte[] workbookBytes;
+        try (XSSFWorkbook workbook = new XSSFWorkbook(); java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+            Sheet testsSheet = workbook.createSheet("Tests");
+            Row header = testsSheet.createRow(0);
+            String[] headers = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+            Row active = testsSheet.createRow(1);
+            String[] values = {"CBC","Complete blood count","Haematology","20000","4","EDTA","Whole blood","None","true"};
+            for (int i = 0; i < values.length; i++) active.createCell(i).setCellValue(values[i]);
+
+            Sheet packages = workbook.createSheet("Packages");
+            packages.createRow(0).createCell(0).setCellValue("packageId");
+            packages.createRow(1).createCell(0).setCellValue("FULL_BODY");
+            var style = workbook.createCellStyle();
+            style.setDataFormat(workbook.createDataFormat().getFormat("@"));
+            packages.getRow(1).getCell(0).setCellStyle(style);
+
+            workbook.write(output);
+            workbookBytes = output.toByteArray();
+        }
+
+        assertEquals(1, catalog.replaceFromUpload(new java.io.ByteArrayInputStream(workbookBytes)));
+        try (var input = Files.newInputStream(catalog.templatePath()); XSSFWorkbook stored = new XSSFWorkbook(input)) {
+            assertNotNull(stored.getSheet("Packages"));
+            assertEquals("FULL_BODY", stored.getSheet("Packages").getRow(1).getCell(0).getStringCellValue());
+            assertEquals("Tests", stored.getSheetAt(0).getSheetName());
+            assertEquals("Packages", stored.getSheetAt(1).getSheetName());
+        }
+    }
+
+    @Test
+    void invalidUploadDoesNotChangePreviouslyImportedWorkbook() throws Exception {
+        ExcelTestCatalogRepository catalog = new ExcelTestCatalogRepository(tempDirectory.toString());
+        byte[] valid = buildWorkbook("CBC", "Complete blood count", "Haematology", "20000", "4", "true");
+        catalog.replaceFromUpload(new java.io.ByteArrayInputStream(valid));
+        byte[] before = Files.readAllBytes(catalog.templatePath());
+
+        byte[] invalid = buildWorkbook("CBC", "Complete blood count", "Haematology", "-1", "4", "true");
+        assertThrows(IllegalArgumentException.class,
+                () -> catalog.replaceFromUpload(new java.io.ByteArrayInputStream(invalid)));
+
+        assertArrayEquals(before, Files.readAllBytes(catalog.templatePath()));
+        assertEquals(1, catalog.findActive().size());
+    }
+
+    private byte[] buildWorkbook(String id, String name, String category, String price, String tat, String active)
+            throws Exception {
+        try (XSSFWorkbook workbook = new XSSFWorkbook();
+             java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+            Sheet sheet = workbook.createSheet("Tests");
+            Row header = sheet.createRow(0);
+            String[] headers = {"id","name","category","pricePaise","tatHours","tubeType","sampleType","preparation","active"};
+            for (int i = 0; i < headers.length; i++) header.createCell(i).setCellValue(headers[i]);
+            Row row = sheet.createRow(1);
+            String[] values = {id, name, category, price, tat, "EDTA", "Whole blood", "None", active};
+            for (int i = 0; i < values.length; i++) row.createCell(i).setCellValue(values[i]);
+            workbook.write(output);
+            return output.toByteArray();
+        }
+    }
+
 }
