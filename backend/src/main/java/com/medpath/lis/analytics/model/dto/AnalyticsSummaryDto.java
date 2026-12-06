@@ -4,7 +4,7 @@ import java.util.List;
 
 /** Read-only, date-scoped analytics projection assembled from the authoritative workflow domains. */
 public record AnalyticsSummaryDto(
-        String from, String to, String department,
+        String from, String to, String department, List<String> departments,
         int totalOrders, int collectedSamples, int processedSamples, int reportsDelivered,
         long paymentsReceivedPaise, long outstandingDuesPaise, int collectionRatePct,
         Long averageTatMinutes, int criticalResultSets,
