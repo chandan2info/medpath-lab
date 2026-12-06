@@ -124,11 +124,12 @@ public class ExcelBillingRepository implements BillingRepository {
 
     private WorkbookData readWorkbook(){
         if(!Files.exists(workbookPath))return new WorkbookData(new ArrayList<>(),new ArrayList<>());
+        WorkbookData data;
+        boolean migrated = false;
         try(InputStream in=Files.newInputStream(workbookPath);Workbook workbook=new XSSFWorkbook(in)){
             List<List<String>> invoices = readSheet(workbook.getSheet(BillingConstants.INVOICE_SHEET_NAME), INVOICE_HEADERS.length);
             List<List<String>> payments = readSheet(workbook.getSheet(BillingConstants.PAYMENT_SHEET_NAME), PAYMENT_HEADERS.length);
             List<String> existingReferences = new ArrayList<>(payments.stream().map(row -> row.get(8)).toList());
-            boolean migrated = false;
             for (List<String> payment : payments) {
                 if (payment.get(8).isBlank()) {
                     String reference = BusinessIdGenerator.next(BillingConstants.PAYMENT_REFERENCE_PREFIX, existingReferences);
@@ -137,10 +138,12 @@ public class ExcelBillingRepository implements BillingRepository {
                     migrated = true;
                 }
             }
-            WorkbookData data = new WorkbookData(invoices, payments);
-            if (migrated) writeWorkbook(data);
-            return data;
+            data = new WorkbookData(invoices, payments);
         }catch(Exception ex){throw new BillingWorkbookException("Unable to read billing workbook.",ex);}
+        // Persist legacy payment references only after the source workbook has closed.
+        // This is required for Windows, where replacing an open workbook file is not permitted.
+        if (migrated) writeWorkbook(data);
+        return data;
     }
     private List<List<String>> readSheet(Sheet sheet,int columns){
         List<List<String>> rows=new ArrayList<>();if(sheet==null)return rows;
