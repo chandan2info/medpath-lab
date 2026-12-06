@@ -145,7 +145,7 @@ export class ResultValidationComponent {
               this.generatingReport.set(false);
               this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(item.sample.id); return next; });
               this.closeReview();
-              this.generatedReport.set({ id: report.id, reportNumber: report.reportNumber, patientName: item.sample.patientName, sampleId: item.sample.accessionNumber || item.sample.id });
+              this.generatedReport.set({ id: report.id, reportNumber: report.reportNumber, patientName: item.sample.patientName, sampleId: item.sample.accessionNumber || 'Sample ID unavailable' });
               this.showNotice(`Results validated and report ${report.reportNumber || report.id} generated successfully.`, 'success');
             },
             error: error => {
