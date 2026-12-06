@@ -12,6 +12,7 @@ export interface SpecimenDto {
   accessionNumber: string;
   barcode: string;
   orderId: string;
+  orderCode?: string;
   status: SpecimenStatus;
   version: number;
   patientId?: string;
