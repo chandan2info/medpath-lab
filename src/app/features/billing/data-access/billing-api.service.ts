@@ -9,6 +9,9 @@ export interface InvoiceDto {
   id: string;
   invoiceNumber: string;
   orderId: string;
+  orderCode?: string;
+  patientCode?: string;
+  patientName?: string;
   currency: 'INR';
   totalPaise: number;
   paidPaise: number;
