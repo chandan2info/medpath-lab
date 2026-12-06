@@ -39,7 +39,7 @@
           @for (row of visibleRows(); track row.invoice.id) {
             <tr>
               <td><strong class="invoice-id">{{ row.invoice.id }}</strong><small class="cell-subtitle">{{ row.createdAt | date:'dd MMM yyyy' }}</small></td>
-              <td><strong class="patient-name">{{ row.patientName }}</strong><small class="cell-subtitle">{{ row.patientId }}</small></td>
+              <td><strong class="patient-name">{{ row.patientName }}</strong><small class="cell-subtitle">{{ row.patientCode }}</small></td>
               <td class="money">{{ row.invoice.total | currency:'INR':'symbol':'1.0-0' }}</td>
               <td class="money paid-amount">{{ row.invoice.amountReceived | currency:'INR':'symbol':'1.0-0' }}</td>
               <td class="money" [class.amount-warning]="row.invoice.balanceDue > 0">{{ row.invoice.balanceDue | currency:'INR':'symbol':'1.0-0' }}</td>
@@ -74,7 +74,7 @@
   <div class="payment-backdrop" role="presentation" (click)="closePayment()">
     <section class="payment-dialog" role="dialog" aria-modal="true" aria-labelledby="payment-title" (click)="$event.stopPropagation()">
       <header><div><span class="dialog-kicker">RECEIVE PAYMENT</span><h2 id="payment-title">Collect balance</h2></div><button type="button" class="close-dialog" aria-label="Close payment dialog" (click)="closePayment()"><i class="ti ti-x"></i></button></header>
-      <div class="dialog-patient"><strong>{{ selected.patientName }}</strong><span>{{ selected.patientId }} · {{ selected.invoice.id }}</span></div>
+      <div class="dialog-patient"><strong>{{ selected.patientName }}</strong><span>{{ selected.patientCode }} · {{ selected.invoice.id }}</span></div>
       <div class="balance-line"><span>Outstanding balance</span><strong>{{ selected.invoice.balanceDue | currency:'INR':'symbol':'1.2-2' }}</strong></div>
       <label for="payment-amount">Amount received</label>
       <div class="amount-input"><span>₹</span><input id="payment-amount" type="number" min="0.01" [max]="selected.invoice.balanceDue" step="0.01" [ngModel]="paymentAmount()" (ngModelChange)="paymentAmount.set($event)" /></div>
