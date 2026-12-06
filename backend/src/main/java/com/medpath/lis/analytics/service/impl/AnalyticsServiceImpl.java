@@ -49,9 +49,9 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         List<LabOrder> scopedOrders = allOrders.stream().filter(o -> inRange.test(o.createdAt())).toList();
         List<Specimen> allSamples = specimens.queue(null, null, null);
         List<Specimen> scopedSamples = allSamples.stream().filter(s -> inRange.test(s.collectedAt())).toList();
-        List<LabResultSet> allResults = results.list();
-        List<LabResultSet> scopedResults = allResults.stream()
-                .filter(r -> scopedSamples.stream().anyMatch(s -> s.id().equals(r.specimenId()))).toList();
+        Set<String> scopedSampleIds = scopedSamples.stream().map(Specimen::id).collect(Collectors.toSet());
+        List<LabResultSet> scopedResults = results.list().stream()
+                .filter(result -> scopedSampleIds.contains(result.specimenId())).toList();
                 Map<String, TestDefinition> testById = catalogue.findActive().stream()
                 .collect(Collectors.toMap(TestDefinition::id, t -> t, (a,b) -> a));
         Map<String, Visit> visitById = visits.findAll().stream()
@@ -108,7 +108,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         int critical = (int) filteredResults.stream().filter(r -> r.values().stream().anyMatch(this::isCritical)).count();
 
         List<DepartmentTat> departmentTat = buildDepartmentTat(filteredSamples, testById, department);
-        Long averageTat = averageTatMinutes(departmentTat);
+        Long averageTat = averageSpecimenTatMinutes(filteredSamples);
         int processed = processing + awaitingValidation + ready + dispatched;
         int collectionRate = filteredOrders.isEmpty() ? 0 : Math.min(100, Math.round(filteredSamples.size() * 100f / filteredOrders.size()));
         List<TrendPoint> trend = buildTrend(from, to, filteredSamples);
@@ -153,6 +153,15 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         }
         return aggregate.entrySet().stream().map(e -> new DepartmentTat(e.getKey(), (int)e.getValue()[1],
                 e.getValue()[0] / e.getValue()[1] / 60d, e.getValue()[2] / e.getValue()[1] / 60d)).toList();
+    }
+
+    private Long averageSpecimenTatMinutes(List<Specimen> samples) {
+        List<Long> durations = samples.stream()
+                .filter(sample -> Set.of("report_generated", "dispatched").contains(sample.status()))
+                .map(sample -> elapsedMinutes(sample.collectedAt(), sample.statusChangedAt()))
+                .filter(minutes -> minutes >= 0).toList();
+        return durations.isEmpty() ? null
+                : Math.round(durations.stream().mapToLong(Long::longValue).average().orElse(0));
     }
 
     private Long averageTatMinutes(List<DepartmentTat> values) {
