@@ -64,7 +64,6 @@ export class ResultValidationFacade {
     return this.resultsApi.decide(result.id, 'return', note, result.version ?? 0).pipe(
       map(response => this.toResult(response.data)),
       tap(updated => this.replaceResult(updated)),
-      tap(() => this.refresh().subscribe({ error: () => undefined })),
     );
   }
 
