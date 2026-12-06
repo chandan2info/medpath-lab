@@ -21,6 +21,10 @@ export interface ResultValueDto {
 export interface ResultSetDto {
   id: string;
   specimenId: string;
+  accessionNumber?: string;
+  orderCode?: string;
+  patientCode?: string;
+  patientName?: string;
   revision: number;
   status: 'draft' | 'submitted' | 'approved' | 'returned' | 'superseded';
   version: number;
