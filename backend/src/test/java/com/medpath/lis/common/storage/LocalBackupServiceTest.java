@@ -74,12 +74,12 @@ class LocalBackupServiceTest {
         Path root = temporaryDirectory.resolve("prepared-restore");
         Files.createDirectories(root.resolve("System"));
         Files.writeString(root.resolve("System/storage-manifest.json"),
-                "{\\"application\\":\\"MedPath LIS\\",\\"schemaVersion\\":1}");
+                "{\"application\":\"MedPath LIS\",\"schemaVersion\":1}");
         Path activeWorkbook = root.resolve("Data/patients.xlsx");
         Files.createDirectories(activeWorkbook.getParent());
         Files.writeString(activeWorkbook, "active-data");
         byte[] archive = archive("System/storage-manifest.json",
-                "{\\"application\\":\\"MedPath LIS\\",\\"schemaVersion\\":1}".getBytes());
+                "{\"application\":\"MedPath LIS\",\"schemaVersion\":1}".getBytes());
 
         var plan = service(root).prepareRestore(new ByteArrayInputStream(archive));
 
