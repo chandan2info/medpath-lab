@@ -57,12 +57,6 @@
             </span>
             @if (!sidebar.collapsed()) {
               <span class="nav-label">{{ entry.label }}</span>
-              @if (entry.badge && badges && badges[entry.badge] > 0) {
-                <span
-                  class="nav-badge"
-                  [attr.aria-label]="badges[entry.badge] + ' items'"
-                >{{ badges[entry.badge] }}</span>
-              }
             }
           </a>
         </div>
