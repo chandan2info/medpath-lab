@@ -1094,3 +1094,13 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - The response explicitly reports `STAGED_NOT_ACTIVATED`; the running service does not extract archive entries or replace active workbooks/PDFs. The existing `/restore/validate` endpoint remains available for a no-persistence preflight.
 - This is only the preparation step. Secure extraction into an isolated sibling directory, full staged-content verification, pre-restore backup, offline activation, rollback and a desktop maintenance/launcher integration remain pending. No restore activation or rollback guarantee is claimed by this change.
 - The clean-install Milestone 1 E2E failure remains explicitly deferred as requested.
+
+
+## Offline maintenance process lock — 2026-12-06
+
+- Added `StorageProcessLock`, which acquires an operating-system file lock at the configured data root for the lifetime of the Spring Boot backend.
+- Spring storage initialization now depends on this lock, so the backend cannot initialize and serve against a data directory already owned by another backend/maintenance process. The lock is released during application-context shutdown.
+- Added a test proving that a second owner is rejected while the lock is held and that ownership can be reacquired after release.
+- This is a coordination safeguard, not yet a restore activator. A future offline maintenance command must acquire the same lock before extraction/activation. It must also perform isolated extraction, full archive validation, pre-restore backup, directory swap, post-activation verification and rollback.
+- Do not manually delete the lock file to release ownership; the operating-system lock is released when its owning process exits. The file itself may remain on disk.
+- Backend CI result for this commit is pending. Clean-install E2E remains a separate deferred Milestone 1 gate.
