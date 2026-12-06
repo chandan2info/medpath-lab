@@ -13,6 +13,7 @@ import com.medpath.lis.result.service.ResultService;
 import com.medpath.lis.specimen.domain.model.Specimen;
 import com.medpath.lis.specimen.service.SpecimenService;
 import com.medpath.lis.order.service.OrderService;
+import com.medpath.lis.common.util.ActorDisplayName;
 import jakarta.validation.Valid;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -84,6 +85,6 @@ public class ReportController {
         String orderCode = orders.findById(specimen.orderId()).map(com.medpath.lis.order.domain.model.LabOrder::orderCode).orElse("");
         return ReportDto.from(report,result,specimen,patient,orderCode);
     }
-    private String actor(){var a=SecurityContextHolder.getContext().getAuthentication();return a==null?"local-operator":a.getName();}
+    private String actor(){return ActorDisplayName.from(SecurityContextHolder.getContext().getAuthentication());}
     public record DeliveryResponse(String deliveryId,String status){}
 }
