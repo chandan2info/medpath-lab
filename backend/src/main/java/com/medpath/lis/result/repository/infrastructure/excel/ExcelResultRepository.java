@@ -1,5 +1,6 @@
 package com.medpath.lis.result.repository.infrastructure.excel;
 
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medpath.lis.common.config.StorageProperties;
@@ -238,20 +239,42 @@ public class ExcelResultRepository implements ResultRepository {
     }
     private void write(WorkbookData data) {
         try {
-            Files.createDirectories(workbookPath.getParent());
-            Path temp=workbookPath.resolveSibling(workbookPath.getFileName()+".tmp");
-            try(Workbook workbook=new XSSFWorkbook()){
-                Sheet rs=workbook.createSheet(ResultConstants.RESULT_SHEET); writeHeader(rs,RESULT_HEADERS);
-                int row=1; for(LabResultSet r:data.results()){Row x=rs.createRow(row++);String[] v={r.id(),r.specimenId(),String.valueOf(r.revision()),r.status(),String.valueOf(r.version()),mapper.writeValueAsString(r.values()),r.createdAt(),r.updatedAt(),r.submittedAt(),r.reviewedAt(),r.reviewedBy(),r.reviewNote()};writeCells(x,v);}
-                Sheet hs=workbook.createSheet(ResultConstants.HISTORY_SHEET);writeHeader(hs,HISTORY_HEADERS);
-                row=1;for(ResultValueHistory h:data.history()){Row x=hs.createRow(row++);writeCells(x,new String[]{h.resultSetId(),String.valueOf(h.revision()),h.value().id(),mapper.writeValueAsString(h.value()),h.changedAt(),h.changedBy(),h.reason()});}
-                Sheet es=workbook.createSheet(ResultConstants.EVENT_SHEET);writeHeader(es,EVENT_HEADERS);
-                row=1;for(Event e:data.events()){Row x=es.createRow(row++);writeCells(x,new String[]{e.key(),e.resultSetId(),e.action(),e.payloadHash(),e.createdAt()});}
-                try(OutputStream out=Files.newOutputStream(temp,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING)){workbook.write(out);}
-            }
-            try{Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-            catch(AtomicMoveNotSupportedException ex){Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING);}
-        }catch(Exception ex){throw new com.medpath.lis.common.exception.LocalStorageException("Unable to save result workbook.",ex);}
+            ExcelWorkbookWriter.write(workbookPath, output -> {
+                try (Workbook workbook = new XSSFWorkbook()) {
+                    Sheet resultsSheet = workbook.createSheet(ResultConstants.RESULT_SHEET);
+                    writeHeader(resultsSheet, RESULT_HEADERS);
+                    int row = 1;
+                    for (LabResultSet result : data.results()) {
+                        Row current = resultsSheet.createRow(row++);
+                        String[] values = {result.id(), result.specimenId(), String.valueOf(result.revision()),
+                                result.status(), String.valueOf(result.version()), mapper.writeValueAsString(result.values()),
+                                result.createdAt(), result.updatedAt(), result.submittedAt(), result.reviewedAt(),
+                                result.reviewedBy(), result.reviewNote()};
+                        writeCells(current, values);
+                    }
+                    Sheet historySheet = workbook.createSheet(ResultConstants.HISTORY_SHEET);
+                    writeHeader(historySheet, HISTORY_HEADERS);
+                    row = 1;
+                    for (ResultValueHistory history : data.history()) {
+                        Row current = historySheet.createRow(row++);
+                        writeCells(current, new String[]{history.resultSetId(), String.valueOf(history.revision()),
+                                history.value().id(), mapper.writeValueAsString(history.value()), history.changedAt(),
+                                history.changedBy(), history.reason()});
+                    }
+                    Sheet eventsSheet = workbook.createSheet(ResultConstants.EVENT_SHEET);
+                    writeHeader(eventsSheet, EVENT_HEADERS);
+                    row = 1;
+                    for (Event event : data.events()) {
+                        Row current = eventsSheet.createRow(row++);
+                        writeCells(current, new String[]{event.key(), event.resultSetId(), event.action(),
+                                event.payloadHash(), event.createdAt()});
+                    }
+                    workbook.write(output);
+                }
+            });
+        } catch (Exception exception) {
+            throw new com.medpath.lis.common.exception.LocalStorageException("Unable to save result workbook.", exception);
+        }
     }
     private void writeHeader(Sheet sheet,String[] headers){Row row=sheet.createRow(0);writeCells(row,headers);}
     private void writeCells(Row row,String[] values){for(int i=0;i<values.length;i++)row.createCell(i,CellType.STRING).setCellValue(values[i]==null?"":values[i]);}

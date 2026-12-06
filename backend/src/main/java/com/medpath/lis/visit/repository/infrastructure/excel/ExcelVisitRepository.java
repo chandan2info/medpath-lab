@@ -1,5 +1,6 @@
 package com.medpath.lis.visit.repository.infrastructure.excel;
 
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 import com.medpath.lis.visit.domain.model.VisitStatus;
 
 import com.medpath.lis.common.constants.StorageConstants;
@@ -117,10 +118,8 @@ public class ExcelVisitRepository implements VisitRepository {
 
     private void writeRows(List<List<String>> rows) {
         try {
-            Files.createDirectories(workbookPath.getParent());
-            Path temp = Files.createTempFile(workbookPath.getParent(), "visits-", ".xlsx.tmp");
-            try {
-                try (Workbook workbook = new XSSFWorkbook(); OutputStream out = Files.newOutputStream(temp)) {
+            ExcelWorkbookWriter.write(workbookPath, output -> {
+                try (Workbook workbook = new XSSFWorkbook()) {
                     Sheet sheet = workbook.createSheet(VisitConstants.WORKSHEET_NAME);
                     Row header = sheet.createRow(0);
                     for (int c = 0; c < HEADERS.length; c++) header.createCell(c).setCellValue(HEADERS[c]);
@@ -130,17 +129,11 @@ public class ExcelVisitRepository implements VisitRepository {
                         for (int c = 0; c < HEADERS.length; c++)
                             row.createCell(c).setCellValue(c < values.size() ? values.get(c) : "");
                     }
-                    workbook.write(out);
+                    workbook.write(output);
                 }
-                try { Files.move(temp, workbookPath, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE); }
-                catch (AtomicMoveNotSupportedException ex) {
-                    Files.move(temp, workbookPath, StandardCopyOption.REPLACE_EXISTING);
-                }
-            } finally {
-                Files.deleteIfExists(temp);
-            }
-        } catch (Exception ex) {
-            throw new VisitWorkbookException("Unable to save visit workbook.", ex);
+            });
+        } catch (Exception exception) {
+            throw new VisitWorkbookException("Unable to save visit workbook.", exception);
         }
     }
 

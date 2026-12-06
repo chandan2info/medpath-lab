@@ -1,5 +1,6 @@
 package com.medpath.lis.specimen.repository.infrastructure.excel;
 
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 import com.medpath.lis.specimen.domain.model.SpecimenAction;
 import com.medpath.lis.specimen.domain.model.SpecimenStatus;
 
@@ -269,16 +270,17 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         return rows;
     }
     private void writeWorkbook(WorkbookData data){
-        try{
-            Files.createDirectories(workbookPath.getParent());Path temp=Files.createTempFile(workbookPath.getParent(),"samples-",".xlsx.tmp");
-            try{
-                try(Workbook workbook=new XSSFWorkbook();OutputStream out=Files.newOutputStream(temp)){
-                    writeSheet(workbook,SpecimenConstants.SAMPLE_SHEET_NAME,SAMPLE_HEADERS,data.samples());writeSheet(workbook,SpecimenConstants.EVENT_SHEET_NAME,EVENT_HEADERS,data.events());workbook.write(out);
+        try {
+            ExcelWorkbookWriter.write(workbookPath, output -> {
+                try (Workbook workbook = new XSSFWorkbook()) {
+                    writeSheet(workbook, SpecimenConstants.SAMPLE_SHEET_NAME, SAMPLE_HEADERS, data.samples());
+                    writeSheet(workbook, SpecimenConstants.EVENT_SHEET_NAME, EVENT_HEADERS, data.events());
+                    workbook.write(output);
                 }
-                try{Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-                catch(AtomicMoveNotSupportedException ex){Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING);}
-            }finally{Files.deleteIfExists(temp);}
-        }catch(Exception ex){throw new SpecimenWorkbookException("Unable to save specimen workbook.",ex);}
+            });
+        } catch (Exception exception) {
+            throw new SpecimenWorkbookException("Unable to save specimen workbook.", exception);
+        }
     }
     private void writeSheet(Workbook workbook,String name,String[] headers,List<List<String>> rows){
         Sheet sheet=workbook.createSheet(name);Row header=sheet.createRow(0);

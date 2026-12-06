@@ -1,5 +1,6 @@
 package com.medpath.lis.order.repository.infrastructure.excel;
 
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 import com.medpath.lis.order.domain.model.OrderPriority;
 
 import com.medpath.lis.common.constants.StorageConstants;
@@ -215,11 +216,23 @@ public class ExcelOrderRepository implements OrderRepository {
     }
 
     private void writeRows(List<List<String>> rows){
-        try{Files.createDirectories(workbookPath.getParent());Path temp=Files.createTempFile(workbookPath.getParent(),"orders-",".xlsx.tmp");
-            try{try(Workbook workbook=new XSSFWorkbook();OutputStream out=Files.newOutputStream(temp)){Sheet sheet=workbook.createSheet(OrderConstants.WORKSHEET_NAME);Row header=sheet.createRow(0);for(int c=0;c<HEADERS.length;c++)header.createCell(c).setCellValue(HEADERS[c]);int i=1;for(List<String> values:rows){Row row=sheet.createRow(i++);for(int c=0;c<HEADERS.length;c++)row.createCell(c).setCellValue(values.get(c));}workbook.write(out);}
-                try{Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}catch(AtomicMoveNotSupportedException ex){Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING);}
-            }finally{Files.deleteIfExists(temp);}
-        }catch(Exception ex){throw new OrderWorkbookException("Unable to save test-order workbook.",ex);}
+        try {
+            ExcelWorkbookWriter.write(workbookPath, output -> {
+                try (Workbook workbook = new XSSFWorkbook()) {
+                    Sheet sheet = workbook.createSheet(OrderConstants.WORKSHEET_NAME);
+                    Row header = sheet.createRow(0);
+                    for (int c = 0; c < HEADERS.length; c++) header.createCell(c).setCellValue(HEADERS[c]);
+                    int index = 1;
+                    for (List<String> values : rows) {
+                        Row row = sheet.createRow(index++);
+                        for (int c = 0; c < HEADERS.length; c++) row.createCell(c).setCellValue(values.get(c));
+                    }
+                    workbook.write(output);
+                }
+            });
+        } catch (Exception exception) {
+            throw new OrderWorkbookException("Unable to save test-order workbook.", exception);
+        }
     }
 
     private LabOrder toDomain(List<String> row){return new LabOrder(row.get(0),row.get(1),row.get(2),row.get(3),

@@ -957,3 +957,14 @@ Start by reading this continuation checkpoint and the latest commit/CI state on 
 - CI result on manifest commit: Backend CI [run 47623965798](https://github.com/chandan2info/medpath-lab/actions/runs/47623965798) failed because `StorageManifestService` could not autowire `ObjectMapper`. Clean-install E2E [run 47623965795](https://github.com/chandan2info/medpath-lab/actions/runs/47623965795) was still in progress at last inspection; it remains deferred and does not gate this user-directed storage work.
 - Validation for the corrected startup wiring and shared-writer integrations is pending CI on the current commit.
 - Limitations: the sidecar lock coordinates only processes using this writer; an external spreadsheet editor may still hold the workbook itself. File replacement can fail on platforms that prevent replacing an open workbook; the old file is not intentionally deleted first. This pipeline improves write safety but is not an ACID transaction or universal power-loss recovery mechanism.
+
+
+## Milestone 2 implementation — clinical repository writer migration (2026-12-06)
+
+- Migrated Test Order, Visit, Specimen, Result and Report register workbook writes to the shared `ExcelWorkbookWriter`.
+- The shared pipeline now covers Patient, Billing, Test Order, Visit, Specimen, Result and Report register workbooks.
+- Repository row/sheet serialization and domain schemas are retained; only the persistence boundary is centralized.
+- Result and report workbook writes now receive the same per-path JVM lock, sidecar process lock, temporary generation, POI reopen validation and replacement behavior as Patient/Billing.
+- PDF report files are intentionally not routed through the Excel writer; PDF rendering/archive is a separate artifact pipeline and needs its own atomic-write/verification work.
+- Admin audit, test catalogue/package, dashboard alert and critical notification workbooks remain to be assessed and migrated. Legacy workbook migrations and any non-Excel file writes are not covered by this commit.
+- Validation is pending Backend CI on this commit. The previous shared-writer integration commit `bc5e75a` has Backend CI passing: [run 47624273715](https://github.com/chandan2info/medpath-lab/actions/runs/47624273715). The clean-install E2E remains deferred; its run [47624273708](https://github.com/chandan2info/medpath-lab/actions/runs/47624273708) was still in progress at last inspection.

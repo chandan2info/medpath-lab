@@ -1,5 +1,6 @@
 package com.medpath.lis.report.repository.infrastructure.excel;
 
+import com.medpath.lis.common.storage.ExcelWorkbookWriter;
 import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.common.constants.StorageConstants;
 import com.medpath.lis.common.exception.BusinessConflictException;
@@ -163,20 +164,38 @@ public class ExcelReportRepository implements ReportRepository {
         }catch(Exception ex){throw new LocalStorageException("Unable to read report register workbook.",ex);}
     }
     private void write(WorkbookData data){
-        try{
-            Files.createDirectories(workbookPath.getParent());Path temp=workbookPath.resolveSibling(workbookPath.getFileName()+".tmp");
-            try(Workbook wb=new XSSFWorkbook()){
-                Sheet rs=wb.createSheet(ReportConstants.REPORT_SHEET);header(rs,REPORT_HEADERS);int n=1;
-                for(LabReport r:data.reports())cells(rs.createRow(n++),new String[]{r.id(),r.reportNumber(),String.valueOf(r.version()),r.resultSetId(),r.status(),r.contentHash(),r.createdAt(),r.pdfPath(),r.templateVersion()});
-                Sheet ds=wb.createSheet(ReportConstants.DELIVERY_SHEET);header(ds,DELIVERY_HEADERS);n=1;
-                for(ReportDelivery d:data.deliveries())cells(ds.createRow(n++),new String[]{d.deliveryId(),d.reportId(),String.valueOf(d.version()),d.channel(),d.recipientRef(),d.status(),d.dispatchedAt(),d.dispatchedBy(),d.idempotencyKey()});
-                Sheet es=wb.createSheet(ReportConstants.EVENT_SHEET);header(es,EVENT_HEADERS);n=1;
-                for(Event e:data.events())cells(es.createRow(n++),new String[]{e.key(),e.reportId(),e.action(),e.payloadHash(),e.createdAt()});
-                try(OutputStream out=Files.newOutputStream(temp,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING)){wb.write(out);}
-            }
-            try{Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-            catch(AtomicMoveNotSupportedException ex){Files.move(temp,workbookPath,StandardCopyOption.REPLACE_EXISTING);}
-        }catch(Exception ex){throw new LocalStorageException("Unable to save report register workbook.",ex);}
+        try {
+            ExcelWorkbookWriter.write(workbookPath, output -> {
+                try (Workbook workbook = new XSSFWorkbook()) {
+                    Sheet reportsSheet = workbook.createSheet(ReportConstants.REPORT_SHEET);
+                    header(reportsSheet, REPORT_HEADERS);
+                    int row = 1;
+                    for (LabReport report : data.reports()) {
+                        cells(reportsSheet.createRow(row++), new String[]{report.id(), report.reportNumber(),
+                                String.valueOf(report.version()), report.resultSetId(), report.status(),
+                                report.contentHash(), report.createdAt(), report.pdfPath(), report.templateVersion()});
+                    }
+                    Sheet deliveriesSheet = workbook.createSheet(ReportConstants.DELIVERY_SHEET);
+                    header(deliveriesSheet, DELIVERY_HEADERS);
+                    row = 1;
+                    for (ReportDelivery delivery : data.deliveries()) {
+                        cells(deliveriesSheet.createRow(row++), new String[]{delivery.deliveryId(), delivery.reportId(),
+                                String.valueOf(delivery.version()), delivery.channel(), delivery.recipientRef(),
+                                delivery.status(), delivery.dispatchedAt(), delivery.dispatchedBy(), delivery.idempotencyKey()});
+                    }
+                    Sheet eventsSheet = workbook.createSheet(ReportConstants.EVENT_SHEET);
+                    header(eventsSheet, EVENT_HEADERS);
+                    row = 1;
+                    for (Event event : data.events()) {
+                        cells(eventsSheet.createRow(row++), new String[]{event.key(), event.reportId(), event.action(),
+                                event.payloadHash(), event.createdAt()});
+                    }
+                    workbook.write(output);
+                }
+            });
+        } catch (Exception exception) {
+            throw new com.medpath.lis.common.exception.LocalStorageException("Unable to save report register workbook.", exception);
+        }
     }
     private void header(Sheet s,String[] h){cells(s.createRow(0),h);}
     private void cells(Row r,String[] values){for(int i=0;i<values.length;i++)r.createCell(i,CellType.STRING).setCellValue(values[i]==null?"":values[i]);}
