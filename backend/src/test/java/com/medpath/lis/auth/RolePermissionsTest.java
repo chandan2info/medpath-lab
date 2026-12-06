@@ -18,7 +18,7 @@ class RolePermissionsTest {
         var permissions = RolePermissions.forRole("RECEPTIONIST");
 
         assertThat(permissions).contains(
-                Permission.PATIENT_REGISTER, Permission.ORDER_CREATE, Permission.BILLING_CREATE);
+                Permission.PATIENT_REGISTER, Permission.ORDER_CREATE, Permission.BILLING_CREATE, Permission.ANALYTICS_READ);
         assertThat(permissions).doesNotContain(
                 Permission.RESULT_VALIDATE, Permission.REPORT_DISPATCH, Permission.STAFF_MANAGE);
     }
@@ -40,14 +40,14 @@ class RolePermissionsTest {
         assertThat(permissions).contains(Permission.RESULT_VALIDATE,
                 Permission.REPORT_GENERATE, Permission.REPORT_DISPATCH);
         assertThat(permissions).doesNotContain(Permission.STAFF_MANAGE,
-                Permission.BILLING_REFUND, Permission.SETTINGS_MANAGE);
+                Permission.BILLING_REFUND, Permission.SETTINGS_MANAGE, Permission.ANALYTICS_READ);
     }
 
     @Test
     void billingOperatorCannotEnterOrValidateResults() {
         var permissions = RolePermissions.forRole("BILLING_OPERATOR");
 
-        assertThat(permissions).contains(Permission.BILLING_READ, Permission.BILLING_CREATE);
+        assertThat(permissions).contains(Permission.BILLING_READ, Permission.BILLING_CREATE, Permission.ANALYTICS_READ);
         assertThat(permissions).doesNotContain(Permission.RESULT_ENTER,
                 Permission.RESULT_VALIDATE, Permission.REPORT_DISPATCH);
     }
