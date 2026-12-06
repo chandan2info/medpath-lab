@@ -9,7 +9,6 @@ import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.service.TestCatalogService;
 import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.order.service.OrderService;
-import com.medpath.lis.report.service.ReportService;
 import com.medpath.lis.result.domain.model.LabResultSet;
 import com.medpath.lis.result.domain.model.ResultValue;
 import com.medpath.lis.result.service.ResultService;
@@ -33,13 +32,12 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
     private final VisitService visits;
     private final SpecimenService specimens;
     private final ResultService results;
-    private final ReportService reports;
     private final TestCatalogService catalogue;
 
     public AnalyticsServiceImpl(BillingService billing, OrderService orders, VisitService visits,
-            SpecimenService specimens, ResultService results, ReportService reports, TestCatalogService catalogue) {
+            SpecimenService specimens, ResultService results, TestCatalogService catalogue) {
         this.billing = billing; this.orders = orders; this.visits = visits; this.specimens = specimens;
-        this.results = results; this.reports = reports; this.catalogue = catalogue;
+        this.results = results; this.catalogue = catalogue;
     }
 
     @Override
@@ -54,16 +52,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         List<LabResultSet> allResults = results.list();
         List<LabResultSet> scopedResults = allResults.stream()
                 .filter(r -> scopedSamples.stream().anyMatch(s -> s.id().equals(r.specimenId()))).toList();
-                List<Invoice> allInvoices = billing.findAllInvoices();
-        List<Invoice> invoices = allInvoices.stream()
-                .filter(invoice -> scopedOrders.stream().anyMatch(order -> order.id().equals(invoice.orderId())))
-                .toList();
-        long outstanding = invoices.stream().mapToLong(Invoice::balancePaise).sum();
-        long received = invoices.stream().flatMap(i -> billing.paymentHistory(i.id()).stream())
-                .filter(p -> "settled".equalsIgnoreCase(p.status()) && inRange.test(p.recordedAt()))
-                .mapToLong(Payment::amountPaise).sum();
-
-        Map<String, TestDefinition> testById = catalogue.findActive().stream()
+                Map<String, TestDefinition> testById = catalogue.findActive().stream()
                 .collect(Collectors.toMap(TestDefinition::id, t -> t, (a,b) -> a));
         Map<String, Visit> visitById = visits.findAll().stream()
                 .collect(Collectors.toMap(Visit::id, v -> v, (a,b) -> a));
@@ -76,6 +65,13 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 : scopedOrders.stream().filter(o -> o.testIds().stream().anyMatch(departmentTests::contains)).toList();
         List<Specimen> filteredSamples = allDepartments ? scopedSamples
                 : scopedSamples.stream().filter(s -> s.testIds().stream().anyMatch(departmentTests::contains)).toList();
+        List<Invoice> invoices = billing.findAllInvoices().stream()
+                .filter(invoice -> filteredOrders.stream().anyMatch(order -> order.id().equals(invoice.orderId())))
+                .toList();
+        long outstanding = invoices.stream().mapToLong(Invoice::balancePaise).sum();
+        long received = invoices.stream().flatMap(i -> billing.paymentHistory(i.id()).stream())
+                .filter(p -> "settled".equalsIgnoreCase(p.status()) && inRange.test(p.recordedAt()))
+                .mapToLong(Payment::amountPaise).sum();
 
         Set<String> sampleIds = filteredSamples.stream().map(Specimen::id).collect(Collectors.toSet());
         List<LabResultSet> filteredResults = scopedResults.stream().filter(r -> sampleIds.contains(r.specimenId())).toList();
