@@ -200,7 +200,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 LocalDate date = dateOf(s.collectedAt());
                 return date != null && !date.isBefore(bucketStart) && !date.isAfter(bucketEnd);
             }).toList();
-            String label = days <= 31
+            String label = days <= 7
                     ? start.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
                     : start.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH));
             List<Long> completedTat = group.stream()
