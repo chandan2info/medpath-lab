@@ -240,21 +240,12 @@ export class ReportsComponent implements OnInit {
   }
 
   downloadPdf(): void {
-    const report = this.selected();
-    if (!report) return;
-    this.reportsData.content(report.id, this.selectedVersion() ?? report.version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        const anchor = document.createElement('a');
-        anchor.href = url;
-        anchor.download = `${report.id}-v${this.selectedVersion() ?? report.version}.pdf`;
-        document.body.appendChild(anchor);
-        anchor.click();
-        anchor.remove();
-        window.setTimeout(() => URL.revokeObjectURL(url), 1500);
-      },
-      error: error => this.dispatchError.set(error instanceof Error ? error.message : 'Unable to download the archived PDF report.'),
-    });
+    if (!this.selected()) return;
+    // Use the same branded report-sheet template as the on-screen preview.
+    // The archived backend PDF remains available through the report API, but
+    // the operator-facing export must preserve the approved report layout.
+    this.pdfZoom.set(100);
+    this.showPdfPreview.set(true);
   }
 
   closePdfPreview(): void {
@@ -384,17 +375,9 @@ export class ReportsComponent implements OnInit {
   }
 
   printReport(): void {
-    const report = this.selected();
-    if (!report) return;
-    const printWindow = window.open('', '_blank');
-    if (!printWindow) { this.dispatchError.set('The PDF window was blocked. Allow pop-ups and try again.'); return; }
-    this.reportsData.content(report.id, report.version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: blob => {
-        const url = URL.createObjectURL(blob);
-        printWindow.location.href = url;
-        window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-      },
-      error: error => { printWindow.close(); this.dispatchError.set(error instanceof Error ? error.message : 'Unable to open the archived PDF report.'); },
-    });
+    if (!this.selected()) return;
+    // Print the actual report template so the browser output matches the
+    // branded preview rather than opening the backend's plain-text archive.
+    window.print();
   }
 }
