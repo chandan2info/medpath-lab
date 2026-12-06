@@ -104,7 +104,7 @@ export class SampleTrackingFacade {
   private toTrackingSample(specimen: SpecimenDto): Sample {
     const statusMap: Record<string, Sample['status']> = {
       collected: 'pending', pending: 'pending', received: 'received', processing: 'processing',
-      results_entered: 'ready', ready: 'ready', 'ready-for-entry': 'ready',
+      results_entered: 'ready', ready: 'ready', ready_for_entry: 'ready',
       awaiting_validation: 'awaiting-validation', 'awaiting-validation': 'awaiting-validation',
       correction_required: 'correction-required', 'correction-required': 'correction-required',
       validated: 'validated', report_generated: 'report-ready', 'report-ready': 'report-ready', report_ready: 'report-ready',
