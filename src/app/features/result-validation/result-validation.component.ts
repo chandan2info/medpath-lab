@@ -42,7 +42,7 @@ export class ResultValidationComponent {
   readonly approving = signal(false);
   readonly generatingReport = signal(false);
   readonly reportGenerationFailed = signal<Set<string>>(new Set());
-  readonly generatedReport = signal<{ id: string; patientName: string; sampleId: string } | null>(null);
+  readonly generatedReport = signal<{ id: string; reportNumber?: string; patientName: string; sampleId: string } | null>(null);
 
   readonly items = computed<ValidationItem[]>(() => {
     const visits = this.data.visits();
@@ -73,7 +73,7 @@ export class ResultValidationComponent {
   readonly pendingCount = computed(() => this.pendingItems().length);
   readonly urgentCount = computed(() => this.pendingItems().filter(item => item.sample.priority !== 'routine').length);
   readonly validatedCount = computed(() => this.validatedItems().length);
-  readonly reportsReadyCount = computed(() => this.validatedItems().filter(item => !this.data.reports().some(report => report.sampleId === item.sample.id)).length);
+  readonly reportsReadyCount = computed(() => this.validatedItems().filter(item => !this.hasReport(item.sample.id)).length);
 
   readonly visibleItems = computed(() => {
     const source = this.activeTab() === 'pending' ? this.pendingItems()
@@ -82,7 +82,7 @@ export class ResultValidationComponent {
     return source.filter(item => {
       const matchesPriority = this.priorityFilter() === 'all' || item.sample.priority === this.priorityFilter();
       const matchesSearch = !term || [
-        item.sample.patientName, item.sample.patientId, item.sample.id, item.sample.orderId,
+        item.sample.patientName, item.sample.patientCode, item.sample.accessionNumber ?? '', item.sample.orderCode ?? '',
         ...item.sample.testIds, ...Object.values(item.result.parameterLabels ?? {})
       ].join(' ').toLowerCase().includes(term);
       return matchesPriority && matchesSearch;
@@ -145,8 +145,8 @@ export class ResultValidationComponent {
               this.generatingReport.set(false);
               this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(item.sample.id); return next; });
               this.closeReview();
-              this.generatedReport.set({ id: report.id, patientName: item.sample.patientName, sampleId: item.sample.accessionNumber || item.sample.id });
-              this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success');
+              this.generatedReport.set({ id: report.id, reportNumber: report.reportNumber, patientName: item.sample.patientName, sampleId: item.sample.accessionNumber || item.sample.id });
+              this.showNotice(`Results validated and report ${report.reportNumber || report.id} generated successfully.`, 'success');
             },
             error: error => {
               this.generatingReport.set(false);
@@ -188,7 +188,7 @@ export class ResultValidationComponent {
     this.data.generateReport(sampleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: report => {
         this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(sampleId); return next; });
-        this.showNotice(`Report ${report.id} generated successfully.`, 'success');
+        this.showNotice(`Report ${report.reportNumber || report.id} generated successfully.`, 'success');
       },
       error: error => {
         this.reportGenerationFailed.update(ids => new Set(ids).add(sampleId));
@@ -207,7 +207,8 @@ export class ResultValidationComponent {
   }
 
   hasReport(sampleId: string): boolean {
-    return this.data.reports().some(report => report.sampleId === sampleId);
+    const result = this.data.results().find(item => item.sampleId === sampleId);
+    return this.data.reports().some(report => report.sampleId === sampleId || (!!result && report.resultId === result.id));
   }
 
   testNames(sample: ValidationSample): string {
