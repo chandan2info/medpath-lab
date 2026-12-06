@@ -76,7 +76,7 @@
           <apx-chart [series]="trendSeries()" [chart]="trendChart"
             [xaxis]="{ categories: trendCategories(), labels: { style: { fontSize: '11px' } } }"
             [yaxis]="trendYaxis" [stroke]="trendStroke" [fill]="trendFill" [grid]="trendGrid"
-            [dataLabels]="trendDataLabels" [tooltip]="trendTooltip" [colors]="trendColors"
+            [dataLabels]="trendDataLabels" [plotOptions]="trendPlotOptions" [tooltip]="trendTooltip" [colors]="trendColors"
             [legend]="trendLegend"></apx-chart>
         } @else {
           <div class="an-empty-state"><i class="ti ti-chart-line"></i><span>No specimen activity in this period.</span></div>
