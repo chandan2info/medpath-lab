@@ -11,6 +11,8 @@ import com.medpath.lis.specimen.domain.model.SpecimenLabel;
 import com.medpath.lis.specimen.domain.model.SpecimenGroup;
 import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.service.SpecimenService;
+import com.medpath.lis.patient.domain.model.Patient;
+import com.medpath.lis.patient.repository.PatientRepository;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -22,9 +24,11 @@ import java.util.List;
 @RequestMapping("/api/v1/samples")
 public class SpecimenController {
     private final SpecimenService specimens;
+    private final PatientRepository patients;
 
-    public SpecimenController(SpecimenService specimens) {
+    public SpecimenController(SpecimenService specimens, PatientRepository patients) {
         this.specimens = specimens;
+        this.patients = patients;
     }
 
     @PostMapping("/collections")
@@ -129,8 +133,9 @@ public class SpecimenController {
         List<SpecimenGroupDto> groups = specimen.specimenGroups().stream()
                 .map(group -> new SpecimenGroupDto(group.specimenType(), group.containerType(), group.testIds()))
                 .toList();
+        String patientCode = patients.findById(specimen.patientId()).map(Patient::patientCode).orElse("");
         return new SpecimenDto(specimen.id(), specimen.accessionNumber(), specimen.barcode(), specimen.orderId(),
-                specimen.patientId(), specimen.patientName(), specimen.testIds(), specimen.priority(), specimen.status(),
+                specimen.patientId(), patientCode, specimen.patientName, specimen.testIds(), specimen.priority(), specimen.status(),
                 specimen.collectedAt(), specimen.statusChangedAt(), specimen.collector(), specimen.fastingStatus(),
                 specimen.collectionSite(), specimen.notes(), specimen.checklist(), groups, specimen.version());
     }

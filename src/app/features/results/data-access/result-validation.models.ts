@@ -30,6 +30,7 @@ export interface ValidationOrder {
 
 export interface ValidationSample {
   id: string;
+  accessionNumber?: string;
   orderId: string;
   visitId: string;
   patientId: string;

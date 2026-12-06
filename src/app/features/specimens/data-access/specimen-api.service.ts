@@ -15,6 +15,7 @@ export interface SpecimenDto {
   status: SpecimenStatus;
   version: number;
   patientId?: string;
+  patientCode?: string;
   patientName?: string;
   testIds?: string[];
   priority?: 'routine' | 'urgent' | 'stat';

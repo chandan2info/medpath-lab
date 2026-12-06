@@ -114,7 +114,7 @@ export class SampleTrackingFacade {
     return {
       id: specimen.id,
       accessionNumber: specimen.accessionNumber,
-      patientId: specimen.patientId ?? '',
+      patientId: specimen.patientCode || specimen.patientId || '',
       patientName: specimen.patientName ?? 'Unknown patient',
       tests: [...(specimen.testIds ?? [])],
       priority: specimen.priority ?? 'routine',

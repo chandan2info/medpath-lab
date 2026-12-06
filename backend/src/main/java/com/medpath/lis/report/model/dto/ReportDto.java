@@ -17,7 +17,7 @@ public record ReportDto(
 ) {
     public static ReportDto from(LabReport report, LabResultSet result, Specimen specimen, Patient patient) {
         return new ReportDto(report.id(), report.reportNumber(), report.version(), report.resultSetId(),
-                report.status(), report.contentHash(), report.createdAt(), specimen.id(), patient.id(),
+                report.status(), report.contentHash(), report.createdAt(), specimen.accessionNumber(), patient.patientCode(),
                 (patient.givenName() + " " + patient.familyName()).trim(), patient.dateOfBirth(),
                 patient.administrativeSex(), specimen.accessionNumber(), specimen.collectedAt(),
                 specimen.orderId(), specimen.testIds(), result.values().stream().map(ResultValueDto::from).toList(),
