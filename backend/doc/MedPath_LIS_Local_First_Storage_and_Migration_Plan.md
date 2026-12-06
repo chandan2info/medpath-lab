@@ -1057,3 +1057,14 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Backend CI for PDF safe-write commit `6db4504f55f11eed4d47e536494416c5cd0eb274` passed: [run 47635971112](https://github.com/chandan2info/medpath-lab/actions/runs/47635971112).
 - Clean-install E2E for this commit was still in progress at the time of this checkpoint; do not infer a result.
 - Backend CI for the preceding interrupted-write fault-test commit `757f969701cc26a5a80f9e85a08c621ff0843970` passed: [run 47635842683](https://github.com/chandan2info/medpath-lab/actions/runs/47635842683).
+
+
+## Local backup and restore preflight — 2026-12-06
+
+- Added administrator-only local backup endpoints under `/api/v1/system/storage`: create backup and list existing backups.
+- Backup archives include regular files beneath the configured data root while excluding the backup directory itself, sidecar lock files and transient temporary files. The archive is staged in the Backups directory and promoted only after ZIP creation completes.
+- Added administrator-only multipart restore-archive validation. It validates ZIP entry paths (including traversal/absolute path rejection), entry count, expanded-size limit and MedPath storage manifest identity/schema version.
+- Restore validation is deliberately non-destructive: it does not extract or activate an archive and does not overwrite live data. Applying a restore while the backend is running is not supported. A separate desktop maintenance/restart workflow is required before a validated archive can become active.
+- Added tests for backup creation, exclusion of transient files and backup recursion, compatible archive validation, Zip Slip rejection and missing-manifest rejection.
+- Backup retention, backup export/download, scheduled backups, restore staging/activation, full Windows/macOS validation and disaster-recovery drills remain pending.
+- Backend CI and clean-install E2E for commit `1613ca3` are pending; the known Milestone 1 E2E failure remains deferred and is not treated as a storage pass.
