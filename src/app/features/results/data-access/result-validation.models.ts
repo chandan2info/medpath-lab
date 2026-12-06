@@ -32,6 +32,7 @@ export interface ValidationSample {
   id: string;
   accessionNumber?: string;
   orderId: string;
+  orderCode?: string;
   visitId: string;
   patientId: string;
   patientName: string;
@@ -71,6 +72,7 @@ export interface ValidationResultRecord {
 
 export interface ValidationReport {
   id: string;
+  reportNumber?: string;
   sampleId: string;
   resultId: string;
   status: 'generated' | 'dispatched';
