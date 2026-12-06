@@ -18,6 +18,7 @@ import com.medpath.lis.specimen.domain.model.SpecimenAction;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
+import com.medpath.lis.order.repository.OrderRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -43,17 +44,23 @@ public class ExcelReportRepository implements ReportRepository {
     private final ResultService results;
     private final SpecimenRepository specimens;
     private final PatientRepository patients;
+    private final OrderRepository orders;
     private final PdfReportRenderer renderer=new PdfReportRenderer();
 
     public ExcelReportRepository(StorageProperties storage, ResultService results, SpecimenRepository specimens) {
-        this(storage, results, specimens, null);
+        this(storage, results, specimens, null, null);
+    }
+
+    public ExcelReportRepository(StorageProperties storage, ResultService results, SpecimenRepository specimens, PatientRepository patients) {
+        this(storage, results, specimens, patients, null);
     }
 
     @Autowired
-    public ExcelReportRepository(StorageProperties storage, ResultService results, SpecimenRepository specimens, PatientRepository patients) {
+    public ExcelReportRepository(StorageProperties storage, ResultService results, SpecimenRepository specimens,
+                                 PatientRepository patients, OrderRepository orders) {
         this.dataRoot=storage.getRoot().toAbsolutePath().normalize();
         this.workbookPath=storage.resolve(StorageConstants.DATA_DIRECTORY,ReportConstants.WORKBOOK_FILE_NAME);
-        this.results=results; this.specimens=specimens; this.patients=patients;
+        this.results=results; this.specimens=specimens; this.patients=patients; this.orders=orders;
     }
 
     public synchronized List<LabReport> list(String status,String query){
@@ -86,8 +93,9 @@ public class ExcelReportRepository implements ReportRepository {
         String reportNumber=previous==null?reportId:previous.reportNumber();
         int version=previous==null?1:previous.version()+1;
         String now=Instant.now().toString();
-        String patientCode = patients == null ? specimen.patientId() : patients.findById(specimen.patientId()).map(Patient::patientCode).orElse("Not available");
-        byte[] pdf=renderer.render(reportNumber,version,specimen,result,correctionReason,patientCode);
+        String patientCode = patients == null ? "Not available" : patients.findById(specimen.patientId()).map(Patient::patientCode).orElse("Not available");
+        String orderCode = orders == null ? "Not available" : orders.findById(specimen.orderId()).map(order -> order.orderCode()).orElse("Not available");
+        byte[] pdf=renderer.render(reportNumber,version,specimen,result,correctionReason,patientCode,orderCode);
         String hash=sha256(pdf);
         YearMonth period=YearMonth.from(Instant.parse(now).atZone(ZoneId.systemDefault()));
         String month=period.getMonth().getDisplayName(TextStyle.FULL,Locale.ENGLISH);
