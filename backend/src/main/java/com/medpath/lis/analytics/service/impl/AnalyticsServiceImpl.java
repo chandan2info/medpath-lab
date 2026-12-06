@@ -9,7 +9,6 @@ import com.medpath.lis.catalog.domain.model.TestDefinition;
 import com.medpath.lis.catalog.service.TestCatalogService;
 import com.medpath.lis.order.domain.model.LabOrder;
 import com.medpath.lis.order.service.OrderService;
-import com.medpath.lis.report.domain.model.LabReport;
 import com.medpath.lis.report.service.ReportService;
 import com.medpath.lis.result.domain.model.LabResultSet;
 import com.medpath.lis.result.domain.model.ResultValue;
@@ -55,10 +54,10 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         List<LabResultSet> allResults = results.list();
         List<LabResultSet> scopedResults = allResults.stream()
                 .filter(r -> scopedSamples.stream().anyMatch(s -> s.id().equals(r.specimenId()))).toList();
-        Set<String> scopedResultIds = scopedResults.stream().map(LabResultSet::id).collect(Collectors.toSet());
-        List<LabReport> scopedReports = reports.list(null, null).stream()
-                .filter(r -> scopedResultIds.contains(r.resultSetId()) && inRange.test(r.createdAt())).toList();
-        List<Invoice> invoices = billing.findAllInvoices();
+                List<Invoice> allInvoices = billing.findAllInvoices();
+        List<Invoice> invoices = allInvoices.stream()
+                .filter(invoice -> scopedOrders.stream().anyMatch(order -> order.id().equals(invoice.orderId())))
+                .toList();
         long outstanding = invoices.stream().mapToLong(Invoice::balancePaise).sum();
         long received = invoices.stream().flatMap(i -> billing.paymentHistory(i.id()).stream())
                 .filter(p -> "settled".equalsIgnoreCase(p.status()) && inRange.test(p.recordedAt()))
@@ -80,8 +79,10 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
 
         Set<String> sampleIds = filteredSamples.stream().map(Specimen::id).collect(Collectors.toSet());
         List<LabResultSet> filteredResults = scopedResults.stream().filter(r -> sampleIds.contains(r.specimenId())).toList();
-        Set<String> resultIds = filteredResults.stream().map(LabResultSet::id).collect(Collectors.toSet());
-        List<LabReport> filteredReports = scopedReports.stream().filter(r -> resultIds.contains(r.resultSetId())).toList();
+        Set<String> deliveredSampleIds = allSamples.stream()
+                .filter(sample -> "dispatched".equals(sample.status()) && inRange.test(sample.statusChangedAt()))
+                .filter(sample -> allDepartments || sample.testIds().stream().anyMatch(departmentTests::contains))
+                .map(Specimen::id).collect(Collectors.toSet());
 
         Set<String> collectedOrderIds = filteredSamples.stream().map(Specimen::orderId).collect(Collectors.toSet());
         int pendingCollection = (int) filteredOrders.stream().filter(o -> !collectedOrderIds.contains(o.id())).count();
@@ -89,8 +90,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         int awaitingValidation = (int) filteredSamples.stream().filter(s -> "awaiting_validation".equals(s.status())).count();
         int ready = (int) filteredSamples.stream().filter(s -> "validated".equals(s.status()) || "report_generated".equals(s.status())).count();
         int dispatched = (int) filteredSamples.stream().filter(s -> "dispatched".equals(s.status())).count();
-        int completedReports = (int) filteredReports.stream().filter(r -> "finalized".equalsIgnoreCase(r.status()))
-                .map(LabReport::resultSetId).distinct().count();
+        int completedReports = deliveredSampleIds.size();
         int critical = (int) filteredResults.stream().filter(r -> r.values().stream().anyMatch(this::isCritical)).count();
 
         List<DepartmentTat> departmentTat = buildDepartmentTat(filteredSamples, testById, department);
@@ -103,7 +103,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 new StatusSlice("processing", "Processing", processing),
                 new StatusSlice("validation", "Awaiting validation", awaitingValidation),
                 new StatusSlice("ready", "Ready / validated", ready),
-                new StatusSlice("completed", "Reports dispatched", dispatched));
+                new StatusSlice("completed", "Reports dispatched", (int) filteredSamples.stream().filter(s -> "dispatched".equals(s.status())).count()));
         List<TopTest> topTests = buildTopTests(filteredOrders, testById, department);
         List<ReferringProvider> referrers = buildReferrers(filteredOrders, visitById);
         List<Alert> alerts = List.of(
