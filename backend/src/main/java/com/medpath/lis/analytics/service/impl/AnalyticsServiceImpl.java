@@ -1,0 +1,212 @@
+package com.medpath.lis.analytics.service.impl;
+
+import com.medpath.lis.analytics.model.dto.AnalyticsSummaryDto;
+import com.medpath.lis.analytics.model.dto.AnalyticsSummaryDto.*;
+import com.medpath.lis.billing.domain.model.Invoice;
+import com.medpath.lis.billing.domain.model.Payment;
+import com.medpath.lis.billing.service.BillingService;
+import com.medpath.lis.catalog.domain.model.TestDefinition;
+import com.medpath.lis.catalog.service.TestCatalogService;
+import com.medpath.lis.order.domain.model.LabOrder;
+import com.medpath.lis.order.service.OrderService;
+import com.medpath.lis.report.domain.model.LabReport;
+import com.medpath.lis.report.service.ReportService;
+import com.medpath.lis.result.domain.model.LabResultSet;
+import com.medpath.lis.result.domain.model.ResultValue;
+import com.medpath.lis.result.service.ResultService;
+import com.medpath.lis.specimen.domain.model.Specimen;
+import com.medpath.lis.specimen.service.SpecimenService;
+import com.medpath.lis.visit.domain.model.Visit;
+import com.medpath.lis.visit.service.VisitService;
+import org.springframework.stereotype.Service;
+
+import java.time.*;
+import java.time.temporal.ChronoUnit;
+import java.util.*;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
+
+/** Aggregates existing domain services; it owns no duplicate analytics persistence. */
+@Service
+public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.AnalyticsService {
+    private final BillingService billing;
+    private final OrderService orders;
+    private final VisitService visits;
+    private final SpecimenService specimens;
+    private final ResultService results;
+    private final ReportService reports;
+    private final TestCatalogService catalogue;
+
+    public AnalyticsServiceImpl(BillingService billing, OrderService orders, VisitService visits,
+            SpecimenService specimens, ResultService results, ReportService reports, TestCatalogService catalogue) {
+        this.billing = billing; this.orders = orders; this.visits = visits; this.specimens = specimens;
+        this.results = results; this.reports = reports; this.catalogue = catalogue;
+    }
+
+    @Override
+    public AnalyticsSummaryDto summarize(LocalDate from, LocalDate to, String department) {
+        if (from == null || to == null || to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > 366)
+            throw new IllegalArgumentException("Analytics date range must be valid and no longer than 367 days.");
+        Predicate<String> inRange = value -> inDateRange(value, from, to);
+        List<LabOrder> allOrders = orders.findAllPlaced();
+        List<LabOrder> scopedOrders = allOrders.stream().filter(o -> inRange.test(o.createdAt())).toList();
+        List<Specimen> allSamples = specimens.queue(null, null, null);
+        List<Specimen> scopedSamples = allSamples.stream().filter(s -> inRange.test(s.collectedAt())).toList();
+        List<LabResultSet> allResults = results.list();
+        List<LabResultSet> scopedResults = allResults.stream()
+                .filter(r -> scopedSamples.stream().anyMatch(s -> s.id().equals(r.specimenId()))).toList();
+        Set<String> scopedResultIds = scopedResults.stream().map(LabResultSet::id).collect(Collectors.toSet());
+        List<LabReport> scopedReports = reports.list(null, null).stream()
+                .filter(r -> scopedResultIds.contains(r.resultSetId()) && inRange.test(r.createdAt())).toList();
+        List<Invoice> invoices = billing.findAllInvoices();
+        long outstanding = invoices.stream().mapToLong(Invoice::balancePaise).sum();
+        long received = invoices.stream().flatMap(i -> billing.paymentHistory(i.id()).stream())
+                .filter(p -> "completed".equalsIgnoreCase(p.status()) && inRange.test(p.recordedAt()))
+                .mapToLong(Payment::amountPaise).sum();
+
+        Map<String, TestDefinition> testById = catalogue.findActive().stream()
+                .collect(Collectors.toMap(TestDefinition::id, t -> t, (a,b) -> a));
+        Map<String, Visit> visitById = visits.findAll().stream()
+                .collect(Collectors.toMap(Visit::id, v -> v, (a,b) -> a));
+        Set<String> departmentTests = testById.values().stream()
+                .filter(t -> department == null || department.isBlank() || "all".equalsIgnoreCase(department)
+                        || department.equalsIgnoreCase(t.category()))
+                .map(TestDefinition::id).collect(Collectors.toSet());
+        List<LabOrder> filteredOrders = departmentTests.isEmpty() || department == null || department.isBlank()
+                || "all".equalsIgnoreCase(department) ? scopedOrders
+                : scopedOrders.stream().filter(o -> o.testIds().stream().anyMatch(departmentTests::contains)).toList();
+        List<Specimen> filteredSamples = departmentTests.isEmpty() || department == null || department.isBlank()
+                || "all".equalsIgnoreCase(department) ? scopedSamples
+                : scopedSamples.stream().filter(s -> s.testIds().stream().anyMatch(departmentTests::contains)).toList();
+
+        Set<String> sampleIds = filteredSamples.stream().map(Specimen::id).collect(Collectors.toSet());
+        List<LabResultSet> filteredResults = scopedResults.stream().filter(r -> sampleIds.contains(r.specimenId())).toList();
+        Set<String> resultIds = filteredResults.stream().map(LabResultSet::id).collect(Collectors.toSet());
+        List<LabReport> filteredReports = scopedReports.stream().filter(r -> resultIds.contains(r.resultSetId())).toList();
+
+        int pendingCollection = Math.max(0, filteredOrders.size() - filteredSamples.size());
+        int processing = (int) filteredSamples.stream().filter(s -> Set.of("received","processing","results_entered","correction_required").contains(s.status())).count();
+        int awaitingValidation = (int) filteredSamples.stream().filter(s -> "awaiting_validation".equals(s.status())).count();
+        int ready = (int) filteredSamples.stream().filter(s -> "validated".equals(s.status()) || "report_generated".equals(s.status())).count();
+        int dispatched = (int) filteredSamples.stream().filter(s -> "dispatched".equals(s.status())).count();
+        int completedReports = (int) filteredReports.stream().filter(r -> "finalized".equalsIgnoreCase(r.status())).count();
+        int critical = (int) filteredResults.stream().filter(r -> r.values().stream().anyMatch(this::isCritical)).count();
+
+        List<DepartmentTat> departmentTat = buildDepartmentTat(filteredSamples, testById, department);
+        Long averageTat = averageTatMinutes(departmentTat);
+        int processed = processing + awaitingValidation + ready + dispatched;
+        int collectionRate = filteredOrders.isEmpty() ? 0 : Math.min(100, Math.round(filteredSamples.size() * 100f / filteredOrders.size()));
+        List<TrendPoint> trend = buildTrend(from, to, filteredSamples);
+        List<StatusSlice> statuses = List.of(
+                new StatusSlice("pending", "Awaiting collection", pendingCollection),
+                new StatusSlice("processing", "Processing", processing),
+                new StatusSlice("validation", "Awaiting validation", awaitingValidation),
+                new StatusSlice("ready", "Ready / validated", ready),
+                new StatusSlice("completed", "Reports finalized", dispatched + completedReports));
+        List<TopTest> topTests = buildTopTests(filteredOrders, testById, department);
+        List<ReferringProvider> referrers = buildReferrers(filteredOrders, visitById);
+        List<Alert> alerts = List.of(
+                new Alert("collection", pendingCollection > 0 ? "warning" : "success", "Samples awaiting collection",
+                        "Orders placed but specimens have not yet been collected.", pendingCollection),
+                new Alert("validation", awaitingValidation > 0 ? "warning" : "success", "Results pending validation",
+                        "Submitted results waiting for authorized review.", awaitingValidation),
+                new Alert("critical", critical > 0 ? "critical" : "success", "Critical result sets",
+                        "Result sets containing a critical classification.", critical));
+        return new AnalyticsSummaryDto(from.toString(), to.toString(), department == null ? "all" : department,
+                filteredOrders.size(), filteredSamples.size(), processed, completedReports, received, outstanding,
+                collectionRate, averageTat, critical, trend, statuses, departmentTat, topTests, referrers, alerts);
+    }
+
+    private boolean isCritical(ResultValue value) {
+        return "critical_low".equalsIgnoreCase(value.classification()) || "critical_high".equalsIgnoreCase(value.classification());
+    }
+
+    private List<DepartmentTat> buildDepartmentTat(List<Specimen> samples, Map<String, TestDefinition> tests, String department) {
+        Map<String, double[]> aggregate = new TreeMap<>();
+        for (Specimen sample : samples) {
+            if (!Set.of("validated","report_generated","dispatched").contains(sample.status())) continue;
+            long minutes = elapsedMinutes(sample.collectedAt(), sample.statusChangedAt());
+            if (minutes < 0) continue;
+            for (String testId : sample.testIds()) {
+                TestDefinition test = tests.get(testId);
+                if (test == null) continue;
+                String name = Optional.ofNullable(test.category()).filter(s -> !s.isBlank()).orElse("Other");
+                if (department != null && !department.isBlank() && !"all".equalsIgnoreCase(department) && !department.equalsIgnoreCase(name)) continue;
+                double[] value = aggregate.computeIfAbsent(name, ignored -> new double[3]);
+                value[0] += minutes; value[1] += 1; value[2] += test.tatHours() * 60d;
+            }
+        }
+        return aggregate.entrySet().stream().map(e -> new DepartmentTat(e.getKey(), (int)e.getValue()[1],
+                e.getValue()[0] / e.getValue()[1] / 60d, e.getValue()[2] / e.getValue()[1] / 60d)).toList();
+    }
+
+    private Long averageTatMinutes(List<DepartmentTat> values) {
+        if (values.isEmpty()) return null;
+        double weighted = values.stream().mapToDouble(v -> v.averageHours() * 60 * v.samples()).sum();
+        int count = values.stream().mapToInt(DepartmentTat::samples).sum();
+        return count == 0 ? null : Math.round(weighted / count);
+    }
+
+    private List<TopTest> buildTopTests(List<LabOrder> orders, Map<String, TestDefinition> tests, String department) {
+        Map<String, Integer> counts = new HashMap<>();
+        for (LabOrder order : orders) for (String id : order.testIds()) {
+            TestDefinition test = tests.get(id);
+            if (test == null) continue;
+            if (department != null && !department.isBlank() && !"all".equalsIgnoreCase(department)
+                    && !department.equalsIgnoreCase(test.category())) continue;
+            counts.merge(id, 1, Integer::sum);
+        }
+        return counts.entrySet().stream().sorted(Map.Entry.<String,Integer>comparingByValue().reversed()).limit(5)
+                .map(e -> { TestDefinition t = tests.get(e.getKey()); return new TopTest(t.id(), t.name(), e.getValue(), t.pricePaise() * e.getValue()); }).toList();
+    }
+
+    private List<ReferringProvider> buildReferrers(List<LabOrder> orders, Map<String, Visit> visits) {
+        Map<String, long[]> counts = new HashMap<>();
+        for (LabOrder order : orders) {
+            Visit visit = visits.get(order.visitId());
+            String name = visit == null || visit.referringDoctor() == null || visit.referringDoctor().isBlank()
+                    ? "Self / Walk-in" : visit.referringDoctor().trim();
+            long[] v = counts.computeIfAbsent(name, ignored -> new long[2]);
+            v[0]++; v[1] += order.totalPaise();
+        }
+        return counts.entrySet().stream().sorted((a,b) -> Long.compare(b.getValue()[0], a.getValue()[0])).limit(5)
+                .map(e -> new ReferringProvider(e.getKey(), (int)e.getValue()[0], e.getValue()[1])).toList();
+    }
+
+    private List<TrendPoint> buildTrend(LocalDate from, LocalDate to, List<Specimen> samples) {
+        long days = ChronoUnit.DAYS.between(from, to) + 1;
+        int buckets = (int)Math.min(days, 31);
+        List<TrendPoint> values = new ArrayList<>();
+        for (int i = 0; i < buckets; i++) {
+            LocalDate start = from.plusDays(days <= 31 ? i : Math.round(i * (days - 1d) / (buckets - 1d)));
+            LocalDate end = days <= 31 ? start : from.plusDays(Math.round((i + 1) * (days - 1d) / (buckets - 1d)));
+            final LocalDate bucketStart = start, bucketEnd = end;
+            List<Specimen> group = samples.stream().filter(s -> {
+                LocalDate d = dateOf(s.collectedAt());
+                return d != null && !d.isBefore(bucketStart) && !d.isAfter(bucketEnd);
+            }).toList();
+            String label = days <= 31 ? start.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
+                    : start.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH);
+            values.add(new TrendPoint(label, group.size(), null));
+        }
+        return values;
+    }
+
+    private boolean inDateRange(String value, LocalDate from, LocalDate to) {
+        LocalDate date = dateOf(value);
+        return date != null && !date.isBefore(from) && !date.isAfter(to);
+    }
+    private LocalDate dateOf(String value) {
+        if (value == null || value.isBlank()) return null;
+        try { return Instant.parse(value).atZone(ZoneOffset.UTC).toLocalDate(); } catch (Exception ignored) {}
+        try { return OffsetDateTime.parse(value).toLocalDate(); } catch (Exception ignored) {}
+        try { return LocalDateTime.parse(value).toLocalDate(); } catch (Exception ignored) {}
+        try { return LocalDate.parse(value); } catch (Exception ignored) {}
+        return null;
+    }
+    private long elapsedMinutes(String start, String end) {
+        LocalDate a = dateOf(start), b = dateOf(end);
+        if (a == null || b == null || b.isBefore(a)) return -1;
+        return ChronoUnit.DAYS.between(a, b) * 1440;
+    }
+}
