@@ -16,12 +16,14 @@ export interface ReportDto {
   createdAt: string;
   sampleId?: string;
   patientId?: string;
+  patientCode?: string;
   patientName?: string;
   dateOfBirth?: string;
   administrativeSex?: string;
   accessionNumber?: string;
   collectedAt?: string;
   orderId?: string;
+  orderCode?: string;
   testIds?: string[];
   values?: Array<ResultValueDto>;
   reviewedBy?: string;
