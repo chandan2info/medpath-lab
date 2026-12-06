@@ -7,6 +7,7 @@ public enum SpecimenAction {
     RECEIVE("receive"),
     START_PROCESSING("start-processing"),
     RESULTS_ENTERED("results-entered"),
+    RETURN_FOR_CORRECTION("return-for-correction"),
     REPORT_GENERATED("report-generated"),
     DISPATCHED("dispatched"),
     REJECT("reject"),
