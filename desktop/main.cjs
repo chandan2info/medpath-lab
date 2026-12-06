@@ -3,6 +3,7 @@ const { spawn } = require('node:child_process');
 const path = require('node:path');
 const fs = require('node:fs');
 const http = require('node:http');
+const { pathToFileURL } = require('node:url');
 
 const BACKEND_PORT = Number(process.env.MEDPATH_BACKEND_PORT || 8081);
 const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
