@@ -56,6 +56,8 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 .collect(Collectors.toMap(TestDefinition::id, t -> t, (a,b) -> a));
         Map<String, Visit> visitById = visits.findAll().stream()
                 .collect(Collectors.toMap(Visit::id, v -> v, (a,b) -> a));
+        List<String> departments = testById.values().stream().map(TestDefinition::category)
+                .filter(category -> category != null && !category.isBlank()).distinct().sorted().toList();
         Set<String> departmentTests = testById.values().stream()
                 .filter(t -> department == null || department.isBlank() || "all".equalsIgnoreCase(department)
                         || department.equalsIgnoreCase(t.category()))
@@ -114,7 +116,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                         "Submitted results waiting for authorized review.", awaitingValidation),
                 new Alert("critical", critical > 0 ? "critical" : "success", "Critical result sets",
                         "Result sets containing a critical classification.", critical));
-        return new AnalyticsSummaryDto(from.toString(), to.toString(), department == null ? "all" : department,
+        return new AnalyticsSummaryDto(from.toString(), to.toString(), department == null ? "all" : department, departments,
                 filteredOrders.size(), filteredSamples.size(), processed, completedReports, received, outstanding,
                 collectionRate, averageTat, critical, trend, statuses, departmentTat, topTests, referrers, alerts);
     }
