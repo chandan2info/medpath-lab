@@ -218,7 +218,7 @@ export class BillingDashboardComponent implements OnInit {
       amountPaise: Math.round(amount * 100), method: this.paymentMode(),
     }, this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.savingPayment.set(false))).subscribe({
       next: () => {
-        this.selectedRow.set(null); this.feedback.set('Payment recorded in the local Excel ledger.'); this.refresh();
+        this.selectedRow.set(null); this.feedback.set('Payment recorded successfully in the local billing workbook.'); this.refresh();
       },
       error: error => this.feedback.set(this.apiErrors.normalize(error).message),
     });
