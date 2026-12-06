@@ -6,6 +6,9 @@ import com.medpath.lis.result.domain.model.LabResultSet;
 import com.medpath.lis.result.domain.model.ResultValue;
 import com.medpath.lis.result.model.dto.*;
 import com.medpath.lis.result.service.ResultService;
+import com.medpath.lis.specimen.service.SpecimenService;
+import com.medpath.lis.patient.service.PatientService;
+import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.result.service.CriticalNotificationService;
 import com.medpath.lis.result.domain.model.CriticalNotification;
 import jakarta.validation.constraints.NotBlank;
@@ -21,18 +24,25 @@ import java.util.List;
 public class ResultController {
     private final ResultService results;
     private final CriticalNotificationService notifications;
-    public ResultController(ResultService results, CriticalNotificationService notifications) { this.results = results; this.notifications = notifications; }
+    private final SpecimenService specimens;
+    private final PatientService patients;
+    private final OrderService orders;
+    public ResultController(ResultService results, CriticalNotificationService notifications,
+                            SpecimenService specimens, PatientService patients, OrderService orders) {
+        this.results = results; this.notifications = notifications; this.specimens = specimens;
+        this.patients = patients; this.orders = orders;
+    }
 
     @GetMapping("/results")
     @PreAuthorize("hasAuthority('RESULT_READ')")
     public ApiEnvelope<PageResponse<ResultSetDto>> list() {
-        return ApiEnvelope.of(new PageResponse<>(results.list().stream().map(ResultSetDto::from).toList(), ""));
+        return ApiEnvelope.of(new PageResponse<>(results.list().stream().map(this::toDto).toList(), ""));
     }
 
     @GetMapping("/results/workspaces/{specimenId}")
     @PreAuthorize("hasAuthority('RESULT_READ')")
     public ApiEnvelope<ResultSetDto> workspace(@PathVariable String specimenId) {
-        return ApiEnvelope.of(ResultSetDto.from(results.workspace(specimenId)));
+        return ApiEnvelope.of(toDto(results.workspace(specimenId)));
     }
 
     @PutMapping("/results/workspaces/{specimenId}/draft")
@@ -40,7 +50,7 @@ public class ResultController {
     public ApiEnvelope<ResultSetDto> saveDraft(@PathVariable String specimenId,
             @Valid @RequestBody SaveResultDraftRequest request,
             @RequestHeader(value="If-Match", required=false) String ifMatch) {
-        return ApiEnvelope.of(ResultSetDto.from(results.saveDraft(specimenId,
+        return ApiEnvelope.of(toDto(results.saveDraft(specimenId,
                 request.values().stream().map(ResultValueDto::toDomain).toList(),
                 parseOptionalVersion(ifMatch), actor())));
     }
@@ -49,19 +59,19 @@ public class ResultController {
     @PreAuthorize("hasAuthority('RESULT_ENTER')")
     public ApiEnvelope<ResultSetDto> submit(@PathVariable String resultSetId,
             @RequestHeader("If-Match") String ifMatch, @RequestHeader("Idempotency-Key") String key) {
-        return ApiEnvelope.of(ResultSetDto.from(results.submit(resultSetId, parseVersion(ifMatch), key, actor())));
+        return ApiEnvelope.of(toDto(results.submit(resultSetId, parseVersion(ifMatch), key, actor())));
     }
 
     @GetMapping("/validation/queue")
     @PreAuthorize("hasAuthority('RESULT_VALIDATE')")
     public ApiEnvelope<PageResponse<ResultSetDto>> queue() {
-        return ApiEnvelope.of(new PageResponse<>(results.validationQueue().stream().map(ResultSetDto::from).toList(), ""));
+        return ApiEnvelope.of(new PageResponse<>(results.validationQueue().stream().map(this::toDto).toList(), ""));
     }
 
     @GetMapping("/validation/{resultSetId}/review")
     @PreAuthorize("hasAuthority('RESULT_VALIDATE')")
     public ApiEnvelope<ResultSetDto> review(@PathVariable String resultSetId) {
-        return ApiEnvelope.of(ResultSetDto.from(results.review(resultSetId)));
+        return ApiEnvelope.of(toDto(results.review(resultSetId)));
     }
 
     @PostMapping("/validation/{resultSetId}/{decision:approve|return}")
@@ -69,7 +79,7 @@ public class ResultController {
     public ApiEnvelope<ResultSetDto> decide(@PathVariable String resultSetId, @PathVariable String decision,
             @Valid @RequestBody ReviewDecisionRequest request, @RequestHeader("If-Match") String ifMatch,
             @RequestHeader("Idempotency-Key") String key) {
-        return ApiEnvelope.of(ResultSetDto.from(results.decide(resultSetId, decision, parseVersion(ifMatch),
+        return ApiEnvelope.of(toDto(results.decide(resultSetId, decision, parseVersion(ifMatch),
                 request.note(), key, actor())));
     }
 
@@ -78,7 +88,7 @@ public class ResultController {
     public ApiEnvelope<ResultSetDto> reopen(@PathVariable String resultSetId,
             @Valid @RequestBody ReviewDecisionRequest request, @RequestHeader("If-Match") String ifMatch,
             @RequestHeader("Idempotency-Key") String key) {
-        return ApiEnvelope.of(ResultSetDto.from(results.reopen(resultSetId, parseVersion(ifMatch),
+        return ApiEnvelope.of(toDto(results.reopen(resultSetId, parseVersion(ifMatch),
                 request.note(), key, actor())));
     }
 
@@ -104,6 +114,18 @@ public class ResultController {
     }
 
     public record CriticalNotificationRequest(@NotBlank String recipient, String notes, boolean confirmed) {}
+    private ResultSetDto toDto(LabResultSet result) {
+        var specimen = specimens.findById(result.specimenId()).orElse(null);
+        if (specimen == null) return ResultSetDto.from(result);
+        var patient = patients.findById(specimen.patientId()).orElse(null);
+        var order = orders.findById(specimen.orderId()).orElse(null);
+        return new ResultSetDto(result.id(), result.specimenId(), result.revision(), result.status(), result.version(),
+                result.values().stream().map(ResultValueDto::from).toList(), result.createdAt(), result.updatedAt(),
+                result.submittedAt(), result.reviewedAt(), result.reviewedBy(), result.reviewNote(),
+                specimen.accessionNumber(), order == null ? "" : order.orderCode(),
+                patient == null ? "" : patient.patientCode(),
+                patient == null ? specimen.patientName() : (patient.givenName() + " " + patient.familyName()).trim());
+    }
     private String actor() {
         var authentication=SecurityContextHolder.getContext().getAuthentication();
         return authentication==null?"local-operator":authentication.getName();
