@@ -296,6 +296,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   const returnedRow = page.getByRole('row').filter({ hasText: marker });
   await expect(returnedRow).toContainText('Returned for correction');
   await returnedRow.getByRole('button', { name: 'Correct results' }).click();
+  await expect(page.locator('.result-input').first()).toBeVisible();
   await expect(page.locator('.result-input').first()).toHaveValue('70');
   await expect(page.getByLabel('Reviewer correction note')).toContainText('Please verify the entered glucose value.');
   await page.getByRole('button', { name: 'Submit for Validation' }).click();
