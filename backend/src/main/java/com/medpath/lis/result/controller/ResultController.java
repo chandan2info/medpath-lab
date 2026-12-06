@@ -60,7 +60,13 @@ public class ResultController {
     @PreAuthorize("hasAuthority('RESULT_ENTER')")
     public ApiEnvelope<ResultSetDto> submit(@PathVariable String resultSetId,
             @RequestHeader("If-Match") String ifMatch, @RequestHeader("Idempotency-Key") String key) {
-        return ApiEnvelope.of(toDto(results.submit(resultSetId, parseVersion(ifMatch), key, actor())));
+        LabResultSet submitted = results.submit(resultSetId, parseVersion(ifMatch), key, actor());
+        specimens.findById(submitted.specimenId()).ifPresent(specimen -> {
+            if (com.medpath.lis.specimen.domain.model.SpecimenStatus.CORRECTION_REQUIRED.value().equals(specimen.status())) {
+                specimens.transition(specimen.id(), "results-entered", specimen.version(), "result-resubmit:" + key, "");
+            }
+        });
+        return ApiEnvelope.of(toDto(submitted));
     }
 
     @GetMapping("/validation/queue")
@@ -80,8 +86,17 @@ public class ResultController {
     public ApiEnvelope<ResultSetDto> decide(@PathVariable String resultSetId, @PathVariable String decision,
             @Valid @RequestBody ReviewDecisionRequest request, @RequestHeader("If-Match") String ifMatch,
             @RequestHeader("Idempotency-Key") String key) {
-        return ApiEnvelope.of(toDto(results.decide(resultSetId, decision, parseVersion(ifMatch),
-                request.note(), key, actor())));
+        LabResultSet decided = results.decide(resultSetId, decision, parseVersion(ifMatch),
+                request.note(), key, actor());
+        if ("return".equalsIgnoreCase(decision)) {
+            specimens.findById(decided.specimenId()).ifPresent(specimen -> {
+                if (!com.medpath.lis.specimen.domain.model.SpecimenStatus.CORRECTION_REQUIRED.value().equals(specimen.status())) {
+                    specimens.transition(specimen.id(), "return-for-correction", specimen.version(),
+                            "result-return:" + key, request.note());
+                }
+            });
+        }
+        return ApiEnvelope.of(toDto(decided));
     }
 
     @PostMapping("/validation/{resultSetId}/reopen")
