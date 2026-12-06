@@ -12,6 +12,7 @@ import com.medpath.lis.result.domain.model.LabResultSet;
 import com.medpath.lis.result.service.ResultService;
 import com.medpath.lis.specimen.domain.model.Specimen;
 import com.medpath.lis.specimen.service.SpecimenService;
+import com.medpath.lis.order.service.OrderService;
 import jakarta.validation.Valid;
 import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -26,9 +27,10 @@ public class ReportController {
     private final ResultService results;
     private final SpecimenService specimens;
     private final PatientService patients;
+    private final OrderService orders;
 
-    public ReportController(ReportService reports, ResultService results, SpecimenService specimens, PatientService patients) {
-        this.reports=reports; this.results=results; this.specimens=specimens; this.patients=patients;
+    public ReportController(ReportService reports, ResultService results, SpecimenService specimens, PatientService patients, OrderService orders) {
+        this.reports=reports; this.results=results; this.specimens=specimens; this.patients=patients; this.orders=orders;
     }
 
     @GetMapping
@@ -79,7 +81,8 @@ public class ReportController {
                 .orElseThrow(()->new com.medpath.lis.common.exception.ResourceNotFoundException("The specimen linked to this report does not exist."));
         Patient patient=patients.findById(specimen.patientId())
                 .orElseThrow(()->new com.medpath.lis.common.exception.ResourceNotFoundException("The patient linked to this report does not exist."));
-        return ReportDto.from(report,result,specimen,patient);
+        String orderCode = orders.findById(specimen.orderId()).map(com.medpath.lis.order.domain.model.LabOrder::orderCode).orElse("");
+        return ReportDto.from(report,result,specimen,patient,orderCode);
     }
     private String actor(){var a=SecurityContextHolder.getContext().getAuthentication();return a==null?"local-operator":a.getName();}
     public record DeliveryResponse(String deliveryId,String status){}
