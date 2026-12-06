@@ -6,7 +6,6 @@ import com.medpath.lis.billing.domain.model.Payment;
 import com.medpath.lis.billing.service.BillingService;
 import com.medpath.lis.catalog.service.TestCatalogService;
 import com.medpath.lis.order.service.OrderService;
-import com.medpath.lis.report.service.ReportService;
 import com.medpath.lis.result.service.ResultService;
 import com.medpath.lis.specimen.service.SpecimenService;
 import com.medpath.lis.visit.service.VisitService;
@@ -25,10 +24,9 @@ class AnalyticsServiceImplTest {
     private final VisitService visits = mock(VisitService.class);
     private final SpecimenService specimens = mock(SpecimenService.class);
     private final ResultService results = mock(ResultService.class);
-    private final ReportService reports = mock(ReportService.class);
     private final TestCatalogService catalogue = mock(TestCatalogService.class);
     private final AnalyticsServiceImpl service = new AnalyticsServiceImpl(
-            billing, orders, visits, specimens, results, reports, catalogue);
+            billing, orders, visits, specimens, results, catalogue);
 
     @Test
     void summaryScopesSettledPaymentsToSelectedDatesAndKeepsOutstandingAsCurrentBalance() {
@@ -37,7 +35,6 @@ class AnalyticsServiceImplTest {
         when(orders.findAllPlaced()).thenReturn(List.of());
         when(specimens.queue(null, null, null)).thenReturn(List.of());
         when(results.list()).thenReturn(List.of());
-        when(reports.list(null, null)).thenReturn(List.of());
         when(billing.findAllInvoices()).thenReturn(List.of(invoice));
         when(billing.paymentHistory("invoice-id")).thenReturn(List.of(
                 new Payment("payment-id", "PAY-2026-00001", 1_000, "INR", "cash",
@@ -64,6 +61,6 @@ class AnalyticsServiceImplTest {
                 LocalDate.parse("2026-12-01"), "all")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> service.summarize(LocalDate.parse("2024-01-01"),
                 LocalDate.parse("2026-12-31"), "all")).isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(billing, orders, visits, specimens, results, reports, catalogue);
+        verifyNoInteractions(billing, orders, visits, specimens, results, catalogue);
     }
 }
