@@ -1078,3 +1078,11 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Corrected filename regex escaping in the follow-up fix commit `0169113`; verify the exact final source and CI result before treating this work as complete.
 - Backup download and retention implementation is committed in `d03f9d6` with regex correction in `0169113`. Backend CI for these commits is pending. The clean-install E2E remains the known deferred Milestone 1 failure.
 - Restore remains preflight-only. Applying a restore still requires a dedicated maintenance-mode workflow that stops the application, stages and validates all content, creates a pre-restore safety backup, then activates with rollback capability.
+
+
+### Backup export/retention validation update
+
+- Backend CI for corrected backup export/retention commit `36b7a4e` passed: [run 47637198467](https://github.com/chandan2info/medpath-lab/actions/runs/47637198467).
+- The earlier commit `d03f9d6` exposed a filename-regex escaping defect in the retention matcher; the 10-backup retention test observed 11 files. Corrected the Java regex in commit `0169113`; the corrected source is included in `36b7a4e`, whose Backend CI passed.
+- Clean-install E2E run [47637198453](https://github.com/chandan2info/medpath-lab/actions/runs/47637198453) was still running at this checkpoint; do not infer a pass. The deferred Milestone 1 lifecycle gate remains open.
+- Current backup scope: create/list/download, retain newest 10, and validate restore archives without activating them. Restore activation/rollback remains deliberately unimplemented pending a safe offline maintenance workflow.
