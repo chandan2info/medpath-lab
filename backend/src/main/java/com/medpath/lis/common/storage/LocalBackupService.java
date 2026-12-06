@@ -107,7 +107,7 @@ public class LocalBackupService {
      * and arbitrary ZIP names are never accepted.
      */
     public Path requireBackupFile(String fileName) {
-        if (fileName == null || !fileName.matches("medpath-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\\\.zip")) {
+        if (fileName == null || !fileName.matches("medpath-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\.zip")) {
             throw new IllegalArgumentException("Invalid backup filename.");
         }
         Path backup = storage.resolve(BACKUP_DIRECTORY, fileName);
@@ -122,7 +122,7 @@ public class LocalBackupService {
         try (var files = Files.list(directory)) {
             List<Path> backups = files.filter(Files::isRegularFile)
                     .filter(path -> path.getFileName().toString()
-                            .matches("medpath-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\\\.zip"))
+                            .matches("medpath-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\.zip"))
                     .sorted((left, right) -> {
                         try {
                             return Files.getLastModifiedTime(right).compareTo(Files.getLastModifiedTime(left));
