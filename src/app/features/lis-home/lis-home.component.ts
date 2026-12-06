@@ -7,7 +7,7 @@ import { DashboardFacade } from '../dashboard/data-access/dashboard.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
 import { PatientApiService, PatientDto } from '../patient-registration/data-access/patient-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
-import { Sample } from '../../shared/models/lis.models';
+import type { Sample } from '../../shared/models/lis.models';
 
 @Component({
   selector: 'app-lis-home',
