@@ -39,7 +39,7 @@ class AnalyticsServiceImplTest {
         when(specimens.queue(null, null, null)).thenReturn(List.of());
         when(results.list()).thenReturn(List.of());
         when(billing.findAllInvoices()).thenReturn(List.of(invoice));
-        when(billing.paymentHistory("invoice-id")).thenReturn(List.of(
+        when(billing.paymentHistoryForInvoices(java.util.Set.of("invoice-id"))).thenReturn(List.of(
                 new Payment("payment-id", "PAY-2026-00001", 1_000, "INR", "cash",
                         "settled", "", "2026-12-05T12:30:00Z"),
                 new Payment("payment-id-2", "PAY-2026-00002", 2_000, "INR", "cash",
@@ -55,7 +55,7 @@ class AnalyticsServiceImplTest {
         assertThat(summary.outstandingDuesPaise()).isEqualTo(7_000);
         assertThat(summary.collectionRatePct()).isZero();
         assertThat(summary.trend()).hasSize(7);
-        verify(billing).paymentHistory("invoice-id");
+        verify(billing).paymentHistoryForInvoices(java.util.Set.of("invoice-id"));
     }
 
     @Test
