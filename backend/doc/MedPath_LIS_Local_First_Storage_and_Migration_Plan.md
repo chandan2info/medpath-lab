@@ -1214,3 +1214,16 @@ Verification at checkpoint:
 - Frontend CI passed on commit `23d4c729baf0993d6a20c9d3982712ceea0805b4`.
 - Clean-install workflow E2E on `839efb4f3895abf71a58b3b76b4a1e677c4efa4b` was still running at the time this note was added. Do not treat manual QA or this note as proof of completed E2E verification.
 - The UI/API changes preserve UUIDs for internal joins; no existing clinical records are rewritten to replace their primary keys.
+
+## Patient registration duplicate-review UI refinement — 2026-12-06
+
+- Refined the duplicate-candidate warning in the Personal Details step into a compact, clearly structured review panel.
+- Replaced the large amber text block and separate per-record buttons with individual candidate rows/cards showing patient name, business patient code (with internal ID fallback), date of birth and gender.
+- Each candidate has a clear **Use this patient** action. The secondary **Continue with new patient** action is visually separated from candidate selection.
+- Removed the overly broad family-shared-number explanation because the candidate list can include both exact-mobile matches and exact identity matches. The panel now accurately describes them as possible existing patients.
+- Added responsive tablet/mobile layouts, compact spacing, visible focus treatment, and larger mobile selection targets.
+- Preserved the existing duplicate lookup, exact-match rules, human review/acknowledgement requirement, and final-save guard. No backend API, patient identity, Excel persistence or workflow behavior changed.
+- Implementation commits on feature/local-first-multistaff-disabled:
+  - HTML: 77feadd850a9a9c92f72665ae58065ba4955531a
+  - CSS: dfaae2dd1902e50e5cb1c50ace85a281d4dd942c
+- Frontend CI and clean-install workflow E2E were triggered by the HTML commit; both were still running at the time of this note. The CSS follow-up Frontend CI was also running. Do not mark this UI refinement verified until the latest frontend CI completes. The clean-install E2E is a separate lifecycle gate and remains subject to its existing deferred CBC issue.
