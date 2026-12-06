@@ -70,6 +70,36 @@ class LocalBackupServiceTest {
     }
 
     @Test
+    void preparesValidatedRestoreArchiveWithoutChangingActiveData() throws Exception {
+        Path root = temporaryDirectory.resolve("prepared-restore");
+        Files.createDirectories(root.resolve("System"));
+        Files.writeString(root.resolve("System/storage-manifest.json"),
+                "{\\"application\\":\\"MedPath LIS\\",\\"schemaVersion\\":1}");
+        Path activeWorkbook = root.resolve("Data/patients.xlsx");
+        Files.createDirectories(activeWorkbook.getParent());
+        Files.writeString(activeWorkbook, "active-data");
+        byte[] archive = archive("System/storage-manifest.json",
+                "{\\"application\\":\\"MedPath LIS\\",\\"schemaVersion\\":1}".getBytes());
+
+        var plan = service(root).prepareRestore(new ByteArrayInputStream(archive));
+
+        assertEquals("STAGED_NOT_ACTIVATED", plan.status());
+        assertFalse(plan.stagedFileName().isBlank());
+        assertTrue(Files.isRegularFile(root.resolve("Backups/Restore-Staging").resolve(plan.stagedFileName())));
+        assertEquals("active-data", Files.readString(activeWorkbook));
+    }
+
+    @Test
+    void doesNotStageAnInvalidRestoreArchive() throws Exception {
+        Path root = temporaryDirectory.resolve("invalid-restore");
+        byte[] archive = archive("../outside.txt", "unsafe".getBytes());
+        assertThrows(IllegalArgumentException.class, () ->
+                service(root).prepareRestore(new ByteArrayInputStream(archive)));
+        assertFalse(Files.exists(root.resolve("Backups/Restore-Staging"))
+                && Files.list(root.resolve("Backups/Restore-Staging")).findAny().isPresent());
+    }
+
+    @Test
     void rejectsZipSlipPaths() throws Exception {
         byte[] archive = archive("../outside.txt", "unsafe".getBytes());
         assertThrows(IllegalArgumentException.class, () -> service(temporaryDirectory.resolve("data"))
