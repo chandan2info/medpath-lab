@@ -39,6 +39,9 @@ export class ResultValidationComponent {
   readonly notice = signal('');
   readonly noticeType = signal<'success' | 'error'>('success');
   readonly isReviewOpen = signal(false);
+  readonly approving = signal(false);
+  readonly generatingReport = signal(false);
+  readonly reportGenerationFailed = signal<Set<string>>(new Set());
   readonly generatedReport = signal<{ id: string; patientName: string; sampleId: string } | null>(null);
 
   readonly items = computed<ValidationItem[]>(() => {
@@ -124,22 +127,41 @@ export class ResultValidationComponent {
   }
 
   approve(): void {
-    if (!this.canValidate()) { this.showNotice('You do not have permission to validate results. Ask an authorized Pathologist.', 'error'); return; }
+    if (!this.canValidate() || this.approving() || this.generatingReport()) {
+      if (!this.canValidate()) this.showNotice('You do not have permission to validate results. Ask an authorized Pathologist.', 'error');
+      return;
+    }
     const item = this.selectedItem();
     if (!item) return;
+    this.approving.set(true);
     this.data.approve(item.sample.id, this.currentReviewer() || 'Authorized reviewer', this.reviewNote().trim())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.closeReview();
+          this.approving.set(false);
+          this.generatingReport.set(true);
           this.data.generateReport(item.sample.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-            next: report => { this.generatedReport.set({ id: report.id, patientName: item.sample.patientName, sampleId: item.sample.id }); this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success'); },
-            error: error => this.showNotice(error instanceof Error
-              ? `Results were validated, but report generation failed: ${error.message} You can retry from the Validated queue.`
-              : 'Results were validated, but report generation failed. You can retry from the Validated queue.', 'error'),
+            next: report => {
+              this.generatingReport.set(false);
+              this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(item.sample.id); return next; });
+              this.closeReview();
+              this.generatedReport.set({ id: report.id, patientName: item.sample.patientName, sampleId: item.sample.accessionNumber || item.sample.id });
+              this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success');
+            },
+            error: error => {
+              this.generatingReport.set(false);
+              this.reportGenerationFailed.update(ids => new Set(ids).add(item.sample.id));
+              this.closeReview();
+              this.showNotice(error instanceof Error
+                ? `Results were validated, but report generation failed: ${error.message} You can retry from the Validated queue.`
+                : 'Results were validated, but report generation failed. You can retry from the Validated queue.', 'error');
+            },
           });
         },
-        error: error => this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error'),
+        error: error => {
+          this.approving.set(false);
+          this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error');
+        },
       });
   }
 
