@@ -24,5 +24,6 @@ public enum Permission {
     REPORT_DISPATCH,
     STAFF_MANAGE,
     SETTINGS_MANAGE,
+    ANALYTICS_READ,
     AUDIT_READ
 }
