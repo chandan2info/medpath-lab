@@ -24,6 +24,28 @@ async function signIn(page: import('@playwright/test').Page) {
 }
 
 
+
+test('home patient search uses one padded input and a single red clear control', async ({ page }) => {
+  await signIn(page);
+  const input = page.getByRole('textbox', { name: 'Search by patient ID, mobile number or patient name' });
+  await expect(input).toHaveAttribute('type', 'text');
+  const styles = await input.evaluate(element => {
+    const computed = getComputedStyle(element);
+    return { fontSize: computed.fontSize, paddingLeft: computed.paddingLeft };
+  });
+  expect(Number.parseFloat(styles.fontSize)).toBeGreaterThanOrEqual(14);
+  expect(Number.parseFloat(styles.paddingLeft)).toBeGreaterThanOrEqual(8);
+
+  await input.fill('chandan');
+  const clear = page.getByRole('button', { name: 'Clear patient search' });
+  await expect(clear).toBeVisible();
+  const clearColor = await clear.evaluate(element => getComputedStyle(element).color);
+  expect(clearColor).toBe('rgb(239, 68, 68)');
+  await clear.click();
+  await expect(input).toHaveValue('');
+  await expect(clear).toHaveCount(0);
+});
+
 test('Phase 1 keeps multi-staff controls disabled in Settings', async ({ page }) => {
   await signIn(page);
   await page.reload();
@@ -330,6 +352,19 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(resultRow.locator('td').nth(2)).toHaveText('g/dL');
   await expect(resultRow.locator('td').nth(3)).toHaveText('13.0 – 17.0');
   await expect(resultRow.locator('td').nth(4)).toHaveText('High');
+
+  await page.getByRole('button', { name: 'Save as PDF' }).click();
+  const pdfPreview = page.getByRole('dialog', { name: 'Save as PDF' });
+  await expect(pdfPreview).toBeVisible();
+  await expect(pdfPreview.locator('.pdf-preview-paper .report-sheet')).toBeVisible();
+  await pdfPreview.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.evaluate(() => {
+    window.print = () => { document.body.dataset.medpathPrintInvoked = 'true'; };
+  });
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-medpath-print-invoked', 'true');
+
   await page.getByRole('button', { name: 'Mark dispatched' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Mark as dispatched' }).click();
   await expect(reportRow.getByText('Dispatched')).toBeVisible();
@@ -344,6 +379,17 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.locator('input[placeholder^="Search patient, mobile"]').fill(marker);
   const patientRow = page.getByRole('row').filter({ hasText: marker });
   await patientRow.getByRole('button', { name: 'View patient' }).click();
+  const patientDialog = page.getByRole('dialog', { name: 'Patient details' });
+  await expect(patientDialog).toBeVisible();
+  const modalBounds = await patientDialog.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+      width: window.innerWidth, height: window.innerHeight };
+  });
+  expect(modalBounds.left).toBeGreaterThanOrEqual(0);
+  expect(modalBounds.right).toBeLessThanOrEqual(modalBounds.width + 1);
+  expect(modalBounds.top).toBeGreaterThanOrEqual(0);
+  expect(modalBounds.bottom).toBeLessThanOrEqual(modalBounds.height + 1);
   await page.getByRole('tab', { name: 'Reports' }).click();
   await expect(page.getByText(`Report ID: ${reportId}`)).toBeVisible();
   await expect(page.getByText('Dispatched', { exact: true }).last()).toBeVisible();
