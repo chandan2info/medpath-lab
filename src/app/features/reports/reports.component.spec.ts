@@ -9,7 +9,7 @@ import { of } from 'rxjs';
 describe('ReportsComponent test heading', () => {
   let fixture: ComponentFixture<ReportsComponent>;
   const report: ReportRow = {
-    id: 'RPT-QA-001', patientName: 'Synthetic Patient', patientId: 'PAT-QA-001',
+    id: 'RPT-QA-001', version: 1, patientName: 'Synthetic Patient', patientCode: 'PAT-QA-001',
     test: 'CBC, ESR, LFT, KFT, TSH', date: '27 Nov 2026', status: 'generated',
   };
   const detail: ReportDetail = {
