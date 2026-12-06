@@ -229,7 +229,7 @@ export class BillingComponent implements OnInit {
     this.saving.set(false);
     if (this.navigateAfterBilling) {
       this.navigateAfterBilling = false;
-      this.router.navigate(['/dashboard/collection']);
+      this.router.navigate(['/dashboard/collection'], { queryParams: { source: 'billing' } });
       return;
     }
     this.showReceipt.set(true);
