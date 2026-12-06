@@ -96,11 +96,11 @@
                   <span class="patient-avatar">{{ item.sample.patientName.slice(0, 1).toUpperCase() }}</span>
                   <span class="patient-meta">
                     <strong>{{ item.sample.patientName }}</strong>
-                    <small>{{ item.sample.patientId }} <span>·</span> {{ item.sample.accessionNumber || item.sample.id }}</small>
+                    <small>{{ item.sample.patientCode }} <span>·</span> {{ item.sample.accessionNumber || item.sample.id }}</small>
                   </span>
                 </div>
               </td>
-              <td><div class="test-cell">{{ testNames(item.sample) }}</div><small class="order-ref">{{ item.sample.orderId }}</small></td>
+              <td><div class="test-cell">{{ testNames(item.sample) }}</div><small class="order-ref">{{ (item.sample.orderCode || 'Order code unavailable') }}</small></td>
               <td><span class="priority-pill" [class.priority-stat]="item.sample.priority === 'stat'" [class.priority-urgent]="item.sample.priority === 'urgent'">{{ item.sample.priority | uppercase }}</span></td>
               <td><span class="submitted-date">{{ item.result.updatedAt | date:'dd MMM yyyy' }}</span><small class="submitted-time">{{ item.result.updatedAt | date:'hh:mm a' }}</small></td>
               <td>
@@ -159,8 +159,8 @@
           <span class="patient-avatar large">{{ item.sample.patientName.slice(0, 1).toUpperCase() }}</span>
           <div class="review-patient-info">
             <strong>{{ item.sample.patientName }}</strong>
-            <span>{{ item.sample.patientId }} · {{ item.sample.accessionNumber || item.sample.id }}</span>
-            <small>Order {{ item.sample.orderId }} · Submitted {{ item.result.updatedAt | date:'dd MMM yyyy, hh:mm a' }}</small>
+            <span>{{ item.sample.patientCode }} · {{ item.sample.accessionNumber || item.sample.id }}</span>
+            <small>Order {{ (item.sample.orderCode || 'Order code unavailable') }} · Submitted {{ item.result.updatedAt | date:'dd MMM yyyy, hh:mm a' }}</small>
           </div>
           <span class="priority-pill" [class.priority-stat]="item.sample.priority === 'stat'" [class.priority-urgent]="item.sample.priority === 'urgent'">{{ item.sample.priority | uppercase }}</span>
         </div>
@@ -210,7 +210,7 @@
         <span class="report-success-icon"><i class="ti ti-file-check"></i></span>
         <p class="eyebrow">VALIDATION COMPLETE</p>
         <h2 id="report-success-title">Report generated successfully</h2>
-        <p class="report-success-copy">The approved results for <strong>{{ report.patientName }}</strong> have been saved as report <strong>{{ report.id }}</strong>.</p>
+        <p class="report-success-copy">The approved results for <strong>{{ report.patientName }}</strong> have been saved as report <strong>{{ report.reportNumber || report.id }}</strong>.</p>
         <div class="report-success-meta"><span>Sample</span><strong>{{ report.sampleId }}</strong><span>Report status</span><strong>Generated · Ready for review</strong></div>
         <footer><button type="button" class="btn-cancel" (click)="stayOnValidation()">Stay on Validation</button><button type="button" class="btn-approve" (click)="goToGeneratedReport()"><i class="ti ti-file-search"></i> Go to Reports</button></footer>
       </section>
