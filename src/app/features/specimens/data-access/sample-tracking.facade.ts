@@ -110,7 +110,7 @@ export class SampleTrackingFacade {
       validated: 'validated', report_generated: 'report-ready', 'report-ready': 'report-ready', report_ready: 'report-ready',
       dispatched: 'dispatched', rejected: 'rejected', critical: 'critical',
     };
-    const normalizedStatus = String(specimen.status ?? '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+    const normalizedStatus = String(specimen.status ?? '').trim().toLowerCase().replace(/[\s-]+/g, '_');
     const status: Sample['status'] = statusMap[normalizedStatus] ?? 'pending';
     return {
       id: specimen.id,
