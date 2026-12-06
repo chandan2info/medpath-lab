@@ -167,7 +167,7 @@ public final class OfflineRestoreService {
                 || name.matches("^[A-Za-z]:.*") || name.contains("\\")) {
             throw new IllegalArgumentException("Backup contains an unsafe file path.");
         }
-        for (String segment : name.split("/")) {
+        if (name.equals("Backups") || name.startsWith("Backups/")) {\n            throw new IllegalArgumentException("Backup archive must not contain its own backup directory.");\n        }\n        for (String segment : name.split("/")) {
             if (segment.isBlank() || ".".equals(segment) || "..".equals(segment)) {
                 throw new IllegalArgumentException("Backup contains an unsafe file path.");
             }
