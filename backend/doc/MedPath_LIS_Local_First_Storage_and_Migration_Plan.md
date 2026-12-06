@@ -1327,3 +1327,35 @@ All changes in this checkpoint are on `feature/local-first-multistaff-disabled`.
 - The latest sequential queue-refresh change and complete E2E suite are being verified by the newer runs on the same branch.
 
 All changes remain on `feature/local-first-multistaff-disabled`. The existing clinical report content and result values were not changed.
+
+## Analytics dashboard implementation — 2026-12-06
+
+### Product and UI
+- Replaced the previous dense analytics composition with the approved MedPath dark-theme layout: analytics heading and filters, six KPI cards, mixed sample-volume/TAT chart, specimen workflow donut, workflow funnel, revenue/collections, top tests, referring sources, and operational alerts.
+- Added responsive layouts for desktop, tablet, and mobile. The page retains the shared MedPath card, button, typography, and theme-token conventions.
+- Added date range selection (Today, 7 Days, 30 Days, Quarter), active test-department selection, refresh, loading/error/empty states, and CSV export of the current KPI summary.
+- All chart series are populated from the analytics API response; no visual demo metrics or invented trend values are inserted by the frontend.
+
+### Backend aggregation and API
+- Added `GET /api/v1/analytics/summary?from=YYYY-MM-DD&to=YYYY-MM-DD&department=all`.
+- Added the `ANALYTICS_READ` permission. It is available to Administrator, Receptionist, Pathologist, and Billing Operator roles; Lab Technician remains excluded from aggregate financial analytics.
+- Added Analytics DTO, service contract, implementation, and controller under the `analytics` module. Aggregation reads existing Billing, Order, Visit, Specimen, Result, and Test Catalog domain services; it does not create a duplicate analytics workbook or browser-side data store.
+- Date windows are validated (maximum 367 inclusive days). Order/sample/referral/test metrics use the selected date window. Payments use their recorded timestamp in the selected window; outstanding dues are a current balance snapshot. Department filters apply to order, specimen, and linked invoice populations.
+- Payment aggregation uses a new `BillingService.paymentHistoryForInvoices(Set<String>)` query so Excel payment rows are read in one workbook pass rather than once per invoice.
+- Workflow status counts are derived from specimen state and the Result validation queue. Reports delivered are derived from specimen dispatch state and dispatch timestamp. Critical result sets use persisted critical classifications.
+- Turnaround values use actual collected/status-changed timestamps, not day-rounded estimates. Trend buckets return sample counts and average TAT where completed specimen timestamps exist.
+
+### Tests and CI
+- Added `AnalyticsServiceImplTest` covering selected-period settled payment aggregation, current outstanding balance, and date-range validation.
+- Backend CI passed on commit `201b5f84092c5621091f72b70f36e9b95a0730a0` (run `47665698730`).
+- Earlier frontend CI passed after the redesigned dashboard template and mixed chart changes (run `47665424024` for commit `65059d4a9d0f005ea33cd436a505e1bef11eef08`). The final CSV line-ending adjustment is included in commit `8d9bd73408bf3f04caecbda10ef90f631ff98faf`; its latest workflow verification remains pending.
+- Clean-install workflow E2E is running for the analytics integration and remains a final verification gate.
+
+### Semantics and known constraints
+- Order collection rate is specimens received divided by orders created in the selected period, capped at 100%; it is not a financial collection ratio.
+- Outstanding dues are current unpaid balances and therefore intentionally do not decrease when the historical date window changes.
+- Top referring source value represents order value, not recognized revenue. Test ranking is based on ordered test IDs.
+- TAT is only reported for specimens with both collection and completion timestamps. Missing source timestamps are excluded rather than fabricated.
+- Department grouping currently uses the active Test Catalog category as the department dimension. If the lab later requires a separate configurable department master, that should be introduced as its own domain feature.
+
+All analytics changes are on `feature/local-first-multistaff-disabled`. No other branch was modified.
