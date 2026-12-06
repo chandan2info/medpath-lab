@@ -56,7 +56,6 @@ export class ResultValidationFacade {
     return this.resultsApi.decide(result.id, 'approve', note, result.version ?? 0).pipe(
       map(response => this.toResult(response.data)),
       tap(updated => this.replaceResult(updated)),
-      tap(() => this.refresh().subscribe({ error: () => undefined })),
     );
   }
 
@@ -127,7 +126,7 @@ export class ResultValidationFacade {
       : dto.status as ValidationSampleStatus;
     return {
       id: dto.id, accessionNumber: dto.accessionNumber, orderId: dto.orderId, orderCode: dto.orderCode,
-      visitId: '', patientId: dto.patientCode || '',
+      visitId: '', patientCode: dto.patientCode || '',
       patientName: dto.patientName ?? 'Unknown patient', testIds: dto.testIds ?? [],
       priority: dto.priority ?? 'routine', status, collectedAt: dto.collectedAt ?? '',
       statusChangedAt: dto.statusChangedAt, collector: dto.collector ?? '',
