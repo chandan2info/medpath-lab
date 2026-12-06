@@ -10,6 +10,7 @@ import com.medpath.lis.specimen.service.SpecimenService;
 import com.medpath.lis.patient.service.PatientService;
 import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.result.service.CriticalNotificationService;
+import com.medpath.lis.common.util.ActorDisplayName;
 import com.medpath.lis.result.domain.model.CriticalNotification;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.Valid;
@@ -127,8 +128,7 @@ public class ResultController {
                 patient == null ? specimen.patientName() : (patient.givenName() + " " + patient.familyName()).trim());
     }
     private String actor() {
-        var authentication=SecurityContextHolder.getContext().getAuthentication();
-        return authentication==null?"local-operator":authentication.getName();
+        return ActorDisplayName.from(SecurityContextHolder.getContext().getAuthentication());
     }
     private long parseVersion(String value) {
         Long version=parseOptionalVersion(value);
