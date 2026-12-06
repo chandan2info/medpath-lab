@@ -8,6 +8,7 @@ import { UserSessionService } from '../../core/services/user-session.service';
 type StaffRole = 'ADMINISTRATOR' | 'RECEPTIONIST' | 'LAB_TECHNICIAN' | 'PATHOLOGIST' | 'BILLING_OPERATOR';
 interface StaffMember {
   userId: string;
+  staffCode: string;
   username: string;
   displayName: string;
   role: StaffRole;
@@ -52,11 +53,12 @@ type DialogMode = 'create' | 'role' | 'password' | null;
         } @else {
           <div class="table-wrap">
             <table>
-              <thead><tr><th>Staff member</th><th>Username</th><th>Role</th><th>Status</th><th class="actions-heading">Actions</th></tr></thead>
+              <thead><tr><th>Staff member</th><th>Staff ID</th><th>Username</th><th>Role</th><th>Status</th><th class="actions-heading">Actions</th></tr></thead>
               <tbody>
                 @for (member of staff(); track member.userId) {
                   <tr>
                     <td><div class="member-cell"><span class="avatar">{{ initials(member.displayName) }}</span><span><strong>{{ member.displayName }}</strong>@if (member.userId === session.profile()?.userId) { <small class="you-label">You</small> }</span></div></td>
+                    <td class="staff-code">{{ member.staffCode || 'Not assigned' }}</td>
                     <td class="username">{{ member.username }}</td>
                     <td><span class="role-pill">{{ roleLabel(member.role) }}</span></td>
                     <td><span class="status" [class.status-active]="member.enabled" [class.status-disabled]="!member.enabled"><i></i>{{ member.enabled ? 'Active' : 'Disabled' }}</span></td>
