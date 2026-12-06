@@ -124,12 +124,12 @@ export class PatientOverviewComponent implements OnInit {
           return;
         }
         this.flow.restoreBackendWorkflow(registeredPatient, visit.id, order.id, order.testIds, order.priority, 0);
-        const destination = visit.status === 'in-lab' ? '/dashboard/tracking'
-          : visit.status === 'billed' ? '/dashboard/sample-collection'
-          : visit.status === 'completed' ? '/dashboard/patients'
-          : '/dashboard/billing';
+        const destination = visit.status === 'in-lab' ? ['/dashboard/tracking']
+          : visit.status === 'billed' ? ['/dashboard/collection', visit.id]
+          : order.status === 'draft' ? ['/dashboard/test-order']
+          : ['/dashboard/billing/new'];
         if (visit.status === 'completed') this.router.navigate(['/dashboard/patients', patient.id]);
-        else this.router.navigate([destination]);
+        else this.router.navigate(destination);
       },
       error: error => this.error.set(this.errors.normalize(error).message),
     });
