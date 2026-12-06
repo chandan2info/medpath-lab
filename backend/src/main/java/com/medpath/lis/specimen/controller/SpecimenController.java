@@ -11,6 +11,7 @@ import com.medpath.lis.specimen.domain.model.SpecimenLabel;
 import com.medpath.lis.specimen.domain.model.SpecimenGroup;
 import com.medpath.lis.specimen.model.dto.*;
 import com.medpath.lis.specimen.service.SpecimenService;
+import com.medpath.lis.order.service.OrderService;
 import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.patient.repository.PatientRepository;
 import jakarta.validation.Valid;
@@ -25,10 +26,12 @@ import java.util.List;
 public class SpecimenController {
     private final SpecimenService specimens;
     private final PatientRepository patients;
+    private final OrderService orders;
 
-    public SpecimenController(SpecimenService specimens, PatientRepository patients) {
+    public SpecimenController(SpecimenService specimens, PatientRepository patients, OrderService orders) {
         this.specimens = specimens;
         this.patients = patients;
+        this.orders = orders;
     }
 
     @PostMapping("/collections")
@@ -137,7 +140,8 @@ public class SpecimenController {
         return new SpecimenDto(specimen.id(), specimen.accessionNumber(), specimen.barcode(), specimen.orderId(),
                 specimen.patientId(), patientCode, specimen.patientName(), specimen.testIds(), specimen.priority(), specimen.status(),
                 specimen.collectedAt(), specimen.statusChangedAt(), specimen.collector(), specimen.fastingStatus(),
-                specimen.collectionSite(), specimen.notes(), specimen.checklist(), groups, specimen.version());
+                specimen.collectionSite(), specimen.notes(), specimen.checklist(), groups, specimen.version(),
+                orders.findById(specimen.orderId()).map(com.medpath.lis.order.domain.model.LabOrder::orderCode).orElse(""));
     }
 
     private SpecimenEventDto toDto(SpecimenEvent event) {
