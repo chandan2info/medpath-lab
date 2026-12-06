@@ -940,3 +940,45 @@
   outline: 2px solid var(--home-purple-bright);
   outline-offset: -2px;
 }
+
+
+/* Patient lookup: keep the registration shortcut visible in the results header. */
+.home-patient-lookup__results-head {
+  align-items: center;
+  flex-wrap: wrap;
+}
+.home-patient-lookup__register {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid color-mix(in srgb, var(--lis-primary, #35c9a8) 65%, white);
+  border-radius: 10px;
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 12%, var(--bg-surface));
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.home-patient-lookup__register:hover {
+  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 20%, var(--bg-surface));
+  border-color: var(--lis-primary, #35c9a8);
+}
+.home-patient-lookup__register:focus-visible {
+  outline: 2px solid var(--lis-primary, #35c9a8);
+  outline-offset: 2px;
+}
+@media (max-width: 767px) {
+  .home-patient-lookup__results-head {
+    align-items: flex-start;
+  }
+  .home-patient-lookup__register {
+    order: 3;
+    width: 100%;
+  }
+}
