@@ -37,7 +37,7 @@ export class SampleTrackingComponent {
    this.contextualTab=target?this.tabForStatus(target.status):'all';
    this.activeTab.set(this.contextualNavigation()?this.contextualTab:'all');
    this.searchQ.set(q);this.pageIndex.set(0);
-   const exact=target??(q?this.svc.samples().find(s=>s.id.toLowerCase()===q.toLowerCase()||s.accessionNumber?.toLowerCase()===q.toLowerCase()):undefined);
+   const exact=target??(q?this.svc.samples().find(s=>s.accessionNumber?.toLowerCase()===q.toLowerCase()):undefined);
    this.selectedSample.set(exact??(q?null:this.svc.samples()[0]??null));
    this.syncSelection();
   },
