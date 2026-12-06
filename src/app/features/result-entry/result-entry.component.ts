@@ -286,7 +286,7 @@ export class ResultEntryComponent implements OnInit {
     }
     const sample=this.sample();
     if(!sample){this.router.navigate(['/dashboard/tracking']);return;}
-    if(sample.status !== 'ready' && sample.status !== 'critical'){
+    if(sample.status !== 'ready' && sample.status !== 'critical' && sample.status !== 'correction-required'){
       this.router.navigate(['/dashboard/tracking']);
       return;
     }
