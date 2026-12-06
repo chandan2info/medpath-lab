@@ -24,6 +24,9 @@ export interface BackendOrderDto {
   status: string;
   createdAt: string;
   version: number;
+  visitCode?: string;
+  patientCode?: string;
+  patientName?: string;
 }
 
 export interface OrderItemRequestDto {
