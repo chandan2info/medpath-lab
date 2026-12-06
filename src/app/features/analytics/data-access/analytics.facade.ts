@@ -52,10 +52,15 @@ export class AnalyticsFacade {
   })));
   readonly collectionRatePct = computed(() => this.snapshot()?.collectionRatePct ?? 0);
   readonly outstandingDues = computed(() => money(this.snapshot()?.outstandingDuesPaise ?? 0));
-  readonly allDepartments = computed<DepartmentTat[]>(() => (this.snapshot()?.departmentTat ?? []).map(d => ({
-    id: d.department, department: d.department, samples: d.samples,
-    avgHours: Math.round(d.averageHours * 10) / 10, targetHours: Math.round(d.targetHours * 10) / 10,
-  })));
+  readonly allDepartments = computed<DepartmentTat[]>(() => {
+    const summary = this.snapshot();
+    return (summary?.departments ?? []).map(name => {
+      const metric = summary?.departmentTat.find(item => item.department === name);
+      return { id: name, department: name, samples: metric?.samples ?? 0,
+        avgHours: metric ? Math.round(metric.averageHours * 10) / 10 : 0,
+        targetHours: metric ? Math.round(metric.targetHours * 10) / 10 : 0 };
+    });
+  });
   readonly departmentTat = computed(() => {
     const rows = this.allDepartments();
     const selected = this._departmentFilter();
