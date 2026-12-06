@@ -184,7 +184,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         List<String> row=findSampleRow(id);
         int version=Integer.parseInt(row.get(18));
         return new SpecimenLabel(row.get(2),version,Map.of("accessionNumber",row.get(1),"patientName",row.get(5),
-                "patientId",row.get(4),"collectedAt",row.get(9),"barcode",row.get(2)));
+                "patientId",patients.findById(row.get(4)).map(Patient::patientCode).orElse(""),"collectedAt",row.get(9),"barcode",row.get(2)));
     }
 
     public synchronized SpecimenLabel reprintLabel(String id,int labelVersion,String reason,String idempotencyKey){
