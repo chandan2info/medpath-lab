@@ -179,7 +179,7 @@ export class SampleCollectionComponent implements OnInit {
     }
 
     return Object.entries(groups).map(([color, testNames], i) => ({
-      id: `${p.id}-T${i + 1}`,
+      id: `${p.patientCode || p.id}-T${i + 1}`,
       color,
       label: TUBE_LABELS[color] ?? 'Plain tube',
       tests: testNames,
