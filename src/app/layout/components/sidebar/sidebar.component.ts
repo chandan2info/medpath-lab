@@ -62,7 +62,10 @@ export class SidebarComponent implements OnInit, OnDestroy {
   protected readonly session = inject(UserSessionService);
   protected readonly multiStaffEnabled = environment.features.multiStaff;
   protected readonly nav$      = inject(NavigationService);
-  protected readonly nav       = NAV;
+  protected get nav(): NavEntry[] {
+    return NAV.filter(entry => !('route' in entry) || entry.route !== '/dashboard/analytics'
+      || this.session.hasPermission('ANALYTICS_READ'));
+  }
   protected readonly isSection = isSection;
 
   badges: NavBadges = { billing: 0, reports: 0, tracking: 0 };
