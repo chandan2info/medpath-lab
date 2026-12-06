@@ -1194,3 +1194,23 @@ This is the Electron runtime foundation, **not the completed operator workflow**
 - Desktop Runtime CI: passed.
 - Frontend CI: passed on `a7fe7452745f698d30dcf20fe5252bc33a31e244`.
 - Clean-install E2E: pending; do not infer a pass.
+
+
+## End-to-end workflow QA corrections — 2026-12-06
+
+Manual QA findings from the registration, billing, sample collection, tracking, result entry, validation, and reports journey were addressed on `feature/local-first-multistaff-disabled`.
+
+- Patient and specimen API projections now expose the configured business identifiers separately from internal UUIDs. Patient display uses `patientCode`; specimen display uses `accessionNumber`. Internal UUIDs remain the relationship keys for API operations.
+- Report projections and generated PDF snapshots use the patient code and specimen accession number. Reviewer output is guarded against leaking serialized user objects or password-hash fields.
+- Sample label metadata uses the patient business code.
+- Billing completion opens the collection queue with the `To Collect` tab selected; direct navigation to the collection queue retains the normal `All` view.
+- Patient visit resume now reloads the persisted order and restores the workflow stage from the visit status: order draft, billing, collection, or lab tracking.
+- Sample Tracking no longer renders a duplicate expanded secondary row. The selected sample detail panel contains the available stage actions, including Mark ready and Enter results.
+- The redundant Result Entry footer link to the validation queue was removed; the submission confirmation remains the explicit navigation point.
+- Result approval now displays an approval/report-generation progress state. Report generation is attempted automatically after approval; a retry action is available only while a report is absent.
+
+Verification at checkpoint:
+- Backend CI passed on commit `839efb4f3895abf71a58b3b76b4a1e677c4efa4b`.
+- Frontend CI passed on commit `23d4c729baf0993d6a20c9d3982712ceea0805b4`.
+- Clean-install workflow E2E on `839efb4f3895abf71a58b3b76b4a1e677c4efa4b` was still running at the time this note was added. Do not treat manual QA or this note as proof of completed E2E verification.
+- The UI/API changes preserve UUIDs for internal joins; no existing clinical records are rewritten to replace their primary keys.
