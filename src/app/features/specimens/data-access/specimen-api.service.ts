@@ -5,7 +5,7 @@ import { ApiEnvelope, CursorPage } from '../../../core/http/api-response.models'
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 import { ApiUrlService } from '../../../core/http/api-url.service';
 
-export type SpecimenStatus = 'collected' | 'received' | 'processing' | 'results_entered' | 'awaiting_validation' | 'validated' | 'rejected' | 'cancelled';
+export type SpecimenStatus = 'collected' | 'received' | 'processing' | 'results_entered' | 'awaiting_validation' | 'correction_required' | 'validated' | 'report_generated' | 'dispatched' | 'rejected' | 'cancelled';
 
 export interface SpecimenDto {
   id: string;
