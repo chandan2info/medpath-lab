@@ -82,7 +82,7 @@ class OfflineRestoreServiceTest {
         Path archive = temporaryDirectory.resolve("windows-unsafe.zip");
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
-            zip.putNextEntry(new ZipEntry("Data\\\\..\\\\escape.txt"));
+            zip.putNextEntry(new ZipEntry("Data\\..\\escape.txt"));
             zip.write("unsafe".getBytes());
             zip.closeEntry();
         }
