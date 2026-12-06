@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe, NgClass, TitleCasePipe } from '@angular/common';
-import { forkJoin, map } from 'rxjs';
+import { map, switchMap } from 'rxjs';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
@@ -276,10 +276,12 @@ export class ResultEntryComponent implements OnInit {
     // The queue is revisited after validation decisions. Refresh both API-backed
     // projections so returned results and specimen correction status are current.
     if(!routeSampleId) {
-      forkJoin({
-        samples: this.sampleSvc.loadSamples(),
-        results: this.resultData.refreshIndex(),
-      }).subscribe({ error: () => undefined });
+      this.resultData.refreshIndex().pipe(
+        // Load specimens after the result cache is refreshed. The queue derives
+        // its RETURNED state from both projections and must recompute against
+        // the updated result status, not a stale pre-refresh cache.
+        switchMap(() => this.sampleSvc.loadSamples()),
+      ).subscribe({ error: () => undefined });
       return;
     }
     const sample=this.sample();
