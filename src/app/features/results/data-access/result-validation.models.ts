@@ -6,7 +6,7 @@ export type ValidationSampleStatus =
 
 export interface ValidationVisit {
   id: string;
-  patientCode: string;
+  patientId: string;
   patientName: string;
   createdAt: string;
   status: 'registered' | 'ordered' | 'billed' | 'in-lab' | 'completed';
@@ -34,7 +34,7 @@ export interface ValidationSample {
   orderId: string;
   orderCode?: string;
   visitId: string;
-  patientId: string;
+  patientCode: string;
   patientName: string;
   gender?: 'male' | 'female' | 'other';
   dob?: string;
