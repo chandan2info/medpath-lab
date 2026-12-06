@@ -147,10 +147,35 @@
   color: var(--text-primary);
   background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  padding: 0 8px;
+  letter-spacing: .01em;
 }
 .home-patient-lookup__search input::placeholder { color: var(--text-secondary); }
-.home-patient-lookup__clear { flex: 0 0 28px; width: 28px; height: 28px; border: 0; border-radius: 8px; color: #e9d5ff; background: transparent; cursor: pointer; }
+.home-patient-lookup__clear {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border: 1px solid color-mix(in srgb, #ef4444 38%, transparent);
+  border-radius: 8px;
+  color: #ef4444;
+  background: color-mix(in srgb, #ef4444 12%, transparent);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.home-patient-lookup__clear i { font-size: 16px; font-weight: 700; }
+.home-patient-lookup__clear:hover {
+  color: #fff;
+  border-color: #ef4444;
+  background: #dc2626;
+}
+.home-patient-lookup__search input::-webkit-search-cancel-button,
+.home-patient-lookup__search input::-webkit-search-decoration,
+.home-patient-lookup__search input::-webkit-search-results-button,
+.home-patient-lookup__search input::-webkit-search-results-decoration { display: none; }
 .home-search-button {
   display: inline-flex;
   align-items: center;
