@@ -14,7 +14,7 @@ public final class RolePermissions {
     private static final Set<Permission> RECEPTIONIST = Set.of(
             Permission.PATIENT_READ, Permission.PATIENT_REGISTER, Permission.PATIENT_UPDATE,
             Permission.TEST_CATALOG_READ, Permission.ORDER_READ, Permission.ORDER_CREATE,
-            Permission.ORDER_UPDATE, Permission.BILLING_READ, Permission.BILLING_CREATE,
+            Permission.ORDER_UPDATE, Permission.BILLING_READ, Permission.BILLING_CREATE, Permission.ANALYTICS_READ,
             Permission.SAMPLE_READ, Permission.REPORT_READ
     );
     private static final Set<Permission> LAB_TECHNICIAN = Set.of(
@@ -25,11 +25,11 @@ public final class RolePermissions {
     private static final Set<Permission> PATHOLOGIST = Set.of(
             Permission.PATIENT_READ, Permission.TEST_CATALOG_READ, Permission.ORDER_READ,
             Permission.SAMPLE_READ, Permission.RESULT_READ, Permission.RESULT_VALIDATE,
-            Permission.REPORT_READ, Permission.REPORT_GENERATE, Permission.REPORT_DISPATCH
+            Permission.REPORT_READ, Permission.REPORT_GENERATE, Permission.REPORT_DISPATCH, Permission.ANALYTICS_READ
     );
     private static final Set<Permission> BILLING_OPERATOR = Set.of(
             Permission.PATIENT_READ, Permission.ORDER_READ, Permission.BILLING_READ,
-            Permission.BILLING_CREATE
+            Permission.BILLING_CREATE, Permission.ANALYTICS_READ
     );
 
     private RolePermissions() {}
