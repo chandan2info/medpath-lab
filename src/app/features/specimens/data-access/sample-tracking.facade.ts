@@ -110,11 +110,14 @@ export class SampleTrackingFacade {
       validated: 'validated', report_generated: 'report-ready', 'report-ready': 'report-ready', report_ready: 'report-ready',
       dispatched: 'dispatched', rejected: 'rejected', critical: 'critical',
     };
-    const status: Sample['status'] = statusMap[specimen.status] ?? 'pending';
+    const normalizedStatus = String(specimen.status ?? '').trim().toLowerCase().replace(/[\\s-]+/g, '_');
+    const status: Sample['status'] = statusMap[normalizedStatus] ?? 'pending';
     return {
       id: specimen.id,
-      accessionNumber: specimen.accessionNumber,
-      patientId: specimen.patientCode || specimen.patientId || '',
+      accessionNumber: specimen.accessionNumber?.trim() ?? '',
+      // patientId in the UI projection is the human-readable patient code only.
+      // Keep the internal patient UUID out of every user-facing sample surface.
+      patientId: specimen.patientCode?.trim() ?? '',
       patientName: specimen.patientName ?? 'Unknown patient',
       tests: [...(specimen.testIds ?? [])],
       priority: specimen.priority ?? 'routine',
@@ -127,7 +130,7 @@ export class SampleTrackingFacade {
         : status === 'awaiting-validation' ? 'Review' : status === 'rejected' ? 'Recollection'
         : status === 'pending' ? 'Pending receipt' : 'In progress',
       tubes: (specimen.specimenGroups ?? []).map((group, index) => ({
-        id: `${specimen.accessionNumber}-${index + 1}`,
+        id: specimen.accessionNumber ? `${specimen.accessionNumber}-${index + 1}` : `Tube ${index + 1}`,
         color: group.containerType.includes('Purple') ? '#9F4BA8'
           : group.containerType.includes('Grey') ? '#687076'
           : group.containerType.includes('Red') || group.containerType.includes('Gold') ? '#E24B4A' : '#D69B25',
