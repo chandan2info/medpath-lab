@@ -44,6 +44,11 @@
         <div class="home-patient-lookup__results">
           <div class="home-patient-lookup__results-head" role="status" aria-live="polite">
             <strong>{{ patientSearchResults().length }} matching patient{{ patientSearchResults().length === 1 ? '' : 's' }}</strong>
+            <button type="button" class="home-patient-lookup__register"
+              routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }">
+              <i class="ti ti-user-plus" aria-hidden="true"></i>
+              New Registration
+            </button>
             <span>View details or select a patient to continue.</span>
           </div>
           <div class="home-patient-lookup__list">
