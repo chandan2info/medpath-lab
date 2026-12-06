@@ -12,10 +12,9 @@ import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 
 /**
- * Holds an operating-system file lock for the lifetime of the backend process.
- * Offline maintenance commands must acquire the same lock before touching the
- * active data directory; a failed acquisition means the backend is running or
- * another maintenance operation owns the directory.
+ * Holds an operating-system lock beside (not inside) the data directory.
+ * Keeping the lock outside the directory permits an offline maintenance
+ * process to atomically rename the active directory during restore.
  */
 public final class StorageProcessLock implements AutoCloseable {
     public static final String LOCK_FILE_NAME = ".medpath-application.lock";
@@ -26,7 +25,12 @@ public final class StorageProcessLock implements AutoCloseable {
     public StorageProcessLock(StorageProperties storage) {
         try {
             Path root = storage.validateAndPrepareRoot();
-            Path lockPath = root.resolve(LOCK_FILE_NAME);
+            Path parent = root.getParent();
+            if (parent == null || root.getFileName() == null) {
+                throw new IOException("The MedPath data directory must have a parent directory.");
+            }
+            Files.createDirectories(parent);
+            Path lockPath = parent.resolve(root.getFileName() + LOCK_FILE_NAME);
             channel = FileChannel.open(lockPath, StandardOpenOption.CREATE, StandardOpenOption.WRITE);
             FileLock acquired;
             try {

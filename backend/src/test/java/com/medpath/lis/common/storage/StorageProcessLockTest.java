@@ -14,13 +14,15 @@ class StorageProcessLockTest {
 
     @Test
     void preventsTwoProcessesFromOwningTheSameDataDirectory() {
-        StorageProperties properties = new StorageProperties(temporaryDirectory.toString());
+        StorageProperties properties = new StorageProperties(temporaryDirectory.resolve("data").toString());
+        Path lockFile = temporaryDirectory.resolve("data" + StorageProcessLock.LOCK_FILE_NAME);
         try (StorageProcessLock ignored = new StorageProcessLock(properties)) {
+            assertTrue(java.nio.file.Files.exists(lockFile));
             assertThrows(LocalStorageException.class, () -> new StorageProcessLock(properties));
         }
         assertDoesNotThrow(() -> {
             try (StorageProcessLock ignored = new StorageProcessLock(properties)) {
-                assertTrue(java.nio.file.Files.exists(temporaryDirectory.resolve(StorageProcessLock.LOCK_FILE_NAME)));
+                assertTrue(java.nio.file.Files.exists(lockFile));
             }
         });
     }
