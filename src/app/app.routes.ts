@@ -3,6 +3,7 @@ import { authGuard } from './core/guards/auth.guard';
 import { activePatientVisitGuard, reviewOrderGuard } from './core/guards/order-workflow.guard';
 import { environment } from '../environments/environment';
 import { adminGuard } from './core/guards/admin.guard';
+import { permissionGuard } from './core/guards/permission.guard';
 
 export const routes: Routes = [
   {
@@ -145,6 +146,7 @@ export const routes: Routes = [
       },
       {
         path: 'analytics',
+        canActivate: [permissionGuard('ANALYTICS_READ')],
         loadComponent: () =>
           import('./features/analytics/analytics.component')
             .then(m => m.AnalyticsComponent),
