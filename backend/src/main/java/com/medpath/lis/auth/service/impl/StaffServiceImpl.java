@@ -1,6 +1,7 @@
 package com.medpath.lis.auth.service.impl;
 
 import com.medpath.lis.auth.constants.AuthConstants;
+import com.medpath.lis.common.util.StaffCodeGenerator;
 import com.medpath.lis.auth.constants.UserRole;
 import com.medpath.lis.auth.domain.model.MedPathUser;
 import com.medpath.lis.auth.repository.UserRepository;
@@ -56,7 +57,7 @@ public class StaffServiceImpl implements StaffService {
         if (users.stream().anyMatch(user -> user.username().equals(normalizedUsername))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "A staff account with this username already exists.");
         }
-        MedPathUser user = new MedPathUser(UUID.randomUUID(), normalizedUsername, displayName.trim(),
+        MedPathUser user = new MedPathUser(UUID.randomUUID(), StaffCodeGenerator.next(users), normalizedUsername, displayName.trim(),
                 role, passwordEncoder.encode(password), true);
         users.add(user);
         userRepository.saveAll(users);
