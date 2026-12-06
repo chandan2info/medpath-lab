@@ -71,7 +71,7 @@ export class SampleTrackingComponent {
   const sample=this.selectedSample();if(!sample||this.actionSaving())return;
   this.actionError.set('');this.actionSaving.set(true);
   this.svc.transition(sample.id,action,reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-   next:updated=>{this.actionSaving.set(false);if(updated)this.selectedSample.set(updated);else this.actionError.set('The specimen was updated, but its refreshed view is unavailable.');},
+   next:updated=>{this.actionSaving.set(false);if(updated){this.selectedSample.set(updated);if(this.contextualNavigation()){this.contextualTab=this.tabForStatus(updated.status);this.activeTab.set(this.contextualTab);this.pageIndex.set(0);}}else this.actionError.set('The specimen was updated, but its refreshed view is unavailable.');},
    error:error=>{this.actionSaving.set(false);this.actionError.set(this.apiErrors.normalize(error).message);},
   });
  }
