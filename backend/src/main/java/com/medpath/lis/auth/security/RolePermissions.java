@@ -25,7 +25,7 @@ public final class RolePermissions {
     private static final Set<Permission> PATHOLOGIST = Set.of(
             Permission.PATIENT_READ, Permission.TEST_CATALOG_READ, Permission.ORDER_READ,
             Permission.SAMPLE_READ, Permission.RESULT_READ, Permission.RESULT_VALIDATE,
-            Permission.REPORT_READ, Permission.REPORT_GENERATE, Permission.REPORT_DISPATCH, Permission.ANALYTICS_READ
+            Permission.REPORT_READ, Permission.REPORT_GENERATE, Permission.REPORT_DISPATCH
     );
     private static final Set<Permission> BILLING_OPERATOR = Set.of(
             Permission.PATIENT_READ, Permission.ORDER_READ, Permission.BILLING_READ,
