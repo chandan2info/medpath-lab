@@ -1338,7 +1338,7 @@ All changes remain on `feature/local-first-multistaff-disabled`. The existing cl
 
 ### Backend aggregation and API
 - Added `GET /api/v1/analytics/summary?from=YYYY-MM-DD&to=YYYY-MM-DD&department=all`.
-- Added the `ANALYTICS_READ` permission. It is available to Administrator, Receptionist, Pathologist, and Billing Operator roles; Lab Technician remains excluded from aggregate financial analytics.
+- Added the `ANALYTICS_READ` permission. It is available to Administrator, Receptionist, and Billing Operator roles, matching existing billing-read access; Pathologist and Lab Technician remain excluded from aggregate financial analytics.
 - Added Analytics DTO, service contract, implementation, and controller under the `analytics` module. Aggregation reads existing Billing, Order, Visit, Specimen, Result, and Test Catalog domain services; it does not create a duplicate analytics workbook or browser-side data store.
 - Date windows are validated (maximum 367 inclusive days). Order/sample/referral/test metrics use the selected date window. Payments use their recorded timestamp in the selected window; outstanding dues are a current balance snapshot. Department filters apply to order, specimen, and linked invoice populations.
 - Payment aggregation uses a new `BillingService.paymentHistoryForInvoices(Set<String>)` query so Excel payment rows are read in one workbook pass rather than once per invoice.
