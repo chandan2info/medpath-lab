@@ -6,6 +6,7 @@ import com.medpath.lis.common.constants.StorageConstants;
 import com.medpath.lis.common.exception.BusinessConflictException;
 import com.medpath.lis.common.exception.BusinessValidationException;
 import com.medpath.lis.common.exception.LocalStorageException;
+import com.medpath.lis.common.storage.PdfArtifactWriter;
 import com.medpath.lis.report.constants.ReportConstants;
 import com.medpath.lis.report.domain.model.LabReport;
 import com.medpath.lis.report.domain.model.ReportDelivery;
@@ -82,13 +83,12 @@ public class ExcelReportRepository implements ReportRepository {
         String month=period.getMonth().getDisplayName(TextStyle.FULL,Locale.ENGLISH);
         Path folder=dataRoot.resolve(ReportConstants.REPORT_DIRECTORY).resolve(String.valueOf(period.getYear())).resolve(month);
         Path pdfPath=folder.resolve(reportNumber+"-v"+version+".pdf");
-        try{
+        try {
             Files.createDirectories(folder);
-            Path temp=pdfPath.resolveSibling(pdfPath.getFileName()+".tmp");
-            Files.write(temp,pdf,StandardOpenOption.CREATE,StandardOpenOption.TRUNCATE_EXISTING);
-            try{Files.move(temp,pdfPath,StandardCopyOption.REPLACE_EXISTING,StandardCopyOption.ATOMIC_MOVE);}
-            catch(AtomicMoveNotSupportedException ex){Files.move(temp,pdfPath,StandardCopyOption.REPLACE_EXISTING);}
-        }catch(Exception ex){throw new LocalStorageException("Unable to archive the generated PDF report.",ex);}
+            PdfArtifactWriter.write(pdfPath, pdf);
+        } catch (Exception exception) {
+            throw new LocalStorageException("Unable to archive the generated PDF report.", exception);
+        }
         List<LabReport> reports=new ArrayList<>(data.reports());
         if(previous!=null){
             reports.removeIf(r->r.id().equals(previous.id())&&r.version()==previous.version());

@@ -1040,3 +1040,13 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Clean-install E2E for the preceding Test Master import commit `6d9b50e` failed: [run 47635576313](https://github.com/chandan2info/medpath-lab/actions/runs/47635576313). This is the explicitly deferred Milestone 1 lifecycle gate.
 - Added writer fault tests for interrupted content generation, temporary-file cleanup, zero-worksheet output rejection and preservation of the previously committed workbook. These tests are pending Backend CI.
 - Platform-specific permission-denied and external Excel file-handle replacement behavior still require validation on Windows/macOS; tests must not assume POSIX permission semantics or that every OS permits replacing an open file.
+
+
+## PDF artifact safe-write pipeline — 2026-12-06
+
+- Added a dedicated `PdfArtifactWriter` for generated report PDFs; PDF bytes are no longer written through ad-hoc temp/move logic in the report repository.
+- The writer serializes writes per target path in the JVM, uses a sidecar OS lock for cooperating processes, stages to a same-directory temporary file, forces staged file contents, validates the `%PDF-` header and trailing `%%EOF` marker, then replaces the target atomically when supported.
+- Failed generation/validation/locking cleans the staged temporary file and preserves the previous PDF when replacement has not completed. The writer contributes sanitized outcomes to the storage health snapshot.
+- Added tests for successful replacement, invalid-PDF preservation/temp cleanup and sidecar lock conflicts.
+- PDF signature validation checks structural markers, not full PDF conformance or rendering correctness; a separate PDF parser/renderer validation would be needed for stronger guarantees.
+- Backend CI validation is pending this commit. Clean-install E2E remains the deferred Milestone 1 gate.
