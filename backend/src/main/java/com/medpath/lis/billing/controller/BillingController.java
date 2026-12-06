@@ -79,7 +79,7 @@ public class BillingController {
     }
 
     private PaymentDto toDto(Payment payment) {
-        return new PaymentDto(payment.id(), payment.amountPaise(), payment.currency(), payment.method(),
-                payment.status(), payment.providerReference(), payment.recordedAt());
+        return new PaymentDto(payment.id(), payment.paymentReference(), payment.amountPaise(), payment.currency(),
+                payment.method(), payment.status(), payment.providerReference(), payment.recordedAt());
     }
 }
