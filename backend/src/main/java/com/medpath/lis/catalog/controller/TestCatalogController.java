@@ -1,7 +1,7 @@
 package com.medpath.lis.catalog.controller;
 
 import com.medpath.lis.catalog.domain.model.TestDefinition;
-import com.medpath.lis.auth.domain.model.MedPathUser;
+import com.medpath.lis.common.util.ActorDisplayName;
 import com.medpath.lis.system.service.AdminAuditService;
 import com.medpath.lis.catalog.model.dto.TestCatalogDto;
 import com.medpath.lis.catalog.model.dto.TestCatalogImportResponse;
@@ -121,10 +121,7 @@ public class TestCatalogController {
     }
 
     private String actorName(Authentication authentication) {
-        if (authentication != null && authentication.getPrincipal() instanceof MedPathUser user) {
-            return user.username();
-        }
-        return authentication == null ? "administrator" : authentication.getName();
+        return ActorDisplayName.from(authentication);
     }
 
     private String safeMessage(Exception error) {
