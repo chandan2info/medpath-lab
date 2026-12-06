@@ -1086,3 +1086,11 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - The earlier commit `d03f9d6` exposed a filename-regex escaping defect in the retention matcher; the 10-backup retention test observed 11 files. Corrected the Java regex in commit `0169113`; the corrected source is included in `36b7a4e`, whose Backend CI passed.
 - Clean-install E2E run [47637198453](https://github.com/chandan2info/medpath-lab/actions/runs/47637198453) was still running at this checkpoint; do not infer a pass. The deferred Milestone 1 lifecycle gate remains open.
 - Current backup scope: create/list/download, retain newest 10, and validate restore archives without activating them. Restore activation/rollback remains deliberately unimplemented pending a safe offline maintenance workflow.
+
+
+## Restore preparation boundary — 2026-12-06
+
+- Added administrator-only `POST /api/v1/system/storage/restore/prepare`. It accepts a backup archive, enforces a 512 MiB compressed upload limit, runs the existing ZIP path/entry-count/expanded-size/manifest preflight, and atomically stages the validated archive beneath `Backups/Restore-Staging/` using a server-generated plan ID.
+- The response explicitly reports `STAGED_NOT_ACTIVATED`; the running service does not extract archive entries or replace active workbooks/PDFs. The existing `/restore/validate` endpoint remains available for a no-persistence preflight.
+- This is only the preparation step. Secure extraction into an isolated sibling directory, full staged-content verification, pre-restore backup, offline activation, rollback and a desktop maintenance/launcher integration remain pending. No restore activation or rollback guarantee is claimed by this change.
+- The clean-install Milestone 1 E2E failure remains explicitly deferred as requested.

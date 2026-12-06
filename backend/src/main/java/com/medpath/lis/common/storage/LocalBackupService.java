@@ -40,6 +40,8 @@ public class LocalBackupService {
     private static final int MAX_RESTORE_ENTRIES = 10_000;
     private static final int MAX_RETAINED_BACKUPS = 10;
     private static final long MAX_RESTORE_EXPANDED_BYTES = 2L * 1024 * 1024 * 1024;
+    private static final long MAX_RESTORE_ARCHIVE_BYTES = 512L * 1024 * 1024;
+    private static final String RESTORE_STAGING_DIRECTORY = "Backups/Restore-Staging";
     private static final DateTimeFormatter BACKUP_TIMESTAMP =
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
 
@@ -211,6 +213,62 @@ public class LocalBackupService {
             throw new LocalStorageException("Unable to validate the selected MedPath backup.", exception);
         }
     }
+
+    /**
+     * Stores a validated restore archive in an isolated staging directory.
+     * The active data root is never extracted into or modified by this method.
+     * A desktop maintenance process must later consume the staged archive while
+     * the backend is stopped.
+     */
+    public RestorePlan prepareRestore(InputStream archive) {
+        if (archive == null) throw new IllegalArgumentException("A backup archive is required.");
+        Path stagingDirectory = storage.resolve("Backups", "Restore-Staging");
+        Path temporary = null;
+        try {
+            Files.createDirectories(stagingDirectory);
+            temporary = Files.createTempFile(stagingDirectory, ".restore-upload-", ".tmp");
+            long copied = 0;
+            byte[] buffer = new byte[8192];
+            try (OutputStream output = Files.newOutputStream(temporary)) {
+                int read;
+                while ((read = archive.read(buffer)) != -1) {
+                    copied += read;
+                    if (copied > MAX_RESTORE_ARCHIVE_BYTES) {
+                        throw new IllegalArgumentException("Backup archive exceeds the supported upload size.");
+                    }
+                    output.write(buffer, 0, read);
+                }
+            }
+            RestorePreview preview;
+            try (InputStream stagedInput = Files.newInputStream(temporary)) {
+                preview = validateRestoreArchive(stagedInput);
+            }
+            String planId = UUID.randomUUID().toString();
+            Path stagedArchive = stagingDirectory.resolve("restore-" + planId + ".zip");
+            try {
+                Files.move(temporary, stagedArchive, StandardCopyOption.ATOMIC_MOVE);
+            } catch (AtomicMoveNotSupportedException exception) {
+                Files.move(temporary, stagedArchive);
+            }
+            temporary = null;
+            return new RestorePlan(planId, stagedArchive.getFileName().toString(),
+                    Files.size(stagedArchive), preview.entryCount(), preview.expandedBytes(),
+                    preview.schemaVersion(), "STAGED_NOT_ACTIVATED",
+                    "Restore archive validated and staged. Active data has not been changed.");
+        } catch (IllegalArgumentException exception) {
+            throw exception;
+        } catch (Exception exception) {
+            throw new LocalStorageException("Unable to prepare the selected MedPath restore archive.", exception);
+        } finally {
+            if (temporary != null) {
+                try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
+            }
+        }
+    }
+
+    public record RestorePlan(String planId, String stagedFileName, long archiveSizeBytes,
+                              int entryCount, long expandedBytes, int schemaVersion,
+                              String status, String message) {}
 
     private static void validateEntryName(String name) {
         if (name == null || name.isBlank() || name.startsWith("/") || name.startsWith("\\")

@@ -51,6 +51,13 @@ public class StorageBackupController {
                 .body(new FileSystemResource(backup));
     }
 
+    @PostMapping(path = "/restore/prepare", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiEnvelope<LocalBackupService.RestorePlan> prepareRestore(
+            @RequestPart("file") MultipartFile file) throws IOException {
+        if (file.isEmpty()) throw new IllegalArgumentException("A backup archive is required.");
+        return ApiEnvelope.of(backupService.prepareRestore(file.getInputStream()));
+    }
+
     @PostMapping(path = "/restore/validate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ApiEnvelope<LocalBackupService.RestorePreview> validateRestore(
             @RequestPart("file") MultipartFile file) throws IOException {
