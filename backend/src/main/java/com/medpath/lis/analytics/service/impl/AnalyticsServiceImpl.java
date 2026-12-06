@@ -61,7 +61,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         List<Invoice> invoices = billing.findAllInvoices();
         long outstanding = invoices.stream().mapToLong(Invoice::balancePaise).sum();
         long received = invoices.stream().flatMap(i -> billing.paymentHistory(i.id()).stream())
-                .filter(p -> "completed".equalsIgnoreCase(p.status()) && inRange.test(p.recordedAt()))
+                .filter(p -> "settled".equalsIgnoreCase(p.status()) && inRange.test(p.recordedAt()))
                 .mapToLong(Payment::amountPaise).sum();
 
         Map<String, TestDefinition> testById = catalogue.findActive().stream()
@@ -72,11 +72,10 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 .filter(t -> department == null || department.isBlank() || "all".equalsIgnoreCase(department)
                         || department.equalsIgnoreCase(t.category()))
                 .map(TestDefinition::id).collect(Collectors.toSet());
-        List<LabOrder> filteredOrders = departmentTests.isEmpty() || department == null || department.isBlank()
-                || "all".equalsIgnoreCase(department) ? scopedOrders
+        boolean allDepartments = department == null || department.isBlank() || "all".equalsIgnoreCase(department);
+        List<LabOrder> filteredOrders = allDepartments ? scopedOrders
                 : scopedOrders.stream().filter(o -> o.testIds().stream().anyMatch(departmentTests::contains)).toList();
-        List<Specimen> filteredSamples = departmentTests.isEmpty() || department == null || department.isBlank()
-                || "all".equalsIgnoreCase(department) ? scopedSamples
+        List<Specimen> filteredSamples = allDepartments ? scopedSamples
                 : scopedSamples.stream().filter(s -> s.testIds().stream().anyMatch(departmentTests::contains)).toList();
 
         Set<String> sampleIds = filteredSamples.stream().map(Specimen::id).collect(Collectors.toSet());
@@ -84,12 +83,14 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         Set<String> resultIds = filteredResults.stream().map(LabResultSet::id).collect(Collectors.toSet());
         List<LabReport> filteredReports = scopedReports.stream().filter(r -> resultIds.contains(r.resultSetId())).toList();
 
-        int pendingCollection = Math.max(0, filteredOrders.size() - filteredSamples.size());
+        Set<String> collectedOrderIds = filteredSamples.stream().map(Specimen::orderId).collect(Collectors.toSet());
+        int pendingCollection = (int) filteredOrders.stream().filter(o -> !collectedOrderIds.contains(o.id())).count();
         int processing = (int) filteredSamples.stream().filter(s -> Set.of("received","processing","results_entered","correction_required").contains(s.status())).count();
         int awaitingValidation = (int) filteredSamples.stream().filter(s -> "awaiting_validation".equals(s.status())).count();
         int ready = (int) filteredSamples.stream().filter(s -> "validated".equals(s.status()) || "report_generated".equals(s.status())).count();
         int dispatched = (int) filteredSamples.stream().filter(s -> "dispatched".equals(s.status())).count();
-        int completedReports = (int) filteredReports.stream().filter(r -> "finalized".equalsIgnoreCase(r.status())).count();
+        int completedReports = (int) filteredReports.stream().filter(r -> "finalized".equalsIgnoreCase(r.status()))
+                .map(LabReport::resultSetId).distinct().count();
         int critical = (int) filteredResults.stream().filter(r -> r.values().stream().anyMatch(this::isCritical)).count();
 
         List<DepartmentTat> departmentTat = buildDepartmentTat(filteredSamples, testById, department);
@@ -102,7 +103,7 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 new StatusSlice("processing", "Processing", processing),
                 new StatusSlice("validation", "Awaiting validation", awaitingValidation),
                 new StatusSlice("ready", "Ready / validated", ready),
-                new StatusSlice("completed", "Reports finalized", dispatched + completedReports));
+                new StatusSlice("completed", "Reports dispatched", dispatched));
         List<TopTest> topTests = buildTopTests(filteredOrders, testById, department);
         List<ReferringProvider> referrers = buildReferrers(filteredOrders, visitById);
         List<Alert> alerts = List.of(
@@ -175,19 +176,26 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
 
     private List<TrendPoint> buildTrend(LocalDate from, LocalDate to, List<Specimen> samples) {
         long days = ChronoUnit.DAYS.between(from, to) + 1;
-        int buckets = (int)Math.min(days, 31);
+        int bucketSize = Math.max(1, (int)Math.ceil(days / 31d));
         List<TrendPoint> values = new ArrayList<>();
-        for (int i = 0; i < buckets; i++) {
-            LocalDate start = from.plusDays(days <= 31 ? i : Math.round(i * (days - 1d) / (buckets - 1d)));
-            LocalDate end = days <= 31 ? start : from.plusDays(Math.round((i + 1) * (days - 1d) / (buckets - 1d)));
+        for (LocalDate start = from; !start.isAfter(to); start = start.plusDays(bucketSize)) {
+            LocalDate end = start.plusDays(bucketSize - 1L);
+            if (end.isAfter(to)) end = to;
             final LocalDate bucketStart = start, bucketEnd = end;
             List<Specimen> group = samples.stream().filter(s -> {
-                LocalDate d = dateOf(s.collectedAt());
-                return d != null && !d.isBefore(bucketStart) && !d.isAfter(bucketEnd);
+                LocalDate date = dateOf(s.collectedAt());
+                return date != null && !date.isBefore(bucketStart) && !date.isAfter(bucketEnd);
             }).toList();
-            String label = days <= 31 ? start.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
-                    : start.getMonth().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH);
-            values.add(new TrendPoint(label, group.size(), null));
+            String label = days <= 31
+                    ? start.getDayOfWeek().getDisplayName(java.time.format.TextStyle.SHORT, Locale.ENGLISH)
+                    : start.format(java.time.format.DateTimeFormatter.ofPattern("dd MMM", Locale.ENGLISH));
+            List<Long> completedTat = group.stream()
+                    .filter(s -> Set.of("validated", "report_generated", "dispatched").contains(s.status()))
+                    .map(s -> elapsedMinutes(s.collectedAt(), s.statusChangedAt()))
+                    .filter(minutes -> minutes >= 0).toList();
+            Long average = completedTat.isEmpty() ? null
+                    : Math.round(completedTat.stream().mapToLong(Long::longValue).average().orElse(0));
+            values.add(new TrendPoint(label, group.size(), average));
         }
         return values;
     }
@@ -205,8 +213,16 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
         return null;
     }
     private long elapsedMinutes(String start, String end) {
-        LocalDate a = dateOf(start), b = dateOf(end);
+        Instant a = instantOf(start), b = instantOf(end);
         if (a == null || b == null || b.isBefore(a)) return -1;
-        return ChronoUnit.DAYS.between(a, b) * 1440;
+        return Duration.between(a, b).toMinutes();
+    }
+    private Instant instantOf(String value) {
+        if (value == null || value.isBlank()) return null;
+        try { return Instant.parse(value); } catch (Exception ignored) {}
+        try { return OffsetDateTime.parse(value).toInstant(); } catch (Exception ignored) {}
+        try { return LocalDateTime.parse(value).toInstant(ZoneOffset.UTC); } catch (Exception ignored) {}
+        try { return LocalDate.parse(value).atStartOfDay().toInstant(ZoneOffset.UTC); } catch (Exception ignored) {}
+        return null;
     }
 }
