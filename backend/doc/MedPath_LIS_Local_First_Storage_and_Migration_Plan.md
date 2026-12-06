@@ -933,3 +933,14 @@ Start by reading this continuation checkpoint and the latest commit/CI state on 
 - Added focused unit tests for normalized resolution, traversal rejection, absolute/blank segment rejection, root creation/write verification and rejecting a regular file as the root.
 - This is the first storage-hardening slice only. It does not yet provide startup enforcement, workbook manifest/schema versioning, cross-repository serialized locking, backup/restore, or database-grade crash guarantees.
 - Validation status: CI has not yet run for this change. Do not treat the implementation as verified until Backend CI passes.
+
+
+## Milestone 2 implementation — startup validation and manifest (2026-12-06)
+
+- Added a startup storage initialization runner. The backend now validates/creates the configured local data root and verifies write access before accepting requests.
+- Added `System/storage-manifest.json` with application identity, schema version, creation timestamp, configured root and storage mode. New/legacy unmanifested roots receive a manifest; an existing compatible manifest is preserved.
+- Added fail-closed compatibility checks: malformed manifests, unknown application identity, missing schema version and unsupported schema versions prevent startup with a clear local-storage initialization error. No automatic schema upgrade or destructive workbook rewrite is attempted.
+- Added tests for manifest creation, compatible-manifest preservation, unsupported future schema rejection and malformed-manifest rejection.
+- The manifest is an initial storage-format marker, not yet a complete per-workbook schema inventory or migration engine.
+- Backend CI for the preceding path-boundary commit `75903b3` passed: [run 47520687303](https://github.com/chandan2info/medpath-lab/actions/runs/47520687303). Clean-install E2E remains failed/deferred: [run 47520687305](https://github.com/chandan2info/medpath-lab/actions/runs/47520687305).
+- Validation for this startup/manifest change is pending its own CI run.
