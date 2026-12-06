@@ -7,6 +7,7 @@ import { DashboardFacade } from '../dashboard/data-access/dashboard.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
 import { PatientApiService, PatientDto } from '../patient-registration/data-access/patient-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
+import { Sample } from '../../shared/models/lis.models';
 
 @Component({
   selector: 'app-lis-home',
@@ -126,6 +127,13 @@ export class LisHomeComponent {
     // only after the operator explicitly confirms New Visit from Patient Overview.
     this.patientSelectionError.set('');
     this.router.navigate(['/dashboard/patients', patient.id]);
+  }
+
+  /** Open a specimen from the dashboard worklist with status-aware queue context. */
+  openSampleInTracking(sample: Sample): void {
+    this.router.navigate(['/dashboard/tracking'], {
+      queryParams: { source: 'workflow', sampleId: sample.id },
+    });
   }
 
   alertDotClass(level: 'red' | 'amber' | 'teal'): string {
