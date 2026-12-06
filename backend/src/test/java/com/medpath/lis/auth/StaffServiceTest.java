@@ -47,9 +47,30 @@ class StaffServiceTest {
         MedPathUser created = service(repository, new LocalTokenService()).create(
                 "LabTech", "Lab Technician", "A-strong-test-password", "LAB_TECHNICIAN");
         assertThat(created.username()).isEqualTo("labtech");
+        assertThat(created.staffCode()).isEqualTo("STF-00001");
         assertThat(created.enabled()).isTrue();
         assertThat(created.passwordHash()).isNotEqualTo("A-strong-test-password");
         assertThat(repository.findAll()).containsExactly(created);
+    }
+
+
+    @Test
+    void preservesStaffCodeWhenRoleStatusAndPasswordAreUpdated() {
+        var repository = repository();
+        var tokens = new LocalTokenService();
+        var service = service(repository, tokens);
+        MedPathUser staff = service.create("tech", "Technician", "A-strong-test-password", "LAB_TECHNICIAN");
+        MedPathUser actor = new MedPathUser(UUID.randomUUID(), "STF-99999", "admin",
+                "Administrator", "ADMINISTRATOR", "hash", true);
+
+        service.updateRole(staff.id(), "RECEPTIONIST", actor);
+        assertThat(repository.findAll().getFirst().staffCode()).isEqualTo("STF-00001");
+
+        service.updateStatus(staff.id(), false, actor);
+        assertThat(repository.findAll().getFirst().staffCode()).isEqualTo("STF-00001");
+
+        service.resetPassword(staff.id(), "Another-strong-password", actor);
+        assertThat(repository.findAll().getFirst().staffCode()).isEqualTo("STF-00001");
     }
 
     @Test
