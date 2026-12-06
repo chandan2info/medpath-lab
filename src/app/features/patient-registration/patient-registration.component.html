@@ -241,22 +241,44 @@
 
         @if (showNewPatientForm()) {
         @if (duplicateMatches().length > 0 && !duplicateDismissed()) {
-          <div class="dup-banner" role="status" aria-live="polite">
-            <i class="ti ti-users dup-banner__icon" aria-hidden="true"></i>
-            <div class="dup-banner__body">
-              <div class="dup-banner__title">These details match {{ duplicateMatches().length }} existing patient record{{ duplicateMatches().length === 1 ? '' : 's' }}</div>
-              <div class="dup-banner__meta">A family may share one number. Review these records and select the same person if already registered.</div>
-              @for (match of duplicateMatches(); track match.id) {
-                <div class="dup-banner__meta">{{ match.name }} · {{ match.patientCode || match.id }} · {{ match.dob ? (match.dob | date:'dd MMM yyyy') : 'DOB not recorded' }} · {{ match.gender }}</div>
-                <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
-                  (click)="selectExistingPatient(match)">Use {{ match.name }}</button>
-              }
-              <div class="dup-banner__actions">
-                <button type="button" class="lis-btn lis-btn--primary lis-btn--sm"
-                  (click)="dismissDuplicateWarning()">I reviewed these records — register a different person</button>
+          <section class="duplicate-review" aria-labelledby="duplicate-review-title" aria-describedby="duplicate-review-description">
+            <div class="duplicate-review__header">
+              <span class="duplicate-review__icon" aria-hidden="true"><i class="ti ti-users"></i></span>
+              <div class="duplicate-review__heading">
+                <div class="duplicate-review__title-row">
+                  <h3 id="duplicate-review-title">Possible existing patients</h3>
+                  <span class="duplicate-review__count">{{ duplicateMatches().length }} match{{ duplicateMatches().length === 1 ? '' : 'es' }}</span>
+                </div>
+                <p id="duplicate-review-description">Review the records below before registering. If this is the same person, select their existing record to avoid creating a duplicate.</p>
               </div>
             </div>
-          </div>
+
+            <div class="duplicate-review__list" aria-label="Possible matching patient records">
+              @for (match of duplicateMatches(); track match.id) {
+                <article class="duplicate-patient">
+                  <div class="duplicate-patient__identity">
+                    <strong>{{ match.name }}</strong>
+                    <span class="duplicate-patient__code">{{ match.patientCode || match.id }}</span>
+                  </div>
+                  <div class="duplicate-patient__details">
+                    <span><i class="ti ti-calendar" aria-hidden="true"></i>{{ match.dob ? (match.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
+                    <span><i class="ti ti-user" aria-hidden="true"></i>{{ match.gender || 'Gender not recorded' }}</span>
+                  </div>
+                  <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm duplicate-patient__select"
+                    (click)="selectExistingPatient(match)" [attr.aria-label]="'Use existing patient ' + match.name">
+                    Use this patient <i class="ti ti-arrow-right" aria-hidden="true"></i>
+                  </button>
+                </article>
+              }
+            </div>
+
+            <div class="duplicate-review__footer">
+              <span>None of these records belong to this person?</span>
+              <button type="button" class="duplicate-review__continue" (click)="dismissDuplicateWarning()">
+                Continue with new patient
+              </button>
+            </div>
+          </section>
         }
         <!-- Identity group -->
         <div class="field-group">
