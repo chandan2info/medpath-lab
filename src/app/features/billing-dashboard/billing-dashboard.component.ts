@@ -31,7 +31,7 @@ interface BillingInvoice {
 interface BillingRow {
   invoice: BillingInvoice;
   patientName: string;
-  patientId: string;
+  patientCode: string;
   orderId: string;
   visitId: string;
   tests: string[];
@@ -115,8 +115,8 @@ export class BillingDashboardComponent implements OnInit {
                 status: invoice.status,
                 payments: [],
               },
-              patientName: sample?.patientName ?? (order ? `Patient ${order.patientId}` : 'Patient details unavailable'),
-              patientId: sample?.patientId ?? order?.patientId ?? '—',
+              patientName: sample?.patientName || invoice.patientName || order?.patientName || 'Patient details unavailable',
+              patientCode: sample?.patientCode || invoice.patientCode || order?.patientCode || 'Patient code unavailable',
               orderId: invoice.orderId,
               visitId: order?.visitId ?? invoice.orderId,
               tests,
@@ -154,7 +154,7 @@ export class BillingDashboardComponent implements OnInit {
     const view = this.activeView();
     const term = this.query().trim().toLowerCase();
     return this.rows().filter(row => {
-      const matches = !term || [row.patientName, row.patientId, row.invoice.id, ...row.tests]
+      const matches = !term || [row.patientName, row.patientCode, row.invoice.id, ...row.tests]
         .some(value => value.toLowerCase().includes(term));
       if (!matches) return false;
       if (view === 'outstanding' && row.invoice.balanceDue <= 0) return false;
