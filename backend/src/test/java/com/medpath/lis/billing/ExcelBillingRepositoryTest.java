@@ -116,6 +116,45 @@ class ExcelBillingRepositoryTest {
         assertEquals(invoice.id(), billing.findAllInvoices().getFirst().id());
     }
 
+
+    @Test
+    void migratesLegacyPaymentsToStableBusinessReferencesAfterClosingWorkbook() throws Exception {
+        createTestMaster();
+        ExcelBillingRepository billing = repository();
+        ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
+        var patient = patients.findAll().getFirst();
+        ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patients);
+        var visit = visits.findByPatientId(patient.id()).getFirst();
+        ExcelOrderRepository orders = new ExcelOrderRepository(tempDirectory.toString(), visits,
+                new ExcelTestCatalogRepository(tempDirectory.toString()));
+        var order = orders.findByVisitId(visit.id()).getFirst();
+        var invoice = billing.issueInvoice(order.id());
+        billing.recordPayment(invoice.id(), new PaymentRecording(10000, "cash", "legacy-payment"),
+                "legacy-payment-key");
+
+        Path workbookPath = tempDirectory.resolve("Data/Billing.xlsx");
+        byte[] legacyWorkbook;
+        try (java.io.InputStream input = java.nio.file.Files.newInputStream(workbookPath);
+             org.apache.poi.xssf.usermodel.XSSFWorkbook workbook = new org.apache.poi.xssf.usermodel.XSSFWorkbook(input)) {
+            var paymentSheet = workbook.getSheet("Payments");
+            paymentSheet.getRow(0).getCell(8).setCellValue("");
+            paymentSheet.getRow(1).getCell(8).setCellValue("");
+            try (java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream()) {
+                workbook.write(output);
+                legacyWorkbook = output.toByteArray();
+            }
+        }
+        java.nio.file.Files.write(workbookPath, legacyWorkbook);
+
+        ExcelBillingRepository migrated = new ExcelBillingRepository(tempDirectory.toString(), orders);
+        String paymentReference = migrated.paymentHistory(invoice.id()).getFirst().paymentReference();
+
+        assertTrue(paymentReference.matches("PAY-\\d{4}-\\d{5}"));
+        assertEquals(paymentReference,
+                new ExcelBillingRepository(tempDirectory.toString(), orders)
+                        .paymentHistory(invoice.id()).getFirst().paymentReference());
+    }
+
     @Test
     void rejectsOverpaymentAndUnknownPaymentMethod() throws Exception {
         createTestMaster();
