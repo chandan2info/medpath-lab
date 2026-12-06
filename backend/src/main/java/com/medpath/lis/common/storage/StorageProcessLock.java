@@ -40,7 +40,7 @@ public final class StorageProcessLock implements AutoCloseable {
             }
             if (acquired == null) {
                 channel.close();
-                throw new LocalStorageException("MedPath data directory is already in use by the backend or another maintenance process.");
+                throw new LocalStorageException("MedPath data directory is already in use by the backend or another maintenance process.", null);
             }
             lock = acquired;
         } catch (IOException exception) {
