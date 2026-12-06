@@ -8,6 +8,10 @@ import com.medpath.lis.billing.model.dto.CreatePaymentRequest;
 import com.medpath.lis.billing.model.dto.InvoiceDto;
 import com.medpath.lis.billing.model.dto.PaymentDto;
 import com.medpath.lis.billing.service.BillingService;
+import com.medpath.lis.order.service.OrderService;
+import com.medpath.lis.patient.service.PatientService;
+import com.medpath.lis.order.domain.model.LabOrder;
+import com.medpath.lis.patient.domain.model.Patient;
 import com.medpath.lis.common.response.ApiEnvelope;
 import com.medpath.lis.common.response.PageResponse;
 import jakarta.validation.Valid;
@@ -19,9 +23,13 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/billing")
 public class BillingController {
     private final BillingService billing;
+    private final OrderService orders;
+    private final PatientService patients;
 
-    public BillingController(BillingService billing) {
+    public BillingController(BillingService billing, OrderService orders, PatientService patients) {
         this.billing = billing;
+        this.orders = orders;
+        this.patients = patients;
     }
 
     @PostMapping("/invoices")
@@ -62,8 +70,12 @@ public class BillingController {
     }
 
     private InvoiceDto toDto(Invoice invoice) {
+        LabOrder order = orders.findById(invoice.orderId()).orElse(null);
+        Patient patient = order == null ? null : patients.findById(order.patientId()).orElse(null);
         return new InvoiceDto(invoice.id(), invoice.invoiceNumber(), invoice.orderId(), invoice.currency(),
-                invoice.totalPaise(), invoice.paidPaise(), invoice.balancePaise(), invoice.status(), invoice.version());
+                invoice.totalPaise(), invoice.paidPaise(), invoice.balancePaise(), invoice.status(), invoice.version(),
+                order == null ? "" : order.orderCode(), patient == null ? "" : patient.patientCode(),
+                patient == null ? "" : (patient.givenName() + " " + patient.familyName()).trim());
     }
 
     private PaymentDto toDto(Payment payment) {
