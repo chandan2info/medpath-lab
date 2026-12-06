@@ -21,7 +21,7 @@ export interface TrendPoint {
 }
 
 export interface StatusSlice {
-  status: 'pending' | 'processing' | 'ready' | 'dispatched' | 'critical';
+  status: 'pending' | 'processing' | 'validation' | 'ready' | 'completed' | 'dispatched' | 'critical';
   label: string;
   count: number;
   color: string;
