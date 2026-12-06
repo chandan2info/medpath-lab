@@ -194,7 +194,7 @@
         <p class="submission-success-copy">The results are now waiting for review in the Validation Queue.</p>
         <div class="submission-success-summary">
           <div><span>Patient</span><strong>{{ patient()?.firstName }} {{ patient()?.lastName }}</strong></div>
-          <div><span>Sample ID</span><strong class="lis-mono">{{ sample()?.id }}</strong></div>
+          <div><span>Sample ID</span><strong class="lis-mono">{{ sample()?.accessionNumber || sample()?.id }}</strong></div>
           <div class="submission-success-status"><i class="ti ti-clock" aria-hidden="true"></i><span>Awaiting validation</span></div>
         </div>
         <p class="submission-success-note"><i class="ti ti-info-circle" aria-hidden="true"></i> UI preview · submission is saved in the local mock workflow.</p>

@@ -126,7 +126,7 @@ export class ResultEntryComponent implements OnInit {
       refDoctor: sample.refDoctor || (samePatient ? flowPatient.refDoctor : ''),
     };
   });
-  readonly sampleLabel = computed(() => this.sample()?.id ?? 'Active sample');
+  readonly sampleLabel = computed(() => this.sample()?.accessionNumber || this.sample()?.id || 'Active sample');
   readonly correctionNote = computed(() => {
     const sampleId = this.sampleId();
     if (!sampleId) return '';

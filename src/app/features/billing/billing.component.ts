@@ -299,7 +299,7 @@ export class BillingComponent implements OnInit {
         <h2 class="section-title">Patient details</h2>
         <section class="patient-grid avoid-break">
           <div class="field"><label>Patient name</label><strong>${escape(`${patient.firstName} ${patient.lastName}`.trim())}</strong></div>
-          <div class="field"><label>Patient ID</label><strong class="code">${escape(patient.id)}</strong></div>
+          <div class="field"><label>Patient ID</label><strong class="code">${escape(patient.patientCode || patient.id)}</strong></div>
           <div class="field"><label>Mobile</label><strong>${escape(patient.mobile)}</strong></div>
         </section>
         <h2 class="section-title">Investigations</h2>

@@ -135,7 +135,7 @@ public class SpecimenController {
                 .toList();
         String patientCode = patients.findById(specimen.patientId()).map(Patient::patientCode).orElse("");
         return new SpecimenDto(specimen.id(), specimen.accessionNumber(), specimen.barcode(), specimen.orderId(),
-                specimen.patientId(), patientCode, specimen.patientName, specimen.testIds(), specimen.priority(), specimen.status(),
+                specimen.patientId(), patientCode, specimen.patientName(), specimen.testIds(), specimen.priority(), specimen.status(),
                 specimen.collectedAt(), specimen.statusChangedAt(), specimen.collector(), specimen.fastingStatus(),
                 specimen.collectionSite(), specimen.notes(), specimen.checklist(), groups, specimen.version());
     }

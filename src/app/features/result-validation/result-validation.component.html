@@ -96,7 +96,7 @@
                   <span class="patient-avatar">{{ item.sample.patientName.slice(0, 1).toUpperCase() }}</span>
                   <span class="patient-meta">
                     <strong>{{ item.sample.patientName }}</strong>
-                    <small>{{ item.sample.patientId }} <span>·</span> {{ item.sample.id }}</small>
+                    <small>{{ item.sample.patientId }} <span>·</span> {{ item.sample.accessionNumber || item.sample.id }}</small>
                   </span>
                 </div>
               </td>
@@ -161,7 +161,7 @@
           <span class="patient-avatar large">{{ item.sample.patientName.slice(0, 1).toUpperCase() }}</span>
           <div class="review-patient-info">
             <strong>{{ item.sample.patientName }}</strong>
-            <span>{{ item.sample.patientId }} · {{ item.sample.id }}</span>
+            <span>{{ item.sample.patientId }} · {{ item.sample.accessionNumber || item.sample.id }}</span>
             <small>Order {{ item.sample.orderId }} · Submitted {{ item.result.updatedAt | date:'dd MMM yyyy, hh:mm a' }}</small>
           </div>
           <span class="priority-pill" [class.priority-stat]="item.sample.priority === 'stat'" [class.priority-urgent]="item.sample.priority === 'urgent'">{{ item.sample.priority | uppercase }}</span>

@@ -122,7 +122,7 @@ export class ResultValidationFacade {
       : dto.status === 'awaiting_validation' ? 'awaiting-validation'
       : dto.status as ValidationSampleStatus;
     return {
-      id: dto.id, orderId: dto.orderId, visitId: '', patientId: dto.patientId ?? '',
+      id: dto.id, accessionNumber: dto.accessionNumber, orderId: dto.orderId, visitId: '', patientId: dto.patientCode || dto.patientId || '',
       patientName: dto.patientName ?? 'Unknown patient', testIds: dto.testIds ?? [],
       priority: dto.priority ?? 'routine', status, collectedAt: dto.collectedAt ?? '',
       statusChangedAt: dto.statusChangedAt, collector: dto.collector ?? '',
