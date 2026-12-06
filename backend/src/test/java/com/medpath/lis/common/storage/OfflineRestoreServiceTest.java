@@ -74,6 +74,26 @@ class OfflineRestoreServiceTest {
     }
 
     @Test
+    void rejectsWindowsBackslashTraversalWithoutChangingActiveDirectory() throws Exception {
+        Path root = temporaryDirectory.resolve("MedPath_Data-Windows");
+        Files.createDirectories(root.resolve("System"));
+        Files.writeString(root.resolve("System/storage-manifest.json"), manifest());
+        Files.writeString(root.resolve("Data/keep.txt"), "keep-me");
+        Path archive = temporaryDirectory.resolve("windows-unsafe.zip");
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            zip.putNextEntry(new ZipEntry("Data\\\\..\\\\escape.txt"));
+            zip.write("unsafe".getBytes());
+            zip.closeEntry();
+        }
+        Files.write(archive, bytes.toByteArray());
+
+        assertThrows(IllegalArgumentException.class, () ->
+                new OfflineRestoreService(new StorageProperties(root.toString()), new ObjectMapper()).restore(archive));
+        assertEquals("keep-me", Files.readString(root.resolve("Data/keep.txt")));
+    }
+
+    @Test
     void rejectsTraversalWithoutChangingActiveDirectory() throws Exception {
         Path root = temporaryDirectory.resolve("MedPath_Data");
         Files.createDirectories(root.resolve("System"));

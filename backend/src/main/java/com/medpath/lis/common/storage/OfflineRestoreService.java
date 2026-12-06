@@ -163,7 +163,7 @@ public final class OfflineRestoreService {
 
     private static void validateEntryName(String name) {
         if (name == null || name.isBlank() || name.startsWith("/") || name.startsWith("\\")
-                || name.matches("^[A-Za-z]:.*") || name.contains("\\\\")) {
+                || name.matches("^[A-Za-z]:.*") || name.contains("\\")) {
             throw new IllegalArgumentException("Backup contains an unsafe file path.");
         }
         for (String segment : name.split("/")) {
