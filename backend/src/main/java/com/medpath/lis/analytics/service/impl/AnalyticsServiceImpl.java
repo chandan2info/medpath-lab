@@ -65,11 +65,16 @@ public class AnalyticsServiceImpl implements com.medpath.lis.analytics.service.A
                 : scopedOrders.stream().filter(o -> o.testIds().stream().anyMatch(departmentTests::contains)).toList();
         List<Specimen> filteredSamples = allDepartments ? scopedSamples
                 : scopedSamples.stream().filter(s -> s.testIds().stream().anyMatch(departmentTests::contains)).toList();
-        List<Invoice> invoices = billing.findAllInvoices().stream()
-                .filter(invoice -> filteredOrders.stream().anyMatch(order -> order.id().equals(invoice.orderId())))
-                .toList();
-        long outstanding = invoices.stream().mapToLong(Invoice::balancePaise).sum();
-        long received = invoices.stream().flatMap(i -> billing.paymentHistory(i.id()).stream())
+        Map<String, LabOrder> allOrdersById = allOrders.stream()
+                .collect(Collectors.toMap(LabOrder::id, order -> order, (a,b) -> a));
+        List<Invoice> financialInvoices = billing.findAllInvoices().stream()
+                .filter(invoice -> {
+                    LabOrder linkedOrder = allOrdersById.get(invoice.orderId());
+                    return allDepartments || (linkedOrder != null
+                            && linkedOrder.testIds().stream().anyMatch(departmentTests::contains));
+                }).toList();
+        long outstanding = financialInvoices.stream().mapToLong(Invoice::balancePaise).sum();
+        long received = financialInvoices.stream().flatMap(i -> billing.paymentHistory(i.id()).stream())
                 .filter(p -> "settled".equalsIgnoreCase(p.status()) && inRange.test(p.recordedAt()))
                 .mapToLong(Payment::amountPaise).sum();
 
