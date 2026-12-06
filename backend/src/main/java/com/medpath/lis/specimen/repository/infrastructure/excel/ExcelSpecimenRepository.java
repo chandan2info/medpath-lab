@@ -160,7 +160,8 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         String next=switch(specimenAction){
             case RECEIVE->{if(!current.equals(SpecimenStatus.COLLECTED.value()))throw invalid(current,action);yield SpecimenStatus.RECEIVED.value();}
             case START_PROCESSING->{if(!current.equals(SpecimenStatus.RECEIVED.value()))throw invalid(current,action);yield SpecimenStatus.PROCESSING.value();}
-            case RESULTS_ENTERED->{if(!current.equals(SpecimenStatus.PROCESSING.value()))throw invalid(current,action);yield SpecimenStatus.RESULTS_ENTERED.value();}
+            case RESULTS_ENTERED->{if(!Set.of(SpecimenStatus.PROCESSING.value(),SpecimenStatus.CORRECTION_REQUIRED.value()).contains(current))throw invalid(current,action);yield SpecimenStatus.RESULTS_ENTERED.value();}
+            case RETURN_FOR_CORRECTION->{if(!Set.of(SpecimenStatus.RESULTS_ENTERED.value(),SpecimenStatus.REPORT_GENERATED.value(),SpecimenStatus.DISPATCHED.value()).contains(current))throw invalid(current,action);yield SpecimenStatus.CORRECTION_REQUIRED.value();}
             case REPORT_GENERATED->{if(!Set.of(SpecimenStatus.RESULTS_ENTERED.value(),SpecimenStatus.REPORT_GENERATED.value(),SpecimenStatus.DISPATCHED.value()).contains(current))throw invalid(current,action);yield SpecimenStatus.REPORT_GENERATED.value();}
             case DISPATCHED->{if(!Set.of(SpecimenStatus.REPORT_GENERATED.value(),SpecimenStatus.DISPATCHED.value()).contains(current))throw invalid(current,action);yield SpecimenStatus.DISPATCHED.value();}
             case REJECT->{if(!SpecimenConstants.REJECTABLE_STATUSES.contains(current))throw invalid(current,action);if(clean(reason).isBlank())throw new InvalidSpecimenTransitionException("A rejection reason is required.");yield SpecimenStatus.REJECTED.value();}
