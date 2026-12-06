@@ -87,7 +87,7 @@ export class ReportsFacade {
     return {
       id: report.id, version: report.version,
       patientName: report.patientName ?? 'Unknown patient',
-      patientId: report.patientId ?? 'Not available',
+      patientId: report.patientCode ?? 'Not available',
       test: testNames.join(', ') || 'Not available',
       date: this.formatDate(report.createdAt),
       status: report.status === 'finalized' ? 'dispatched' : report.status === 'void' ? 'pending' : 'generated',
