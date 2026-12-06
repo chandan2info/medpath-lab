@@ -4,7 +4,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const http = require('node:http');
 
-const BACKEND_PORT = Number(process.env.MEDPATH_BACKEND_PORT || 4317);
+const BACKEND_PORT = Number(process.env.MEDPATH_BACKEND_PORT || 8081);
 const BACKEND_URL = `http://127.0.0.1:${BACKEND_PORT}`;
 const BACKEND_START_TIMEOUT_MS = 45_000;
 const BACKEND_STOP_TIMEOUT_MS = 15_000;
@@ -58,7 +58,7 @@ async function startBackend() {
   }
   backendProcess = spawn(executable, [], {
     cwd: path.dirname(executable), windowsHide: true, stdio: 'ignore',
-    env: { ...process.env, MEDPATH_DATA_DIR: dataDirectory(), MEDPATH_SERVER_PORT: String(BACKEND_PORT) }
+    env: { ...process.env, MEDPATH_DATA_DIR: dataDirectory(), SERVER_PORT: String(BACKEND_PORT) }
   });
   backendProcess.once('exit', () => { backendProcess = undefined; });
   await waitForBackend();
