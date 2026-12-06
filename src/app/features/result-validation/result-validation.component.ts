@@ -186,8 +186,14 @@ export class ResultValidationComponent {
   generateReport(sampleId: string): void {
     if (!this.canGenerateReport()) { this.showNotice('You do not have permission to generate reports.', 'error'); return; }
     this.data.generateReport(sampleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: report => this.showNotice(`Report ${report.id} generated successfully.`, 'success'),
-      error: error => this.showNotice(error instanceof Error ? error.message : 'Unable to generate report.', 'error'),
+      next: report => {
+        this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(sampleId); return next; });
+        this.showNotice(`Report ${report.id} generated successfully.`, 'success');
+      },
+      error: error => {
+        this.reportGenerationFailed.update(ids => new Set(ids).add(sampleId));
+        this.showNotice(error instanceof Error ? error.message : 'Unable to generate report.', 'error');
+      },
     });
   }
 
