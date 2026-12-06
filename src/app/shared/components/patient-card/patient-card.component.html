@@ -41,7 +41,7 @@
         <div>
           <span class="patient-details-eyebrow">Patient record</span>
           <h2 id="patient-details-title">{{ patient().firstName }} {{ patient().lastName }}</h2>
-          <span class="patient-details-id lis-mono">{{ patient().patientCode || patient().id }}</span>
+          <span class="patient-details-id lis-mono">{{ patient().patientCode || 'Patient code unavailable' }}</span>
         </div>
         <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="closeDetails()"><i class="ti ti-x" aria-hidden="true"></i></button>
       </header>
