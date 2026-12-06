@@ -1281,3 +1281,12 @@ All backend API DTOs and the frontend consumers for Patient, Visit, Order, Billi
 - Clean-install workflow E2E runs `47658956665` and `47659051213` were still running at the time this checkpoint was written. The earlier E2E run `47658600356` reached payment confirmation but failed because the UI success text did not contain the phrase expected by the test; the message has been corrected and the newer runs are the verification gate.
 
 All changes in this checkpoint are on `feature/local-first-multistaff-disabled`. No other branch was modified. No clinical record primary keys or existing patient/order/specimen UUIDs were rewritten.
+
+## Result correction status synchronization — 2026-12-06
+
+- Clean-install E2E progressed beyond the billing flow after adding the order patient-name projection and aligning payment success feedback. It then exposed that returning a submitted result did not move the specimen into the existing `correction-required` queue state.
+- Added the specimen status `correction_required` and action `return-for-correction`. A result return now moves its specimen into that state; resubmitting the corrected draft moves it back to `results_entered`.
+- Sample Tracking already supported the `correction-required` presentation and Enter Results action; the API status type and status label mapping now explicitly include this state.
+- `ExcelSpecimenRepositoryTest` now covers results-entered → correction-required → results-entered → report-generated → dispatched transitions.
+- Backend CI passed for the specimen correction transition test commit `680835b3e3a37624a63fa42df03ec4591722f929` (run `47659528927`). Frontend CI passed for the matching status projection commit `697392ef8c5e869c3679dd8fe05540f067e3c3a7` (run `47659574109`).
+- Clean-install E2E run `47659574046` was still running at the time of this checkpoint. Earlier E2E run `47659258122` failed at the newly identified correction-status assertion before this fix; the current run is the verification gate.
