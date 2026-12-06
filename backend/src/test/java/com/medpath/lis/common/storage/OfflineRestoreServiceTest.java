@@ -10,7 +10,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.zip.ZipEntry;
-import java.util.zip.ZipOutputStream;
+import java.util.zip.ZipOutputStream;\nimport java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -51,6 +51,26 @@ class OfflineRestoreServiceTest {
 
         assertThrows(LocalStorageException.class, () -> service.restore(archive));
         assertEquals("keep-me", Files.readString(root.resolve("Data/keep.txt")));
+    }
+
+    @Test
+    void restoresPreviousDirectoryWhenPostActivationVerificationFails() throws Exception {
+        Path root = temporaryDirectory.resolve("MedPath_Data-Rollback");
+        Files.createDirectories(root.resolve("System"));
+        Files.writeString(root.resolve("System/storage-manifest.json"), manifest());
+        Files.writeString(root.resolve("Data/keep.txt"), "original");
+        Path archive = temporaryDirectory.resolve("restore-rollback.zip");
+        Files.write(archive, archive(manifest(), "replacement"));
+        AtomicInteger verificationCalls = new AtomicInteger();
+        OfflineRestoreService service = new OfflineRestoreService(
+                new StorageProperties(root.toString()), new ObjectMapper(), path -> {
+                    if (verificationCalls.incrementAndGet() == 2) {
+                        throw new LocalStorageException("Injected post-activation verification failure.", null);
+                    }
+                });
+
+        assertThrows(LocalStorageException.class, () -> service.restore(archive));
+        assertEquals("original", Files.readString(root.resolve("Data/keep.txt")));
     }
 
     @Test
