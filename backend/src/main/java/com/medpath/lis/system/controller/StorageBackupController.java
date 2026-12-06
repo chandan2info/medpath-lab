@@ -4,6 +4,11 @@ import com.medpath.lis.common.constants.AppConstants;
 import com.medpath.lis.common.response.ApiEnvelope;
 import com.medpath.lis.common.storage.LocalBackupService;
 import org.springframework.http.MediaType;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.ResponseEntity;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
 @RestController
@@ -33,6 +39,16 @@ public class StorageBackupController {
     @GetMapping("/backups")
     public ApiEnvelope<List<LocalBackupService.BackupInfo>> listBackups() {
         return ApiEnvelope.of(backupService.listBackups());
+    }
+
+    @GetMapping("/backups/{fileName:.+}")
+    public ResponseEntity<Resource> downloadBackup(@org.springframework.web.bind.annotation.PathVariable String fileName) {
+        Path backup = backupService.requireBackupFile(fileName);
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename(fileName).build().toString())
+                .body(new FileSystemResource(backup));
     }
 
     @PostMapping(path = "/restore/validate", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

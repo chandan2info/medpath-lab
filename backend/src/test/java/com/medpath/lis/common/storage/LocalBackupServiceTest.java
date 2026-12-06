@@ -41,6 +41,24 @@ class LocalBackupServiceTest {
     }
 
     @Test
+    void downloadsOnlyGeneratedBackupNamesAndRetainsOnlyTenNewestBackups() throws Exception {
+        Path root = temporaryDirectory.resolve("retention");
+        Files.createDirectories(root.resolve("System"));
+        Files.writeString(root.resolve("System/storage-manifest.json"),
+                "{\"application\":\"MedPath LIS\",\"schemaVersion\":1}");
+        LocalBackupService service = service(root);
+        for (int index = 0; index < 11; index++) {
+            service.createBackup();
+            Thread.sleep(2);
+        }
+        assertEquals(10, service.listBackups().size());
+        String name = service.listBackups().get(0).fileName();
+        assertTrue(Files.isRegularFile(service.requireBackupFile(name)));
+        assertThrows(IllegalArgumentException.class, () -> service.requireBackupFile("../outside.zip"));
+        assertThrows(IllegalArgumentException.class, () -> service.requireBackupFile("anything.zip"));
+    }
+
+    @Test
     void validatesCompatibleRestoreArchiveWithoutActivatingIt() throws Exception {
         byte[] archive = archive("System/storage-manifest.json",
                 "{\"application\":\"MedPath LIS\",\"schemaVersion\":1}".getBytes());

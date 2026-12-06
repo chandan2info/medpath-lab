@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.common.exception.LocalStorageException;
+import com.medpath.lis.common.exception.ResourceNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.io.IOException;
@@ -37,6 +38,7 @@ public class LocalBackupService {
     private static final String BACKUP_DIRECTORY = "Backups";
     private static final String MANIFEST_ENTRY = "System/storage-manifest.json";
     private static final int MAX_RESTORE_ENTRIES = 10_000;
+    private static final int MAX_RETAINED_BACKUPS = 10;
     private static final long MAX_RESTORE_EXPANDED_BYTES = 2L * 1024 * 1024 * 1024;
     private static final DateTimeFormatter BACKUP_TIMESTAMP =
             DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").withZone(ZoneOffset.UTC);
@@ -89,12 +91,48 @@ public class LocalBackupService {
                 Files.move(temporary, target, StandardCopyOption.REPLACE_EXISTING);
             }
             temporary = null;
+            pruneOldBackups();
             return new BackupResult(fileName, Files.size(target), Instant.now());
         } catch (Exception exception) {
             throw new LocalStorageException("Unable to create a local MedPath backup.", exception);
         } finally {
             if (temporary != null) {
                 try { Files.deleteIfExists(temporary); } catch (IOException ignored) { }
+            }
+        }
+    }
+
+    /**
+     * Resolves a backup by its generated filename only. Caller-supplied paths
+     * and arbitrary ZIP names are never accepted.
+     */
+    public Path requireBackupFile(String fileName) {
+        if (fileName == null || !fileName.matches("medpath-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\\\.zip")) {
+            throw new IllegalArgumentException("Invalid backup filename.");
+        }
+        Path backup = storage.resolve(BACKUP_DIRECTORY, fileName);
+        if (!Files.isRegularFile(backup)) {
+            throw new ResourceNotFoundException("The requested local backup was not found.");
+        }
+        return backup;
+    }
+
+    private void pruneOldBackups() throws IOException {
+        Path directory = storage.resolve(BACKUP_DIRECTORY);
+        try (var files = Files.list(directory)) {
+            List<Path> backups = files.filter(Files::isRegularFile)
+                    .filter(path -> path.getFileName().toString()
+                            .matches("medpath-backup-[0-9]{8}-[0-9]{6}-[a-f0-9]{8}\\\\.zip"))
+                    .sorted((left, right) -> {
+                        try {
+                            return Files.getLastModifiedTime(right).compareTo(Files.getLastModifiedTime(left));
+                        } catch (IOException exception) {
+                            throw new LocalStorageException("Unable to order local backups for retention.", exception);
+                        }
+                    })
+                    .toList();
+            for (int index = MAX_RETAINED_BACKUPS; index < backups.size(); index++) {
+                Files.deleteIfExists(backups.get(index));
             }
         }
     }
