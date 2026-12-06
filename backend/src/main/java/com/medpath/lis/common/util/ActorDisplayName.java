@@ -13,8 +13,10 @@ public final class ActorDisplayName {
         if (principal instanceof MedPathUser user) {
             String displayName = user.displayName() == null || user.displayName().isBlank()
                     ? user.username() : user.displayName();
-            return user.staffCode() == null || user.staffCode().isBlank()
-                    ? displayName : displayName + " (" + user.staffCode() + ")";
+            if (user.staffCode() == null || user.staffCode().isBlank()) {
+                return user.username() == null || user.username().isBlank() ? displayName : user.username();
+            }
+            return displayName + " (" + user.staffCode() + ")";
         }
         String name = authentication.getName();
         if (name == null || name.isBlank() || name.startsWith("MedPathUser[")) {
