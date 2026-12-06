@@ -101,7 +101,7 @@ export class PatientOverviewComponent implements OnInit {
     const patient = this.patient();
     if (!patient) return;
     const registeredPatient = {
-      patientCode: patient.patientCode, version: patient.version,
+      id: patient.id, patientCode: patient.patientCode, version: patient.version,
       firstName: patient.givenName, lastName: patient.familyName,
       dob: patient.dateOfBirth || '', ageYears: patient.dateOfBirth ? this.flow.calcAge(patient.dateOfBirth) : '',
       gender: patient.administrativeSex === 'male' ? 'Male' : patient.administrativeSex === 'female' ? 'Female' : patient.administrativeSex === 'other' ? 'Other' : 'Unknown',
