@@ -21,7 +21,7 @@
         <div class="home-patient-lookup__search">
           <label class="lis-search-control" for="homePatientSearch">
             <i class="ti ti-search" aria-hidden="true"></i>
-            <input id="homePatientSearch" type="search" [value]="patientSearchQuery()"
+            <input id="homePatientSearch" type="text" inputmode="search" [value]="patientSearchQuery()"
               (input)="searchPatients($any($event.target).value)"
               placeholder="Patient ID, mobile number or name"
               aria-label="Search by patient ID, mobile number or patient name" />
