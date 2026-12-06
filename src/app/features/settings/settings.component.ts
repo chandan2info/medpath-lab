@@ -259,11 +259,6 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </section>
     </div>
 
-    <a href="#/dashboard/data-management" class="data-management-link">
-      <span><i class="ti ti-database" aria-hidden="true"></i></span>
-      <span><strong>Data Management</strong><small>Create backups, review backup history and restore lab data safely.</small></span>
-      <i class="ti ti-chevron-right" aria-hidden="true"></i>
-    </a>
 
     <div class="placeholder-page" role="region" aria-label="More settings coming soon">
       <i class="ti ti-settings placeholder-icon" aria-hidden="true"></i>
@@ -463,11 +458,6 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     .admin-permission-list span { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:999px; padding:7px 10px; color:var(--text-secondary); font-size:11px; font-weight:600; }
     .admin-permission-list i { color:var(--primary-deeper); }
     .admin-phase-note { margin:14px 0 0; padding:11px 13px; border-radius:9px; background:var(--bg-surface-alt); color:var(--text-secondary); font-size:12px; line-height:1.55; }
-    .data-management-link { display:flex; align-items:center; gap:13px; margin-top:18px; padding:17px 20px; border:1px solid var(--border); border-radius:12px; background:var(--bg-surface); color:var(--text-primary); text-decoration:none; box-shadow:var(--shadow-card); }
-    .data-management-link > span:first-child { width:36px; height:36px; display:grid; place-items:center; border-radius:10px; background:var(--primary-xlight); color:var(--primary-deeper); font-size:18px; }
-    .data-management-link > span:nth-child(2) { display:grid; gap:4px; flex:1; }
-    .data-management-link strong { font-size:12px; }.data-management-link small { color:var(--text-secondary); font-size:11px; }
-    .data-management-link > i { color:var(--text-secondary); }
     .placeholder-page { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; gap:14px; text-align:center; }
     .placeholder-icon { font-size:48px; color:var(--lis-primary,#1D9E75); opacity:.35; }
     .placeholder-title { font-size:18px; font-weight:500; color:var(--text-primary); margin:0; }

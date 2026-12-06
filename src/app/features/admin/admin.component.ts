@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UserSessionService } from '../../core/services/user-session.service';
 import { AuthTokenService } from '../../core/services/auth-token.service';
+import { BackupRestoreComponent } from '../backup-restore/backup-restore.component';
 
 interface AdminSystemInfo { application?: string; service?: string; mode?: string; status?: string; }
 interface AdminActivity { timestamp: string; actor: string; action: string; module: string; description: string; status: string; }
@@ -13,7 +14,7 @@ interface AdminActivityPage { content: AdminActivity[]; page: number; size: numb
 @Component({
   selector: 'app-admin',
   standalone: true,
-  imports: [DatePipe],
+  imports: [DatePipe, BackupRestoreComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="admin-page">
@@ -97,7 +98,10 @@ interface AdminActivityPage { content: AdminActivity[]; page: number; size: numb
         <section class="workspace-section"><div class="section-heading"><div><h2>Master Data</h2><p>Manage tests, packages and mappings.</p></div></div><p class="section-hint">Test Master tools are available in the Overview workspace. Select the relevant Test Master tab there.</p><button type="button" class="secondary-button" (click)="selectSection('overview')"><i class="ti ti-arrow-left"></i> Back to Overview</button></section>
       }
       @if (activeSection() === 'data-management') {
-        <section class="workspace-section"><div class="section-heading"><div><h2>Data Management</h2><p>Maintenance tools for local test data.</p></div></div><p class="section-hint">Reset Test Data is available in the Overview workspace with two-step confirmation.</p><button type="button" class="secondary-button" (click)="selectSection('overview')"><i class="ti ti-arrow-left"></i> Back to Overview</button></section>
+        <section class="workspace-section admin-data-management">
+          <div class="section-heading"><div><h2>Data Management</h2><p>Protect, back up and restore the laboratory's local records.</p></div></div>
+          <app-backup-restore />
+        </section>
       }
       @if (activeSection() === 'activity-logs') {
         <section class="workspace-section activity-section">
