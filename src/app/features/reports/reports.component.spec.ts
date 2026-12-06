@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
 import { ReportDetail, ReportRow, ReportsFacade } from './data-access/reports.facade';
 import { ReportsComponent } from './reports.component';
+import { of } from 'rxjs';
 
 describe('ReportsComponent test heading', () => {
   let fixture: ComponentFixture<ReportsComponent>;
@@ -30,6 +31,7 @@ describe('ReportsComponent test heading', () => {
           provide: ReportsFacade,
           useValue: {
             reports: signal([report]),
+            refresh: () => of(undefined),
             getReportDetail: () => detail,
             markAsDispatched: () => undefined,
           },
@@ -56,4 +58,19 @@ describe('ReportsComponent test heading', () => {
     expect(element.querySelectorAll('.rpt-test-chip--overflow').length).toBe(0);
     expect(element.querySelector('.rpt-test-list-toggle')?.textContent?.trim()).toBe('Show less');
   });
+  it('opens the branded report-sheet PDF preview and prints the selected report template', () => {
+    const component = fixture.componentInstance;
+    expect(component.selected()?.id).toBe(report.id);
+
+    component.downloadPdf();
+    expect(component.showPdfPreview()).toBeTrue();
+
+    component.closePdfPreview();
+    expect(component.showPdfPreview()).toBeFalse();
+
+    const print = spyOn(window, 'print');
+    component.printReport();
+    expect(print).toHaveBeenCalledTimes(1);
+  });
+
 });
