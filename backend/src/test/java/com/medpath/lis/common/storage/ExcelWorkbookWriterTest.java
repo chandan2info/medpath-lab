@@ -81,4 +81,37 @@ class ExcelWorkbookWriterTest {
             assertEquals("updated", workbook.getSheet("Invoices").getRow(0).getCell(0).getStringCellValue());
         }
     }
+
+    @Test
+    void preservesPreviousWorkbookAndCleansTemporaryFileWhenGenerationIsInterrupted() throws Exception {
+        Path target = temporaryDirectory.resolve("Patients.xlsx");
+        ExcelWorkbookWriter.write(target, this::writeValidWorkbook);
+        byte[] original = Files.readAllBytes(target);
+
+        assertThrows(LocalStorageException.class, () -> ExcelWorkbookWriter.write(target, output -> {
+            output.write("partial".getBytes());
+            throw new java.io.IOException("simulated interrupted generation");
+        }));
+
+        assertArrayEquals(original, Files.readAllBytes(target));
+        try (var files = Files.list(temporaryDirectory)) {
+            assertFalse(files.anyMatch(file -> file.getFileName().toString().startsWith(".medpath-workbook-")));
+        }
+    }
+
+    @Test
+    void rejectsWorkbookWithoutWorksheetsAndRetainsPreviousWorkbook() throws Exception {
+        Path target = temporaryDirectory.resolve("Patients.xlsx");
+        ExcelWorkbookWriter.write(target, this::writeValidWorkbook);
+        byte[] original = Files.readAllBytes(target);
+
+        assertThrows(LocalStorageException.class, () -> ExcelWorkbookWriter.write(target, output -> {
+            try (Workbook workbook = new XSSFWorkbook()) {
+                workbook.write(output);
+            }
+        }));
+
+        assertArrayEquals(original, Files.readAllBytes(target));
+    }
+
 }

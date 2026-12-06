@@ -1032,3 +1032,11 @@ Patient, Billing, Test Order, Visit, Specimen, Result, Report Register, Dashboar
 - Added service tests for available/unavailable roots and sanitized write status, plus controller tests for administrator-only access.
 - The status is process-local and resets when the backend restarts; it is operational telemetry, not a persistent audit history. It reflects writes routed through the shared Excel writer only.
 - Backend CI validation is pending. Clean-install E2E remains a separate deferred Milestone 1 gate.
+
+
+## Storage health and fault-test progress — 2026-12-06
+
+- Storage health implementation commit `a1b8564` passed Backend CI: [run 47635747573](https://github.com/chandan2info/medpath-lab/actions/runs/47635747573).
+- Clean-install E2E for the preceding Test Master import commit `6d9b50e` failed: [run 47635576313](https://github.com/chandan2info/medpath-lab/actions/runs/47635576313). This is the explicitly deferred Milestone 1 lifecycle gate.
+- Added writer fault tests for interrupted content generation, temporary-file cleanup, zero-worksheet output rejection and preservation of the previously committed workbook. These tests are pending Backend CI.
+- Platform-specific permission-denied and external Excel file-handle replacement behavior still require validation on Windows/macOS; tests must not assume POSIX permission semantics or that every OS permits replacing an open file.
