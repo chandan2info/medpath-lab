@@ -115,6 +115,7 @@ export class ResultValidationComponent {
   }
 
   closeReview(): void {
+    if (this.approving() || this.generatingReport()) return;
     this.isReviewOpen.set(false);
     this.selectedSampleId.set(null);
     this.reviewNote.set('');
