@@ -160,7 +160,7 @@
 }
 
 @if (reportViewerOpen()) {
-  <div class="ph-modal-backdrop ph-report-backdrop" role="presentation" (click)="closeReportViewer()">
+  <div id="ph-report-popover" class="ph-modal-backdrop ph-report-backdrop" popover="manual" role="presentation" (click)="closeReportViewer()">
     <section class="ph-report-viewer" role="dialog" aria-modal="true" aria-labelledby="ph-report-viewer-title" (click)="$event.stopPropagation()">
       <header class="ph-report-viewer-header">
         <div class="ph-report-viewer-title"><span class="ph-report-viewer-icon"><i class="ti ti-file-text"></i></span><div><h2 id="ph-report-viewer-title">Lab Report{{ selectedReport() ? ' – '+selectedReport()?.patientCode : '' }}</h2><small>@if(selectedReport()){Report ID: {{ selectedReport()?.reportNumber }} · Reported {{ selectedReport()?.createdAt }} } @else {Loading report details…}</small></div></div>
