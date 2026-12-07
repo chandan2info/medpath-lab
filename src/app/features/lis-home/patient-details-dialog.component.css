@@ -387,8 +387,8 @@
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   width: min(450px, calc(100vw - 24px));
-  height: min(350px, calc(100dvh - 24px));
-  max-height: min(350px, calc(100dvh - 24px));
+  height: min(380px, calc(100dvh - 24px));
+  max-height: min(380px, calc(100dvh - 24px));
   border-radius: 16px;
 }
 .patient-details-profile {
@@ -523,8 +523,8 @@
   .patient-details-overlay { padding: 8px; }
   .patient-details-dialog {
     width: min(450px, calc(100vw - 16px));
-    height: min(350px, calc(100dvh - 16px));
-    max-height: min(350px, calc(100dvh - 16px));
+    height: min(380px, calc(100dvh - 16px));
+    max-height: min(380px, calc(100dvh - 16px));
   }
 }
 @media (max-width: 380px) {
@@ -681,8 +681,8 @@
   .patient-details-overlay { padding: 8px; }
   .patient-details-dialog {
     width: min(450px, calc(100vw - 16px));
-    height: min(350px, calc(100dvh - 16px));
-    max-height: min(350px, calc(100dvh - 16px));
+    height: min(380px, calc(100dvh - 16px));
+    max-height: min(380px, calc(100dvh - 16px));
   }
   .patient-details-profile {
     grid-template-columns: 38px minmax(0, 1fr) auto;
