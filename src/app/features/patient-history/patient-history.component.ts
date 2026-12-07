@@ -349,15 +349,6 @@ export class PatientHistoryComponent {
     const next = reports[this.relatedReportIndex() + direction];
     if (next?.reportId) this.openRelatedReport(next.reportId);
   }
-  relatedReportIndex(): number {
-    const reportId = this.selectedReport()?.id;
-    return this.selectedReportVisit()?.reports.findIndex(item => item.reportId === reportId) ?? -1;
-  }
-  navigateRelatedReport(direction: -1 | 1): void {
-    const reports = this.selectedReportVisit()?.reports ?? [];
-    const next = reports[this.relatedReportIndex() + direction];
-    if (next?.reportId) this.openRelatedReport(next.reportId);
-  }
   openRelatedReport(reportId: string): void { this.loadReportById(reportId); }
   private loadReportById(reportId: string, reprint = false): void {
     this.reportViewerLoading.set(true);
