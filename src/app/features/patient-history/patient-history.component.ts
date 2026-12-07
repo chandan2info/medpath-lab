@@ -318,6 +318,8 @@ export class PatientHistoryComponent {
   reportViewerOpen = signal(false);
   reportViewerLoading = signal(false);
   reportViewerError = signal('');
+  selectedReportVisit = signal<VisitRecord | null>(null);
+  reportZoom = signal(100);
   reportDetail = computed<ReportDetail | null>(() => {
     const report = this.selectedReport();
     return report ? this.reportsFacade.getReportDetail(report.id, report) : null;
@@ -330,11 +332,16 @@ export class PatientHistoryComponent {
   });
   openReport(visit: VisitRecord, reprint = false): void {
     if (!visit.reportId) { this.notice.set('No report is available for this order.'); return; }
+    this.selectedReportVisit.set(visit);
     this.reportViewerOpen.set(true);
+    this.loadReportById(visit.reportId, reprint);
+  }
+  openRelatedReport(reportId: string): void { this.loadReportById(reportId); }
+  private loadReportById(reportId: string, reprint = false): void {
     this.reportViewerLoading.set(true);
     this.reportViewerError.set('');
     this.selectedReport.set(null);
-    this.reportsApi.get(visit.reportId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.reportsApi.get(reportId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
         this.selectedReport.set(response.data);
         this.reportViewerLoading.set(false);
@@ -346,10 +353,17 @@ export class PatientHistoryComponent {
       },
     });
   }
+  changeReportZoom(delta: number): void { this.reportZoom.update(value => Math.min(150, Math.max(60, value + delta))); }
+  toggleReportFullscreen(): void {
+    const viewer = document.querySelector('.ph-report-viewer') as HTMLElement & { requestFullscreen?: () => Promise<void> };
+    if (viewer?.requestFullscreen) void viewer.requestFullscreen().catch(() => this.reportViewerError.set('Fullscreen is not available in this browser.'));
+  }
   closeReportViewer(): void {
     this.reportViewerOpen.set(false);
     this.selectedReport.set(null);
+    this.selectedReportVisit.set(null);
     this.reportViewerError.set('');
+    this.reportZoom.set(100);
   }
   private isReportReleased(report: ReportDto): boolean {
     return (report.invoiceTotalPaise ?? 0) > 0 &&
