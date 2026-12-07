@@ -3545,3 +3545,15 @@ select.settlement-input {
     min-width: 0;
   }
 }
+
+
+.receipt-policy-hint,
+.receipt-policy-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+  text-align: right;
+}
+.receipt-policy-error { color: var(--color-danger); }
