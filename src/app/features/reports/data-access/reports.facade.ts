@@ -22,6 +22,11 @@ export interface ReportRow {
   test: string;
   date: string;
   status: ReportStatus;
+  invoiceTotalPaise: number;
+  invoicePaidPaise: number;
+  invoiceBalancePaise: number;
+  invoiceStatus: string;
+  releaseEligible: boolean;
 }
 export interface ReportDetail {
   patientAgeSex: string;
@@ -91,6 +96,13 @@ export class ReportsFacade {
       test: testNames.join(', ') || 'Not available',
       date: this.formatDate(report.createdAt),
       status: report.status === 'finalized' ? 'dispatched' : report.status === 'void' ? 'pending' : 'generated',
+      invoiceTotalPaise: report.invoiceTotalPaise ?? 0,
+      invoicePaidPaise: report.invoicePaidPaise ?? 0,
+      invoiceBalancePaise: report.invoiceBalancePaise ?? 0,
+      invoiceStatus: report.invoiceStatus ?? 'unknown',
+      releaseEligible: report.invoiceStatus === 'paid' ||
+        ((report.invoiceTotalPaise ?? 0) > 0 && (report.invoiceBalancePaise ?? 0) <= 0 &&
+         (report.invoicePaidPaise ?? 0) >= (report.invoiceTotalPaise ?? 0)),
     };
   }
 
