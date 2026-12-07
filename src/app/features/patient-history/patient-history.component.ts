@@ -98,6 +98,40 @@ export class PatientHistoryComponent {
   completedCount = computed(() => this.filteredVisits().filter(item => item.visit.resultStatus === 'Completed').length);
   completionRate = computed(() => this.filteredVisitCount() ? Math.round(this.completedCount() / this.filteredVisitCount() * 100) : 0);
   totalTests = computed(() => this.selectedPatient()?.visits.reduce((sum,visit) => sum + visit.tests.length,0) ?? 0);
+  patientReportSearch = signal('');
+  patientReportDateFilter = signal('all');
+  patientReportStatusFilter = signal('all');
+  patientReportSort = signal('latest');
+  patientReportRows = computed(() => (this.selectedPatient()?.visits ?? []).flatMap(visit =>
+    visit.reports.map((report, index) => ({
+      key: report.reportId || visit.invoiceId + '-' + report.name + '-' + index,
+      name: report.name,
+      reportId: report.reportId || visit.reportId,
+      status: report.status,
+      visit,
+    })),
+  ));
+  patientGeneratedReportCount = computed(() => this.patientReportRows().filter(row => row.status !== 'Pending').length);
+  patientPendingReportCount = computed(() => this.patientReportRows().filter(row => row.status === 'Pending').length);
+  filteredPatientReportRows = computed(() => {
+    const query = this.patientReportSearch().trim().toLowerCase();
+    const status = this.patientReportStatusFilter();
+    const dateFilter = this.patientReportDateFilter();
+    const cutoff = new Date();
+    if (dateFilter === '7days') cutoff.setDate(cutoff.getDate() - 7);
+    if (dateFilter === '30days') cutoff.setDate(cutoff.getDate() - 30);
+    const rows = this.patientReportRows().filter(row => {
+      const matchesQuery = !query || [row.name, row.reportId ?? '', row.visit.orderId, ...row.visit.tests]
+        .some(value => value.toLowerCase().includes(query));
+      const matchesStatus = status === 'all' || row.status === status;
+      const reportDate = new Date(row.visit.dateValue + 'T00:00:00');
+      const matchesDate = dateFilter === 'all' || (!Number.isNaN(reportDate.getTime()) && reportDate >= new Date(cutoff.getFullYear(), cutoff.getMonth(), cutoff.getDate()));
+      return matchesQuery && matchesStatus && matchesDate;
+    });
+    return rows.sort((a, b) => this.patientReportSort() === 'latest'
+      ? b.visit.dateValue.localeCompare(a.visit.dateValue)
+      : a.visit.dateValue.localeCompare(b.visit.dateValue));
+  });
   patientHistorySearch = signal('');
   patientHistoryStatus = signal('all');
   patientHistoryCompletedCount = computed(() => this.selectedPatient()?.visits.filter(visit => visit.resultStatus === 'Completed').length ?? 0);
