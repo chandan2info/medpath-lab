@@ -353,6 +353,7 @@ export class BillingDashboardComponent implements OnInit {
         this.dateFilter.set('all');
         this.feedback.set('Payment recorded successfully. Outstanding invoices have been refreshed.');
         void this.router.navigate([], { relativeTo: this.route, queryParams: { view: 'outstanding', invoice: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        this.httpLoading.updateAction('Refreshing outstanding invoices…');
         this.refresh();
       },
       error: error => this.feedback.set(this.apiErrors.normalize(error).message),
