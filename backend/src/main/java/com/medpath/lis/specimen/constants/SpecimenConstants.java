@@ -10,6 +10,7 @@ public final class SpecimenConstants {
     public static final String EVENT_SHEET_NAME = "Events";
     public static final String WORKBOOK_FILE_NAME = "Samples.xlsx";
     public static final String ACCESSION_NUMBER_PREFIX = "SMP-";
+    public static final long MINIMUM_COLLECTION_PAYMENT_PAISE = 10_000L;
 
     public static final List<String> REQUIRED_CHECKLIST_ITEMS =
             List.of("identity", "barcode", "mixed", "sealed", "consent");
