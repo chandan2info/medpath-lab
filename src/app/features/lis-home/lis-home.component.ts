@@ -1,4 +1,6 @@
-import { Component, inject, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import { ApplicationRef, Component, ComponentRef, EnvironmentInjector, inject, ChangeDetectionStrategy, signal, computed, createComponent, Renderer2, OnDestroy } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { PatientDetailsDialogComponent } from './patient-details-dialog.component';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { PatientFlowFacade, KnownPatientRecord } from '../test-order/data-access/patient-flow.facade';
@@ -17,13 +19,18 @@ import type { Sample } from '../../shared/models/lis.models';
   templateUrl: './lis-home.component.html',
   styleUrl: './lis-home.component.css',
 })
-export class LisHomeComponent {
+export class LisHomeComponent implements OnDestroy {
   protected readonly dash = inject(DashboardFacade);
   protected readonly session = inject(UserSessionService);
   private readonly router = inject(Router);
   protected readonly patientFlow = inject(PatientFlowFacade);
   private readonly patientApi = inject(PatientApiService);
   private readonly apiErrors = inject(ApiErrorService);
+  private readonly appRef = inject(ApplicationRef);
+  private readonly environmentInjector = inject(EnvironmentInjector);
+  private readonly renderer = inject(Renderer2);
+  private readonly document = inject(DOCUMENT);
+  private patientDetailsDialogRef?: ComponentRef<PatientDetailsDialogComponent>;
   protected readonly selectingPatientId = signal<string | null>(null);
   protected readonly patientSelectionError = signal('');
   protected readonly patientSearchError = signal('');
@@ -32,7 +39,6 @@ export class LisHomeComponent {
   protected readonly patientSearchQuery = signal('');
   protected readonly patientSearchResults = signal<KnownPatientRecord[]>([]);
   protected readonly searchAttempted = signal(false);
-  protected readonly detailsPatient = signal<KnownPatientRecord | null>(null);
 
   protected today = signal(
     new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
@@ -115,11 +121,29 @@ export class LisHomeComponent {
   }
 
   viewPatientDetails(patient: KnownPatientRecord): void {
-    this.detailsPatient.set(patient);
+    this.closePatientDetails();
+    const hostElement = this.renderer.createElement('app-patient-details-dialog') as HTMLElement;
+    this.renderer.appendChild(this.document.body, hostElement);
+
+    const dialogRef = createComponent(PatientDetailsDialogComponent, {
+      environmentInjector: this.environmentInjector,
+      hostElement,
+    });
+    this.appRef.attachView(dialogRef.hostView);
+    dialogRef.setInput('patient', patient);
+    dialogRef.instance.closed.subscribe(() => this.closePatientDetails());
+    this.patientDetailsDialogRef = dialogRef;
   }
 
   closePatientDetails(): void {
-    this.detailsPatient.set(null);
+    if (!this.patientDetailsDialogRef) return;
+    this.appRef.detachView(this.patientDetailsDialogRef.hostView);
+    this.patientDetailsDialogRef.destroy();
+    this.patientDetailsDialogRef = undefined;
+  }
+
+  ngOnDestroy(): void {
+    this.closePatientDetails();
   }
 
   selectPatient(patient: KnownPatientRecord): void {
