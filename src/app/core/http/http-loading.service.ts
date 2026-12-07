@@ -15,6 +15,10 @@ export class HttpLoadingService {
     this.actionCount += 1;
   }
 
+  updateAction(message: string): void {
+    if (this.actionCount > 0) this.actionMessage.set(message);
+  }
+
   endAction(): void {
     this.actionCount = Math.max(0, this.actionCount - 1);
     if (this.actionCount === 0) this.actionMessage.set(null);
