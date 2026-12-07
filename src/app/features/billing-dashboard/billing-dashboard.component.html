@@ -47,17 +47,22 @@
                 <span class="status-pill" [ngClass]="'status-pill--' + row.invoice.status">{{ statusLabel(row) }}</span>
                 @if (activeView() === 'outstanding') {
                   <small class="collection-eligibility" [class.collection-eligibility--ready]="row.collectionEligible">
-                    {{ row.collectionEligible ? 'Collection eligible' : 'Below ₹' + row.visitMinimumPayment + ' visit minimum' }}
+                    {{ row.collectionEligible ? 'Collection eligible' : 'Below ₹' + row.collectionMinimumPayment + ' invoice minimum' }}
                   </small>
                 }
               </td>
               <td class="actions-column"><div class="row-actions">
                 @if (row.invoice.balanceDue > 0) {
-                  <button type="button" class="billing-collect-button" (click)="openPayment(row)" [attr.aria-label]="'Collect payment for invoice ' + row.invoice.id"><i class="ti ti-cash"></i><span>Collect</span></button>
+                  <button type="button" class="billing-collect-button" (click)="openPayment(row)" [disabled]="savingAction()" [attr.aria-label]="'Collect payment for invoice ' + row.invoice.id"><i class="ti ti-cash"></i><span>Collect</span></button>
                 } @else {
                   <span class="billing-settled-label"><i class="ti ti-check"></i> Settled</span>
                 }
-
+                @if (row.collectionEligible) {
+                  <button type="button" class="billing-collect-button" (click)="startCollection(row)" [disabled]="savingAction()" [attr.aria-label]="(row.sampleId ? 'View sample for invoice ' : 'Start sample collection for invoice ') + row.invoice.id">
+                    <i class="ti" [ngClass]="row.sampleId ? 'ti-eye' : 'ti-test-pipe'"></i>
+                    <span>{{ row.sampleId ? 'View Sample' : 'Start Collection' }}</span>
+                  </button>
+                }
               </div></td>
             </tr>
           } @empty {
