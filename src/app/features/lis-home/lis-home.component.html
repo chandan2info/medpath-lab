@@ -44,11 +44,6 @@
         <div class="home-patient-lookup__results">
           <div class="home-patient-lookup__results-head" role="status" aria-live="polite">
             <strong>{{ patientSearchResults().length }} matching patient{{ patientSearchResults().length === 1 ? '' : 's' }}</strong>
-            <button type="button" class="home-patient-lookup__register"
-              routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }">
-              <i class="ti ti-user-plus" aria-hidden="true"></i>
-              New Registration
-            </button>
             <span>View details or select a patient to continue.</span>
           </div>
           <div class="home-patient-lookup__list">
@@ -73,12 +68,18 @@
               </article>
             }
           </div>
+          <div class="home-patient-lookup__register-footer">
+            <span>New patient?</span>
+            <a routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }">
+              Register here <i class="ti ti-arrow-right" aria-hidden="true"></i>
+            </a>
+          </div>
         </div>
       } @else if (searchAttempted() && patientSearchQuery().trim().length >= 2) {
         <div class="home-patient-lookup__empty" role="status">
           <span class="home-patient-lookup__empty-icon"><i class="ti ti-user-search" aria-hidden="true"></i></span>
           <span class="home-patient-lookup__empty-copy"><strong>No patient found for “{{ patientSearchQuery() }}”</strong><small>Check the spelling or patient ID. If this is a new patient, create a profile to continue.</small></span>
-          <button type="button" class="lis-btn lis-btn--primary" routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }"><i class="ti ti-user-plus" aria-hidden="true"></i> Register New Patient</button>
+          <a class="home-patient-lookup__register-empty" routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }}">Register new patient <i class="ti ti-arrow-right" aria-hidden="true"></i></a>
         </div>
       }
     </section>
