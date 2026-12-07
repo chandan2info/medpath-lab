@@ -10,6 +10,16 @@ import { BackupRestoreComponent } from '../backup-restore/backup-restore.compone
 interface AdminSystemInfo { application?: string; service?: string; mode?: string; status?: string; }
 interface AdminActivity { timestamp: string; actor: string; action: string; module: string; description: string; status: string; }
 interface AdminActivityPage { content: AdminActivity[]; page: number; size: number; totalElements: number; totalPages: number; }
+type CollectionPaymentMethod = 'PERCENTAGE' | 'SLAB' | 'FIXED';
+interface CollectionPaymentPolicy {
+  schemaVersion: number;
+  method: CollectionPaymentMethod;
+  percentage: number;
+  minimumFloorPaise: number;
+  maximumCapPaise: number | null;
+  fixedAmountPaise: number;
+  slabs: Array<{ maxInvoicePaise: number; minimumPaymentPaise: number }>;
+}
 
 @Component({
   selector: 'app-admin',
@@ -27,6 +37,7 @@ interface AdminActivityPage { content: AdminActivity[]; page: number; size: numb
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'overview'" (click)="selectSection('overview')"><i class="ti ti-home"></i> Overview</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'master-data'" (click)="selectSection('master-data')"><i class="ti ti-stack-2"></i> Master Data</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'data-management'" (click)="selectSection('data-management')"><i class="ti ti-database"></i> Data Management</button>
+        <button type="button" class="admin-tab" [class.active]="activeSection() === 'billing-policy'" (click)="selectSection('billing-policy')"><i class="ti ti-wallet"></i> Billing &amp; Collection</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'activity-logs'" (click)="selectSection('activity-logs')"><i class="ti ti-file-text"></i> Activity Logs</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'system-information'" (click)="selectSection('system-information')"><i class="ti ti-info-circle"></i> System Information</button>
       </nav>
@@ -101,6 +112,65 @@ interface AdminActivityPage { content: AdminActivity[]; page: number; size: numb
         <section class="workspace-section admin-data-management">
           <div class="section-heading"><div><h2>Data Management</h2><p>Protect, back up and restore the laboratory's local records.</p></div></div>
           <app-backup-restore />
+        </section>
+      }
+      @if (activeSection() === 'billing-policy') {
+        <section class="workspace-section collection-policy-section">
+          <div class="section-heading">
+            <div><h2>Billing &amp; Collection Policy</h2><p>Configure the minimum invoice payment required before sample collection can begin.</p></div>
+            <span class="policy-admin-chip"><i class="ti ti-shield-check"></i> Administrator only</span>
+          </div>
+          @if (paymentPolicyLoading()) {
+            <div class="policy-loading"><i class="ti ti-loader-2"></i> Loading current payment policy…</div>
+          } @else {
+            <div class="policy-intro"><i class="ti ti-info-circle"></i><span>This policy is evaluated separately for each test-order invoice. Zero payment remains blocked. Report release continues to require full payment.</span></div>
+            <div class="policy-method-grid">
+              <button type="button" class="policy-method-card" [class.selected]="paymentMethod() === 'PERCENTAGE'" (click)="paymentMethod.set('PERCENTAGE')">
+                <i class="ti ti-percentage"></i><strong>Percentage-based</strong><small>Calculate a percentage of the invoice, with optional floor and cap.</small>
+              </button>
+              <button type="button" class="policy-method-card" [class.selected]="paymentMethod() === 'SLAB'" (click)="paymentMethod.set('SLAB')">
+                <i class="ti ti-layers-subtract"></i><strong>Slab-based</strong><small>Set a minimum payment for each invoice value range.</small>
+              </button>
+              <button type="button" class="policy-method-card" [class.selected]="paymentMethod() === 'FIXED'" (click)="paymentMethod.set('FIXED')">
+                <i class="ti ti-currency-rupee"></i><strong>Fixed amount</strong><small>Require the same configured amount, capped at the invoice total.</small>
+              </button>
+            </div>
+            @if (paymentMethod() === 'PERCENTAGE') {
+              <div class="policy-fields">
+                <label><span>Invoice percentage (%)</span><input type="number" min="1" max="100" step="1" [value]="paymentPercentage()" (input)="paymentPercentage.set(+$any($event.target).value)" /></label>
+                <label><span>Minimum floor (₹)</span><input type="number" min="0" step="1" [value]="paymentFloor()" (input)="paymentFloor.set($any($event.target).value)" /></label>
+                <label><span>Maximum cap (₹) <small>Optional</small></span><input type="number" min="1" step="1" placeholder="No maximum" [value]="paymentCap()" (input)="paymentCap.set($any($event.target).value)" /></label>
+              </div>
+              <p class="policy-example">Example: a ₹2,000 invoice requires {{ previewMinimumPayment(200000) }} before sample collection.</p>
+            }
+            @if (paymentMethod() === 'FIXED') {
+              <div class="policy-fields policy-fields--single">
+                <label><span>Required fixed payment (₹)</span><input type="number" min="1" step="1" [value]="paymentFixedAmount()" (input)="paymentFixedAmount.set($any($event.target).value)" /></label>
+              </div>
+              <p class="policy-example">The required amount is capped at the invoice total. Small invoices must be paid in full if their total is below this amount.</p>
+            }
+            @if (paymentMethod() === 'SLAB') {
+              <div class="policy-slab-table">
+                <div class="policy-slab-heading"><strong>Invoice amount range</strong><strong>Minimum payment (₹)</strong></div>
+                @for (slab of paymentSlabs(); track $index; let i = $index) {
+                  <div class="policy-slab-row">
+                    <label><span>{{ i === paymentSlabs().length - 1 ? 'Above previous range' : 'Up to (₹)' }}</span>
+                      @if (i === paymentSlabs().length - 1) { <input value="No upper limit" disabled /> }
+                      @else { <input type="number" min="1" step="1" [value]="slab.maxInvoice" (input)="updatePaymentSlab(i, 'maxInvoice', $any($event.target).value)" /> }
+                    </label>
+                    <label><span>Minimum payment (₹)</span><input type="number" min="1" step="1" [value]="slab.minimumPayment" (input)="updatePaymentSlab(i, 'minimumPayment', $any($event.target).value)" /></label>
+                  </div>
+                }
+              </div>
+              <p class="policy-example">Invoice ranges are checked from lowest to highest. The final range applies to all larger invoices.</p>
+            }
+            <div class="policy-actions">
+              <span class="policy-save-feedback" [class.error]="paymentPolicyError()" role="status">{{ paymentPolicyError() || paymentPolicyMessage() }}</span>
+              <button type="button" class="primary-button" (click)="saveCollectionPaymentPolicy()" [disabled]="paymentPolicySaving()">
+                <i class="ti ti-device-floppy"></i>{{ paymentPolicySaving() ? 'Saving policy…' : 'Save Collection Policy' }}
+              </button>
+            </div>
+          }
         </section>
       }
       @if (activeSection() === 'activity-logs') {
@@ -363,6 +433,22 @@ interface AdminActivityPage { content: AdminActivity[]; page: number; size: numb
     .activity-overview .activity-table-wrap,.activity-section .activity-table-wrap{overflow:auto}
     .activity-overview table,.activity-section table{min-width:760px;border-collapse:separate;border-spacing:0}
     .activity-overview .activity-table-wrap thead th,.activity-section .activity-table-wrap thead th{position:sticky;top:0;z-index:2;background:var(--bg-surface-alt)}
+    .policy-admin-chip{display:inline-flex;align-items:center;gap:5px;padding:6px 9px;border:1px solid var(--border);border-radius:20px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:9px;font-weight:700;white-space:nowrap}
+    .policy-intro{display:flex;align-items:flex-start;gap:9px;margin-bottom:13px;padding:11px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:10px;line-height:1.5}
+    .policy-intro i{color:var(--primary-dark);font-size:15px}
+    .policy-method-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
+    .policy-method-card{display:grid;justify-items:start;gap:6px;min-height:105px;padding:13px;border:1px solid var(--border);border-radius:9px;background:var(--bg-surface);color:var(--text-primary);text-align:left;cursor:pointer}
+    .policy-method-card>i{font-size:19px;color:var(--primary-dark)}.policy-method-card strong{font-size:11px}.policy-method-card small{font-size:9px;line-height:1.45;color:var(--text-secondary)}
+    .policy-method-card:hover,.policy-method-card.selected{border-color:var(--primary);background:var(--primary-xlight)}.policy-method-card.selected{box-shadow:inset 0 0 0 1px var(--primary)}
+    .policy-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px;padding:13px;border:1px solid var(--border);border-radius:9px;background:var(--bg-surface-alt)}
+    .policy-fields--single{grid-template-columns:minmax(220px,1fr);max-width:420px}
+    .policy-fields label,.policy-slab-row label{display:grid;gap:6px;color:var(--text-secondary);font-size:9px;font-weight:700}
+    .policy-fields label small{font-weight:500}.policy-fields input,.policy-slab-row input{width:100%;min-height:35px;box-sizing:border-box;padding:8px 10px;border:1px solid var(--border-strong);border-radius:7px;background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:11px}
+    .policy-slab-table{overflow:hidden;border:1px solid var(--border);border-radius:9px}.policy-slab-heading,.policy-slab-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:10px 12px}.policy-slab-heading{background:var(--bg-surface-alt);color:var(--text-secondary);font-size:9px}.policy-slab-row+.policy-slab-row{border-top:1px solid var(--border)}
+    .policy-example{margin:9px 0 0;color:var(--text-secondary);font-size:9px;line-height:1.5}
+    .policy-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}.policy-save-feedback{color:var(--color-success);font-size:10px}.policy-save-feedback.error{color:var(--color-danger)}
+    .policy-loading{display:flex;align-items:center;gap:8px;min-height:130px;justify-content:center;color:var(--text-secondary);font-size:11px}
+    @media(max-width:760px){.policy-method-grid{grid-template-columns:1fr}.policy-fields{grid-template-columns:1fr}.policy-actions{align-items:stretch;flex-direction:column}.policy-slab-heading,.policy-slab-row{grid-template-columns:1fr}}
 `],
 
 })
@@ -400,6 +486,22 @@ export class AdminComponent implements OnInit, OnDestroy {
   readonly testCatalogFileName = signal('');
   readonly testCatalogMessage = signal('');
   readonly testCatalogError = signal('');
+  readonly paymentPolicyLoading = signal(false);
+  readonly paymentPolicySaving = signal(false);
+  readonly paymentPolicyMessage = signal('');
+  readonly paymentPolicyError = signal('');
+  readonly paymentMethod = signal<CollectionPaymentMethod>('PERCENTAGE');
+  readonly paymentPercentage = signal(20);
+  readonly paymentFloor = signal('100');
+  readonly paymentCap = signal('');
+  readonly paymentFixedAmount = signal('100');
+  readonly paymentSlabs = signal([
+    { maxInvoice: '500', minimumPayment: '100' },
+    { maxInvoice: '1000', minimumPayment: '200' },
+    { maxInvoice: '2500', minimumPayment: '500' },
+    { maxInvoice: '5000', minimumPayment: '1000' },
+    { maxInvoice: '', minimumPayment: '1250' }
+  ]);
 
   readonly activityLoading = signal(false);
   readonly activityError = signal('');
@@ -505,7 +607,7 @@ export class AdminComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadResetStatus(), this.loadActivities(), this.loadSystemInfo(), this.loadTestCatalogStatus()]);
+    await Promise.all([this.loadResetStatus(), this.loadActivities(), this.loadSystemInfo(), this.loadTestCatalogStatus(), this.loadCollectionPaymentPolicy()]);
     this.activityStreamStopped = false;
     void this.connectActivityStream();
   }
@@ -579,7 +681,7 @@ export class AdminComponent implements OnInit, OnDestroy {
     }
   }
 
-  selectSection(section: 'overview' | 'master-data' | 'data-management' | 'activity-logs' | 'system-information'): void {
+  selectSection(section: 'overview' | 'master-data' | 'data-management' | 'billing-policy' | 'activity-logs' | 'system-information'): void {
     this.activeSection.set(section);
     if (section === 'overview') this.masterTab.set('import');
     if (section === 'activity-logs') void this.loadActivityPage(0);
@@ -603,6 +705,100 @@ export class AdminComponent implements OnInit, OnDestroy {
   }
 
   private unwrap<T>(response: any): T { return (response?.data?.data ?? response?.data ?? response) as T; }
+
+  async loadCollectionPaymentPolicy(): Promise<void> {
+    if (!this.isAdministrator() || !this.session.hasPermission('SETTINGS_MANAGE')) return;
+    this.paymentPolicyLoading.set(true);
+    this.paymentPolicyError.set('');
+    try {
+      const response = await firstValueFrom(this.http.get<any>(environment.apiUrl + '/system/settings/collection-payment-policy'));
+      const policy = this.unwrap<CollectionPaymentPolicy>(response);
+      this.paymentMethod.set(policy.method ?? 'PERCENTAGE');
+      this.paymentPercentage.set(policy.percentage ?? 20);
+      this.paymentFloor.set(String((policy.minimumFloorPaise ?? 10000) / 100));
+      this.paymentCap.set(policy.maximumCapPaise == null ? '' : String(policy.maximumCapPaise / 100));
+      this.paymentFixedAmount.set(String((policy.fixedAmountPaise ?? 10000) / 100));
+      if (policy.slabs?.length) {
+        this.paymentSlabs.set(policy.slabs.map(slab => ({
+          maxInvoice: slab.maxInvoicePaise === 0 ? '' : String(slab.maxInvoicePaise / 100),
+          minimumPayment: String(slab.minimumPaymentPaise / 100)
+        })));
+      }
+    } catch (error: any) {
+      this.paymentPolicyError.set(error?.status === 403 ? 'Administrator settings permission is required.'
+        : error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : 'Collection payment policy could not be loaded. Please retry.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.paymentPolicyLoading.set(false); }
+  }
+
+  updatePaymentSlab(index: number, field: 'maxInvoice' | 'minimumPayment', value: string): void {
+    this.paymentSlabs.update(slabs => slabs.map((slab, i) => i === index ? { ...slab, [field]: value } : slab));
+  }
+
+  previewMinimumPayment(invoiceTotalPaise: number): string {
+    const rupees = invoiceTotalPaise / 100;
+    let minimum = 0;
+    if (this.paymentMethod() === 'PERCENTAGE') {
+      minimum = Math.max(Number(this.paymentFloor()) || 0, Math.ceil(rupees * this.paymentPercentage() / 100));
+      if (this.paymentCap().trim()) minimum = Math.min(minimum, Number(this.paymentCap()));
+    } else if (this.paymentMethod() === 'FIXED') {
+      minimum = Number(this.paymentFixedAmount()) || 0;
+    } else {
+      const slabs = this.paymentSlabs();
+      const selected = slabs.find((slab, index) => index === slabs.length - 1 || rupees <= Number(slab.maxInvoice));
+      minimum = Number(selected?.minimumPayment) || 0;
+    }
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(Math.min(rupees, Math.max(0, minimum)));
+  }
+
+  async saveCollectionPaymentPolicy(): Promise<void> {
+    if (!this.isAdministrator() || !this.session.hasPermission('SETTINGS_MANAGE') || this.paymentPolicySaving()) return;
+    const slabs = this.paymentSlabs();
+    const policy: CollectionPaymentPolicy = {
+      schemaVersion: 1,
+      method: this.paymentMethod(),
+      percentage: this.paymentPercentage(),
+      minimumFloorPaise: Math.round(Number(this.paymentFloor()) * 100),
+      maximumCapPaise: this.paymentCap().trim() ? Math.round(Number(this.paymentCap()) * 100) : null,
+      fixedAmountPaise: Math.round(Number(this.paymentFixedAmount()) * 100),
+      slabs: slabs.map((slab, index) => ({
+        maxInvoicePaise: index === slabs.length - 1 ? 0 : Math.round(Number(slab.maxInvoice) * 100),
+        minimumPaymentPaise: Math.round(Number(slab.minimumPayment) * 100)
+      }))
+    };
+    if (policy.method === 'PERCENTAGE' && (!Number.isInteger(policy.percentage) || policy.percentage < 1 || policy.percentage > 100)) {
+      this.paymentPolicyError.set('Percentage must be between 1 and 100.'); return;
+    }
+    if (policy.method === 'PERCENTAGE' && (!Number.isFinite(policy.minimumFloorPaise) || policy.minimumFloorPaise < 0 ||
+        (policy.maximumCapPaise != null && (!Number.isFinite(policy.maximumCapPaise) || policy.maximumCapPaise <= 0)))) {
+      this.paymentPolicyError.set('Enter a valid minimum floor and optional maximum cap.'); return;
+    }
+    if (policy.method === 'FIXED' && (!Number.isFinite(policy.fixedAmountPaise) || policy.fixedAmountPaise <= 0)) {
+      this.paymentPolicyError.set('Fixed payment must be greater than zero.'); return;
+    }
+    if (policy.method === 'SLAB' && (policy.slabs.some(s => !Number.isFinite(s.minimumPaymentPaise) || s.minimumPaymentPaise <= 0) ||
+        policy.slabs.slice(0, -1).some(s => !Number.isFinite(s.maxInvoicePaise) || s.maxInvoicePaise <= 0) ||
+        policy.slabs.slice(1, -1).some((s, i) => s.maxInvoicePaise <= policy.slabs[i].maxInvoicePaise))) {
+      this.paymentPolicyError.set('Enter increasing invoice ranges and a positive minimum payment for every slab.'); return;
+    }
+    this.paymentPolicySaving.set(true);
+    this.paymentPolicyError.set('');
+    this.paymentPolicyMessage.set('');
+    try {
+      const response = await firstValueFrom(this.http.put<any>(environment.apiUrl + '/system/settings/collection-payment-policy', policy));
+      const saved = this.unwrap<CollectionPaymentPolicy>(response);
+      this.paymentMethod.set(saved.method);
+      this.paymentPolicyMessage.set('Collection payment policy saved successfully. New sample collection requests will use this policy.');
+      await this.loadActivities();
+    } catch (error: any) {
+      this.paymentPolicyError.set(error?.status === 400 ? (error?.error?.detail || error?.error?.message || 'The payment policy is invalid.')
+        : error?.status === 403 ? 'Only an administrator can change the collection payment policy.'
+        : error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : 'Collection payment policy could not be saved. The previous policy remains active.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.paymentPolicySaving.set(false); }
+  }
 
   async loadResetStatus(): Promise<void> {
     this.resetLoading.set(true);
