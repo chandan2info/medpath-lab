@@ -87,7 +87,7 @@
 .wfs-timeline--dense .wfs-step { flex: 1 1 0; width: auto; min-width: 0; gap: 4px; }
 .wfs-timeline--dense .wfs-dot { width: 24px; height: 24px; font-size: 11px; }
 .wfs-timeline--dense .wfs-label { font-size: 9.5px; }
-.wfs-timeline--dense .wfs-track { top: 10.5px; left: calc(50% / var(--wfs-step-count, 3)); right: calc(50% / var(--wfs-step-count, 3)); }
+.wfs-timeline--dense .wfs-track { top: 16.5px; left: calc(50% / var(--wfs-step-count, 3)); right: calc(50% / var(--wfs-step-count, 3)); }
 
 /* Keep every workflow step visible on narrow screens. The desktop fixed
    widths remain unchanged; mobile distributes the available width evenly
