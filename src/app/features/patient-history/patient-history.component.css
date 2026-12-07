@@ -653,3 +653,98 @@
 .ph-patient-table tbody tr.menu-open .ph-row-actions{position:relative;z-index:41}
 .ph-patient-table tbody tr:not(.menu-open) .ph-row-actions{z-index:1}
 .ph-patient-table tbody tr.menu-open .ph-action-menu{z-index:1600!important}
+
+
+/* Patient history modal: summary sidebar and grouped visit timeline. */
+.ph-patient-modal--history{width:min(1540px,calc(100vw - 32px));max-width:none;max-height:calc(100vh - 28px);display:flex;flex-direction:column}
+.ph-patient-modal--history .ph-detail-head{flex:none}
+.ph-patient-modal--history .ph-detail-tabs{flex:none}
+.ph-patient-modal--history .ph-history-dashboard{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;padding:18px;min-height:0;flex:1;overflow:auto;background:var(--body-bg)}
+.ph-patient-modal--history .ph-history-sidebar{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ph-patient-modal--history .ph-summary-card{display:flex;flex-direction:column;gap:13px;padding:15px;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg);box-shadow:0 3px 12px rgba(20,60,100,.035)}
+.ph-patient-modal--history .ph-summary-card h3{display:flex;align-items:center;gap:9px;margin:0 0 2px;color:var(--text-primary);font-size:13px;font-weight:700}
+.ph-patient-modal--history .ph-summary-card h3 i{color:var(--lis-primary);font-size:17px}
+.ph-patient-modal--history .ph-summary-line{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;color:var(--text-secondary);font-size:11px}
+.ph-patient-modal--history .ph-summary-line strong{max-width:58%;overflow-wrap:anywhere;text-align:right;color:var(--text-primary);font-size:11px;font-weight:600}
+.ph-patient-modal--history .ph-overview-line{display:flex;align-items:center;justify-content:space-between;min-height:36px;padding:0 9px;border-radius:8px;background:var(--body-bg);font-size:11px;color:var(--text-primary)}
+.ph-patient-modal--history .ph-overview-line span{display:flex;align-items:center;gap:8px}
+.ph-patient-modal--history .ph-overview-line span i{font-size:15px;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-overview-line strong{font-size:12px}
+.ph-patient-modal--history .ph-overview-line.is-complete{background:color-mix(in srgb,var(--color-success) 9%,var(--body-bg))}
+.ph-patient-modal--history .ph-overview-line.is-complete span i{color:var(--color-success)}
+.ph-patient-modal--history .ph-overview-line.is-pending{background:color-mix(in srgb,var(--lis-warning) 9%,var(--body-bg))}
+.ph-patient-modal--history .ph-overview-line.is-pending span i{color:var(--lis-warning)}
+.ph-patient-modal--history .ph-overview-line.is-total{border-top:1px solid var(--border-color);font-weight:650}
+.ph-patient-modal--history .ph-last-visit{gap:7px}
+.ph-patient-modal--history .ph-last-visit>strong{font-size:12px;color:var(--text-primary)}
+.ph-patient-modal--history .ph-last-visit>span:not(.status-pill){font-size:11px;line-height:1.45;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-last-visit .status-pill{align-self:flex-start}
+.ph-patient-modal--history .ph-history-main{min-width:0}
+.ph-patient-modal--history .ph-history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.ph-patient-modal--history .ph-history-title{display:flex;align-items:center;gap:10px}
+.ph-patient-modal--history .ph-history-title>i{font-size:19px;color:var(--lis-primary)}
+.ph-patient-modal--history .ph-history-title h3{margin:0;font-size:16px;color:var(--text-primary)}
+.ph-patient-modal--history .ph-history-tools{display:flex;align-items:center;gap:9px}
+.ph-patient-modal--history .ph-history-search,.ph-patient-modal--history .ph-history-status-filter{display:flex;align-items:center;gap:8px;height:38px;padding:0 11px;border:1px solid var(--border-color);border-radius:9px;background:var(--card-bg);color:var(--text-secondary)}
+.ph-patient-modal--history .ph-history-search{width:min(320px,28vw)}
+.ph-patient-modal--history .ph-history-search>i,.ph-patient-modal--history .ph-history-status-filter>i{color:var(--lis-primary);font-size:15px;flex:none}
+.ph-patient-modal--history .ph-history-search input,.ph-patient-modal--history .ph-history-status-filter select{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text-primary);font:11px var(--font-family)}
+.ph-patient-modal--history .ph-history-search button{border:0;background:transparent;color:var(--text-secondary);cursor:pointer}
+.ph-patient-modal--history .ph-history-status-filter select{cursor:pointer}
+.ph-patient-modal--history .ph-history-timeline{position:relative;display:flex;flex-direction:column;gap:18px;padding-left:42px}
+.ph-patient-modal--history .ph-history-timeline::before{content:"";position:absolute;top:10px;bottom:0;left:20px;width:2px;background:var(--border-color)}
+.ph-patient-modal--history .ph-history-date-group{position:relative;min-width:0}
+.ph-patient-modal--history .ph-history-timeline-dot{position:absolute;top:11px;left:-42px;z-index:1;display:grid;place-items:center;width:27px;height:27px;border:4px solid var(--card-bg);border-radius:50%;background:var(--lis-primary);color:#fff;font-size:11px;box-shadow:0 0 0 1px var(--border-color)}
+.ph-patient-modal--history .ph-history-date-heading{display:flex;align-items:center;gap:12px;min-height:42px;padding:0 13px;border:1px solid color-mix(in srgb,var(--primary) 20%,var(--border-color));border-radius:10px;background:color-mix(in srgb,var(--primary) 8%,var(--card-bg));color:var(--text-primary)}
+.ph-patient-modal--history .ph-history-date-heading>strong:first-child{margin-right:auto;font-size:13px}
+.ph-patient-modal--history .ph-history-date-heading>span,.ph-patient-modal--history .ph-history-date-heading>strong:last-child{font-size:11px}
+.ph-patient-modal--history .ph-history-date-heading>i{height:19px;width:1px;background:var(--border-color)}
+.ph-patient-modal--history .ph-history-orders{margin-top:7px;padding:0 13px;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg);box-shadow:0 4px 13px rgba(20,60,100,.045)}
+.ph-patient-modal--history .ph-history-order-row{display:grid;grid-template-columns:42px minmax(160px,1fr) 86px 94px auto;grid-template-areas:"icon info amount status actions";align-items:center;gap:10px;min-height:76px;padding:10px 0}
+.ph-patient-modal--history .ph-history-order-row+.ph-history-order-row{border-top:1px solid var(--border-color)}
+.ph-patient-modal--history .ph-history-order-icon{grid-area:icon;display:grid;place-items:center;width:39px;height:39px;border-radius:50%;background:var(--lis-primary-xlight);color:var(--lis-primary);font-size:19px}
+.ph-patient-modal--history .ph-history-order-info{grid-area:info;display:flex;flex-direction:column;gap:4px;min-width:0}
+.ph-patient-modal--history .ph-history-order-info>strong{font-size:12px;line-height:1.4;color:var(--text-primary)}
+.ph-patient-modal--history .ph-history-order-info>small{font-size:10px;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-history-order-note{color:var(--lis-warning)!important}
+.ph-patient-modal--history .ph-history-order-amount{grid-area:amount;text-align:right;font-size:12px;color:var(--text-primary);white-space:nowrap}
+.ph-patient-modal--history .ph-history-order-status{grid-area:status;justify-self:center;min-width:82px;justify-content:center;padding:6px 10px;font-size:10px}
+.ph-patient-modal--history .ph-history-order-actions{grid-area:actions;display:flex;align-items:center;justify-content:flex-end;gap:7px}
+.ph-patient-modal--history .ph-history-order-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:88px;height:35px;padding:0 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--card-bg);color:var(--text-primary);font:600 10px var(--font-family);white-space:nowrap;box-shadow:0 2px 5px rgba(20,60,100,.05);cursor:pointer}
+.ph-patient-modal--history .ph-history-order-actions button i{font-size:13px;color:var(--primary)}
+.ph-patient-modal--history .ph-history-order-actions button:hover:not(:disabled){border-color:var(--lis-primary);background:var(--lis-primary-xlight)}
+.ph-patient-modal--history .ph-history-order-actions button:disabled{opacity:.38;cursor:not-allowed;background:var(--body-bg);box-shadow:none}
+.ph-patient-modal--history .ph-history-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;min-height:240px;border:1px dashed var(--border-color);border-radius:12px;color:var(--text-secondary);font-size:12px}
+.ph-patient-modal--history .ph-history-empty>i{font-size:28px;color:var(--lis-primary)}
+.ph-patient-modal--history .ph-history-empty strong{color:var(--text-primary);font-size:14px}
+.ph-patient-modal--history .ph-history-empty button{padding:7px 12px;border:1px solid var(--border-color);border-radius:7px;background:var(--card-bg);color:var(--lis-primary);cursor:pointer}
+@media(max-width:1100px){
+ .ph-patient-modal--history .ph-history-dashboard{grid-template-columns:250px minmax(0,1fr);padding:13px;gap:12px}
+ .ph-patient-modal--history .ph-history-order-row{grid-template-columns:36px minmax(130px,1fr) 70px 84px;grid-template-areas:"icon info amount status" "icon actions actions actions";gap:7px}
+ .ph-patient-modal--history .ph-history-order-actions{justify-content:flex-start}
+}
+@media(max-width:700px){
+ .ph-patient-modal--history{width:calc(100vw - 12px);max-height:calc(100vh - 12px)}
+ .ph-patient-modal--history .ph-history-dashboard{display:flex;flex-direction:column;padding:10px;gap:10px}
+ .ph-patient-modal--history .ph-history-sidebar{display:grid;grid-template-columns:1fr 1fr}
+ .ph-patient-modal--history .ph-last-visit{grid-column:1/-1}
+ .ph-patient-modal--history .ph-summary-card{padding:11px;gap:9px}
+ .ph-patient-modal--history .ph-summary-card h3{font-size:11px}
+ .ph-patient-modal--history .ph-summary-line,.ph-patient-modal--history .ph-summary-line strong{font-size:9px}
+ .ph-patient-modal--history .ph-history-toolbar{align-items:stretch;flex-direction:column}
+ .ph-patient-modal--history .ph-history-tools{width:100%}
+ .ph-patient-modal--history .ph-history-search{width:auto;flex:1}
+ .ph-patient-modal--history .ph-history-timeline{padding-left:27px}
+ .ph-patient-modal--history .ph-history-timeline::before{left:12px}
+ .ph-patient-modal--history .ph-history-timeline-dot{left:-27px;width:23px;height:23px}
+ .ph-patient-modal--history .ph-history-date-heading{gap:7px;padding:0 8px}
+ .ph-patient-modal--history .ph-history-date-heading>strong:first-child{font-size:11px}
+ .ph-patient-modal--history .ph-history-date-heading>span,.ph-patient-modal--history .ph-history-date-heading>strong:last-child{font-size:9px}
+ .ph-patient-modal--history .ph-history-orders{padding:0 9px}
+ .ph-patient-modal--history .ph-history-order-row{grid-template-columns:34px minmax(0,1fr) auto;grid-template-areas:"icon info status" "icon amount actions";gap:7px}
+ .ph-patient-modal--history .ph-history-order-info>strong{font-size:10px}
+ .ph-patient-modal--history .ph-history-order-actions{gap:4px;flex-wrap:wrap}
+ .ph-patient-modal--history .ph-history-order-actions button{min-width:0;height:30px;padding:0 7px;font-size:9px}
+ .ph-patient-modal--history .ph-history-order-actions button span{display:none}
+ .ph-patient-modal--history .ph-history-order-amount{justify-self:start;text-align:left}
+}
