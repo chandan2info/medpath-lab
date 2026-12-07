@@ -100,8 +100,7 @@ export class ReportsFacade {
       invoicePaidPaise: report.invoicePaidPaise ?? 0,
       invoiceBalancePaise: report.invoiceBalancePaise ?? 0,
       invoiceStatus: report.invoiceStatus ?? 'unknown',
-      releaseEligible: report.invoiceStatus === 'paid' ||
-        ((report.invoiceTotalPaise ?? 0) > 0 && (report.invoiceBalancePaise ?? 0) <= 0 &&
+      releaseEligible: (report.invoiceTotalPaise ?? 0) > 0 && (report.invoiceBalancePaise ?? 0) <= 0 &&
          (report.invoicePaidPaise ?? 0) >= (report.invoiceTotalPaise ?? 0)),
     };
   }
