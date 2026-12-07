@@ -40,7 +40,7 @@ public class CollectionPaymentPolicyService implements MinimumCollectionPaymentC
             case FIXED -> policy.fixedAmountPaise();
             case SLAB -> slabAmount(invoiceTotalPaise, policy.slabs());
         };
-        if (policy.maximumCapPaise() != null && policy.maximumCapPaise() > 0) {
+        if (policy.method() == CollectionPaymentMethod.PERCENTAGE && policy.maximumCapPaise() != null && policy.maximumCapPaise() > 0) {
             required = Math.min(required, policy.maximumCapPaise());
         }
         return Math.min(invoiceTotalPaise, Math.max(0L, required));
