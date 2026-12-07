@@ -1,5 +1,5 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { Observable, forkJoin, map, tap, finalize, catchError, of, switchMap, throwError } from 'rxjs';
+import { Observable, forkJoin, map, tap, finalize } from 'rxjs';
 import { ValidationOrder, ValidationSample, ValidationReport, ValidationResultRecord, ValidationSampleStatus, ValidationVisit } from './result-validation.models';
 import { ResultsApiService, ResultSetDto } from './results-api.service';
 import { SpecimenApiService, SpecimenDto } from '../../specimens/data-access/specimen-api.service';
