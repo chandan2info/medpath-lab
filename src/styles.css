@@ -7687,3 +7687,21 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
     border-color: var(--rpt-tint-border, #75c9b1) !important;
   }
 }
+
+
+/* Sample Collection is a contained work queue: keep the page shell fixed
+   and let only the queue table body own vertical scrolling. */
+.pc-container.lis-app-shell .pc-page-content:has(> app-sample-collection-queue){
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-sample-collection-queue) > app-sample-collection-queue{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+}
