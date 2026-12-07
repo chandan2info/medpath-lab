@@ -2417,3 +2417,12 @@
     justify-content: center;
   }
 }
+
+
+/* Keep the registration stepper in its own full-width lane; the previous
+   four-column grid squeezed the labels into the title area at desktop widths. */
+.registration-overview__top{grid-template-columns:minmax(0,1fr) minmax(300px,420px);column-gap:22px;row-gap:12px}
+.registration-overview__top>.registration-overview__divider{display:none}
+.registration-overview__top>lis-workflow-stepper{grid-column:2;grid-row:1;min-width:300px;width:100%;align-self:center}
+.registration-overview__top>.registration-mode-row{grid-column:1;grid-row:1;min-width:0}
+@media(max-width:900px){.registration-overview__top{grid-template-columns:minmax(0,1fr)}.registration-overview__top>lis-workflow-stepper{grid-column:1;grid-row:auto;min-width:0;padding-top:10px;border-top:1px solid var(--border-color)}.registration-overview__top>.registration-mode-row{grid-column:1;grid-row:auto}}
