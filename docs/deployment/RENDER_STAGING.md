@@ -10,19 +10,40 @@ This Blueprint deploys the current Phase 1 application from
 - Region: Singapore for the API
 - Operating mode: Single-Operator; Multi-Staff remains disabled
 
-Do not use this deployment for real patient/clinical data. The backend README
-documents remaining security and integration work before production clinical use.
+Do not use this deployment for real patient/clinical data. Complete security,
+backup/restore and clinical workflow validation before production use.
 
-## Why the API requires a persistent disk
+## Persistent Excel and JSON storage
 
-Phase 1 persists Excel workbooks and JSON system/security files on the local
-filesystem. The API is configured with `MEDPATH_DATA_DIR=/var/data` and the
-Blueprint attaches a persistent disk at `/var/data`. Do not remove this disk
-or replace it with an ephemeral filesystem: Render discards ephemeral
-filesystem changes on deploy/restart.
+The backend Dockerfile sets its runtime working directory to `/app`.
+The Render Blueprint attaches the persistent disk at:
 
-The disk-backed API is intentionally one instance. Render disk-backed services
-cannot be scaled horizontally and deploys can briefly interrupt service.
+```text
+/app/MedPath_Data
+```
+
+The backend is configured with `MEDPATH_DATA_DIR=/app/MedPath_Data`, so
+Excel workbooks and JSON system/security files are written beneath that
+directory. The log file is also stored beneath this persistent directory.
+
+This keeps the storage directory inside the backend application's runtime
+directory while retaining the data across service restarts and deployments.
+The persistent disk mount takes precedence over the image's directory at that
+path. Therefore, files baked into the Docker image under
+`/app/MedPath_Data` would be hidden by the mounted disk.
+
+The backend `.dockerignore` intentionally excludes `MedPath_Data/` so local
+workbooks, patient records and other mutable data are not copied into the
+Docker image or published to the container registry. Do not remove this
+protection to seed production data. If the application requires reference
+workbooks/templates on first startup, provide a separate, reviewed seed-data
+mechanism that copies only approved non-sensitive templates when the
+corresponding destination file does not already exist. Never overwrite
+existing files on the persistent disk during startup or deployment.
+
+Render's persistent disk protects files across restarts/deploys, but it is not
+a backup strategy or a multi-instance shared store. Disk-backed services run
+as a single instance and deployments can briefly interrupt service.
 
 ## Render setup
 
@@ -34,17 +55,18 @@ cannot be scaled horizontally and deploys can briefly interrupt service.
 4. Review the two services and the paid API compute/disk resources shown by
    Render before confirming the Blueprint sync.
 5. Wait for the static site and API deploys to finish.
-6. Check API health at `https://medpath-lis-api-staging.onrender.com/actuator/health`.
+6. Check API health at
+   `https://medpath-lis-api-staging.onrender.com/actuator/health`.
 7. Open `https://medpath-lis-ui-staging.onrender.com`.
-8. Complete first-run administrator setup. Use a unique password of at least
-   12 characters; never use the sample password from the backend README.
+8. Complete first-run administrator setup with a unique password of at least
+   12 characters; never use a sample password.
 
 ## Configured backend environment
 
 - `SERVER_ADDRESS=0.0.0.0`
 - `PORT`: supplied by Render and consumed by Spring Boot
-- `MEDPATH_DATA_DIR=/var/data`
-- `MEDPATH_LOG_FILE=/var/data/Logs/medpath-backend.log`
+- `MEDPATH_DATA_DIR=/app/MedPath_Data`
+- `MEDPATH_LOG_FILE=/app/MedPath_Data/Logs/medpath-backend.log`
 - `MEDPATH_ALLOW_DATA_RESET=false`
 - `MEDPATH_CORS_ALLOWED_ORIGINS=https://medpath-lis-ui-staging.onrender.com`
 
@@ -58,7 +80,7 @@ redeploy both services.
 ## Post-deploy smoke checks
 
 - [ ] `/actuator/health` returns `UP`
-- [ ] UI loads and refreshes on its hash-based routes
+- [ ] UI loads and refreshes on its routes
 - [ ] First-run administrator setup succeeds once
 - [ ] Login and `/api/v1/auth/me` succeed
 - [ ] Register a synthetic/test patient (never a real patient)
