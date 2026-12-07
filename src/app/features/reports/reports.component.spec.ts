@@ -1,6 +1,6 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
 import { ReportDetail, ReportRow, ReportsFacade } from './data-access/reports.facade';
 import { ReportsComponent } from './reports.component';
@@ -11,7 +11,7 @@ describe('ReportsComponent test heading', () => {
   const report: ReportRow = {
     id: 'RPT-QA-001', version: 1, patientName: 'Synthetic Patient', patientCode: 'PAT-QA-001',
     test: 'CBC, ESR, LFT, KFT, TSH', date: '27 Nov 2026', status: 'generated',
-    invoiceTotalPaise: 20000, invoicePaidPaise: 20000, invoiceBalancePaise: 0, invoiceStatus: 'paid', releaseEligible: true,
+    invoiceNumber: 'INV-QA-001', invoiceTotalPaise: 20000, invoicePaidPaise: 20000, invoiceBalancePaise: 0, invoiceStatus: 'paid', releaseEligible: true,
   };
   const detail: ReportDetail = {
     patientAgeSex: '30 years / Female', collectedOn: '27 Nov 2026, 10:00',
@@ -59,6 +59,22 @@ describe('ReportsComponent test heading', () => {
     expect(element.querySelectorAll('.rpt-test-chip--overflow').length).toBe(0);
     expect(element.querySelector('.rpt-test-list-toggle')?.textContent?.trim()).toBe('Show less');
   });
+  it('navigates to the exact outstanding invoice from the payment hold', () => {
+    const component = fixture.componentInstance;
+    const router = TestBed.inject(Router);
+    const navigate = spyOn(router, 'navigate').and.returnValue(Promise.resolve(true));
+    component.selected.set({
+      ...report, invoicePaidPaise: 12000, invoiceBalancePaise: 8000,
+      invoiceStatus: 'partial', releaseEligible: false,
+    });
+
+    component.collectPayment();
+
+    expect(navigate).toHaveBeenCalledWith(['/dashboard/billing'], {
+      queryParams: { view: 'outstanding', invoice: 'INV-QA-001' },
+    });
+  });
+
   it('blocks PDF preview and printing while an invoice has an outstanding balance', () => {
     const component = fixture.componentInstance;
     component.selected.set({
