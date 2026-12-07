@@ -192,6 +192,15 @@
             }
           </label>
         }
+        @if (approving() || generatingReport()) {
+          <div class="report-generation-progress" role="status" aria-live="polite">
+            <i class="ti ti-loader-2 ti-spin" aria-hidden="true"></i>
+            <div>
+              <strong>{{ generatingReport() ? 'Generating laboratory report…' : 'Approving validated results…' }}</strong>
+              <span>{{ generatingReport() ? 'The approved result is saved. Please wait while the report is generated and linked to this sample.' : 'Saving the approval decision securely.' }}</span>
+            </div>
+          </div>
+        }
         <footer class="review-dialog-footer">
           <button type="button" class="btn-cancel" (click)="closeReview()" [disabled]="approving() || generatingReport()">Close</button>
           @if (item.result.status === 'awaiting-validation' && canValidate()) {
