@@ -44,6 +44,7 @@ export class ResultValidationComponent implements OnInit {
   readonly approving = signal(false);
   readonly generatingReport = signal(false);
   readonly reportGenerationFailed = signal<Set<string>>(new Set());
+  readonly generatingReportSamples = signal<Set<string>>(new Set());
   readonly generatedReport = signal<{ id: string; reportNumber?: string; patientName: string; testOrder: string; sampleId: string } | null>(null);
 
   readonly items = computed<ValidationItem[]>(() => {
@@ -200,13 +201,17 @@ export class ResultValidationComponent implements OnInit {
   }
 
   generateReport(sampleId: string): void {
+    if (this.generatingReportSamples().has(sampleId)) return;
     if (!this.canGenerateReport()) { this.showNotice('You do not have permission to generate reports.', 'error'); return; }
+    this.generatingReportSamples.update(ids => new Set(ids).add(sampleId));
     this.data.generateReport(sampleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: report => {
+        this.generatingReportSamples.update(ids => { const next = new Set(ids); next.delete(sampleId); return next; });
         this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(sampleId); return next; });
         this.showNotice(`Report ${report.reportNumber || report.id} generated successfully.`, 'success');
       },
       error: error => {
+        this.generatingReportSamples.update(ids => { const next = new Set(ids); next.delete(sampleId); return next; });
         this.reportGenerationFailed.update(ids => new Set(ids).add(sampleId));
         this.showNotice(error instanceof Error ? error.message : 'Unable to generate report.', 'error');
       },
