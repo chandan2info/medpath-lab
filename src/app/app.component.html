@@ -4,7 +4,7 @@
 
 
 @if (httpLoading.loading()) {
-  <div class="global-loading-backdrop" role="status" aria-live="polite" aria-label="Waiting for server response">
+  <div class="global-loading-backdrop" [attr.data-loading-palette]="httpLoading.palette()" role="status" aria-live="polite" aria-label="Waiting for server response">
     <div class="global-loading-card">
       <div class="liquid-ring" aria-hidden="true"><span class="liquid-ring__core"><i class="ti ti-flask-2"></i></span></div>
       <strong>Processing your request</strong>
