@@ -2179,3 +2179,241 @@
     margin-left: auto;
   }
 }
+
+
+/* Context-aware heading for the two distinct clinical-entry paths. */
+.registration-flow-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  min-width: 0;
+}
+.registration-flow-badge {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  padding: 4px 9px;
+  border: 1px solid color-mix(in srgb, var(--lis-primary, var(--primary)) 35%, var(--border-color));
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--lis-primary, var(--primary)) 12%, var(--bg-surface));
+  color: var(--lis-primary-mid, var(--primary-light));
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.registration-flow-badge--new {
+  border-color: color-mix(in srgb, var(--color-success, #22a06b) 35%, var(--border-color));
+  background: color-mix(in srgb, var(--color-success, #22a06b) 10%, var(--bg-surface));
+  color: var(--color-success, #22a06b);
+}
+.registration-flow-badge--profile {
+  margin-top: 5px;
+}
+@media (max-width: 520px) {
+  .registration-flow-title {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+}
+
+
+/* Duplicate candidate review — compact, scannable and responsive. */
+.duplicate-review {
+  display: grid;
+  gap: 10px;
+  margin: 12px 20px 2px;
+  padding: 12px 14px;
+  border: 1px solid #ead39d;
+  border-radius: 12px;
+  background: #fffaf0;
+  color: #493916;
+}
+.duplicate-review__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 0;
+}
+.duplicate-review__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: #f7edcf;
+  color: #93630d;
+  font-size: 16px;
+}
+.duplicate-review__heading { flex: 1 1 auto; min-width: 0; }
+.duplicate-review__title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.duplicate-review__title-row h3 {
+  margin: 0;
+  color: #493916;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.duplicate-review__count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 20px;
+  padding: 1px 7px;
+  border: 1px solid #ead39d;
+  border-radius: 999px;
+  background: #fffdf8;
+  color: #80560b;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.duplicate-review__heading p {
+  margin: 3px 0 0;
+  color: #77613a;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.duplicate-review__list {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  /* Keep the duplicate-review panel compact: show four patient matches,
+     then let the operator scroll within this list for additional matches. */
+  max-height: 248px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lis-primary, #0b91c9) rgba(11, 145, 201, .10);
+}
+.duplicate-review__list::-webkit-scrollbar { width: 7px; }
+.duplicate-review__list::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgba(11, 145, 201, .08);
+}
+.duplicate-review__list::-webkit-scrollbar-thumb {
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 999px;
+  background: rgba(11, 145, 201, .48);
+}
+.duplicate-review__list::-webkit-scrollbar-thumb:hover {
+  background: rgba(11, 145, 201, .72);
+}
+.duplicate-patient {
+  display: grid;
+  grid-template-columns: minmax(150px, 1.1fr) minmax(190px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid #eee2c7;
+  border-radius: 9px;
+  background: rgba(255,255,255,.78);
+}
+.duplicate-patient__identity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.duplicate-patient__identity strong {
+  overflow: hidden;
+  color: #342b1c;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duplicate-patient__code {
+  overflow: hidden;
+  color: #89734e;
+  font-family: var(--font-mono, monospace);
+  font-size: 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.duplicate-patient__details {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px 12px;
+  min-width: 0;
+  color: #6d5a38;
+  font-size: 10px;
+}
+.duplicate-patient__details span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.duplicate-patient__details i { color: #9a7a3c; font-size: 12px; }
+.duplicate-patient__select {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 10px;
+  white-space: nowrap;
+}
+.duplicate-review__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding-top: 8px;
+  border-top: 1px solid #eee2c7;
+  color: #77613a;
+  font-size: 10px;
+}
+.duplicate-review__continue {
+  border: 0;
+  padding: 3px 0;
+  background: transparent;
+  color: #6d58a7;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.duplicate-review__continue:hover { color: #4f3b87; }
+.duplicate-review__continue:focus-visible {
+  outline: 2px solid #8066c8;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+@media (max-width: 760px) {
+  .duplicate-review { margin: 10px 12px 2px; padding: 11px; }
+  .duplicate-patient {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px 10px;
+  }
+  .duplicate-patient__details { grid-column: 1; }
+  .duplicate-patient__select { grid-column: 2; grid-row: 1 / span 2; }
+}
+@media (max-width: 480px) {
+  .duplicate-review { margin-inline: 10px; }
+  .duplicate-review__footer { align-items: flex-start; flex-direction: column; }
+  .duplicate-patient {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    padding: 10px;
+  }
+  .duplicate-patient__details { grid-column: 1; }
+  .duplicate-patient__select {
+    grid-column: 1;
+    grid-row: auto;
+    width: 100%;
+    min-height: 40px;
+    height: 40px;
+    justify-content: center;
+  }
+}

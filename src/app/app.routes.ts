@@ -1,5 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
+import { activePatientVisitGuard, reviewOrderGuard } from './core/guards/order-workflow.guard';
+import { environment } from '../environments/environment';
+import { adminGuard } from './core/guards/admin.guard';
+import { permissionGuard } from './core/guards/permission.guard';
 
 export const routes: Routes = [
   {
@@ -39,7 +43,22 @@ export const routes: Routes = [
         title: 'Patient Registration — MedPath LIS',
       },
       {
+        path: 'patients/:patientId',
+        loadComponent: () =>
+          import('./features/patient-overview/patient-overview.component')
+            .then(m => m.PatientOverviewComponent),
+        title: 'Patient Overview — MedPath LIS',
+      },
+      {
+        path: 'patients/:patientId/visits/new',
+        loadComponent: () =>
+          import('./features/patient-registration/patient-registration.component')
+            .then(m => m.PatientRegistrationComponent),
+        title: 'New Visit — MedPath LIS',
+      },
+      {
         path: 'test-order',
+        canActivate: [activePatientVisitGuard],
         loadComponent: () =>
           import('./features/test-order/test-order.component')
             .then(m => m.TestOrderComponent),
@@ -47,6 +66,7 @@ export const routes: Routes = [
       },
       {
         path: 'review-order',
+        canActivate: [reviewOrderGuard],
         loadComponent: () => import('./features/review-order/review-order.component').then(m => m.ReviewOrderComponent),
         title: 'Review Order — MedPath LIS',
       },
@@ -126,10 +146,22 @@ export const routes: Routes = [
       },
       {
         path: 'analytics',
+        canActivate: [permissionGuard('ANALYTICS_READ')],
         loadComponent: () =>
           import('./features/analytics/analytics.component')
             .then(m => m.AnalyticsComponent),
         title: 'Analytics — MedPath LIS',
+      },
+      ...(environment.features.multiStaff ? [{
+        path: 'staff',
+        loadComponent: () => import('./features/staff-management/staff-management.component').then(m => m.StaffManagementComponent),
+        title: 'Staff Management — MedPath LIS',
+      }] : []),
+      {
+        path: 'admin',
+        canActivate: [adminGuard],
+        loadComponent: () => import('./features/admin/admin.component').then(m => m.AdminComponent),
+        title: 'Admin Center — MedPath LIS',
       },
       {
         path: 'settings',

@@ -1,10 +1,9 @@
-import { Component, ChangeDetectionStrategy, computed, signal, inject, HostListener } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ChangeDetectorRef, computed, signal, inject, HostListener, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
-import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
-import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
-import { ReportPreviewFacade } from '../reports/data-access/report-preview.facade';
-import { PatientHistoryFacade, HistoryPatientRecord, HistoryVisitRecord } from './data-access/patient-history.facade';
-import { createDemoTests, flagFromValue } from '../results/data-access/result-entry.facade';
+import { ReportsApiService, ReportDto } from '../reports/data-access/reports-api.service';
+import { ReportsFacade, ReportDetail } from '../reports/data-access/reports.facade';
+import { PatientHistoryFacade, HistoryPatientRecord, HistoryVisitRecord, HistoryInvoiceRecord } from './data-access/patient-history.facade';
 
 type VisitRecord = HistoryVisitRecord;
 type PatientRecord = HistoryPatientRecord;
@@ -17,10 +16,11 @@ interface PatientRow { patient: PatientRecord; latest: VisitRecord; }
 })
 export class PatientHistoryComponent {
   private readonly router = inject(Router);
-  private readonly patientFlow = inject(PatientFlowFacade);
-  private readonly workflowStore = inject(LabWorkflowFacade);
-  private readonly reportPreview = inject(ReportPreviewFacade);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly historyService = inject(PatientHistoryFacade);
+  private readonly reportsApi = inject(ReportsApiService);
+  private readonly reportsFacade = inject(ReportsFacade);
   get allPatients(): PatientRecord[] { return this.historyService.patients(); }
   readonly viewTabs = ['All Patients', 'By Patient', 'By Test', 'Report Comparison', 'Trends & Analytics'];
   readonly detailTabs = ['History', 'Reports', 'Trends'];
@@ -103,6 +103,64 @@ export class PatientHistoryComponent {
   completedCount = computed(() => this.filteredVisits().filter(item => item.visit.resultStatus === 'Completed').length);
   completionRate = computed(() => this.filteredVisitCount() ? Math.round(this.completedCount() / this.filteredVisitCount() * 100) : 0);
   totalTests = computed(() => this.selectedPatient()?.visits.reduce((sum,visit) => sum + visit.tests.length,0) ?? 0);
+  patientReportSearch = signal('');
+  patientReportDateFilter = signal('all');
+  patientReportStatusFilter = signal('all');
+  patientReportSort = signal('latest');
+  patientReportRows = computed(() => (this.selectedPatient()?.visits ?? []).flatMap(visit =>
+    visit.reports.map((report, index) => ({
+      key: report.reportId || visit.invoiceId + '-' + report.name + '-' + index,
+      name: report.name,
+      reportId: report.reportId || visit.reportId,
+      status: report.status,
+      visit,
+    })),
+  ));
+  patientGeneratedReportCount = computed(() => this.patientReportRows().filter(row => row.status !== 'Pending').length);
+  patientPendingReportCount = computed(() => this.patientReportRows().filter(row => row.status === 'Pending').length);
+  filteredPatientReportRows = computed(() => {
+    const query = this.patientReportSearch().trim().toLowerCase();
+    const status = this.patientReportStatusFilter();
+    const dateFilter = this.patientReportDateFilter();
+    const cutoff = new Date();
+    if (dateFilter === '7days') cutoff.setDate(cutoff.getDate() - 7);
+    if (dateFilter === '30days') cutoff.setDate(cutoff.getDate() - 30);
+    const rows = this.patientReportRows().filter(row => {
+      const matchesQuery = !query || [row.name, row.reportId ?? '', row.visit.orderId, ...row.visit.tests]
+        .some(value => value.toLowerCase().includes(query));
+      const matchesStatus = status === 'all' || row.status === status;
+      const reportDate = new Date(row.visit.dateValue + 'T00:00:00');
+      const matchesDate = dateFilter === 'all' || (!Number.isNaN(reportDate.getTime()) && reportDate >= new Date(cutoff.getFullYear(), cutoff.getMonth(), cutoff.getDate()));
+      return matchesQuery && matchesStatus && matchesDate;
+    });
+    return rows.sort((a, b) => this.patientReportSort() === 'latest'
+      ? b.visit.dateValue.localeCompare(a.visit.dateValue)
+      : a.visit.dateValue.localeCompare(b.visit.dateValue));
+  });
+  patientHistorySearch = signal('');
+  patientHistoryStatus = signal('all');
+  patientHistoryCompletedCount = computed(() => this.selectedPatient()?.visits.filter(visit => visit.resultStatus === 'Completed').length ?? 0);
+  patientHistoryPendingCount = computed(() => this.selectedPatient()?.visits.filter(visit => visit.resultStatus === 'Pending').length ?? 0);
+  patientHistoryTotalSpend = computed(() => this.selectedPatient()?.visits.reduce((sum, visit) => sum + visit.amount, 0) ?? 0);
+  patientHistoryGroups = computed(() => {
+    const query = this.patientHistorySearch().trim().toLowerCase();
+    const status = this.patientHistoryStatus();
+    const visits = (this.selectedPatient()?.visits ?? []).filter(visit => {
+      const matchesQuery = !query || [visit.date, visit.invoiceId, visit.orderId, ...visit.tests]
+        .some(value => value.toLowerCase().includes(query));
+      return matchesQuery && (status === 'all' || visit.resultStatus === status);
+    });
+    const groups = new Map<string, { dateValue: string; date: string; visits: VisitRecord[]; totalAmount: number }>();
+    for (const visit of visits) {
+      const group = groups.get(visit.dateValue) ?? {
+        dateValue: visit.dateValue, date: visit.date, visits: [], totalAmount: 0
+      };
+      group.visits.push(visit);
+      group.totalAmount += visit.amount;
+      groups.set(visit.dateValue, group);
+    }
+    return [...groups.values()].sort((a, b) => b.dateValue.localeCompare(a.dateValue));
+  });
   compareEligibleVisits = computed(() => (this.selectedPatient()?.visits ?? []).filter(visit => visit.results.length > 0));
   compareVisits = computed(() => (this.selectedPatient()?.visits ?? [])
     .filter(visit => this.selectedCompareOrders().includes(visit.invoiceId))
@@ -117,6 +175,32 @@ export class PatientHistoryComponent {
         result: visit.results.find(result => result.parameter === parameter) ?? null
       }))
     }));
+  });
+  trendDisplayMode = signal<'chart' | 'table'>('chart');
+  trendDateRange = signal('all');
+  filteredTrendPoints = computed(() => {
+    const points = this.trendPoints();
+    const range = this.trendDateRange();
+    if (range === 'all') return points;
+    const days = range === '30days' ? 30 : range === '3months' ? 90 : 183;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    return points.filter(point => {
+      const date = new Date(point.date);
+      return !Number.isNaN(date.getTime()) && date >= cutoff;
+    });
+  });
+  recentTrendPoints = computed(() => this.filteredTrendPoints().slice(-3).reverse());
+  trendAxisTicks = computed(() => {
+    const values = this.filteredTrendPoints().map(point => point.value);
+    if (!values.length) return [];
+    const min = Math.min(...values), max = Math.max(...values);
+    const padding = Math.max((max - min) * 0.2, Math.abs(max || 1) * 0.05);
+    const low = min - padding, high = max + padding;
+    return Array.from({ length: 5 }, (_, index) => {
+      const value = high - ((high - low) * index / 4);
+      return { label: Number(value.toFixed(2)).toString(), y: 20 + index * 51.25 };
+    });
   });
   trendPoints = computed(() => {
     const patient = this.activeView() === 'Trends & Analytics' ? this.analyticsPatient() : this.selectedPatient();
@@ -134,14 +218,19 @@ export class PatientHistoryComponent {
     return values.length ? Math.max(...values) : 1;
   });
   trendChartCoordinates = computed(() => {
-    const points = this.trendPoints();
+    const points = this.filteredTrendPoints();
     const min = this.trendMin();
-    const range = this.trendMax() === min ? 1 : this.trendMax() - min;
-    const step = 250 / Math.max(1, points.length - 1);
+    const max = this.trendMax();
+    const range = max === min ? Math.max(Math.abs(max) * 0.1, 1) : max - min;
+    const padding = range * 0.2;
+    const low = min - padding;
+    const high = max + padding;
+    const step = points.length > 1 ? 677 / (points.length - 1) : 0;
     return points.map((point, index) => ({
-      x: 40 + index * step,
-      y: 130 - ((point.value - min) / range) * 95,
-      label: point.date.slice(0, 6)
+      x: 58 + index * step,
+      y: 225 - ((point.value - low) / (high - low)) * 205,
+      label: point.date,
+      value: point.value,
     }));
   });
   trendPolyline = computed(() => this.trendChartCoordinates().map(point => `${point.x},${point.y}`).join(' '));
@@ -178,34 +267,72 @@ export class PatientHistoryComponent {
   openPatientDetails(patient: PatientRecord): void {
     this.selectPatient(patient);
     this.patientModalOpen.set(true);
+
+    // Render the conditional modal before promoting it to the browser top layer.
+    // A requestAnimationFrame can run before Angular has inserted the @if block,
+    // which made the first click appear to do nothing and the second click work.
+    this.changeDetectorRef.detectChanges();
+
+    const modal = document.querySelector('.ph-patient-modal-backdrop') as (HTMLElement & { showPopover?: () => void }) | null;
+    if (modal && !modal.matches(':popover-open')) {
+      try {
+        modal.showPopover?.();
+      } catch {
+        // Keep the Angular-rendered modal visible if top-layer promotion is unavailable.
+      }
+    }
   }
   closePatientDetails(): void {
+    const modal = document.querySelector('.ph-patient-modal-backdrop') as (HTMLElement & { hidePopover?: () => void }) | null;
+    if (modal?.matches(':popover-open')) modal.hidePopover?.();
     this.patientModalOpen.set(false);
     this.selectedPatient.set(null);
   }
   openPatientReport(patient: PatientRecord, visit: VisitRecord, reprint = false): void { this.selectPatient(patient); this.openReport(visit, reprint); }
   openPatientInvoice(patient: PatientRecord, visit: VisitRecord): void { this.selectPatient(patient); this.showInvoice(visit); }
   toggleActionMenu(patientId: string, event: MouseEvent): void {
-    if (this.menuPatientId() === patientId) { this.menuPatientId.set(null); return; }
+    event.stopPropagation();
+    if (this.menuPatientId() === patientId) {
+      this.closeActionMenu();
+      return;
+    }
+
     const trigger = event.currentTarget as HTMLElement;
     const rect = trigger.getBoundingClientRect();
-    const menuWidth = 260;
-    const menuHeight = 266;
+    const menuWidth = 240;
+    const menuHeight = 236;
     const gap = 8;
-    // Open directly beneath the three-dot trigger, aligned to its right edge.
-    // The fixed-position menu intentionally overlays the next table row.
     const belowTop = rect.bottom + gap;
     const aboveTop = rect.top - menuHeight - gap;
     const top = belowTop + menuHeight <= window.innerHeight - 12
       ? belowTop
       : Math.max(12, aboveTop);
-    const left = Math.max(12, rect.right - menuWidth);
+    const left = Math.min(window.innerWidth - menuWidth - 12, Math.max(12, rect.right - menuWidth));
+
     this.menuPosition.set({ top, left });
     this.menuPatientId.set(patientId);
+
+    // Promote the menu to the browser top layer so the table's scroll viewport
+    // cannot clip it. Force the @if block to render before calling showPopover.
+    this.changeDetectorRef.detectChanges();
+    const menu = document.querySelector('.ph-action-menu') as (HTMLElement & { showPopover?: () => void }) | null;
+    if (menu && !menu.matches(':popover-open')) {
+      try {
+        menu.showPopover?.();
+      } catch {
+        // The fixed-position fallback remains usable in browsers without popover support.
+      }
+    }
   }
-  @HostListener('document:click') closeActionMenu(): void { this.menuPatientId.set(null); }
+
+  @HostListener('document:click', ['$event'])
+  closeActionMenu(event?: MouseEvent): void {
+    const target = event?.target;
+    if (target instanceof Element && target.closest('.ph-row-actions, .ph-action-menu')) return;
+    this.menuPatientId.set(null);
+  }
   @HostListener('document:scroll') closeActionMenuOnScroll(): void { this.menuPatientId.set(null); }
-  @HostListener('document:keydown.escape') closeActionMenuOnEscape(): void { this.menuPatientId.set(null); this.closeInvoice(); this.closePatientDetails(); }
+  @HostListener('document:keydown.escape') closeActionMenuOnEscape(): void { this.menuPatientId.set(null); this.closeReportViewer(); this.closeInvoice(); this.closePatientDetails(); }
   resetPagination(): void { this.page.set(1); this.testPage.set(1); }
   setSearch(value: string): void { this.searchQ.set(value); this.page.set(1); this.testPage.set(1); }
   setPageSize(value: number): void { this.pageSize.set(value); this.page.set(1); this.testPage.set(1); }
@@ -218,79 +345,130 @@ export class PatientHistoryComponent {
   toggleCompare(orderId: string, checked: boolean): void {
     this.selectedCompareOrders.update(ids => checked ? (ids.length < 3 ? [...ids,orderId] : ids) : ids.filter(id => id !== orderId));
   }
+  selectedReport = signal<ReportDto | null>(null);
+  reportViewerOpen = signal(false);
+  reportViewerLoading = signal(false);
+  reportViewerError = signal('');
+  selectedReportVisit = signal<VisitRecord | null>(null);
+  reportZoom = signal(100);
+  reportDetail = computed<ReportDetail | null>(() => {
+    const report = this.selectedReport();
+    return report ? this.reportsFacade.getReportDetail(report.id, report) : null;
+  });
+  reportInterpretationRows = computed(() =>
+    (this.reportDetail()?.rows ?? []).filter(row => row.flag !== 'normal' && row.flag !== 'unavailable')
+  );
+  reportReleaseEligible = computed(() => {
+    const report = this.selectedReport();
+    return !!report && (report.invoiceTotalPaise ?? 0) > 0 &&
+      (report.invoiceBalancePaise ?? 0) <= 0 &&
+      (report.invoicePaidPaise ?? 0) >= (report.invoiceTotalPaise ?? 0);
+  });
   openReport(visit: VisitRecord, reprint = false): void {
-    const report = this.workflowStore.reports().find(item => item.id === visit.reportId && item.sampleId === visit.sampleId);
-    const sample = this.workflowStore.samples().find(item => item.id === visit.sampleId);
-    const result = this.workflowStore.results().find(item => item.sampleId === visit.sampleId && item.status === 'validated');
-    const order = this.workflowStore.orders().find(item => item.id === visit.orderId);
-    const patient = this.selectedPatient();
-    if (!report || !sample || !result || !order || !patient) { this.notice.set('No finalized report is available for this order.'); return; }
-    const workflowVisit = this.workflowStore.visits().find(item => item.id === sample.visitId);
-    const recordedAge = patient.age || Number.parseInt(workflowVisit?.ageYears ?? '', 10);
-    const configuredTests = createDemoTests(
-      order.testIds,
-      this.patientFlow.allTests,
-      sample.gender ?? patient.sex.toLowerCase(),
-      sample.dob,
-      sample.collectedAt,
-      Number.isFinite(recordedAge) ? recordedAge : undefined,
-    );
-    const configuredParameters = new Map<string, (typeof configuredTests)[number]['parameters'][number]>(configuredTests.flatMap(test =>
-      test.parameters.map(parameter => [`${test.id}.${parameter.id}`, parameter] as const)
-    ));
-    const params = Object.entries(result.values).map(([key, rawValue], index) => {
-      const value = String(rawValue);
-      const recorded = result.parameterDetails?.[key];
-      const configured = configuredParameters.get(key);
-      const refLabel = recorded?.range || configured?.range || 'Not available';
-      const unit = recorded?.unit || configured?.unit || 'Not available';
-      const rangeBounds = refLabel.match(/[0-9]+(?:\.[0-9]+)?/g)?.map(Number) ?? [];
-      const hasConfiguredRange = rangeBounds.length > 0 && !/not configured|not available|unavailable|as per lab reference|configured range/i.test(refLabel);
-      const flag = hasConfiguredRange
-        ? recorded?.flag ?? flagFromValue(value, refLabel, configured?.criticalLow, configured?.criticalHigh)
-        : 'unavailable';
-      return {
-        id: 'result-' + index,
-        name: result.parameterLabels?.[key] || configured?.name || key,
-        value,
-        unit,
-        refLow: rangeBounds.length > 1 ? rangeBounds[0] : null,
-        refHigh: rangeBounds.length > 1 ? rangeBounds[1] : null,
-        refLabel,
-        flag,
-      };
+    if (!visit.reportId) { this.notice.set('No report is available for this order.'); return; }
+    this.selectedReportVisit.set(visit);
+    this.reportViewerOpen.set(true);
+    window.setTimeout(() => this.showReportPopover(), 0);
+    this.loadReportById(visit.reportId, reprint);
+  }
+  relatedReportIndex(): number {
+    const reportId = this.selectedReport()?.id;
+    return this.selectedReportVisit()?.reports.findIndex(item => item.reportId === reportId) ?? -1;
+  }
+  navigateRelatedReport(direction: -1 | 1): void {
+    const reports = this.selectedReportVisit()?.reports ?? [];
+    const next = reports[this.relatedReportIndex() + direction];
+    if (next?.reportId) this.openRelatedReport(next.reportId);
+  }
+  openRelatedReport(reportId: string): void { this.loadReportById(reportId); }
+  private loadReportById(reportId: string, reprint = false): void {
+    this.reportViewerLoading.set(true);
+    this.reportViewerError.set('');
+    this.selectedReport.set(null);
+    this.reportsApi.get(reportId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        this.selectedReport.set(response.data);
+        this.reportViewerLoading.set(false);
+        if (reprint && this.isReportReleased(response.data)) window.setTimeout(() => this.printReportViewer(), 150);
+      },
+      error: () => {
+        this.reportViewerLoading.set(false);
+        this.reportViewerError.set('Unable to load this report. Please try again.');
+      },
     });
-    this.reportPreview.stage({
-      patientName: patient.name, patientId: patient.id,
-      ageGender: patient.age ? patient.age + ' years / ' + patient.sex : patient.sex,
-      referredBy: visit.refDoctor, sampleId: sample.id,
-      sampleType: sample.specimenGroups.map(group => group.sampleType).join(', '),
-      collectedAt: sample.collectedAt, reportedAt: report.generatedAt,
-      priority: order.priority === 'stat' ? 'STAT' : 'Routine',
-      testName: visit.tests.join(', '), testCode: visit.tests.join(', '), department: 'Laboratory',
-      criticalNote: null, params, reportDate: new Date(report.generatedAt).toLocaleDateString('en-GB'),
-      verifyUrl: report.id, invoiceId: visit.invoiceRecordId ?? visit.orderId,
-      showRefRange: true, showFlags: true, showNotes: false
+  }
+  changeReportZoom(delta: number): void { this.reportZoom.update(value => Math.min(150, Math.max(60, value + delta))); }
+  toggleReportFullscreen(): void {
+    const viewer = document.querySelector('.ph-report-viewer') as HTMLElement & { requestFullscreen?: () => Promise<void> };
+    if (viewer?.requestFullscreen) void viewer.requestFullscreen().catch(() => this.reportViewerError.set('Fullscreen is not available in this browser.'));
+  }
+  private showReportPopover(): void {
+    const viewer = document.getElementById('ph-report-popover') as HTMLElement & { showPopover?: () => void };
+    if (viewer && !viewer.matches(':popover-open')) viewer.showPopover?.();
+  }
+  closeReportViewer(): void {
+    const viewer = document.getElementById('ph-report-popover') as HTMLElement & { hidePopover?: () => void };
+    if (viewer?.matches(':popover-open')) viewer.hidePopover?.();
+    this.reportViewerOpen.set(false);
+    this.selectedReport.set(null);
+    this.selectedReportVisit.set(null);
+    this.reportViewerError.set('');
+    this.reportZoom.set(100);
+  }
+  private isReportReleased(report: ReportDto): boolean {
+    return (report.invoiceTotalPaise ?? 0) > 0 &&
+      (report.invoiceBalancePaise ?? 0) <= 0 &&
+      (report.invoicePaidPaise ?? 0) >= (report.invoiceTotalPaise ?? 0);
+  }
+  printReportViewer(): void {
+    if (!this.reportReleaseEligible()) {
+      this.notice.set('Report printing is locked until the invoice is fully settled.');
+      return;
+    }
+    window.print();
+  }
+  downloadReport(): void {
+    const report = this.selectedReport();
+    if (!report || !this.reportReleaseEligible()) {
+      this.notice.set('Report download is locked until the invoice is fully settled.');
+      return;
+    }
+    this.reportsApi.content(report.id, report.version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = (report.reportNumber || report.id) + '.pdf';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: () => this.reportViewerError.set('Unable to download the archived report. Please try again.'),
     });
-    this.activeDetailTab.set('Reports');
-    this.router.navigate(['/dashboard/report-preview'], { state: { printAfterOpen: reprint, reportId: report.id } });
   }
   startNewOrder(patient: PatientRecord): void {
-    const [firstName, ...lastName] = patient.name.split(' ');
-    this.patientFlow.registerPatient({
-      firstName, lastName: lastName.join(' '), dob: '', ageYears: String(patient.age), gender: patient.sex,
-      bloodGroup: '', mobile: patient.mobile.replace(/\D/g, '').slice(-10), email: '', address: '',
-      refDoctor: '', visitType: 'Repeat', fasting: 'No', collection: 'Lab', clinicalNotes: '', medications: ''
-    }, patient.id);
-    this.router.navigate(['/dashboard/test-order']);
+    this.router.navigate(['/dashboard/registration'], { queryParams: { search: patient.id } });
   }
-  selectedInvoice = signal<import('../../features/workflow/data-access/lab-workflow.facade').MockInvoice | null>(null);
+  selectedInvoice = signal<HistoryInvoiceRecord | null>(null);
+  selectedInvoiceVisit = signal<VisitRecord | null>(null);
   showInvoice(visit: VisitRecord): void {
-    const invoice = this.workflowStore.invoices().find(item => item.id === visit.invoiceRecordId && item.orderId === visit.orderId);
+    const invoice = visit.invoiceRecord;
     if (!invoice) { this.notice.set('No invoice has been generated for this order yet.'); return; }
     this.selectedInvoice.set(invoice);
+    this.selectedInvoiceVisit.set(visit);
+    window.setTimeout(() => this.showInvoicePopover(), 0);
   }
-  closeInvoice(): void { this.selectedInvoice.set(null); }
+  private showInvoicePopover(): void {
+    const viewer = document.getElementById('ph-invoice-popover') as HTMLElement & { showPopover?: () => void };
+    if (viewer && !viewer.matches(':popover-open')) viewer.showPopover?.();
+  }
+  closeInvoice(): void {
+    const viewer = document.getElementById('ph-invoice-popover') as HTMLElement & { hidePopover?: () => void };
+    if (viewer?.matches(':popover-open')) viewer.hidePopover?.();
+    this.selectedInvoice.set(null);
+    this.selectedInvoiceVisit.set(null);
+  }
   printInvoice(): void { if (this.selectedInvoice()) window.print(); }
   setPage(page: number): void { this.page.set(Math.min(Math.max(1,page),this.pageCount())); }
   exportCsv(): void {

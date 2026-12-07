@@ -1,9 +1,33 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiEnvelope } from '../../../core/http/api-response.models';
+import { ApiEnvelope, CursorPage } from '../../../core/http/api-response.models';
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 import { ApiUrlService } from '../../../core/http/api-url.service';
+
+export interface OrderUsageDto {
+  testId: string;
+  orderCount: number;
+  coOrderedTestIds: string[];
+}
+
+export interface BackendOrderDto {
+  id: string;
+  orderCode: string;
+  visitId: string;
+  patientId: string;
+  testIds: string[];
+  priority: 'routine' | 'urgent' | 'stat';
+  subtotalPaise: number;
+  discountPaise: number;
+  totalPaise: number;
+  status: string;
+  createdAt: string;
+  version: number;
+  visitCode?: string;
+  patientCode?: string;
+  patientName?: string;
+}
 
 export interface OrderItemRequestDto {
   testId: string;
@@ -45,30 +69,50 @@ export class OrderApiService {
   private readonly urls = inject(ApiUrlService);
   private readonly idempotency = inject(IdempotencyKeyService);
 
+  placed(): Observable<ApiEnvelope<CursorPage<BackendOrderDto>>> {
+    return this.http.get<ApiEnvelope<CursorPage<BackendOrderDto>>>(this.urls.endpoint('orders/placed'));
+  }
+
+  usage(): Observable<ApiEnvelope<CursorPage<OrderUsageDto>>> {
+    return this.http.get<ApiEnvelope<CursorPage<OrderUsageDto>>>(this.urls.endpoint('orders/usage'));
+  }
+
+  byVisit(visitId: string): Observable<ApiEnvelope<CursorPage<BackendOrderDto>>> {
+    return this.http.get<ApiEnvelope<CursorPage<BackendOrderDto>>>(this.urls.endpoint('orders'), {
+      params: { visitId },
+    });
+  }
+
+  createForVisit(request: { visitId: string; testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint('orders'), request, {
+      headers: { 'Idempotency-Key': idempotencyKey },
+    });
+  }
+
   createVisit(request: CreateVisitRequestDto, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<VisitDto>> {
     return this.http.post<ApiEnvelope<VisitDto>>(this.urls.endpoint('visits'), request, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
   }
 
-  createDraft(request: OrderRequestDto, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.post<ApiEnvelope<OrderDto>>(this.urls.endpoint('orders'), request, {
+  createDraft(request: { visitId: string; testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint('orders/drafts'), request, {
       headers: { 'Idempotency-Key': idempotencyKey },
     });
   }
 
-  get(orderId: string): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.get<ApiEnvelope<OrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`));
+  get(orderId: string): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.get<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`));
   }
 
-  updateDraft(orderId: string, request: Partial<OrderRequestDto>, version: number): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.patch<ApiEnvelope<OrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`), request, {
-      headers: { 'If-Match': `"${version}"` },
+  updateDraft(orderId: string, request: { visitId: string; testIds: string[]; priority: 'routine' | 'urgent' | 'stat'; discountPaise: number }, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.patch<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}`), request, {
+      headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
     });
   }
 
-  review(orderId: string): Observable<ApiEnvelope<{ order: OrderDto; alerts: Array<{ code: string; severity: 'action' | 'warning' | 'info'; message: string; blocking: boolean }> }>> {
-    return this.http.get<ApiEnvelope<{ order: OrderDto; alerts: Array<{ code: string; severity: 'action' | 'warning' | 'info'; message: string; blocking: boolean }> }>>(
+  review(orderId: string): Observable<ApiEnvelope<{ order: BackendOrderDto; alerts: Array<{ code: string; severity: 'action' | 'warning' | 'info'; message: string; blocking: boolean }> }>> {
+    return this.http.get<ApiEnvelope<{ order: BackendOrderDto; alerts: Array<{ code: string; severity: 'action' | 'warning' | 'info'; message: string; blocking: boolean }> }>>(
       this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/review`),
     );
   }
@@ -79,15 +123,16 @@ export class OrderApiService {
     });
   }
 
-  confirm(orderId: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.post<ApiEnvelope<OrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/confirm`), {}, {
+  confirm(orderId: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/confirm`), {}, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
     });
   }
 
-  cancel(orderId: string, reason: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<OrderDto>> {
-    return this.http.post<ApiEnvelope<OrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/cancel`), { reason }, {
+  cancel(orderId: string, reason: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<BackendOrderDto>> {
+    return this.http.post<ApiEnvelope<BackendOrderDto>>(this.urls.endpoint(`orders/${encodeURIComponent(orderId)}/cancel`), { reason }, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
     });
   }
+
 }

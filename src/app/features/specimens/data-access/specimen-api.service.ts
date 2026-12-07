@@ -5,15 +5,29 @@ import { ApiEnvelope, CursorPage } from '../../../core/http/api-response.models'
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 import { ApiUrlService } from '../../../core/http/api-url.service';
 
-export type SpecimenStatus = 'collected' | 'received' | 'processing' | 'results_entered' | 'awaiting_validation' | 'validated' | 'rejected' | 'cancelled';
+export type SpecimenStatus = 'collected' | 'received' | 'processing' | 'results_entered' | 'awaiting_validation' | 'correction_required' | 'validated' | 'report_generated' | 'dispatched' | 'rejected' | 'cancelled';
 
 export interface SpecimenDto {
   id: string;
   accessionNumber: string;
   barcode: string;
   orderId: string;
+  orderCode?: string;
   status: SpecimenStatus;
   version: number;
+  patientId?: string;
+  patientCode?: string;
+  patientName?: string;
+  testIds?: string[];
+  priority?: 'routine' | 'urgent' | 'stat';
+  collectedAt?: string;
+  statusChangedAt?: string;
+  collector?: string;
+  fastingStatus?: string;
+  collectionSite?: string;
+  notes?: string;
+  checklist?: string[];
+  specimenGroups?: Array<{ specimenType: string; containerType: string; testIds: string[] }>;
 }
 
 export interface CollectionRequestDto {
@@ -21,7 +35,12 @@ export interface CollectionRequestDto {
   collectedAt: string;
   checklist: Array<{ item: string; completed: boolean }>;
   notes?: string;
+  collectorName?: string;
+  fastingStatus?: string;
+  collectionSite?: string;
 }
+
+export interface SpecimenLabelDto { barcode: string; labelVersion: number; fields: Record<string, string>; }
 
 export interface CollectionPlanDto {
   orderId: string;
@@ -59,7 +78,7 @@ export class SpecimenApiService {
     });
   }
 
-  transition(sampleId: string, action: 'receive' | 'start-processing', version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<SpecimenDto>> {
+  transition(sampleId: string, action: 'receive' | 'start-processing' | 'results-entered', version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<SpecimenDto>> {
     return this.http.post<ApiEnvelope<SpecimenDto>>(this.urls.endpoint(`samples/${encodeURIComponent(sampleId)}/${action}`), {}, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
     });
@@ -86,14 +105,14 @@ export class SpecimenApiService {
     );
   }
 
-  labels(sampleId: string): Observable<ApiEnvelope<{ barcode: string; labelVersion: number; fields: Record<string, string> }>> {
-    return this.http.get<ApiEnvelope<{ barcode: string; labelVersion: number; fields: Record<string, string> }>>(
+  labels(sampleId: string): Observable<ApiEnvelope<SpecimenLabelDto>> {
+    return this.http.get<ApiEnvelope<SpecimenLabelDto>>(
       this.urls.endpoint(`samples/${encodeURIComponent(sampleId)}/labels`),
     );
   }
 
-  reprintLabel(sampleId: string, labelVersion: number, reason: string, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<{ reprintId: string; labelVersion: number }>> {
-    return this.http.post<ApiEnvelope<{ reprintId: string; labelVersion: number }>>(
+  reprintLabel(sampleId: string, labelVersion: number, reason: string, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<SpecimenLabelDto>> {
+    return this.http.post<ApiEnvelope<SpecimenLabelDto>>(
       this.urls.endpoint(`samples/${encodeURIComponent(sampleId)}/labels/reprints`), { labelVersion, reason },
       { headers: { 'Idempotency-Key': idempotencyKey } },
     );

@@ -96,11 +96,11 @@
                   <span class="patient-avatar">{{ item.sample.patientName.slice(0, 1).toUpperCase() }}</span>
                   <span class="patient-meta">
                     <strong>{{ item.sample.patientName }}</strong>
-                    <small>{{ item.sample.patientId }} <span>·</span> {{ item.sample.id }}</small>
+                    <small>{{ item.sample.patientCode }} <span>·</span> {{ item.sample.accessionNumber || 'Sample ID unavailable' }}</small>
                   </span>
                 </div>
               </td>
-              <td><div class="test-cell">{{ testNames(item.sample) }}</div><small class="order-ref">{{ item.sample.orderId }}</small></td>
+              <td><div class="test-cell">{{ testNames(item.sample) }}</div><small class="order-ref">{{ (item.sample.orderCode || 'Order code unavailable') }}</small></td>
               <td><span class="priority-pill" [class.priority-stat]="item.sample.priority === 'stat'" [class.priority-urgent]="item.sample.priority === 'urgent'">{{ item.sample.priority | uppercase }}</span></td>
               <td><span class="submitted-date">{{ item.result.updatedAt | date:'dd MMM yyyy' }}</span><small class="submitted-time">{{ item.result.updatedAt | date:'hh:mm a' }}</small></td>
               <td>
@@ -111,12 +111,14 @@
               </td>
               <td class="action-cell">
                 @if (item.result.status === 'awaiting-validation') {
-                  <button type="button" class="btn-review" (click)="openReview(item)"><i class="ti ti-eye"></i> Review</button>
+                  <button type="button" class="btn-review" (click)="openReview(item)"><i class="ti ti-eye"></i> {{ canValidate() ? 'Review' : 'View results' }}</button>
                 } @else if (item.result.status === 'validated') {
                   @if (hasReport(item.sample.id)) {
                     <span class="report-created"><i class="ti ti-check"></i> Report created</span>
+                  } @else if (canGenerateReport()) {
+                    <button type="button" class="btn-report" (click)="generateReport(item.sample.id)"><i class="ti ti-refresh"></i> Retry report generation</button>
                   } @else {
-                    <button type="button" class="btn-report" (click)="generateReport(item.sample.id)"><i class="ti ti-file-plus"></i> Generate report</button>
+                    <span class="report-created">Report generation not required</span>
                   }
                 } @else {
                   <button type="button" class="btn-review" (click)="openReview(item)">View note</button>
@@ -157,8 +159,8 @@
           <span class="patient-avatar large">{{ item.sample.patientName.slice(0, 1).toUpperCase() }}</span>
           <div class="review-patient-info">
             <strong>{{ item.sample.patientName }}</strong>
-            <span>{{ item.sample.patientId }} · {{ item.sample.id }}</span>
-            <small>Order {{ item.sample.orderId }} · Submitted {{ item.result.updatedAt | date:'dd MMM yyyy, hh:mm a' }}</small>
+            <span>{{ item.sample.patientCode }} · {{ item.sample.accessionNumber || 'Sample ID unavailable' }}</span>
+            <small>Order {{ (item.sample.orderCode || 'Order code unavailable') }} · Submitted {{ item.result.updatedAt | date:'dd MMM yyyy, hh:mm a' }}</small>
           </div>
           <span class="priority-pill" [class.priority-stat]="item.sample.priority === 'stat'" [class.priority-urgent]="item.sample.priority === 'urgent'">{{ item.sample.priority | uppercase }}</span>
         </div>
@@ -190,12 +192,47 @@
             }
           </label>
         }
+        @if (approving() || generatingReport()) {
+          <div class="report-generation-progress" role="status" aria-live="polite">
+            <i class="ti ti-loader-2 ti-spin" aria-hidden="true"></i>
+            <div>
+              <strong>{{ generatingReport() ? 'Generating laboratory report…' : 'Approving validated results…' }}</strong>
+              <span>{{ generatingReport() ? 'The approved result is saved. Please wait while the report is generated and linked to this sample.' : 'Saving the approval decision securely.' }}</span>
+            </div>
+          </div>
+        }
         <footer class="review-dialog-footer">
-          <button type="button" class="btn-cancel" (click)="closeReview()">Close</button>
-          @if (item.result.status === 'awaiting-validation') {
-            <button type="button" class="btn-return" (click)="reject()"><i class="ti ti-corner-up-left"></i> Return for correction</button>
-            <button type="button" class="btn-approve" (click)="approve()"><i class="ti ti-shield-check"></i> Approve results</button>
+          <button type="button" class="btn-cancel" (click)="closeReview()" [disabled]="approving() || generatingReport()">Close</button>
+          @if (item.result.status === 'awaiting-validation' && canValidate()) {
+            <button type="button" class="btn-return" (click)="reject()" [disabled]="approving() || generatingReport()"><i class="ti ti-corner-up-left"></i> Return for correction</button>
+            <button type="button" class="btn-approve" (click)="approve()" [disabled]="approving() || generatingReport()"><i class="ti" [class.ti-shield-check]="!approving() && !generatingReport()" [class.ti-loader-2]="approving() || generatingReport()" [class.ti-spin]="approving() || generatingReport()"></i> {{ generatingReport() ? 'Generating report…' : approving() ? 'Approving…' : 'Approve results' }}</button>
+          } @else if (item.result.status === 'awaiting-validation') {
+            <span class="read-only-tag"><i class="ti ti-lock"></i> Read only — Pathologist validation required</span>
           }
+        </footer>
+      </section>
+    </div>
+  }
+  @if (generatedReport(); as report) {
+    <div class="report-success-backdrop" role="presentation">
+      <section class="report-success-dialog" role="dialog" aria-modal="true" aria-labelledby="report-success-title">
+        <span class="report-success-icon"><i class="ti ti-file-check"></i></span>
+        <p class="eyebrow">VALIDATION COMPLETE</p>
+        <h2 id="report-success-title">Report generated successfully</h2>
+        <p class="report-success-copy">The approved results have been saved as report <strong>{{ report.reportNumber || report.id }}</strong>.</p>
+        <div class="report-success-meta">
+          <span>Patient name</span><strong>{{ report.patientName }}</strong>
+          <span>Test order</span><strong>{{ report.testOrder }}</strong>
+          <span>Sample</span><strong>{{ report.sampleId }}</strong>
+          <span>Report status</span><strong>Generated · Ready for review</strong>
+        </div>
+        <footer class="report-success-actions">
+          <button type="button" class="report-success-action report-success-action--secondary" (click)="stayOnValidation()">
+            <i class="ti ti-arrow-left" aria-hidden="true"></i> Stay on Validation
+          </button>
+          <button type="button" class="report-success-action report-success-action--primary" (click)="goToGeneratedReport()">
+            <i class="ti ti-file-search" aria-hidden="true"></i> Go to Reports
+          </button>
         </footer>
       </section>
     </div>

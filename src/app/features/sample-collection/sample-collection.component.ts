@@ -14,16 +14,20 @@
 //   - full process timeline, not just 4 steps
 //  (For the lab-wide queue view, see Sample Tracking.)
 // ─────────────────────────────────────────────
-import { Component, signal, computed, inject, ChangeDetectionStrategy, HostListener, ElementRef, OnInit } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy, HostListener, ElementRef, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { forkJoin } from 'rxjs';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { Priority } from '../../shared/models/lis.models';
 import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
-import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
+import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
+import { ApiErrorService } from '../../core/http/api-error.service';
+import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 
 const TUBE_COLORS: Record<string, string> = {
   'EDTA (Purple top)': '#9F4BA8',
@@ -94,6 +98,8 @@ export class SampleCollectionComponent implements OnInit {
   protected readonly timelineSteps  = TIMELINE_STEPS;
 
   collected   = signal(false);
+  savingCollection = signal(false);
+  collectionError = signal('');
   collectedAt = signal('');
   notes       = signal('');
   collectionDateTime = signal(this.toDateTimeLocal(new Date()));
@@ -103,8 +109,14 @@ export class SampleCollectionComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly sampleTracking = inject(SampleTrackingFacade);
-  private readonly workflowStore = inject(LabWorkflowFacade);
+  private readonly specimenApi = inject(SpecimenApiService);
+  private readonly apiErrors = inject(ApiErrorService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly idempotency = inject(IdempotencyKeyService);
+  private pendingCollectionKey: string | null = null;
+  private pendingCollectionSignature: string | null = null;
   readonly createdSampleId = signal<string | null>(null);
+  readonly createdSampleIds = signal<string[]>([]);
   readonly previewTube = signal<{ id: string; color: string; label: string; tests: string[] } | null>(null);
   private readonly initialCollectionDateTime = this.toDateTimeLocal(new Date());
   collectionDatePart = signal(this.initialCollectionDateTime.slice(0, 10));
@@ -167,7 +179,7 @@ export class SampleCollectionComponent implements OnInit {
     }
 
     return Object.entries(groups).map(([color, testNames], i) => ({
-      id: `${p.id}-T${i + 1}`,
+      id: `${p.patientCode || p.id}-T${i + 1}`,
       color,
       label: TUBE_LABELS[color] ?? 'Plain tube',
       tests: testNames,
@@ -327,64 +339,81 @@ export class SampleCollectionComponent implements OnInit {
   }
 
   markCollected(): void {
-    if (!this.collectionFormValid() || !this.allChecked() || this.collected()) return;
+    if (!this.collectionFormValid() || !this.allChecked() || this.collected() || this.savingCollection()) return;
     const patient = this.flow.patient();
     const orderedTests = this.flow.selectedTests();
     if (!patient || orderedTests.length === 0) return;
 
-    const orderId = this.flow.ensureWorkflowOrder();
+    const orderId = this.flow.activeOrderId();
     const visitId = this.flow.activeVisitId();
-    if (!visitId) throw new Error('Active visit is missing. Please return to Patient Workflow.');
+    if (!visitId || !orderId) {
+      this.collectionError.set('The saved patient visit or test order is missing. Return to billing and retry.');
+      return;
+    }
+
+    this.savingCollection.set(true);
+    this.collectionError.set('');
     const collectedDate = new Date(this.collectionDateTime());
-    const sample = this.sampleTracking.createFromCollection({
-      patientId: patient.id,
-      patientName: `${patient.firstName} ${patient.lastName}`.trim(),
-      dob: patient.dob,
-      gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
-      refDoctor: patient.refDoctor,
-      mobile: patient.mobile,
-      visitType: patient.visitType.toLowerCase().replace(/\s+/g, '-') as 'walk-in' | 'appointment' | 'home-visit',
-      fastingStatus: this.toFastingStatus(this.patientCondition()),
-      tests: orderedTests.map(test => test.id),
-      priority: this.flow.priority(),
-      status: 'pending',
-      collectedAt: collectedDate.toISOString(),
-      etaLabel: 'Pending',
-      tubes: this.currentPatientTubes().map(tube => ({
-        id: tube.id,
-        color: tube.color,
-        label: tube.label,
-        tests: [...tube.tests],
-      })),
-    });
-    this.workflowStore.createSample({
-      id: sample.id,
+    const collectionRequest = {
       orderId,
-      visitId,
-      patientId: patient.id,
-      patientName: `${patient.firstName} ${patient.lastName}`.trim(),
-      gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
-      dob: patient.dob,
-      testIds: orderedTests.map(test => test.id),
-      priority: this.flow.priority(),
       collectedAt: collectedDate.toISOString(),
-      collector: this.collectorName().trim(),
-      checklist: CHECKLIST_ITEMS.map(item => item.id),
-      fastingStatus: this.toFastingStatus(this.patientCondition()),
+      checklist: CHECKLIST_ITEMS.map(item => ({ item: item.id, completed: this._checked().has(item.id) })),
       notes: this.notes().trim(),
-      specimenGroups: orderedTests.reduce((groups, test) => {
-        const key = test.tubeType;
-        const group = groups.find(item => item.tubeType === key);
-        if (group) group.testIds.push(test.id);
-        else groups.push({ tubeType: key, sampleType: test.sampleType, testIds: [test.id] });
-        return groups;
-      }, [] as Array<{tubeType:string;sampleType:string;testIds:string[]}>)
+      collectorName: this.collectorName().trim(),
+      fastingStatus: this.toFastingStatus(this.patientCondition()),
+      collectionSite: this.collectionSite() || 'Lab counter',
+    };
+    const collectionSignature = JSON.stringify(collectionRequest);
+    if (!this.pendingCollectionKey || this.pendingCollectionSignature !== collectionSignature) {
+      this.pendingCollectionKey = this.idempotency.create();
+      this.pendingCollectionSignature = collectionSignature;
+    }
+    this.specimenApi.collect(collectionRequest, this.pendingCollectionKey).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        this.pendingCollectionKey = null;
+        this.pendingCollectionSignature = null;
+        const persistedSamples = response.data ?? [];
+        if (!persistedSamples.length) {
+          this.savingCollection.set(false);
+          this.collectionError.set('The local service did not return any specimen accessions. Please retry.');
+          return;
+        }
+        const createdSamples = persistedSamples.map(persisted => this.sampleTracking.createFromCollection({
+          patientId: patient.id,
+          patientName: `${patient.firstName} ${patient.lastName}`.trim(),
+          dob: patient.dob,
+          gender: patient.gender.toLowerCase() as 'male' | 'female' | 'other',
+          refDoctor: patient.refDoctor,
+          mobile: patient.mobile,
+          visitType: patient.visitType.toLowerCase().replace(/\s+/g, '-') as 'walk-in' | 'appointment' | 'home-visit',
+          fastingStatus: (persisted.fastingStatus || 'unknown') as 'fasting' | 'non-fasting' | 'post-meal' | 'unknown',
+          tests: [...(persisted.testIds ?? [])],
+          priority: this.flow.priority(),
+          status: 'pending',
+          collectedAt: persisted.collectedAt || collectedDate.toISOString(),
+          etaLabel: 'Pending',
+          tubes: (persisted.specimenGroups ?? []).map((group, index) => {
+            const color = TUBE_COLORS[group.containerType] ?? '#888';
+            return {
+              id: `${persisted.accessionNumber}-${index + 1}`,
+              color,
+              label: TUBE_LABELS[color] ?? group.containerType,
+              tests: group.testIds.map(id => this.flow.allTests.find(test => test.id === id)?.name ?? id),
+            };
+          }),
+        }, persisted.id));
+        this.createdSampleIds.set(createdSamples.map(sample => sample.id));
+        this.createdSampleId.set(createdSamples[0]?.id ?? null);
+        this.sampleTracking.loadSamples().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({ error: () => undefined });
+        this.collectedAt.set(collectedDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }));
+        this.collected.set(true);
+        this.savingCollection.set(false);
+      },
+      error: error => {
+        this.savingCollection.set(false);
+        this.collectionError.set(this.apiErrors.normalize(error).message);
+      },
     });
-    this.createdSampleId.set(sample.id);
-    this.collectedAt.set(
-      collectedDate.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })
-    );
-    this.collected.set(true);
   }
 
   openSampleTracking(): void {
@@ -429,18 +458,48 @@ export class SampleCollectionComponent implements OnInit {
   }
 
   printLabels(): void {
-    // No print backend is wired up yet in this prototype — flash the
-    // action for feedback (item 19: button press feedback) rather than
-    // opening the browser's print dialog on the whole app shell.
-    this.printFlash.set(true);
-    setTimeout(() => this.printFlash.set(false), 900);
+    const sampleIds = this.createdSampleIds();
+    if (!sampleIds.length) {
+      this.collectionError.set('Collect the specimens first to generate accession labels.');
+      return;
+    }
+    const printWindow = window.open('', '_blank', 'width=720,height=720');
+    if (!printWindow) {
+      this.collectionError.set('Allow pop-ups for this app to print specimen labels.');
+      return;
+    }
+    forkJoin(sampleIds.map(id => this.specimenApi.labels(id))).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: responses => {
+        const escape = (value: unknown) => String(value ?? '').replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const labels = responses.map(response => {
+          const label = response.data;
+          const fields = Object.entries(label.fields ?? {}).map(([key, value]) =>
+            `<div><small>${escape(key)}</small><strong>${escape(value)}</strong></div>`).join('');
+          return `<article class="label"><header><strong>MEDPATH DIAGNOSTICS</strong><span>SPECIMEN</span></header>
+            <h2>${escape(label.barcode)}</h2><div class="barcode">${escape(label.barcode)}</div>
+            <section>${fields}</section><footer>Label version ${escape(label.labelVersion)}</footer></article>`;
+        }).join('');
+        printWindow.document.open();
+        printWindow.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Specimen labels</title>
+          <style>body{font:12px Arial,sans-serif;margin:16px;color:#172b3b}.label{width:320px;border:1px solid #8a9aa8;border-radius:8px;padding:12px;margin:0 0 12px;page-break-inside:avoid}.label header{display:flex;justify-content:space-between;border-bottom:2px solid #167a68;padding-bottom:7px}.label h2{font-size:18px;margin:10px 0 4px}.barcode{font:20px monospace;letter-spacing:3px;border:1px dashed #7b8794;padding:8px;text-align:center}.label section{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}.label small{display:block;color:#637083;text-transform:uppercase;font-size:9px}.label strong{overflow-wrap:anywhere}.label footer{margin-top:10px;color:#637083;font-size:10px}@media print{body{margin:0}.label{break-inside:avoid}}</style>
+          </head><body>${labels}<script>window.addEventListener('load',()=>{window.focus();window.print()});window.addEventListener('afterprint',()=>window.close(),{once:true});</script></body></html>`);
+        printWindow.document.close();
+      },
+      error: error => {
+        printWindow.close();
+        this.collectionError.set(this.apiErrors.normalize(error).message);
+      },
+    });
   }
 
   get patient() { return this.flow.patient(); }
 
   ngOnInit(): void {
     const visitId = this.route.snapshot.paramMap.get('visitId');
-    if (visitId && !this.flow.restoreVisitWorkflow(visitId)) {
+    if (visitId && this.flow.activeVisitId() !== visitId) {
       this.router.navigate(['/dashboard/collection']);
       return;
     }
@@ -448,9 +507,8 @@ export class SampleCollectionComponent implements OnInit {
       this.router.navigate(['/dashboard/collection']);
       return;
     }
-    if (this.flow.selectedTests().length === 0) {
-      this.router.navigate(['/dashboard/collection']);
-    }
+    // The backend catalogue is loaded asynchronously by PatientFlowFacade.
+    // Keep the hydrated visit active while it finishes loading instead of redirecting.
   }
   get patientInitials(): string {
     const p = this.patient;

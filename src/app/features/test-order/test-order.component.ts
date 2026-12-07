@@ -1,10 +1,11 @@
 // Test selection page. Each catalogue tab switches the content shown in the list.
-import { Component, ChangeDetectionStrategy, signal, computed, inject, OnInit, ElementRef, ViewChild, HostListener } from '@angular/core';
+import { Component, ChangeDetectionStrategy, signal, computed, effect, inject, OnInit, ElementRef, ViewChild, HostListener, DestroyRef } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PatientFlowFacade } from './data-access/patient-flow.facade';
+import { PatientHistoryApiService } from '../patient-history/data-access/patient-history-api.service';
 import { LabTest, TestPackage } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
@@ -21,6 +22,14 @@ type CatalogueView = 'catalogue' | 'packages' | 'recent' | 'favorites';
 })
 export class TestOrderComponent implements OnInit {
   protected readonly flow = inject(PatientFlowFacade);
+  private readonly patientHistoryApi = inject(PatientHistoryApiService);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly recentTestIds = signal<string[]>([]);
+  readonly recentLoading = signal(false);
+  readonly recentError = signal('');
+  readonly recentTests = computed(() => this.recentTestIds()
+    .map(id => this.flow.allTests.find(test => test.id === id))
+    .filter((test): test is LabTest => !!test));
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   @ViewChild('searchInput') searchInputRef?: ElementRef<HTMLInputElement>;
@@ -41,10 +50,11 @@ export class TestOrderComponent implements OnInit {
   feedbackMessage = signal('');
   feedbackKind = signal<'warning' | 'success' | 'error'>('warning');
   draftsOpen = signal(false);
-  autoSaveState = signal<'idle' | 'saved' | 'error'>('idle');
+  autoSaveState = signal<'idle' | 'saving' | 'saved' | 'error'>('idle');
   highlightedIndex = signal(-1);
 
   constructor() {
+    effect(() => this.autoSaveState.set(this.flow.draftSyncState()));
     this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe(params => {
       const search = params.get('search');
       if (search) {
@@ -66,7 +76,7 @@ export class TestOrderComponent implements OnInit {
 
   filteredPackages = computed(() => {
     const q = this.testQuery().trim().toLowerCase();
-    return this.flow.testPackages.filter(pkg =>
+    return this.flow.testPackages().filter(pkg =>
       !q || pkg.name.toLowerCase().includes(q) ||
       pkg.id.toLowerCase().includes(q) ||
       pkg.testIds.some(id => {
@@ -81,8 +91,8 @@ export class TestOrderComponent implements OnInit {
     const q = this.testQuery().trim().toLowerCase();
     let source: LabTest[];
     switch (view) {
-      case 'recent': source = this.flow.recentTests; break;
-      case 'favorites': source = this.flow.popularTests; break;
+      case 'recent': return this.recentTests().filter(test => this.matchesTest(test, q));
+      case 'favorites': source = this.flow.popularTests(); break;
       case 'catalogue':
       default: return this.filteredTests();
     }
@@ -93,7 +103,39 @@ export class TestOrderComponent implements OnInit {
   get hasTests(): boolean { return this.flow.selectedIds().size > 0; }
 
   ngOnInit(): void {
-    if (!this.flow.patient()) this.router.navigate(['/dashboard/registration']);
+    const patient = this.flow.patient();
+    if (!patient || !this.flow.activeVisitId()) {
+      this.router.navigate(['/dashboard/registration']);
+      return;
+    }
+    if (this.route.snapshot.queryParamMap.get('reason') === 'select-at-least-one-test') {
+      this.showFeedback('Select at least one test before opening Review Order.', 'warning');
+    }
+    this.flow.loadOrderDrafts();
+    this.recentLoading.set(true);
+    this.patientHistoryApi.get(patient.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        // Patient history can include drafts and cancelled orders. Recent tests
+        // must represent only orders that were actually placed.
+        const ordered = [...response.data.orders]
+          .filter(item => (item.order.status ?? '').toLowerCase() === 'placed')
+          .sort((a, b) => b.order.createdAt.localeCompare(a.order.createdAt));
+        const seen = new Set<string>();
+        const ids = ordered.flatMap(item => item.order.testIds).filter(id => {
+          if (seen.has(id)) return false;
+          seen.add(id);
+          return true;
+        });
+        this.recentTestIds.set(ids);
+        this.recentError.set('');
+        this.recentLoading.set(false);
+      },
+      error: error => {
+        this.recentTestIds.set([]);
+        this.recentError.set(error instanceof Error ? error.message : 'Unable to load this patient’s recent tests.');
+        this.recentLoading.set(false);
+      },
+    });
   }
 
   setView(view: CatalogueView): void {
@@ -107,7 +149,7 @@ export class TestOrderComponent implements OnInit {
     switch (this.activeView()) {
       case 'packages': return 'Available Packages';
       case 'recent': return 'Recently Ordered Tests';
-      case 'favorites': return 'Frequently Used Tests';
+      case 'favorites': return 'Frequently Ordered Tests';
       default: return 'All Tests';
     }
   }
@@ -116,7 +158,7 @@ export class TestOrderComponent implements OnInit {
     switch (this.activeView()) {
       case 'packages': return 'Search packages by name or included test…';
       case 'recent': return 'Search recently ordered tests…';
-      case 'favorites': return 'Search frequently used tests…';
+      case 'favorites': return 'Search frequently ordered tests…';
       default: return 'Search tests by name, code or keyword (e.g. CBC, KFT, TSH…)';
     }
   }
@@ -132,7 +174,7 @@ export class TestOrderComponent implements OnInit {
 
   isSelected(id: string): boolean { return this.flow.selectedIds().has(id); }
   toggle(test: LabTest): void {
-    try { this.flow.toggleTest(test.id); this.markAutoSaved(); }
+    try { this.flow.toggleTest(test.id); }
     catch (error) { this.autoSaveState.set('error'); this.showFeedback(error instanceof Error ? error.message : 'Autosave failed.', 'error'); }
   }
 
@@ -161,8 +203,9 @@ export class TestOrderComponent implements OnInit {
     if (!draft) return;
     const patientName = `${draft.patient.firstName} ${draft.patient.lastName}`.trim();
     if (!window.confirm(`Delete the saved order draft for ${patientName}? This cannot be undone.`)) return;
-    this.flow.deleteOrderDraft(id);
-    this.showFeedback('Draft deleted.', 'success');
+    this.flow.deleteOrderDraft(id,
+      () => this.showFeedback('Draft deleted from the local Excel workbook.', 'success'),
+      error => this.showFeedback(error instanceof Error ? error.message : 'Unable to delete the draft.', 'error'));
   }
 
   draftUpdatedLabel(value: string): string {
@@ -186,7 +229,6 @@ export class TestOrderComponent implements OnInit {
     for (const id of pkg.testIds) {
       if (!this.flow.selectedIds().has(id)) this.flow.toggleTest(id);
     }
-    this.markAutoSaved();
   }
 
   isPackageSelected(pkg: TestPackage): boolean {
@@ -238,17 +280,19 @@ export class TestOrderComponent implements OnInit {
 
     this.savingDraft.set(true);
     this.draftSaved.set(false);
-    try {
-      this.flow.saveOrderDraft();
-      this.draftSaved.set(true);
-      this.markAutoSaved();
-      this.showFeedback('Order draft saved on this device. You can continue selecting tests.', 'success');
-      window.setTimeout(() => this.draftSaved.set(false), 3200);
-    } catch (error) {
-      this.showFeedback(error instanceof Error ? error.message : 'Unable to save the draft. Please try again.', 'error');
-    } finally {
-      this.savingDraft.set(false);
-    }
+    this.flow.saveOrderDraft(
+      () => {
+        this.savingDraft.set(false);
+        this.draftSaved.set(true);
+        this.markAutoSaved();
+        this.showFeedback('Order draft saved to the local Excel workbook.', 'success');
+        window.setTimeout(() => this.draftSaved.set(false), 3200);
+      },
+      error => {
+        this.savingDraft.set(false);
+        this.showFeedback(error instanceof Error ? error.message : 'Unable to save the draft. Please try again.', 'error');
+      },
+    );
   }
 
   get patientInitials(): string {

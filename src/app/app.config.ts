@@ -3,6 +3,7 @@ import { provideRouter, withComponentInputBinding, withHashLocation, withViewTra
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { routes } from './app.routes';
 import { correlationIdInterceptor } from './core/http/correlation-id.interceptor';
+import { bearerTokenInterceptor } from './core/http/bearer-token.interceptor';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -16,6 +17,6 @@ export const appConfig: ApplicationConfig = {
       withComponentInputBinding(),   // route params as @Input()
       withViewTransitions(),         // native page transition animations
     ),
-    provideHttpClient(withFetch(), withInterceptors([correlationIdInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([correlationIdInterceptor, bearerTokenInterceptor])),
   ],
 };

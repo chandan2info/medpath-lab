@@ -1,4 +1,8 @@
-import { Component, ChangeDetectionStrategy, inject, signal } from '@angular/core';
+import { Component, ChangeDetectionStrategy, inject, signal, OnInit } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { UserSessionService } from '../../core/services/user-session.service';
 import { ThemeService, Palette } from '../../core/services/theme.service';
 import { CursorPreferenceService } from '../../core/services/cursor-preference.service';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
@@ -14,6 +18,45 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </div>
 
     <div class="settings-layout">
+    @if (multiStaffEnabled && canManageOperatingMode()) {
+      <section class="settings-card operating-mode-card" aria-labelledby="operating-mode-heading">
+        <div class="settings-card-head">
+          <i class="ti ti-users settings-card-icon" aria-hidden="true"></i>
+          <div>
+            <h2 id="operating-mode-heading" class="settings-card-title">Operating mode</h2>
+            <p class="settings-card-sub">Choose whether this lab runs with one operator or multiple staff accounts. This setting is managed by an administrator.</p>
+          </div>
+        </div>
+        <div class="mode-row operating-mode-row">
+          <div class="mode-row-text">
+            <span class="theme-label">{{ operatingMode() ? 'Multi-Staff Mode' : 'Single-Operator Mode' }}</span>
+            <span class="theme-desc">{{ operatingMode() ? 'Staff can sign in with their own role-based accounts.' : 'The lab runs with one administrator account.' }}</span>
+          </div>
+          <div class="mode-switch-control">
+            <button type="button" class="mode-switch" role="switch" aria-label="Enable Multi-Staff Mode"
+              [disabled]="modeLoading() || modeSaving()" [class.is-on]="operatingMode()"
+              [attr.aria-checked]="operatingMode()" (click)="requestModeChange()">
+              <span class="switch-track" aria-hidden="true"><span class="switch-thumb"></span></span>
+            </button>
+            <span class="switch-state">{{ modeLoading() ? 'Loading' : operatingMode() ? 'On' : 'Off' }}</span>
+          </div>
+        </div>
+        @if (modeError()) { <p class="mode-feedback mode-feedback-error" role="alert">{{ modeError() }}</p> }
+        @if (pendingMode() !== null) {
+          <div class="mode-confirm" role="dialog" aria-modal="true" aria-labelledby="mode-confirm-title">
+            <div class="mode-confirm-panel">
+              <h3 id="mode-confirm-title">{{ pendingMode() ? 'Enable Multi-Staff Mode?' : 'Disable Multi-Staff Mode?' }}</h3>
+              <p>{{ pendingMode() ? 'Staff accounts and role-based permissions will become available. Continue only if staff access is ready to be configured.' : 'Non-administrator sessions will be revoked. Staff will need to sign in again after Multi-Staff Mode is disabled.' }}</p>
+              <div class="mode-confirm-actions">
+                <button type="button" class="mode-confirm-cancel" [disabled]="modeSaving()" (click)="cancelModeChange()">Cancel</button>
+                <button type="button" class="mode-confirm-submit" [disabled]="modeSaving()" (click)="confirmModeChange()">{{ modeSaving() ? 'Saving…' : 'Confirm change' }}</button>
+              </div>
+            </div>
+          </div>
+        }
+      </section>
+    }
+
     <section class="settings-card appearance-card" aria-labelledby="appearance-heading">
       <div class="settings-card-head">
         <i class="ti ti-palette settings-card-icon" aria-hidden="true"></i>
@@ -216,6 +259,7 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </section>
     </div>
 
+
     <div class="placeholder-page" role="region" aria-label="More settings coming soon">
       <i class="ti ti-settings placeholder-icon" aria-hidden="true"></i>
       <h2 class="placeholder-title">More settings — Coming soon</h2>
@@ -225,6 +269,19 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     :host { display:block; }
     .page-header { margin-bottom:14px; }
     .page-title { font-size:20px; font-weight:500; color:var(--text-primary); margin:0; }
+    .operating-mode-card { grid-column:1 / -1; }
+    .operating-mode-row { margin-top:0; padding-top:0; border-top:0; }
+    .mode-feedback { margin:14px 0 0; font-size:12px; }
+    .mode-feedback-error { color:var(--danger,#dc2626); }
+    .mode-confirm { position:fixed; inset:0; z-index:1000; display:grid; place-items:center; padding:20px; background:rgba(15,23,42,.48); }
+    .mode-confirm-panel { width:min(440px,100%); padding:24px; border:1px solid var(--border); border-radius:16px; background:var(--bg-surface); box-shadow:0 18px 55px rgba(0,0,0,.22); }
+    .mode-confirm-panel h3 { margin:0 0 10px; color:var(--text-primary); font-size:17px; font-weight:650; }
+    .mode-confirm-panel p { margin:0; color:var(--text-secondary); font-size:13px; line-height:1.55; }
+    .mode-confirm-actions { display:flex; justify-content:flex-end; gap:10px; margin-top:22px; }
+    .mode-confirm-actions button { min-height:38px; padding:0 14px; border:1px solid var(--border); border-radius:9px; font:inherit; font-size:12px; font-weight:600; cursor:pointer; }
+    .mode-confirm-cancel { background:var(--bg-surface-alt); color:var(--text-primary); }
+    .mode-confirm-submit { background:var(--primary-deeper); border-color:var(--primary-deeper) !important; color:#fff; }
+    .mode-confirm-actions button:disabled { opacity:.55; cursor:not-allowed; }
     .settings-layout {
       display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px;
       align-items:stretch;
@@ -395,6 +452,12 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     .color-preset.selected { border-color:var(--primary-deeper); background:var(--primary-xlight); }
     .pdf-preference-row { margin-top:0; padding-top:0; border-top:0; }
     .pdf-preference-status { margin:auto 0 0; padding-top:18px; }
+
+    .admin-access-state { display:inline-flex; align-items:center; gap:7px; color:var(--primary-deeper); font-size:12px; font-weight:700; white-space:nowrap; }
+    .admin-permission-list { display:flex; flex-wrap:wrap; gap:8px; padding-top:14px; }
+    .admin-permission-list span { display:inline-flex; align-items:center; gap:6px; border:1px solid var(--border); border-radius:999px; padding:7px 10px; color:var(--text-secondary); font-size:11px; font-weight:600; }
+    .admin-permission-list i { color:var(--primary-deeper); }
+    .admin-phase-note { margin:14px 0 0; padding:11px 13px; border-radius:9px; background:var(--bg-surface-alt); color:var(--text-secondary); font-size:12px; line-height:1.55; }
     .placeholder-page { display:flex; flex-direction:column; align-items:center; justify-content:center; padding:60px 20px; gap:14px; text-align:center; }
     .placeholder-icon { font-size:48px; color:var(--lis-primary,#1D9E75); opacity:.35; }
     .placeholder-title { font-size:18px; font-weight:500; color:var(--text-primary); margin:0; }
@@ -408,6 +471,10 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     @media(max-width:1100px) {
       .interaction-preference-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
     }
+    .catalog-upload { display:grid; gap:10px; margin-top:14px; }
+    .catalog-upload input[type=file] { width:100%; max-width:560px; padding:10px; border:1px solid var(--border-color); border-radius:10px; color:var(--text-primary); background:var(--bg-surface,var(--card-bg)); }
+    .catalog-upload .mode-switch-control { justify-content:flex-start; gap:10px; flex-wrap:wrap; }
+    .catalog-upload .theme-desc strong { color:var(--text-primary); }
     @media(max-width:900px) {
       .settings-layout { grid-template-columns:minmax(0,1fr); gap:16px; }
       .appearance-card,.motion-card { grid-column:auto; }
@@ -429,7 +496,111 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     }
   `]
 })
-export class SettingsComponent {
+export class SettingsComponent implements OnInit {
+  readonly multiStaffEnabled = environment.features.multiStaff;
+  private readonly http = inject(HttpClient);
+  readonly session = inject(UserSessionService);
+  readonly operatingMode = signal(false);
+  readonly modeLoading = signal(false);
+  readonly modeSaving = signal(false);
+  readonly modeError = signal('');
+  readonly pendingMode = signal<boolean | null>(null);
+  readonly dataResetLoading = signal(false);
+  readonly dataResetEnabled = signal(false);
+  readonly dataResetRunning = signal(false);
+  readonly dataResetConfirmation = signal('');
+  readonly dataResetMessage = signal('');
+  readonly dataResetError = signal('');
+
+  isAdministrator(): boolean {
+    return this.session.profile()?.role?.toUpperCase() === 'ADMINISTRATOR';
+  }
+
+  canManageOperatingMode(): boolean {
+    return this.isAdministrator() && this.session.hasPermission('SETTINGS_MANAGE');
+  }
+
+  async ngOnInit(): Promise<void> {
+    if (!this.multiStaffEnabled || !this.canManageOperatingMode()) return;
+    this.modeLoading.set(true);
+    try {
+      const result = await firstValueFrom(this.http.get<{ multiStaffEnabled: boolean }>(
+        environment.apiUrl + '/system/settings/operating-mode'
+      ));
+      this.operatingMode.set(result.multiStaffEnabled);
+    } catch (error: any) {
+      this.modeError.set(error?.status === 0
+        ? 'Unable to connect to the server. Operating mode could not be loaded.'
+        : error?.status === 403 ? 'You do not have permission to manage operating mode.'
+        : 'Operating mode could not be loaded. Please refresh and try again.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.modeLoading.set(false); }
+  }
+
+
+  private async loadDataResetStatus(): Promise<void> {
+    this.dataResetLoading.set(true);
+    try {
+      const response = await firstValueFrom(this.http.get<any>(environment.apiUrl + '/system/settings/data-reset'));
+      const data = response?.data?.data ?? response?.data ?? response;
+      this.dataResetEnabled.set(!!data.enabled);
+    } catch (error: any) {
+      this.dataResetError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : error?.status === 403 ? 'Only an administrator can manage test data.'
+        : 'Test data reset status could not be loaded.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.dataResetLoading.set(false); }
+  }
+
+  async resetTestData(): Promise<void> {
+    if (!this.canManageOperatingMode() || !this.dataResetEnabled()
+        || this.dataResetConfirmation() !== 'DELETE ALL TEST DATA' || this.dataResetRunning()) return;
+    this.dataResetRunning.set(true);
+    this.dataResetError.set('');
+    this.dataResetMessage.set('');
+    try {
+      const response = await firstValueFrom(this.http.post<any>(
+        environment.apiUrl + '/system/settings/data-reset',
+        { confirmation: this.dataResetConfirmation() }
+      ));
+      const result = response?.data?.data ?? response?.data ?? response;
+      this.dataResetMessage.set(`Test data reset completed. ${result.deletedFiles ?? 0} files removed.`);
+      this.dataResetConfirmation.set('');
+    } catch (error: any) {
+      this.dataResetError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : error?.status === 403 ? 'Only an administrator can reset test data.'
+        : error?.error?.message || error?.error?.detail || 'Test data reset failed. Check the backend log before retrying.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.dataResetRunning.set(false); }
+  }
+
+  requestModeChange(): void {
+    if (!this.modeSaving()) this.pendingMode.set(!this.operatingMode());
+  }
+  cancelModeChange(): void { this.pendingMode.set(null); }
+
+  async confirmModeChange(): Promise<void> {
+    const nextMode = this.pendingMode();
+    if (nextMode === null || this.modeSaving()) return;
+    this.modeSaving.set(true);
+    this.modeError.set('');
+    try {
+      const result = await firstValueFrom(this.http.put<{ multiStaffEnabled: boolean }>(
+        environment.apiUrl + '/system/settings/operating-mode', { multiStaffEnabled: nextMode }
+      ));
+      this.operatingMode.set(result.multiStaffEnabled);
+      this.pendingMode.set(null);
+      await this.session.refreshProfile();
+    } catch (error: any) {
+      this.modeError.set(error?.status === 0
+        ? 'The server is unavailable. The operating mode was not changed.'
+        : error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : error?.status === 403 ? 'Only an administrator with settings permission can change this mode.'
+        : 'The operating mode could not be changed. Please try again.');
+      if (error?.status === 401) await this.session.logout();
+      if (error?.status === 403) this.pendingMode.set(null);
+    } finally { this.modeSaving.set(false); }
+  }
   readonly interactionEffectsExpanded = signal(false);
   readonly interactions = inject(InteractionPreferencesService);
 

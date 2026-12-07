@@ -17,12 +17,12 @@ export interface AnalyticsKpi {
 
 export interface TrendPoint {
   label: string;
-  revenue: number;
   volume: number;
+  averageTatHours?: number | null;
 }
 
 export interface StatusSlice {
-  status: 'pending' | 'processing' | 'ready' | 'dispatched' | 'critical';
+  status: 'pending' | 'processing' | 'validation' | 'ready' | 'completed' | 'dispatched' | 'critical';
   label: string;
   count: number;
   color: string;
@@ -41,7 +41,7 @@ export interface TopTest {
   name: string;
   orders: number;
   revenue: string;
-  changePercent: number;
+  changePercent?: number;
 }
 
 export interface ReferringDoctor {
@@ -50,7 +50,7 @@ export interface ReferringDoctor {
   clinic: string;
   referrals: number;
   revenue: string;
-  changePercent: number;
+  changePercent?: number;
 }
 
 export interface AnalyticsSnapshot {

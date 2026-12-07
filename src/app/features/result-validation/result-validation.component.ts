@@ -1,16 +1,18 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, DestroyRef, OnInit } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, UpperCasePipe } from '@angular/common';
-import { RouterLink } from '@angular/router';
-import { MockResultRecord, MockLabSample, MockVisit, MockLabOrder } from '../../features/workflow/data-access/lab-workflow.facade';
+import { Router, RouterLink } from '@angular/router';
+import { ValidationResultRecord, ValidationSample, ValidationVisit, ValidationOrder } from '../results/data-access/result-validation.models';
 import { ResultValidationFacade } from '../results/data-access/result-validation.facade';
-import { SampleTrackingFacade } from '../specimens/data-access/sample-tracking.facade';
+import { UserSessionService } from '../../core/services/user-session.service';
+import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 
 type ValidationTab = 'pending' | 'validated' | 'returned';
 interface ValidationItem {
-  result: MockResultRecord;
-  sample: MockLabSample;
-  patient: MockVisit | undefined;
-  order: MockLabOrder | undefined;
+  result: ValidationResultRecord;
+  sample: ValidationSample;
+  patient: ValidationVisit | undefined;
+  order: ValidationOrder | undefined;
 }
 
 @Component({
@@ -21,9 +23,15 @@ interface ValidationItem {
   templateUrl: './result-validation.component.html',
   styleUrl: './result-validation.component.css'
 })
-export class ResultValidationComponent {
+export class ResultValidationComponent implements OnInit {
   private readonly data = inject(ResultValidationFacade);
-  private readonly sampleTracking = inject(SampleTrackingFacade);
+  private readonly router = inject(Router);
+  private readonly session = inject(UserSessionService);
+  private readonly patientFlow = inject(PatientFlowFacade);
+  private readonly destroyRef = inject(DestroyRef);
+  readonly canValidate = computed(() => this.session.hasPermission('RESULT_VALIDATE'));
+  readonly canGenerateReport = computed(() => this.session.hasPermission('REPORT_GENERATE'));
+  readonly currentReviewer = computed(() => this.session.profile()?.displayName || this.session.profile()?.username || '');
   readonly activeTab = signal<ValidationTab>('pending');
   readonly searchTerm = signal('');
   readonly priorityFilter = signal('all');
@@ -33,6 +41,10 @@ export class ResultValidationComponent {
   readonly notice = signal('');
   readonly noticeType = signal<'success' | 'error'>('success');
   readonly isReviewOpen = signal(false);
+  readonly approving = signal(false);
+  readonly generatingReport = signal(false);
+  readonly reportGenerationFailed = signal<Set<string>>(new Set());
+  readonly generatedReport = signal<{ id: string; reportNumber?: string; patientName: string; testOrder: string; sampleId: string } | null>(null);
 
   readonly items = computed<ValidationItem[]>(() => {
     const visits = this.data.visits();
@@ -63,7 +75,7 @@ export class ResultValidationComponent {
   readonly pendingCount = computed(() => this.pendingItems().length);
   readonly urgentCount = computed(() => this.pendingItems().filter(item => item.sample.priority !== 'routine').length);
   readonly validatedCount = computed(() => this.validatedItems().length);
-  readonly reportsReadyCount = computed(() => this.validatedItems().filter(item => !this.data.reports().some(report => report.sampleId === item.sample.id)).length);
+  readonly reportsReadyCount = computed(() => this.validatedItems().filter(item => !this.hasReport(item.sample.id)).length);
 
   readonly visibleItems = computed(() => {
     const source = this.activeTab() === 'pending' ? this.pendingItems()
@@ -72,7 +84,7 @@ export class ResultValidationComponent {
     return source.filter(item => {
       const matchesPriority = this.priorityFilter() === 'all' || item.sample.priority === this.priorityFilter();
       const matchesSearch = !term || [
-        item.sample.patientName, item.sample.patientId, item.sample.id, item.sample.orderId,
+        item.sample.patientName, item.sample.patientCode, item.sample.accessionNumber ?? '', item.sample.orderCode ?? '',
         ...item.sample.testIds, ...Object.values(item.result.parameterLabels ?? {})
       ].join(' ').toLowerCase().includes(term);
       return matchesPriority && matchesSearch;
@@ -80,6 +92,18 @@ export class ResultValidationComponent {
   });
 
   readonly selectedItem = computed(() => this.items().find(item => item.sample.id === this.selectedSampleId()) ?? null);
+  ngOnInit(): void {
+    // The validation facade is shared across routes. Always reload from the API
+    // when entering this page so a just-submitted result is not hidden by stale
+    // data left from an earlier visit.
+    this.data.refresh().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      error: error => this.showNotice(
+        error instanceof Error ? error.message : 'Unable to refresh the validation queue. Please retry.',
+        'error',
+      ),
+    });
+  }
+
   readonly resultRows = computed(() => {
     const result = this.selectedItem()?.result;
     if (!result) return [];
@@ -105,6 +129,7 @@ export class ResultValidationComponent {
   }
 
   closeReview(): void {
+    if (this.approving() || this.generatingReport()) return;
     this.isReviewOpen.set(false);
     this.selectedSampleId.set(null);
     this.reviewNote.set('');
@@ -117,37 +142,47 @@ export class ResultValidationComponent {
   }
 
   approve(): void {
-    const item = this.selectedItem();
-    if (!item) return;
-
-    // Approval is the clinical decision. Persist it first and never roll it
-    // back just because the downstream report-generation step fails.
-    try {
-      this.data.approve(item.sample.id, 'Demo Pathologist', this.reviewNote().trim());
-      this.sampleTracking.updateStatus(item.sample.id, 'ready');
-    } catch (error) {
-      this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error');
+    if (!this.canValidate() || this.approving() || this.generatingReport()) {
+      if (!this.canValidate()) this.showNotice('You do not have permission to validate results. Ask an authorized Pathologist.', 'error');
       return;
     }
-
-    this.closeReview();
-
-    // Generate the report immediately after successful validation. The
-    // repository operation is idempotent, so retries cannot create duplicates.
-    try {
-      const report = this.data.generateReport(item.sample.id);
-      this.showNotice(`Results validated and report ${report.id} generated successfully.`, 'success');
-    } catch (error) {
-      this.showNotice(
-        error instanceof Error
-          ? `Results were validated, but report generation failed: ${error.message} Use Generate report in the Validated queue to retry.`
-          : 'Results were validated, but report generation failed. Use Generate report in the Validated queue to retry.',
-        'error'
-      );
-    }
+    const item = this.selectedItem();
+    if (!item) return;
+    this.approving.set(true);
+    this.data.approve(item.sample.id, this.currentReviewer() || 'Authorized reviewer', this.reviewNote().trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          // Switch states without a render frame in which neither spinner is visible.
+          this.generatingReport.set(true);
+          this.approving.set(false);
+          this.data.generateReport(item.sample.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+            next: report => {
+              this.generatingReport.set(false);
+              this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(item.sample.id); return next; });
+              this.closeReview();
+              this.generatedReport.set({ id: report.id, reportNumber: report.reportNumber, patientName: item.sample.patientName, testOrder: this.testNames(item.sample), sampleId: item.sample.accessionNumber || 'Sample ID unavailable' });
+              this.showNotice(`Results validated and report ${report.reportNumber || report.id} generated successfully.`, 'success');
+            },
+            error: error => {
+              this.generatingReport.set(false);
+              this.reportGenerationFailed.update(ids => new Set(ids).add(item.sample.id));
+              this.closeReview();
+              this.showNotice(error instanceof Error
+                ? `Results were validated, but report generation failed: ${error.message} You can retry from the Validated queue.`
+                : 'Results were validated, but report generation failed. You can retry from the Validated queue.', 'error');
+            },
+          });
+        },
+        error: error => {
+          this.approving.set(false);
+          this.showNotice(error instanceof Error ? error.message : 'Unable to approve results.', 'error');
+        },
+      });
   }
 
   reject(): void {
+    if (!this.canValidate()) { this.showNotice('You do not have permission to return results for correction. Ask an authorized Pathologist.', 'error'); return; }
     const item = this.selectedItem();
     const note = this.reviewNote().trim();
     if (!item) return;
@@ -156,33 +191,45 @@ export class ResultValidationComponent {
       document.getElementById('return-note')?.focus();
       return;
     }
-    try {
-      this.data.returnForCorrection(item.sample.id, 'Demo Pathologist', note);
-      // The sample was already marked ready before result entry. Keep that
-      // specimen state intact; changing it through the collection workflow
-      // would incorrectly restart or reject the specimen lifecycle.
-      this.showNotice('Results returned to Result Entry for correction.', 'success');
-      this.closeReview();
-    } catch (error) {
-      this.showNotice(error instanceof Error ? error.message : 'Unable to return results.', 'error');
-    }
+    this.data.returnForCorrection(item.sample.id, this.currentReviewer() || 'Authorized reviewer', note)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => { this.showNotice('Results returned to Result Entry for correction.', 'success'); this.closeReview(); },
+        error: error => this.showNotice(error instanceof Error ? error.message : 'Unable to return results.', 'error'),
+      });
   }
 
   generateReport(sampleId: string): void {
-    try {
-      const report = this.data.generateReport(sampleId);
-      this.showNotice(`Report ${report.id} generated successfully.`, 'success');
-    } catch (error) {
-      this.showNotice(error instanceof Error ? error.message : 'Unable to generate report.', 'error');
-    }
+    if (!this.canGenerateReport()) { this.showNotice('You do not have permission to generate reports.', 'error'); return; }
+    this.data.generateReport(sampleId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: report => {
+        this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(sampleId); return next; });
+        this.showNotice(`Report ${report.reportNumber || report.id} generated successfully.`, 'success');
+      },
+      error: error => {
+        this.reportGenerationFailed.update(ids => new Set(ids).add(sampleId));
+        this.showNotice(error instanceof Error ? error.message : 'Unable to generate report.', 'error');
+      },
+    });
+  }
+
+  stayOnValidation(): void { this.generatedReport.set(null); }
+
+  goToGeneratedReport(): void {
+    const report = this.generatedReport();
+    if (!report) return;
+    this.generatedReport.set(null);
+    void this.router.navigate(['/dashboard/reports'], { state: { reportId: report.id } });
   }
 
   hasReport(sampleId: string): boolean {
-    return this.data.reports().some(report => report.sampleId === sampleId);
+    const result = this.data.results().find(item => item.sampleId === sampleId);
+    return this.data.reports().some(report => report.sampleId === sampleId || (!!result && report.resultId === result.id));
   }
 
-  testNames(sample: MockLabSample): string {
-    return sample.testIds.join(', ');
+  testNames(sample: ValidationSample): string {
+    const names = sample.testIds.map(id => this.patientFlow.allTests.find(test => test.id === id)?.name ?? id);
+    return names.join(', ') || 'Test details unavailable';
   }
 
   formatParameter(key: string): string {

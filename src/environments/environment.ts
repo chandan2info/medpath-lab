@@ -1,4 +1,5 @@
 export const environment = {
   production: false,
-  apiUrl: '/api/v1',
+  features: { multiStaff: false },
+  apiUrl: 'http://127.0.0.1:8081/api/v1',
 };

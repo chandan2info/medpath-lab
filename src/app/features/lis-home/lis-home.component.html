@@ -21,7 +21,7 @@
         <div class="home-patient-lookup__search">
           <label class="lis-search-control" for="homePatientSearch">
             <i class="ti ti-search" aria-hidden="true"></i>
-            <input id="homePatientSearch" type="search" [value]="patientSearchQuery()"
+            <input id="homePatientSearch" type="text" inputmode="search" [value]="patientSearchQuery()"
               (input)="searchPatients($any($event.target).value)"
               placeholder="Patient ID, mobile number or name"
               aria-label="Search by patient ID, mobile number or patient name" />
@@ -34,6 +34,12 @@
           <button type="button" class="home-search-button" (click)="searchPatients(patientSearchQuery())"><i class="ti ti-search" aria-hidden="true"></i> Search</button>
         </div>
       </div>
+      @if (patientSearchError()) {
+        <div class="home-patient-lookup__empty" role="alert">{{ patientSearchError() }}</div>
+      }
+      @if (patientSelectionError()) {
+        <div class="home-patient-lookup__empty" role="alert">{{ patientSelectionError() }}</div>
+      }
       @if (patientSearchResults().length > 0) {
         <div class="home-patient-lookup__results">
           <div class="home-patient-lookup__results-head" role="status" aria-live="polite">
@@ -44,7 +50,7 @@
             @for (patient of patientSearchResults(); track patient.id) {
               <article class="home-patient-row">
                 <span class="home-patient-row__avatar"><i class="ti ti-user" aria-hidden="true"></i></span>
-                <span class="home-patient-row__identity"><strong>{{ patient.name }}</strong><small>{{ patient.id }}</small></span>
+                <span class="home-patient-row__identity"><strong>{{ patient.name }}</strong><small>{{ patient.patientCode || 'Patient code unavailable' }}</small></span>
                 <span class="home-patient-row__details">
                   <span class="home-patient-row__meta">{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
                   <span class="home-patient-row__meta">{{ patient.gender || 'Gender not recorded' }}</span>
@@ -52,21 +58,40 @@
                 </span>
                 <span class="home-patient-row__actions">
                   <button type="button" class="home-patient-row__view" (click)="viewPatientDetails(patient)" [attr.aria-label]="'View read-only details for ' + patient.name" title="View patient details"><i class="ti ti-eye" aria-hidden="true"></i></button>
-                  <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="selectPatient(patient)">Select <i class="ti ti-arrow-right" aria-hidden="true"></i></button>
+                  <button type="button" class="lis-btn lis-btn--primary lis-btn--sm"
+                    [disabled]="!!selectingPatientId()"
+                    [attr.aria-busy]="selectingPatientId() === patient.id"
+                    (click)="selectPatient(patient)">
+                    @if (selectingPatientId() === patient.id) { Opening… } @else { Select <i class="ti ti-arrow-right" aria-hidden="true"></i> }
+                  </button>
                 </span>
               </article>
             }
+          </div>
+          <div class="home-patient-lookup__register-footer">
+            <span>New patient?</span>
+            <a routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }">
+              Register here <i class="ti ti-arrow-right" aria-hidden="true"></i>
+            </a>
           </div>
         </div>
       } @else if (searchAttempted() && patientSearchQuery().trim().length >= 2) {
         <div class="home-patient-lookup__empty" role="status">
           <span class="home-patient-lookup__empty-icon"><i class="ti ti-user-search" aria-hidden="true"></i></span>
           <span class="home-patient-lookup__empty-copy"><strong>No patient found for “{{ patientSearchQuery() }}”</strong><small>Check the spelling or patient ID. If this is a new patient, create a profile to continue.</small></span>
-          <button type="button" class="lis-btn lis-btn--primary" routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }"><i class="ti ti-user-plus" aria-hidden="true"></i> Register New Patient</button>
+          <a class="home-patient-lookup__register-empty" routerLink="/dashboard/registration" [queryParams]="{ new: 'true' }">Register new patient <i class="ti ti-arrow-right" aria-hidden="true"></i></a>
         </div>
       }
     </section>
   </section>
+
+  @if (dash.error()) {
+    <div class="home-data-status" role="status" aria-live="polite">
+      <i class="ti ti-info-circle" aria-hidden="true"></i>
+      <span>Some dashboard data is temporarily unavailable.</span>
+      <button type="button" (click)="dash.refresh()" [disabled]="dash.loading()">Retry</button>
+    </div>
+  }
 
   <section class="home-kpis" aria-label="Today's key metrics">
     @for (kpi of dash.kpis(); track kpi.id) {
@@ -95,9 +120,9 @@
             <thead><tr><th>Sample / Test</th><th>Patient</th><th>Status</th><th>Collected</th></tr></thead>
             <tbody>
               @for (s of dash.worklist(); track s.id) {
-                <tr [class.wl-row--urgent]="s.priority === 'stat' || s.status === 'critical'">
-                  <td><strong>{{ s.id }}</strong><small>{{ s.tests.join(' · ') }}</small></td>
-                  <td><strong>{{ s.patientName }}</strong><small>PID: {{ s.patientId }}</small></td>
+                <tr [class.wl-row--urgent]="s.priority === 'stat' || s.status === 'critical'" (click)="openSampleInTracking(s)" (keydown.enter)="openSampleInTracking(s)" (keydown.space)="$event.preventDefault(); openSampleInTracking(s)" tabindex="0" [attr.aria-label]="'Open sample ' + (s.accessionNumber || 'details') + ' for ' + s.patientName">
+                  <td><strong>{{ s.accessionNumber || 'Sample ID unavailable' }}</strong><small>{{ s.tests.join(' · ') }}</small></td>
+                  <td><strong>{{ s.patientName }}</strong><small>PID: {{ s.patientId || 'Patient code unavailable' }}</small></td>
                   <td><lis-status-pill [status]="s.status === 'critical' ? 'critical' : s.priority === 'stat' ? 'stat' : s.status" /></td>
                   <td><span class="wl-collected"><i class="ti ti-clock" aria-hidden="true"></i>{{ s.collectedAt | date:'shortTime' }}</span></td>
                 </tr>
@@ -170,23 +195,4 @@
   </section>
 </div>
 
-@if (detailsPatient(); as patient) {
-  <div class="patient-details-overlay" (click)="closePatientDetails()">
-    <section class="patient-details-dialog" role="dialog" aria-modal="true" aria-labelledby="home-patient-details-title" (click)="$event.stopPropagation()">
-      <header class="patient-details-head">
-        <div><span class="patient-details-eyebrow">Patient record · Read only</span><h2 id="home-patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.id }}</span></div>
-        <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="closePatientDetails()"><i class="ti ti-x" aria-hidden="true"></i></button>
-      </header>
-      <div class="patient-details-grid">
-        <div><span>Date of birth</span><strong>{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'Not recorded' }}</strong></div>
-        <div><span>Gender</span><strong>{{ patient.gender || 'Not recorded' }}</strong></div>
-        <div><span>Blood group</span><strong>{{ patient.bloodGroup || 'Not recorded' }}</strong></div>
-        <div><span>Mobile</span><strong>{{ patient.mobile ? '+91 ' + patient.mobile : 'Not recorded' }}</strong></div>
-        <div><span>Email</span><strong>{{ patient.email || 'Not recorded' }}</strong></div>
-        <div class="patient-details-grid__wide"><span>Address</span><strong>{{ patient.address || 'Not recorded' }}</strong></div>
-        <div><span>Registration</span><strong>{{ patient.registeredLabel || 'Not recorded' }}</strong></div>
-      </div>
-      <footer class="patient-details-footer"><i class="ti ti-lock" aria-hidden="true"></i> Read-only patient details · No changes are made from this view</footer>
-    </section>
-  </div>
-}
+

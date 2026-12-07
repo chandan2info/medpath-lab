@@ -10,11 +10,11 @@
       <div class="success-icon" aria-hidden="true">
         <i class="ti ti-circle-check"></i>
       </div>
-      <h2 id="success-title" class="success-title">Patient Registered Successfully</h2>
+      <h2 id="success-title" class="success-title">Visit Registered Successfully</h2>
 
       <div class="success-pid-block">
         <div class="success-pid-label">Patient ID</div>
-        <div class="success-pid lis-mono">{{ savedPatient()?.id }}</div>
+        <div class="success-pid lis-mono">{{ savedPatient()?.patientCode || 'Patient code unavailable' }}</div>
       </div>
 
       <div class="success-meta">
@@ -101,6 +101,12 @@
           </div>
         </div>
 
+        @if (searchLoading()) {
+          <div class="patient-search-state" role="status">Searching the local patient register…</div>
+        }
+        @if (searchError()) {
+          <div class="patient-search-empty" role="alert">{{ searchError() }}</div>
+        }
         @if (patientSearchResults().length > 0) {
           <div class="patient-search-state">
             <div class="patient-search-state__heading" role="status" aria-live="polite">
@@ -113,7 +119,7 @@
                   <span class="patient-search-result__identity">
                     <span class="patient-search-result__tag">Existing patient</span>
                     <strong>{{ patient.name }}</strong>
-                    <small>{{ patient.id }}</small>
+                    <small>{{ patient.patientCode || 'Patient code unavailable' }}</small>
                     <small>{{ patient.dob | date:'dd MMM yyyy' }} · {{ patient.gender }} · +91 {{ patient.mobile }}</small>
                   </span>
                   <span class="patient-search-result__actions">
@@ -130,7 +136,7 @@
               }
             </div>
           </div>
-        } @else if (!selectedExistingPatient() && searchAttempted() && patientSearchQuery().trim().length >= 2) {
+        } @else if (!searchLoading() && !searchError() && !selectedExistingPatient() && searchAttempted() && patientSearchQuery().trim().length >= 2) {
           <div class="patient-search-empty" role="status">
             <span class="patient-search-panel__icon"><i class="ti ti-user-x" aria-hidden="true"></i></span>
             <div class="patient-search-empty__copy">
@@ -159,9 +165,52 @@
   </section>
 }
 
+@if (currentStep() === 2) {
+  <section class="registration-overview"
+    [attr.aria-label]="(visitMode() || selectedExistingPatient()) ? 'Start new visit' : 'Complete patient registration'">
+    <div class="registration-overview__top">
+      <div class="registration-overview__title">
+        <div class="page-header__icon" aria-hidden="true">
+          <i class="ti"
+            [class.ti-user-plus]="!(visitMode() || selectedExistingPatient())"
+            [class.ti-calendar-plus]="visitMode() || !!selectedExistingPatient()"></i>
+        </div>
+        <div>
+          <div class="registration-flow-title">
+            <h1 class="page-title">
+              {{ (visitMode() || selectedExistingPatient()) ? 'Start New Visit' : 'Complete Patient Registration' }}
+            </h1>
+            <span class="registration-flow-badge"
+              [class.registration-flow-badge--new]="!(visitMode() || selectedExistingPatient())">
+              {{ (visitMode() || selectedExistingPatient()) ? 'Existing Patient' : 'New Patient' }}
+            </span>
+          </div>
+          <nav aria-label="Breadcrumb">
+            <ol class="breadcrumb">
+              <li><a routerLink="/dashboard/home">Home</a></li>
+              @if (visitMode() || selectedExistingPatient()) {
+                <li><a [routerLink]="['/dashboard/patients', selectedExistingPatient()?.id]">Patient Overview</a></li>
+                <li aria-current="page">New Visit</li>
+              } @else {
+                <li><a routerLink="/dashboard/registration" [queryParams]="{ new: true }">Patient Registration</a></li>
+                <li aria-current="page">Clinical Details</li>
+              }
+            </ol>
+          </nav>
+        </div>
+      </div>
+      <span class="registration-overview__divider" aria-hidden="true"></span>
+      <lis-workflow-stepper [steps]="workflowSteps" [activeIndex]="workflowActiveIndex" />
+    </div>
+  </section>
+}
+
 <!-- ── Form ──────────────────────────────────────────────── -->
 <div class="reg-form-wrap">
   <form [formGroup]="form" novalidate>
+    @if (registrationError()) {
+      <div class="dup-banner" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ registrationError() }}</span></div>
+    }
 
     <!-- ── Step 1: Demographics ─────────────────────────── -->
     @if (currentStep() === 1) {
@@ -171,8 +220,8 @@
           <h2 class="lis-card__title">{{ isEditingExistingPatient() ? 'Edit Patient Details' : (showNewPatientForm() ? 'Personal Details' : (selectedExistingPatient() ? 'Patient Selected' : 'Patient Lookup')) }}</h2>
           @if (showNewPatientForm()) {
             <div class="mini-steps" aria-label="Form sub-steps">
-              <span class="mini-step mini-step--active">Personal</span>
-              <span class="mini-step">Clinical</span>
+              <span class="mini-step mini-step--active">Patient</span>
+              <span class="mini-step">Visit after saving</span>
             </div>
           }
         </div>
@@ -191,20 +240,45 @@
         }
 
         @if (showNewPatientForm()) {
-        @if (duplicateMatch() && !duplicateDismissed()) {
-          <div class="dup-banner" role="alert">
-            <i class="ti ti-alert-triangle dup-banner__icon" aria-hidden="true"></i>
-            <div class="dup-banner__body">
-              <div class="dup-banner__title">Possible existing patient</div>
-              <div class="dup-banner__meta">{{ duplicateMatch()?.name }} · {{ duplicateMatch()?.id }} · +91 {{ duplicateMatch()?.mobile }}</div>
+        @if (duplicateMatches().length > 0 && !duplicateDismissed()) {
+          <section class="duplicate-review" aria-labelledby="duplicate-review-title" aria-describedby="duplicate-review-description">
+            <div class="duplicate-review__header">
+              <span class="duplicate-review__icon" aria-hidden="true"><i class="ti ti-users"></i></span>
+              <div class="duplicate-review__heading">
+                <div class="duplicate-review__title-row">
+                  <h3 id="duplicate-review-title">Possible existing patients</h3>
+                  <span class="duplicate-review__count">{{ duplicateMatches().length }} match{{ duplicateMatches().length === 1 ? '' : 'es' }}</span>
+                </div>
+                <p id="duplicate-review-description">Review the records below before registering. If this is the same person, select their existing record to avoid creating a duplicate.</p>
+              </div>
             </div>
-            <div class="dup-banner__actions">
-              <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
-                (click)="selectExistingPatient(duplicateMatch()!)">Use existing record</button>
-              <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
-                (click)="dismissDuplicateWarning()">Continue as new</button>
+
+            <div class="duplicate-review__list" aria-label="Possible matching patient records">
+              @for (match of duplicateMatches(); track match.id) {
+                <article class="duplicate-patient">
+                  <div class="duplicate-patient__identity">
+                    <strong>{{ match.name }}</strong>
+                    <span class="duplicate-patient__code">{{ match.patientCode || 'Patient code unavailable' }}</span>
+                  </div>
+                  <div class="duplicate-patient__details">
+                    <span><i class="ti ti-calendar" aria-hidden="true"></i>{{ match.dob ? (match.dob | date:'dd MMM yyyy') : 'DOB not recorded' }}</span>
+                    <span><i class="ti ti-user" aria-hidden="true"></i>{{ match.gender || 'Gender not recorded' }}</span>
+                  </div>
+                  <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm duplicate-patient__select"
+                    (click)="selectExistingPatient(match)" [attr.aria-label]="'Use existing patient ' + match.name">
+                    Use this patient <i class="ti ti-arrow-right" aria-hidden="true"></i>
+                  </button>
+                </article>
+              }
             </div>
-          </div>
+
+            <div class="duplicate-review__footer">
+              <span>None of these records belong to this person?</span>
+              <button type="button" class="duplicate-review__continue" (click)="dismissDuplicateWarning()">
+                Continue with new patient
+              </button>
+            </div>
+          </section>
         }
         <!-- Identity group -->
         <div class="field-group">
@@ -215,7 +289,7 @@
               <label for="firstName">First Name <span class="req-ast" title="Required" aria-hidden="true">*</span><span class="sr-only">Required</span></label>
               <input id="firstName" formControlName="firstName"
                 [class.input-error]="isInvalid('firstName')"
-                autocomplete="given-name" placeholder="e.g. Ananya" />
+                autocomplete="given-name" placeholder="e.g. Ananya" (blur)="onMobileChange()" />
               @if (isInvalid('firstName')) {
                 <span class="err-msg" role="alert">
                   <i class="ti ti-alert-circle"></i> First name is required
@@ -228,7 +302,7 @@
               <label for="lastName">Last Name <span class="req-ast" title="Required" aria-hidden="true">*</span><span class="sr-only">Required</span></label>
               <input id="lastName" formControlName="lastName"
                 [class.input-error]="isInvalid('lastName')"
-                autocomplete="family-name" placeholder="e.g. Krishnaswamy" />
+                autocomplete="family-name" placeholder="e.g. Krishnaswamy" (blur)="onMobileChange()" />
               @if (isInvalid('lastName')) {
                 <span class="err-msg" role="alert">
                   <i class="ti ti-alert-circle"></i> Last name is required
@@ -240,7 +314,7 @@
             <div class="lis-field">
               <label for="dob">Date of Birth <span class="req-ast" title="Required" aria-hidden="true">*</span><span class="sr-only">Required</span></label>
               <app-dob-date-picker
-                formControlName="dob"
+                formControlName="dob" (focusout)="onMobileChange()"
                 inputId="dob"
                 [invalid]="isInvalid('dob')"
                 [max]="todayISO">
@@ -442,8 +516,8 @@
             <i class="ti ti-device-floppy" aria-hidden="true"></i> Update Patient
           </button>
         } @else {
-          <button type="button" class="lis-btn lis-btn--primary" (click)="nextStep()" title="Ctrl+Enter">
-            Continue to Clinical <i class="ti ti-arrow-right" aria-hidden="true"></i>
+          <button type="button" class="lis-btn lis-btn--primary" (click)="nextStep()" [disabled]="saving()" [attr.aria-busy]="saving()" title="Continue to Clinical Details">
+            <i class="ti ti-arrow-right" aria-hidden="true"></i> Continue to Clinical Details
           </button>
         }
       </div>
@@ -456,15 +530,15 @@
       <div class="lis-card reg-card" aria-label="Clinical information">
         <div class="lis-card__header">
           <i class="ti ti-stethoscope lis-card-icon" aria-hidden="true"></i>
-          <h2 class="lis-card__title">Clinical Information</h2>
+          <h2 class="lis-card__title">{{ visitMode() ? "Visit Details" : "Clinical Information" }}</h2>
           <div class="mini-steps" aria-label="Form sub-steps">
             <span class="mini-step mini-step--done">Personal</span>
             <span class="mini-step mini-step--active">Clinical</span>
           </div>
         </div>
 
-        <!-- Patient identity summary -->
-        <section class="patient-recap" aria-label="Patient information">
+        <!-- Patient profile card for the selected registration flow. -->
+        <section class="patient-recap" aria-label="Patient profile">
           <div class="patient-recap__main">
             <div class="recap-av" aria-hidden="true">
               {{ (form.value.firstName?.[0] || 'P') }}{{ (form.value.lastName?.[0] || '') }}
@@ -472,6 +546,10 @@
             <div class="recap-info">
               <span class="patient-recap__eyebrow"><i class="ti ti-user-check" aria-hidden="true"></i> PATIENT PROFILE</span>
               <div class="recap-name">{{ form.value.firstName }} {{ form.value.lastName }}</div>
+              <span class="registration-flow-badge registration-flow-badge--profile"
+                [class.registration-flow-badge--new]="!selectedExistingPatient()">
+                {{ selectedExistingPatient() ? 'Existing Patient' : 'New Patient' }}
+              </span>
               <span class="patient-recap__caption">Patient information confirmed for this visit</span>
             </div>
             <button type="button" class="recap-edit lis-btn lis-btn--secondary lis-btn--sm"
@@ -481,8 +559,17 @@
           </div>
           <div class="patient-recap__details">
             <div class="patient-recap__detail">
-              <i class="ti ti-calendar" aria-hidden="true"></i>
-              <span><small>Age</small><strong>{{ ageDisplay() || '—' }}</strong></span>
+              <i class="ti ti-calendar-clock" aria-hidden="true"></i>
+              <span>
+                <small>Age</small>
+                <strong>
+                  @if (ageParts(); as age) {
+                    {{ age.years }} {{ age.years === 1 ? 'Year' : 'Years' }}
+                    {{ age.months }} {{ age.months === 1 ? 'Month' : 'Months' }}
+                    {{ age.days }} {{ age.days === 1 ? 'Day' : 'Days' }}
+                  } @else { — }
+                </strong>
+              </span>
             </div>
             <div class="patient-recap__detail">
               <i class="ti {{ genderIcon() }}" aria-hidden="true"></i>
@@ -490,7 +577,7 @@
             </div>
             <div class="patient-recap__detail">
               <i class="ti ti-droplet" aria-hidden="true"></i>
-              <span><small>Blood group</small><strong>{{ form.value.bloodGroup || '—' }}</strong></span>
+              <span><small>Blood group</small><strong>{{ form.value.bloodGroup || 'Unknown' }}</strong></span>
             </div>
             <div class="patient-recap__detail">
               <i class="ti ti-phone" aria-hidden="true"></i>
@@ -513,16 +600,10 @@
               <label for="refDoctor">Referring doctor <span class="opt-label">(Optional)</span></label>
               <div class="ref-select-wrap" [class.ref-select-wrap--error]="isInvalid('refDoctor')">
                 <i class="ti ti-stethoscope ref-select-wrap__icon" aria-hidden="true"></i>
-                <select id="refDoctor" formControlName="refDoctor" class="ref-select-wrap__select">
-                  <option value="Self / Walk-in">Self / Walk-in</option>
-                  @for (d of flow.doctors; track d) {
-                    <option [value]="d">{{ d }}</option>
-                  }
-                  <option value="new">+ Add new doctor</option>
-                </select>
-                <i class="ti ti-chevron-down ref-select-wrap__chevron" aria-hidden="true"></i>
+                <input id="refDoctor" formControlName="refDoctor" type="text" class="ref-select-wrap__select"
+                  placeholder="Doctor name or Self / Walk-in" autocomplete="off" />
               </div>
-              <span class="helper-text">Choose a referring doctor, or keep Self / Walk-in for self-referred patients.</span>
+              <span class="helper-text">Enter the referring doctor, or keep Self / Walk-in for self-referred patients.</span>
             </div>
 
             <!-- Visit type -->
@@ -669,7 +750,7 @@
             <i class="ti ti-loader-2 spin" aria-hidden="true"></i> Saving…
           } @else {
             <i class="ti ti-device-floppy" aria-hidden="true"></i>
-            Save &amp; Continue →
+            {{ visitMode() ? "Create Visit & Continue" : "Register Patient & Create Visit" }}
           }
         </button>
       </div>
@@ -682,7 +763,7 @@
   <div class="patient-details-overlay" (click)="closePatientDetails()">
     <section class="patient-details-dialog" role="dialog" aria-modal="true" aria-labelledby="patient-details-title" (click)="$event.stopPropagation()">
       <header class="patient-details-head">
-        <div><span class="patient-details-eyebrow">Patient record</span><h2 id="patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.id }}</span></div>
+        <div><span class="patient-details-eyebrow">Patient record</span><h2 id="patient-details-title">{{ patient.name }}</h2><span class="patient-details-id">{{ patient.patientCode || 'Patient code unavailable' }}</span></div>
         <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="closePatientDetails()"><i class="ti ti-x" aria-hidden="true"></i></button>
       </header>
       <div class="patient-details-grid">

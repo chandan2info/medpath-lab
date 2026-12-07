@@ -1,7 +1,9 @@
-import { Component, signal, computed, ChangeDetectionStrategy, inject } from '@angular/core';
+import { Component, signal, computed, ChangeDetectionStrategy, inject, OnInit, DestroyRef } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportsFacade } from './data-access/reports.facade';
 import type { ReportRow } from './data-access/reports.facade';
-import { RouterLink } from '@angular/router';
+import type { ReportDto } from './data-access/reports-api.service';
+import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
 
@@ -16,12 +18,22 @@ type ReportStatusFilter = 'all' | 'pending' | 'generated' | 'dispatched';
   templateUrl: './reports.component.html',
   styleUrl: './reports.component.css',
 })
-export class ReportsComponent {
+export class ReportsComponent implements OnInit {
   private readonly reportsData = inject(ReportsFacade);
   private readonly pdfPreferences = inject(PdfPreferencesService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   readonly customPdfSettings = this.pdfPreferences.customSettingsEnabled;
   reports = this.reportsData.reports;
-  selected = signal<ReportRow | null>(this.reports()[0] ?? null);
+  selected = signal<ReportRow | null>(null);
+  dispatchChannel = signal<'portal' | 'email' | 'sms' | 'print'>('print');
+  dispatchRecipientRef = signal('');
+  dispatchError = signal('');
+  selectedVersion = signal<number | null>(null);
+  versionSnapshot = signal<ReportDto | null>(null);
+  versionLoading = signal(false);
+  showCorrectionDialog = signal(false);
+  correctionReason = signal('');
   mobileView = signal<'list' | 'preview'>('list');
   previewExpanded = signal(false);
   testListExpanded = signal(false);
@@ -35,11 +47,30 @@ export class ReportsComponent {
   statusFilter = signal<ReportStatusFilter>('all');
   page = signal(1);
   readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
+
+  ngOnInit(): void {
+    this.reportsData.refresh().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.selectFirstVisible();
+        const state = window.history.state as { reportId?: string; printAfterOpen?: boolean };
+        if (state?.reportId) {
+          const target = this.reports().find(report => report.id === state.reportId);
+          if (target) {
+            this.selectReport(target);
+            if (state.printAfterOpen) this.printReport();
+          }
+          window.history.replaceState({}, document.title);
+        }
+      },
+      error: error => { this.dispatchError.set(error instanceof Error ? error.message : 'Unable to load reports from the local report register.'); },
+    });
+  }
   pageSize = signal<number>(7);
+  reportVersions = computed(() => Array.from({ length: this.selected()?.version ?? 1 }, (_, index) => index + 1));
 
   selectedDetail = computed(() => {
     const id = this.selected()?.id;
-    return id ? this.reportsData.getReportDetail(id) : null;
+    return id ? this.reportsData.getReportDetail(id, this.versionSnapshot() ?? undefined) : null;
   });
   selectedTestNames = computed(() => this.selectedDetail()?.testNames ?? []);
   hiddenTestCount = computed(() => Math.max(0, this.selectedTestNames().length - 3));
@@ -49,7 +80,7 @@ export class ReportsComponent {
     const status = this.statusFilter();
     return this.reports().filter(r =>
       (status === 'all' || r.status === status) &&
-      (!q || [r.patientName, r.patientId, r.test, r.id].some(value => value.toLowerCase().includes(q)))
+      (!q || [r.patientName, r.patientCode, r.test, r.id].some(value => value.toLowerCase().includes(q)))
     );
   });
 
@@ -100,6 +131,8 @@ export class ReportsComponent {
 
   selectReport(report: ReportRow): void {
     this.selected.set(report);
+    this.selectedVersion.set(report.version);
+    this.versionSnapshot.set(null);
     this.previewExpanded.set(false);
     this.testListExpanded.set(false);
     this.mobileView.set('preview');
@@ -110,9 +143,45 @@ export class ReportsComponent {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  selectVersion(version: number): void {
+    const report = this.selected();
+    if (!report || version < 1 || version > report.version) return;
+    this.versionLoading.set(true);
+    this.reportsData.getVersion(report.id, version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: snapshot => { this.selectedVersion.set(version); this.versionSnapshot.set(snapshot); this.versionLoading.set(false); },
+      error: error => { this.versionLoading.set(false); this.dispatchError.set(error instanceof Error ? error.message : 'Unable to load the selected report version.'); },
+    });
+  }
+
+  openCorrection(): void {
+    if (!this.selected() || this.selected()?.status === 'pending') return;
+    this.correctionReason.set('');
+    this.dispatchError.set('');
+    this.showCorrectionDialog.set(true);
+  }
+  cancelCorrection(): void { this.showCorrectionDialog.set(false); }
+
+  confirmCorrection(): void {
+    const report = this.selected();
+    const reason = this.correctionReason().trim();
+    if (!report || !reason) { this.dispatchError.set('Enter a reason for correcting this report.'); return; }
+    this.reportsData.correct(report.id, reason).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: corrected => {
+        this.showCorrectionDialog.set(false);
+        this.selected.set(this.reports().find(item => item.id === corrected.id) ?? report);
+        this.selectedVersion.set(corrected.version);
+        this.versionSnapshot.set(corrected);
+        this.dispatchError.set('');
+      },
+      error: error => this.dispatchError.set(error instanceof Error ? error.message : 'Unable to create the corrected report revision.'),
+    });
+  }
   markAsDispatched(): void {
     const report = this.selected();
-    if (!report || report.status === 'dispatched') return;
+    if (!report || report.status === 'dispatched' || !report.releaseEligible) return;
+    this.dispatchError.set('');
+    this.dispatchRecipientRef.set('');
+    this.dispatchChannel.set('print');
     this.showDispatchConfirm.set(true);
   }
 
@@ -122,24 +191,33 @@ export class ReportsComponent {
 
   confirmDispatch(): void {
     const report = this.selected();
-    if (!report || report.status === 'dispatched') {
+    if (!report || report.status === 'dispatched' || !report.releaseEligible) {
       this.showDispatchConfirm.set(false);
       return;
     }
 
-    this.reportsData.markAsDispatched(report.id);
-    this.showDispatchConfirm.set(false);
-    const updated = this.reports().find(item => item.id === report.id) ?? null;
-    if (this.statusFilter() === 'pending') {
-      this.selectFirstVisible();
-    } else {
-      this.selected.set(updated);
+    if ((this.dispatchChannel() === 'email' || this.dispatchChannel() === 'sms') && !this.dispatchRecipientRef().trim()) {
+      this.dispatchError.set('Enter a recipient reference before recording email or SMS dispatch.');
+      return;
     }
+    this.reportsData.markAsDispatched(report.id, report.version, this.dispatchChannel(), this.dispatchRecipientRef().trim())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.showDispatchConfirm.set(false);
+          const updated = this.reports().find(item => item.id === report.id) ?? null;
+          if (this.statusFilter() === 'pending') this.selectFirstVisible();
+          else this.selected.set(updated);
+        },
+        error: error => this.dispatchError.set(error instanceof Error ? error.message : 'Unable to record report dispatch.'),
+      });
   }
 
   private selectFirstVisible(): void {
     const first = this.pagedReports()[0] ?? null;
     this.selected.set(first);
+    this.selectedVersion.set(first?.version ?? null);
+    this.versionSnapshot.set(null);
     this.previewExpanded.set(false);
     this.testListExpanded.set(false);
   }
@@ -149,6 +227,8 @@ export class ReportsComponent {
     const first = this.pagedReports()[0];
     if (first) {
       this.selected.set(first);
+      this.selectedVersion.set(first.version);
+      this.versionSnapshot.set(null);
       this.testListExpanded.set(false);
     }
   }
@@ -160,8 +240,25 @@ export class ReportsComponent {
     return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   }
 
+  collectPayment(): void {
+    const report = this.selected();
+    if (!report || report.releaseEligible || !report.invoiceNumber) return;
+    this.router.navigate(['/dashboard/billing'], {
+      queryParams: { view: 'outstanding', invoice: report.invoiceNumber },
+    });
+  }
+
+  outstandingBalanceLabel(): string {
+    const balance = Math.max(0, this.selected()?.invoiceBalancePaise ?? 0) / 100;
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2 }).format(balance);
+  }
+
   downloadPdf(): void {
-    if (!this.selected()) return;
+    if (!this.selected() || !this.selected()?.releaseEligible) return;
+    // Use the same branded report-sheet template as the on-screen preview.
+    // The archived backend PDF remains available through the report API, but
+    // the operator-facing export must preserve the approved report layout.
+    this.pdfZoom.set(100);
     this.showPdfPreview.set(true);
   }
 
@@ -230,6 +327,7 @@ export class ReportsComponent {
   }
 
   savePdfFromPreview(): void {
+    if (!this.selected() || !this.selected()?.releaseEligible) return;
     const report = document.querySelector('.pdf-preview-paper .report-sheet') as HTMLElement | null;
     if (!report) return;
 
@@ -292,6 +390,9 @@ export class ReportsComponent {
   }
 
   printReport(): void {
+    if (!this.selected() || !this.selected()?.releaseEligible) return;
+    // Print the actual report template so the browser output matches the
+    // branded preview rather than opening the backend's plain-text archive.
     window.print();
   }
 }

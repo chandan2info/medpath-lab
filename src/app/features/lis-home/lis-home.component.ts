@@ -1,10 +1,15 @@
-import { Component, inject, ChangeDetectionStrategy, signal, computed } from '@angular/core';
+import { ApplicationRef, Component, ComponentRef, EnvironmentInjector, inject, ChangeDetectionStrategy, signal, computed, createComponent, Renderer2, OnDestroy } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { PatientDetailsDialogComponent } from './patient-details-dialog.component';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { PatientFlowFacade, KnownPatientRecord } from '../test-order/data-access/patient-flow.facade';
 import { StatusPillComponent } from '../../shared/components/status-pill/status-pill.component';
 import { DashboardFacade } from '../dashboard/data-access/dashboard.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
+import { PatientApiService, PatientDto } from '../patient-registration/data-access/patient-api.service';
+import { ApiErrorService } from '../../core/http/api-error.service';
+import type { Sample } from '../../shared/models/lis.models';
 
 @Component({
   selector: 'app-lis-home',
@@ -14,16 +19,26 @@ import { UserSessionService } from '../../core/services/user-session.service';
   templateUrl: './lis-home.component.html',
   styleUrl: './lis-home.component.css',
 })
-export class LisHomeComponent {
+export class LisHomeComponent implements OnDestroy {
   protected readonly dash = inject(DashboardFacade);
   protected readonly session = inject(UserSessionService);
   private readonly router = inject(Router);
   protected readonly patientFlow = inject(PatientFlowFacade);
+  private readonly patientApi = inject(PatientApiService);
+  private readonly apiErrors = inject(ApiErrorService);
+  private readonly appRef = inject(ApplicationRef);
+  private readonly environmentInjector = inject(EnvironmentInjector);
+  private readonly renderer = inject(Renderer2);
+  private readonly document = inject(DOCUMENT);
+  private patientDetailsDialogRef?: ComponentRef<PatientDetailsDialogComponent>;
+  protected readonly selectingPatientId = signal<string | null>(null);
+  protected readonly patientSelectionError = signal('');
+  protected readonly patientSearchError = signal('');
+  private patientSearchRequestId = 0;
 
   protected readonly patientSearchQuery = signal('');
   protected readonly patientSearchResults = signal<KnownPatientRecord[]>([]);
   protected readonly searchAttempted = signal(false);
-  protected readonly detailsPatient = signal<KnownPatientRecord | null>(null);
 
   protected today = signal(
     new Date().toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
@@ -60,7 +75,43 @@ export class LisHomeComponent {
   searchPatients(query: string): void {
     this.patientSearchQuery.set(query);
     this.searchAttempted.set(query.trim().length >= 2);
-    this.patientSearchResults.set(this.patientFlow.searchPatients(query));
+    this.patientSearchError.set('');
+    const normalized = query.trim();
+    if (normalized.length < 2) {
+      this.patientSearchResults.set([]);
+      return;
+    }
+    const requestId = ++this.patientSearchRequestId;
+    this.patientApi.search({ query: normalized, limit: 50 }).subscribe({
+      next: response => {
+        if (requestId !== this.patientSearchRequestId) return;
+        this.patientSearchResults.set((response.data?.items ?? []).map(patient => this.toKnownPatientRecord(patient)));
+      },
+      error: () => {
+        if (requestId !== this.patientSearchRequestId) return;
+        this.patientSearchResults.set([]);
+        this.patientSearchError.set('Patient search is unavailable. Check the local service and retry.');
+      },
+    });
+  }
+
+  private toKnownPatientRecord(patient: PatientDto): KnownPatientRecord {
+    const gender = (patient.administrativeSex || 'unknown').toLowerCase();
+    return {
+      id: patient.id,
+      patientCode: patient.patientCode,
+      version: patient.version,
+      name: `${patient.givenName} ${patient.familyName}`.trim(),
+      firstName: patient.givenName,
+      lastName: patient.familyName,
+      mobile: patient.mobile || '',
+      dob: patient.dateOfBirth || '',
+      gender: gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : gender === 'other' ? 'Other' : 'Unknown',
+      bloodGroup: patient.bloodGroup || 'Unknown',
+      email: patient.email || '',
+      address: patient.address || '',
+      registeredLabel: 'Excel patient master',
+    };
   }
 
   clearPatientSearch(): void {
@@ -70,32 +121,43 @@ export class LisHomeComponent {
   }
 
   viewPatientDetails(patient: KnownPatientRecord): void {
-    this.detailsPatient.set(patient);
+    this.closePatientDetails();
+    const hostElement = this.renderer.createElement('app-patient-details-dialog') as HTMLElement;
+    this.renderer.appendChild(this.document.body, hostElement);
+
+    const dialogRef = createComponent(PatientDetailsDialogComponent, {
+      environmentInjector: this.environmentInjector,
+      hostElement,
+    });
+    this.appRef.attachView(dialogRef.hostView);
+    dialogRef.setInput('patient', patient);
+    dialogRef.instance.closed.subscribe(() => this.closePatientDetails());
+    this.patientDetailsDialogRef = dialogRef;
   }
 
   closePatientDetails(): void {
-    this.detailsPatient.set(null);
+    if (!this.patientDetailsDialogRef) return;
+    this.appRef.detachView(this.patientDetailsDialogRef.hostView);
+    this.patientDetailsDialogRef.destroy();
+    this.patientDetailsDialogRef = undefined;
+  }
+
+  ngOnDestroy(): void {
+    this.closePatientDetails();
   }
 
   selectPatient(patient: KnownPatientRecord): void {
-    this.patientFlow.registerPatient({
-      firstName: patient.firstName,
-      lastName: patient.lastName,
-      dob: patient.dob || '',
-      ageYears: patient.dob ? this.patientFlow.calcAge(patient.dob) : '',
-      gender: patient.gender || 'Not recorded',
-      bloodGroup: patient.bloodGroup || 'Unknown',
-      mobile: patient.mobile || '',
-      email: patient.email || '',
-      address: patient.address || '',
-      refDoctor: 'Self / Walk-in',
-      visitType: 'Walk-in',
-      fasting: 'Unknown',
-      collection: 'At lab counter',
-      clinicalNotes: '',
-      medications: '',
-    }, patient.id);
-    this.router.navigate(['/dashboard/test-order']);
+    // Selecting a patient is a read-only navigation action. A visit is created
+    // only after the operator explicitly confirms New Visit from Patient Overview.
+    this.patientSelectionError.set('');
+    this.router.navigate(['/dashboard/patients', patient.id]);
+  }
+
+  /** Open a specimen from the dashboard worklist with status-aware queue context. */
+  openSampleInTracking(sample: Sample): void {
+    this.router.navigate(['/dashboard/tracking'], {
+      queryParams: { source: 'workflow', sampleId: sample.id },
+    });
   }
 
   alertDotClass(level: 'red' | 'amber' | 'teal'): string {

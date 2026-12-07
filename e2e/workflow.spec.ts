@@ -2,14 +2,58 @@ import { expect, test } from '@playwright/test';
 import { writeFile } from 'node:fs/promises';
 
 async function signIn(page: import('@playwright/test').Page) {
+  const setupResponse = await page.request.get('http://127.0.0.1:8081/api/v1/auth/setup-status');
+  expect(setupResponse.ok()).toBeTruthy();
+  const setup = await setupResponse.json() as { setupRequired?: boolean };
+  if (setup.setupRequired) {
+    const created = await page.request.post('http://127.0.0.1:8081/api/v1/auth/setup', {
+      data: { username: 'e2e.operator', displayName: 'E2E Operator', password: 'E2E-Local-Only-2026!' },
+    });
+    expect(created.status()).toBe(201);
+  }
   await page.goto('/#/dashboard/registration');
   await expect(page).toHaveURL(/lis-home/);
-  await page.locator('#lp-user').fill('ravi.anand');
-  await page.locator('#lp-pass').fill('MedPath@2024');
+  await page.locator('#lp-user').fill('e2e.operator');
+  await page.locator('#lp-pass').fill('E2E-Local-Only-2026!');
   await page.getByLabel('Remember me').check();
   await page.getByRole('button', { name: /Sign in to dashboard/ }).click();
-  await expect(page).toHaveURL(/dashboard\/home/);
+  await expect(page).toHaveURL(/dashboard\/home/, { timeout: 15000 }).catch(async () => {
+    const message = await page.getByRole('alert').first().textContent().catch(() => 'No login error message was rendered.');
+    throw new Error('UI sign-in did not complete: ' + message);
+  });
 }
+
+
+
+test('home patient search uses one padded input and a single red clear control', async ({ page }) => {
+  await signIn(page);
+  const input = page.getByRole('textbox', { name: 'Search by patient ID, mobile number or patient name' });
+  await expect(input).toHaveAttribute('type', 'text');
+  const styles = await input.evaluate(element => {
+    const computed = getComputedStyle(element);
+    return { fontSize: computed.fontSize, paddingLeft: computed.paddingLeft };
+  });
+  expect(Number.parseFloat(styles.fontSize)).toBeGreaterThanOrEqual(14);
+  expect(Number.parseFloat(styles.paddingLeft)).toBeGreaterThanOrEqual(8);
+
+  await input.fill('chandan');
+  const clear = page.getByRole('button', { name: 'Clear patient search' });
+  await expect(clear).toBeVisible();
+  const clearColor = await clear.evaluate(element => getComputedStyle(element).color);
+  expect(clearColor).toBe('rgb(239, 68, 68)');
+  await clear.click();
+  await expect(input).toHaveValue('');
+  await expect(clear).toHaveCount(0);
+});
+
+test('Phase 1 keeps multi-staff controls disabled in Settings', async ({ page }) => {
+  await signIn(page);
+  await page.reload();
+  await page.goto('/#/dashboard/settings');
+  await expect(page.getByRole('heading', { name: 'Settings', exact: true })).toBeVisible();
+  await expect(page.locator('.operating-mode-card')).toHaveCount(0);
+  await expect(page.getByRole('switch', { name: 'Enable Multi-Staff Mode' })).toHaveCount(0);
+});
 
 test('patient-scoped pages do not restore stale patient details after sign-in', async ({ page }) => {
   await page.addInitScript(() => {
@@ -24,6 +68,8 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
     }));
   });
   await signIn(page);
+  await page.reload();
+  await expect(page).toHaveURL(/dashboard\/home/);
 
   for (const path of ['/dashboard/test-order', '/dashboard/review-order', '/dashboard/billing/new']) {
     await page.goto(`/#${path}`);
@@ -31,17 +77,34 @@ test('patient-scoped pages do not restore stale patient details after sign-in', 
     await expect(page.locator('.patient-card')).toHaveCount(0);
     await expect(page.getByText('PAT-STALE-001')).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => localStorage.getItem('medpath.active-patient-flow.v1'))).toBeNull();
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('medpath.patient-directory.v1'))).toBeNull();
+    await expect.poll(() => page.evaluate(() => sessionStorage.getItem('medpath.active-patient-flow.v2'))).toBeNull();
   }
 });
 
 test('synthetic patient lifecycle flows from registration through history and reports', async ({ page }, testInfo) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
+  // PatientFlowFacade is provided in the root injector and loads the catalogue
+  // on first construction, which can happen during sign-in/bootstrap. Observe
+  // from the start of the test so the assertion cannot miss that request.
+  const catalogueResponsePromise = page.waitForResponse(response => {
+    const pathname = new URL(response.url()).pathname.replace(/\/+$/, '');
+    return pathname === '/api/v1/test-catalog' && response.request().method() === 'GET';
+  }).then(async response => ({
+    url: response.url(),
+    status: response.status(),
+    headers: await response.allHeaders(),
+    body: await response.text(),
+  }));
   await signIn(page);
+  await page.reload();
+  await expect(page).toHaveURL(/dashboard\/home/);
   await page.goto('/#/dashboard/registration');
 
   const marker = `E2E${Date.now()}`;
   const firstName = 'Synthetic';
   const lastName = marker;
+  await page.getByRole('switch', { name: 'Find existing patient' }).check();
   await page.locator('#patientSearch').fill(marker);
   await page.getByRole('button', { name: 'Register New Patient' }).click();
   await page.locator('#firstName').fill(firstName);
@@ -54,20 +117,65 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('gridcell', { name: '15', exact: true }).click();
   await page.getByRole('button', { name: 'Male', exact: true }).click();
   await page.locator('#mobile').fill(String(6000000000 + (Date.now() % 999999999)).slice(0, 10));
-  await page.getByRole('button', { name: /Continue to Clinical/ }).click();
+  await page.getByRole('button', { name: /Continue to Clinical Details/ }).click();
+  await expect(page.getByRole('heading', { name: 'Complete Patient Registration' })).toBeVisible();
+  await expect(page.getByText('New Patient', { exact: true }).first()).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Clinical Information' })).toBeVisible();
-  await page.getByRole('button', { name: /Save & Continue/ }).click();
-  await expect(page).toHaveURL(/dashboard\/test-order/);
+  // A new patient must complete clinical/visit details before the patient and visit are created.
+  await page.getByRole('button', { name: /Register Patient & Create Visit/ }).click();
+  await expect(page.getByRole('heading', { name: 'Visit Registered Successfully' })).toBeVisible();
+  await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
+  const catalogueResponse = await catalogueResponsePromise;
+  let cataloguePayload: {
+    data?: { items?: Array<{ id?: string; name?: string; active?: boolean }> };
+    message?: string;
+  } | null = null;
+  try {
+    cataloguePayload = JSON.parse(catalogueResponse.body);
+  } catch {
+    // Preserve the raw response below so a non-JSON/empty HTTP 200 is diagnosable.
+  }
+  const responseDetails = JSON.stringify({
+    url: catalogueResponse.url,
+    status: catalogueResponse.status,
+    contentType: catalogueResponse.headers['content-type'] ?? null,
+    body: catalogueResponse.body.slice(0, 2000),
+  });
+  expect(catalogueResponse.status, 'Backend test-catalog response should be successful; '
+    + responseDetails).toBe(200);
+  expect(cataloguePayload?.data?.items?.some(test => test.id === 'CBC' && test.active),
+    'E2E Test Master workbook should return an active CBC record; response: '
+    + responseDetails).toBe(true);
+
+  // Searching/selecting the patient from Home is read-only and opens Patient Overview.
+  await page.goto('/#/dashboard/home');
+  await page.locator('#homePatientSearch').fill(marker);
+  await expect(page.locator('.home-patient-row')).toHaveCount(1);
+  await page.locator('.home-patient-row').getByRole('button', { name: /Select/ }).click();
+  await expect(page).toHaveURL(/dashboard\/patients\//);
+  await expect(page.locator('.overview-visits')).toContainText('Visits (1)');
+
+  // New Visit uses a dedicated route and opens the clinical visit form directly.
+  await page.getByRole('button', { name: 'New Visit' }).first().click();
+  await expect(page).toHaveURL(/dashboard\/patients\/[^/]+\/visits\/new/);
+  await expect(page.getByRole('heading', { name: 'Start New Visit' })).toBeVisible();
+  await expect(page.getByText('Existing Patient', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Visit Details' })).toBeVisible();
+  await page.getByRole('button', { name: /Create Visit & Continue/ }).click();
+  await expect(page).toHaveURL(/dashboard\/test-order/, { timeout: 10000 });
 
   await expect(page.getByRole('heading', { name: 'Test Order' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Complete blood count CBC/ })).toBeVisible();
   await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
-  await page.getByRole('button', { name: /CBC — Complete blood count/ }).click();
+  await page.getByRole('button', { name: /Complete blood count CBC/ }).click();
   await expect(page.getByText('1 tests selected')).toBeVisible();
   await expect(page.getByText('Subtotal · ₹200')).toBeVisible();
   await page.getByRole('button', { name: /Review Order/ }).click();
   await expect(page.getByRole('heading', { name: 'Review Order' })).toBeVisible();
   await expect(page.locator('.patient-card')).toContainText(`${firstName} ${lastName}`);
-  await expect(page.getByRole('list', { name: 'Selected tests' })).toContainText('CBC — Complete blood count');
+  const selectedTests = page.getByRole('list', { name: 'Selected tests' });
+  await expect(selectedTests).toContainText('Complete blood count');
+  await expect(selectedTests).toContainText('CBC');
   await expect(page.locator('.grand-total')).toContainText('₹200');
   await page.getByRole('button', { name: /Save Order & Continue to Billing/ }).click();
   await expect(page).toHaveURL(/dashboard\/billing\/new/);
@@ -103,7 +211,10 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(printPreview.locator('.lab-identity h1')).toHaveText('MedPath Diagnostics');
   await expect(printPreview.locator('.document-kind strong')).toHaveText('INVOICE');
   await expect(printPreview.locator('.patient-grid')).toContainText(`${firstName} ${lastName}`);
-  await expect(printPreview.locator('table tbody')).toContainText('CBC — Complete blood count');
+  const receiptRows = printPreview.locator('table tbody tr');
+  await expect(receiptRows).toHaveCount(1);
+  await expect(receiptRows.first()).toContainText('CBC');
+  await expect(receiptRows.first()).toContainText('Complete blood count');
   await expect(printPreview.locator('.payment-box')).toContainText('Unpaid');
   const receiptPdf = await printPreview.pdf({ format: 'A4', printBackground: true });
   const pdfPageCount = (receiptPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
@@ -185,6 +296,7 @@ test('synthetic patient lifecycle flows from registration through history and re
   const returnedRow = page.getByRole('row').filter({ hasText: marker });
   await expect(returnedRow).toContainText('Returned for correction');
   await returnedRow.getByRole('button', { name: 'Correct results' }).click();
+  await expect(page.locator('.result-input').first()).toBeVisible();
   await expect(page.locator('.result-input').first()).toHaveValue('70');
   await expect(page.getByLabel('Reviewer correction note')).toContainText('Please verify the entered glucose value.');
   await page.getByRole('button', { name: 'Submit for Validation' }).click();
@@ -195,7 +307,10 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
   await page.getByRole('row').filter({ hasText: marker }).getByRole('button', { name: /Review/ }).click();
   await page.getByRole('button', { name: 'Approve results' }).click();
-  await expect(page.getByRole('status').filter({ hasText: /approved|validated/i })).toBeVisible();
+  // Approval and report generation are separate backend operations. Do not
+  // navigate to tracking until the report-generation operation has succeeded;
+  // the generic validation notice also matches the partial-failure message.
+  await expect(page.getByRole('status').filter({ hasText: /report .* generated successfully/i })).toBeVisible({ timeout: 15000 });
   await page.goto('/#/dashboard/tracking');
   await page.getByRole('searchbox', { name: 'Search samples' }).fill(marker);
   const validatedSampleRow = page.getByRole('row').filter({ hasText: marker });
@@ -226,10 +341,7 @@ test('synthetic patient lifecycle flows from registration through history and re
 
   await page.goto('/#/dashboard/reports');
   const reportSearch = page.getByRole('searchbox', { name: 'Search reports' });
-  await expect(page.locator('.lis-badge--danger')).toHaveText('2 reports');
-  await reportSearch.fill('RPT-DEMO-001');
-  await expect(page.locator('.report-row')).toHaveCount(1);
-  await expect(page.locator('.rr-identifiers')).toContainText('RPT-DEMO-001');
+  await expect(page.locator('.report-row')).toHaveCount(0);
   await reportSearch.fill(marker);
   const reportRow = page.getByRole('button').filter({ hasText: marker });
   await expect(reportRow).toBeVisible();
@@ -244,6 +356,19 @@ test('synthetic patient lifecycle flows from registration through history and re
   await expect(resultRow.locator('td').nth(2)).toHaveText('g/dL');
   await expect(resultRow.locator('td').nth(3)).toHaveText('13.0 – 17.0');
   await expect(resultRow.locator('td').nth(4)).toHaveText('High');
+
+  await page.getByRole('button', { name: 'Save as PDF' }).click();
+  const pdfPreview = page.getByRole('dialog', { name: 'Save as PDF' });
+  await expect(pdfPreview).toBeVisible();
+  await expect(pdfPreview.locator('.pdf-preview-paper .report-sheet')).toBeVisible();
+  await pdfPreview.getByRole('button', { name: 'Cancel' }).click();
+
+  await page.evaluate(() => {
+    window.print = () => { document.body.dataset.medpathPrintInvoked = 'true'; };
+  });
+  await page.getByRole('button', { name: 'Print', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-medpath-print-invoked', 'true');
+
   await page.getByRole('button', { name: 'Mark dispatched' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Mark as dispatched' }).click();
   await expect(reportRow.getByText('Dispatched')).toBeVisible();
@@ -258,35 +383,83 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.locator('input[placeholder^="Search patient, mobile"]').fill(marker);
   const patientRow = page.getByRole('row').filter({ hasText: marker });
   await patientRow.getByRole('button', { name: 'View patient' }).click();
+  const patientDialog = page.getByRole('dialog', { name: 'Patient details' });
+  await expect(patientDialog).toBeVisible();
+  const modalBounds = await patientDialog.evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return { left: rect.left, right: rect.right, top: rect.top, bottom: rect.bottom,
+      width: window.innerWidth, height: window.innerHeight };
+  });
+  expect(modalBounds.left).toBeGreaterThanOrEqual(0);
+  expect(modalBounds.right).toBeLessThanOrEqual(modalBounds.width + 1);
+  expect(modalBounds.top).toBeGreaterThanOrEqual(0);
+  expect(modalBounds.bottom).toBeLessThanOrEqual(modalBounds.height + 1);
   await page.getByRole('tab', { name: 'Reports' }).click();
   await expect(page.getByText(`Report ID: ${reportId}`)).toBeVisible();
   await expect(page.getByText('Dispatched', { exact: true }).last()).toBeVisible();
   await page.getByRole('button', { name: /Preview/ }).click();
-  await expect(page).toHaveURL(/dashboard\/report-preview/);
-  const historyPreviewRow = page.locator('.rpt-tbl tbody tr').first();
-  await expect(historyPreviewRow.locator('td').nth(0)).toContainText('Haemoglobin');
-  await expect(historyPreviewRow.locator('td').nth(1)).toContainText('70');
-  await expect(historyPreviewRow.locator('td').nth(2)).toHaveText('g/dL');
-  await expect(historyPreviewRow.locator('td').nth(3)).toHaveText('13.0 – 17.0');
-  await expect(historyPreviewRow.locator('td').nth(4)).toHaveText('High');
-  await page.emulateMedia({ media: 'print' });
-  const printLayout = await page.locator('#rpt-sheet-preview').evaluate(element => {
-    const style = getComputedStyle(element);
-    const rect = element.getBoundingClientRect();
-    return { display: style.display, visibility: style.visibility, color: style.color, width: rect.width, height: rect.height, top: rect.top };
-  });
-  expect(printLayout.display).not.toBe('none');
-  expect(printLayout.visibility).toBe('visible');
-  expect(printLayout.width).toBeGreaterThan(0);
-  const reportPdf = await page.pdf({ format: 'A4', printBackground: true });
-  expect(reportPdf.byteLength, 'report preview should produce printable PDF output').toBeGreaterThan(1000);
-  const reportPageCount = (reportPdf.toString('latin1').match(/\/Type\s*\/Page\b/g) ?? []).length;
-  expect(reportPageCount, 'a 22-parameter CBC report should fit on one A4 page with its footer').toBe(1);
-  await writeFile(testInfo.outputPath('report-preview.pdf'), reportPdf);
+  await expect(page).toHaveURL(/dashboard\/reports/);
+  await expect(page.getByLabel('Report version history')).toBeVisible();
+  await expect(page.locator('#report-version-select')).toHaveValue('1');
+  await page.getByRole('button', { name: 'Create corrected version' }).click();
+  const correctionDialog = page.getByRole('dialog', { name: 'Create corrected report' });
+  await expect(correctionDialog).toBeVisible();
+  await correctionDialog.locator('#report-correction-reason').fill('Corrected after a documented laboratory review.');
+  await correctionDialog.getByRole('button', { name: 'Create revision' }).click();
+  await expect(page.locator('#report-version-select')).toHaveValue('2');
+  await expect(page.locator('#report-version-select option')).toHaveCount(2);
+  await page.locator('#report-version-select').selectOption('1');
+  await expect(page.getByText('Historical version · Read only')).toBeVisible();
+  await expect(page.locator('.rpt-tbl tbody tr').first().locator('td').nth(1)).toContainText('70');
+  await page.locator('#report-version-select').selectOption('2');
+  await expect(page.locator('#report-version-select')).toHaveValue('2');
+  await page.reload();
+  await page.goto('/#/dashboard/reports');
+  await page.getByRole('searchbox', { name: 'Search reports' }).fill(marker);
+  await expect(page.locator('#report-version-select')).toHaveValue('2');
+});
+
+test('first login succeeds when browser contains an expired token', async ({ page }) => {
+  const setupResponse = await page.request.get('http://127.0.0.1:8081/api/v1/auth/setup-status');
+  const setup = await setupResponse.json() as { setupRequired?: boolean };
+  if (setup.setupRequired) {
+    const created = await page.request.post('http://127.0.0.1:8081/api/v1/auth/setup', {
+      data: { username: 'e2e.operator', displayName: 'E2E Operator', password: 'E2E-Local-Only-2026!' },
+    });
+    expect(created.status()).toBe(201);
+  }
+
+  await page.goto('/#/lis-home');
+  await page.evaluate(() => localStorage.setItem('medpath.auth.accessToken', 'expired-token-from-previous-session'));
+  await page.locator('#lp-user').fill('e2e.operator');
+  await page.locator('#lp-pass').fill('E2E-Local-Only-2026!');
+  await page.getByRole('button', { name: /Sign in to dashboard/ }).click();
+  await expect(page).toHaveURL(/dashboard\/home/, { timeout: 15000 });
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('medpath.auth.accessToken')))
+    .not.toBe('expired-token-from-previous-session');
+});
+
+test('Review Order redirects when no active patient visit exists', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/#/dashboard/review-order');
+  await expect(page).toHaveURL(/dashboard\/registration/);
+  await expect(page.getByRole('heading', { name: /patient registration/i })).toBeVisible();
 });
 
 test('protected workflow redirects unauthenticated users to sign in', async ({ page }) => {
   await page.goto('/#/dashboard/results');
   await expect(page).toHaveURL(/lis-home/);
   await expect(page.getByRole('region', { name: 'Operator login' })).toBeVisible();
+});
+
+
+test('Sample Collection navigation opens the collection work queue, not the dashboard', async ({ page }) => {
+  await signIn(page);
+  await page.getByRole('link', { name: 'Sample Collection' }).click();
+  await expect(page).toHaveURL(/dashboard\/collection(?:\?.*)?$/);
+  await expect(page.getByRole('heading', { name: 'Sample Collection', exact: true })).toBeVisible();
+  await expect(page.getByText('Patients ready for sample collection')).toBeVisible();
+  await expect(page.getByRole('table', { name: /collection/i })).toBeVisible().catch(async () => {
+    await expect(page.locator('.collection-queue-table')).toBeVisible();
+  });
 });

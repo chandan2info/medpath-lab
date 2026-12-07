@@ -3,15 +3,20 @@
 //  Single purpose: collect payment for ordered
 //  tests. Tests already decided on Screen 2.
 // ─────────────────────────────────────────────
-import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit, DestroyRef, effect, Injector } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { NgClass, DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { catchError, finalize, map, of, switchMap } from 'rxjs';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
-import { LabWorkflowFacade } from '../../features/workflow/data-access/lab-workflow.facade';
 import { PaymentMode } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
+import { BillingApiService, CollectionPaymentPolicyDto, InvoiceDto } from './data-access/billing-api.service';
+import { ApiErrorService } from '../../core/http/api-error.service';
+import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
+import { PatientApiService } from '../patient-registration/data-access/patient-api.service';
 
 @Component({
   selector: 'app-billing',
@@ -24,7 +29,13 @@ import { PatientCardComponent } from '../../shared/components/patient-card/patie
 export class BillingComponent implements OnInit {
   protected readonly flow   = inject(PatientFlowFacade);
   private   readonly router = inject(Router);
-  private readonly workflowStore = inject(LabWorkflowFacade);
+  private readonly billingApi = inject(BillingApiService);
+  private readonly patientApi = inject(PatientApiService);
+  private readonly apiErrors = inject(ApiErrorService);
+  private readonly idempotency = inject(IdempotencyKeyService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private billingInitializationStarted = false;
 
   protected readonly payModes: { id: PaymentMode; icon: string; label: string }[] = [
     { id: 'cash',   icon: 'cash',        label: 'Cash'   },
@@ -50,6 +61,15 @@ export class BillingComponent implements OnInit {
   referralCode    = signal('');
   advance         = signal(0);
   saving          = signal(false);
+  invoiceReady    = signal(false);
+  billingError    = signal('');
+  invoiceBackendId = '';
+  readonly patientCode = signal('');
+  readonly collectionPaymentPolicy = signal<CollectionPaymentPolicyDto | null>(null);
+  readonly collectionPolicyLoading = signal(true);
+  readonly collectionPolicyError = signal('');
+  private pendingPaymentKey: string | null = null;
+  private pendingPaymentSignature: string | null = null;
   showReceipt     = signal(false);
   invoiceId       = this.flow.generateInvoiceId();
 
@@ -59,6 +79,12 @@ export class BillingComponent implements OnInit {
     : Math.min(this.subtotal(), Math.round(this.discountPct() * 100) / 100));
   grandTotal  = computed(() => this.subtotal() - this.discAmt());
   outstanding = computed(() => Math.max(0, this.grandTotal() - this.advance()));
+  readonly collectionMinimum = computed(() => {
+    const policy = this.collectionPaymentPolicy();
+    return policy ? this.minimumCollectionPayment(Math.round(this.grandTotal() * 100), policy) / 100 : this.grandTotal();
+  });
+  readonly collectionEligible = computed(() => !!this.collectionPaymentPolicy() &&
+    this.grandTotal() > 0 && this.advance() >= this.collectionMinimum());
   paidPercentage = computed(() => this.grandTotal() > 0
     ? Math.min(100, Math.round((this.advance() / this.grandTotal()) * 100)) : 0);
   payMode     = this.flow.payMode;
@@ -66,25 +92,95 @@ export class BillingComponent implements OnInit {
   get patient() { return this.flow.patient(); }
 
   ngOnInit(): void {
+    this.loadCollectionPaymentPolicy();
+    effect(() => {
+      if (!this.flow.catalogueLoading()) this.initializeBilling();
+    }, { injector: this.injector });
+  }
+
+  private loadCollectionPaymentPolicy(): void {
+    this.collectionPolicyLoading.set(true);
+    this.collectionPolicyError.set('');
+    this.billingApi.collectionPaymentPolicy().pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.collectionPolicyLoading.set(false)),
+    ).subscribe({
+      next: response => this.collectionPaymentPolicy.set(response.data),
+      error: error => {
+        this.collectionPaymentPolicy.set(null);
+        this.collectionPolicyError.set(this.apiErrors.normalize(error).message);
+      },
+    });
+  }
+
+  private minimumCollectionPayment(invoiceTotalPaise: number, policy: CollectionPaymentPolicyDto): number {
+    if (invoiceTotalPaise <= 0) return 0;
+    let required = 0;
+    if (policy.method === 'PERCENTAGE') {
+      required = Math.max(policy.minimumFloorPaise ?? 0,
+        Math.ceil(invoiceTotalPaise * (policy.percentage ?? 20) / 100));
+      if (policy.maximumCapPaise != null && policy.maximumCapPaise > 0) {
+        required = Math.min(required, policy.maximumCapPaise);
+      }
+    } else if (policy.method === 'FIXED') {
+      required = policy.fixedAmountPaise;
+    } else {
+      const slab = policy.slabs?.find(item =>
+        item.maxInvoicePaise === 0 || invoiceTotalPaise <= item.maxInvoicePaise);
+      if (!slab) return invoiceTotalPaise;
+      required = slab.minimumPaymentPaise;
+    }
+    return Math.min(invoiceTotalPaise, Math.max(0, required));
+  }
+
+  private initializeBilling(): void {
+    if (this.billingInitializationStarted) return;
+    this.billingInitializationStarted = true;
+
     if (!this.flow.patient()) {
       this.router.navigate(['/dashboard/registration']);
-    } else if (this.flow.selectedTests().length === 0) {
-      this.router.navigate(['/dashboard/test-order']);
-    } else {
-      const orderId = this.flow.activeOrderId();
-      const existingInvoice = orderId
-        ? this.workflowStore.invoices().find(invoice => invoice.orderId === orderId)
-        : undefined;
-      if (existingInvoice) {
-        this.invoiceId = existingInvoice.id;
-        this.advance.set(existingInvoice.amountReceived);
-        const restoredDiscountPct = this.subtotal() > 0
-          ? Math.max(0, Math.min(100, ((this.subtotal() - existingInvoice.total) / this.subtotal()) * 100))
-          : 0;
-        this.discountPct.set(restoredDiscountPct);
-        this.flow.setDiscount(restoredDiscountPct);
-      }
+      return;
     }
+    if (this.flow.selectedIds().size === 0) {
+      this.router.navigate(['/dashboard/test-order']);
+      return;
+    }
+    if (this.flow.selectedTests().length === 0) {
+      this.billingError.set('The saved tests are not available in the current catalogue. Refresh the test catalogue before continuing.');
+      return;
+    }
+
+    const currentPatient = this.flow.patient();
+    if (!currentPatient) return;
+
+    const orderId = this.flow.activeOrderId();
+    if (!orderId) {
+      this.billingError.set('The test order has not been saved by the backend. Return to order review and retry.');
+      return;
+    }
+
+    // Resolve the public patient code before making the invoice receipt available.
+    // The patient lookup and invoice request must not race each other.
+    const patientCode$ = currentPatient.id
+      ? this.patientApi.get(currentPatient.id).pipe(
+          map(response => this.toDisplayPatientCode(response.data.patientCode) || this.toDisplayPatientCode(currentPatient.patientCode)),
+          catchError(() => of(this.toDisplayPatientCode(currentPatient.patientCode))),
+        )
+      : of(this.toDisplayPatientCode(currentPatient.patientCode));
+
+    patientCode$.pipe(
+      switchMap(patientCode => {
+        this.patientCode.set(patientCode);
+        return this.billingApi.issueInvoice(orderId);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: response => {
+        this.applyBackendInvoice(response.data);
+        this.invoiceReady.set(true);
+      },
+      error: error => this.billingError.set(this.apiErrors.normalize(error).message),
+    });
   }
 
   setPayMode(m: PaymentMode): void { this.flow.setPayMode(m); }
@@ -140,21 +236,91 @@ export class BillingComponent implements OnInit {
   }
 
   confirmPayment(): void {
+    if (this.saving() || !this.invoiceReady() || !this.invoiceBackendId) return;
     if (this.discountPct() > 0 && !this.discountReason()) return;
-    const minimumCollectionPayment = Math.min(100, this.grandTotal());
+    const requestedPaidPaise = Math.round(this.advance() * 100);
     this.saving.set(true);
-    try {
-      this.saveInvoice();
-      this.saving.set(false);
-      this.showReceipt.set(true);
-      if (this.advance() < minimumCollectionPayment) {
-        window.alert(`Invoice saved. Receive at least ₹${minimumCollectionPayment.toFixed(2)} to make this patient eligible for sample collection.`);
-      }
-    } catch (error) {
-      this.saving.set(false);
-      window.alert(error instanceof Error ? error.message : 'Unable to save invoice.');
-    }
+    this.billingError.set('');
+
+    this.billingApi.get(this.invoiceBackendId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: currentResponse => {
+        const current = currentResponse.data;
+        if (current.totalPaise !== Math.round(this.grandTotal() * 100)) {
+          this.saving.set(false);
+          this.billingError.set('The order total has changed. Reload the invoice before taking payment.');
+          return;
+        }
+        if (requestedPaidPaise < current.paidPaise) {
+          this.saving.set(false);
+          this.billingError.set('Recorded payments cannot be reduced here. Use the payment reversal workflow.');
+          return;
+        }
+        const additionalPaise = requestedPaidPaise - current.paidPaise;
+        if (additionalPaise <= 0) {
+          this.finishBilling(current);
+          return;
+        }
+
+        const payment = {
+          amountPaise: additionalPaise,
+          method: this.payMode() as 'cash' | 'upi' | 'card' | 'credit',
+        };
+        const signature = JSON.stringify({ invoiceId: current.id, ...payment });
+        if (!this.pendingPaymentKey || this.pendingPaymentSignature !== signature) {
+          this.pendingPaymentKey = this.idempotency.create();
+          this.pendingPaymentSignature = signature;
+        }
+        this.billingApi.recordPayment(current.id, payment, this.pendingPaymentKey).pipe(
+          takeUntilDestroyed(this.destroyRef),
+        ).subscribe({
+          next: paymentResponse => {
+            this.pendingPaymentKey = null;
+            this.pendingPaymentSignature = null;
+            this.finishBilling(paymentResponse.data);
+          },
+          error: error => {
+            this.saving.set(false);
+              this.billingError.set(this.apiErrors.normalize(error).message);
+          },
+        });
+      },
+      error: error => {
+        this.saving.set(false);
+        this.billingError.set(this.apiErrors.normalize(error).message);
+      },
+    });
   }
+
+  private toDisplayPatientCode(value?: string | null): string {
+    const code = value?.trim() ?? '';
+    // Internal UUIDs are identifiers, never patient-facing codes.
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(code) ? '' : code;
+  }
+
+  private applyBackendInvoice(invoice: InvoiceDto): void {
+    const invoicePatientCode = this.toDisplayPatientCode(invoice.patientCode);
+    if (invoicePatientCode) this.patientCode.set(invoicePatientCode);
+    this.invoiceBackendId = invoice.id;
+    this.invoiceId = invoice.invoiceNumber;
+    this.advance.set(invoice.paidPaise / 100);
+    const backendDiscount = invoice.totalPaise < Math.round(this.subtotal() * 100)
+      ? (Math.round(this.subtotal() * 100) - invoice.totalPaise) / 100
+      : 0;
+    const restoredDiscountPct = this.subtotal() > 0
+      ? Math.max(0, Math.min(100, (backendDiscount / this.subtotal()) * 100))
+      : 0;
+    this.discountPct.set(restoredDiscountPct);
+    this.flow.setDiscount(restoredDiscountPct);
+  }
+
+  private finishBilling(invoice: InvoiceDto): void {
+    this.applyBackendInvoice(invoice);
+    this.saving.set(false);
+    // Payment capture ends on the receipt. Collection eligibility is shown
+    // separately in Billing > Outstanding; do not route from payment capture.
+    this.showReceipt.set(true);
+  }
+
 
   printReceipt(): void {
     const patient = this.patient;
@@ -215,7 +381,7 @@ export class BillingComponent implements OnInit {
         <h2 class="section-title">Patient details</h2>
         <section class="patient-grid avoid-break">
           <div class="field"><label>Patient name</label><strong>${escape(`${patient.firstName} ${patient.lastName}`.trim())}</strong></div>
-          <div class="field"><label>Patient ID</label><strong class="code">${escape(patient.id)}</strong></div>
+          <div class="field"><label>Patient ID</label><strong class="code">${escape(this.patientCode() || 'Not available')}</strong></div>
           <div class="field"><label>Mobile</label><strong>${escape(patient.mobile)}</strong></div>
         </section>
         <h2 class="section-title">Investigations</h2>
@@ -244,29 +410,26 @@ export class BillingComponent implements OnInit {
     printWindow.print();
   }
 
-  proceedToSample(): void {
-    if (this.discountPct() > 0 && !this.discountReason()) return;
-    this.saving.set(true);
-    try {
-      this.saveInvoice();
-      this.router.navigate(['/dashboard/collection']);
-    } catch (error) {
-      this.saving.set(false);
-      window.alert(error instanceof Error ? error.message : 'Unable to save invoice.');
+  openSampleCollection(): void {
+    if (!this.invoiceBackendId || !this.collectionEligible()) return;
+    const visitId = this.flow.activeVisitId();
+    if (!visitId) {
+      this.billingError.set('The saved visit is unavailable. Open the patient visit and resume the order before collection.');
+      return;
     }
+    this.showReceipt.set(false);
+    this.router.navigate(['/dashboard/collection', visitId]);
   }
 
-  private saveInvoice(): void {
-    this.flow.setDiscount(this.subtotal() > 0 ? (this.discAmt() / this.subtotal()) * 100 : 0);
-    const orderId = this.flow.ensureWorkflowOrder();
-    this.workflowStore.recordInvoice({
-      id: this.invoiceId,
-      orderId,
-      total: this.grandTotal(),
-      amountReceived: this.advance(),
-      paymentMode: this.payMode()
+  viewOutstandingInvoice(): void {
+    if (!this.invoiceBackendId || this.collectionEligible()) return;
+    this.showReceipt.set(false);
+    this.router.navigate(['/dashboard/billing'], {
+      queryParams: { view: 'outstanding', invoice: this.invoiceId },
     });
   }
+
+  // Invoice and payment state are read directly from the Excel-backed billing API.
 
   get patientInitials(): string {
     const p = this.patient;

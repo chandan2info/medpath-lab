@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { ApiEnvelope, CursorPage } from '../../../core/http/api-response.models';
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
 import { ApiUrlService } from '../../../core/http/api-url.service';
+import { ResultValueDto } from '../../results/data-access/results-api.service';
 
 export interface ReportDto {
   id: string;
@@ -13,6 +14,25 @@ export interface ReportDto {
   status: 'generated' | 'finalized' | 'superseded' | 'void';
   contentHash?: string;
   createdAt: string;
+  sampleId?: string;
+  patientId?: string;
+  patientCode?: string;
+  patientName?: string;
+  dateOfBirth?: string;
+  administrativeSex?: string;
+  accessionNumber?: string;
+  collectedAt?: string;
+  orderId?: string;
+  orderCode?: string;
+  testIds?: string[];
+  values?: Array<ResultValueDto>;
+  reviewedBy?: string;
+  specimenTypes?: string[];
+  invoiceNumber?: string;
+  invoiceTotalPaise?: number;
+  invoicePaidPaise?: number;
+  invoiceBalancePaise?: number;
+  invoiceStatus?: 'unpaid' | 'partial' | 'paid' | 'void' | 'credited' | 'unknown';
 }
 
 @Injectable({ providedIn: 'root' })

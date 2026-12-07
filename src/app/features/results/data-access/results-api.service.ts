@@ -6,6 +6,7 @@ import { IdempotencyKeyService } from '../../../core/http/idempotency-key.servic
 import { ApiUrlService } from '../../../core/http/api-url.service';
 
 export interface ResultValueDto {
+  id?: string;
   analyteId: string;
   valueKind: 'numeric' | 'text' | 'boolean' | 'coded';
   valueNumeric?: number;
@@ -20,14 +21,28 @@ export interface ResultValueDto {
 export interface ResultSetDto {
   id: string;
   specimenId: string;
+  accessionNumber?: string;
+  orderCode?: string;
+  patientCode?: string;
+  patientName?: string;
   revision: number;
   status: 'draft' | 'submitted' | 'approved' | 'returned' | 'superseded';
   version: number;
   values: ResultValueDto[];
+  createdAt?: string;
+  updatedAt?: string;
+  submittedAt?: string;
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewNote?: string;
 }
 
+
+export interface CriticalNotificationDto {
+  id: string; resultSetId: string; specimenId: string; criticalValues: string;
+  recipient: string; channel: string; notes: string; confirmedAt: string; confirmedBy: string;
+}
 export interface SaveResultDraftRequestDto {
-  expectedVersion?: number;
   values: ResultValueDto[];
 }
 
@@ -37,20 +52,23 @@ export class ResultsApiService {
   private readonly urls = inject(ApiUrlService);
   private readonly idempotency = inject(IdempotencyKeyService);
 
+  list(): Observable<ApiEnvelope<CursorPage<ResultSetDto>>> {
+    return this.http.get<ApiEnvelope<CursorPage<ResultSetDto>>>(this.urls.endpoint('results'));
+  }
+
   workspace(specimenId: string): Observable<ApiEnvelope<ResultSetDto>> {
     return this.http.get<ApiEnvelope<ResultSetDto>>(
       this.urls.endpoint(`results/workspaces/${encodeURIComponent(specimenId)}`),
     );
   }
 
-  saveDraft(specimenId: string, request: SaveResultDraftRequestDto): Observable<ApiEnvelope<ResultSetDto>> {
-    const headers = request.expectedVersion === undefined ? undefined : { 'If-Match': `"${request.expectedVersion}"` };
+  saveDraft(specimenId: string, request: SaveResultDraftRequestDto, expectedVersion?: number): Observable<ApiEnvelope<ResultSetDto>> {
+    const headers = expectedVersion === undefined ? undefined : { 'If-Match': `"${expectedVersion}"` };
     return this.http.put<ApiEnvelope<ResultSetDto>>(
       this.urls.endpoint(`results/workspaces/${encodeURIComponent(specimenId)}/draft`), request,
       headers ? { headers } : {},
     );
   }
-
   submit(resultSetId: string, version: number, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<ResultSetDto>> {
     return this.http.post<ApiEnvelope<ResultSetDto>>(this.urls.endpoint(`results/${encodeURIComponent(resultSetId)}/submit`), {}, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
@@ -86,6 +104,14 @@ export class ResultsApiService {
     return this.http.post<ApiEnvelope<ResultSetDto>>(this.urls.endpoint(`validation/${encodeURIComponent(resultSetId)}/reopen`), { reason }, {
       headers: { 'If-Match': `"${version}"`, 'Idempotency-Key': idempotencyKey },
     });
+  }
+
+
+  confirmCriticalNotification(resultSetId: string, recipient: string, notes: string, confirmed: boolean, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<CriticalNotificationDto>> {
+    return this.http.post<ApiEnvelope<CriticalNotificationDto>>(
+      this.urls.endpoint(`results/${encodeURIComponent(resultSetId)}/critical-notifications`),
+      { recipient, notes, confirmed }, { headers: { 'Idempotency-Key': idempotencyKey } },
+    );
   }
 
   criticalValues(resultSetId: string): Observable<ApiEnvelope<{ values: ResultValueDto[]; notificationState: string }>> {

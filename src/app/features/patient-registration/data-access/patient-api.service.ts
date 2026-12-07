@@ -14,6 +14,8 @@ export interface PatientDto {
   administrativeSex?: 'female' | 'male' | 'other' | 'unknown';
   mobile?: string;
   email?: string;
+  bloodGroup?: string;
+  address?: string;
   version: number;
 }
 
@@ -30,6 +32,8 @@ export interface CreatePatientRequest {
   administrativeSex?: PatientDto['administrativeSex'];
   mobile?: string;
   email?: string;
+  bloodGroup?: string;
+  address?: string;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -42,6 +46,16 @@ export class PatientApiService {
     let params = new HttpParams().set('query', query.query).set('limit', query.limit ?? 20);
     if (query.cursor) params = params.set('cursor', query.cursor);
     return this.http.get<ApiEnvelope<CursorPage<PatientDto>>>(this.urls.endpoint('patients'), { params });
+  }
+
+  duplicateCandidates(details: { givenName: string; familyName: string; dateOfBirth: string; administrativeSex?: string; excludePatientId?: string }): Observable<ApiEnvelope<PatientDto[]>> {
+    let params = new HttpParams()
+      .set('givenName', details.givenName)
+      .set('familyName', details.familyName)
+      .set('dateOfBirth', details.dateOfBirth)
+      .set('administrativeSex', details.administrativeSex ?? '');
+    if (details.excludePatientId) params = params.set('excludePatientId', details.excludePatientId);
+    return this.http.get<ApiEnvelope<PatientDto[]>>(this.urls.endpoint('patients/duplicate-candidates'), { params });
   }
 
   get(patientId: string): Observable<ApiEnvelope<PatientDto>> {
@@ -77,9 +91,6 @@ export class PatientApiService {
     });
   }
 
-  checkDuplicates(request: Pick<CreatePatientRequest, 'givenName' | 'familyName' | 'dateOfBirth' | 'mobile'>): Observable<ApiEnvelope<PatientDto[]>> {
-    return this.http.post<ApiEnvelope<PatientDto[]>>(this.urls.endpoint('patients/duplicate-check'), request);
-  }
 
   deactivate(patientId: string, reason: string, idempotencyKey = this.idempotency.create()): Observable<ApiEnvelope<PatientDto>> {
     return this.http.post<ApiEnvelope<PatientDto>>(

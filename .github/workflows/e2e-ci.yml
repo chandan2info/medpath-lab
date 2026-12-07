@@ -1,0 +1,71 @@
+name: Clean-install workflow E2E
+
+on:
+  push:
+    branches:
+      - feature/local-first-multistaff-disabled
+    paths:
+      - "backend/**"
+      - "src/**"
+      - "e2e/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "angular.json"
+      - "playwright.config.ts"
+      - ".github/workflows/e2e-ci.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "src/**"
+      - "e2e/**"
+      - "scripts/**"
+      - "package.json"
+      - "package-lock.json"
+      - "angular.json"
+      - "playwright.config.ts"
+      - ".github/workflows/e2e-ci.yml"
+
+jobs:
+  clean-install-e2e:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: maven
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Prepare E2E-only Excel master workbooks
+        run: |
+          python -m pip install --quiet openpyxl
+          python scripts/create-e2e-test-master.py "${{ runner.temp }}/medpath-clean-install-data/Configuration"
+      - name: Start isolated Excel-backed backend
+        working-directory: backend
+        env:
+          MEDPATH_DATA_DIR: ${{ runner.temp }}/medpath-clean-install-data
+        run: |
+          mkdir -p "$MEDPATH_DATA_DIR"
+          nohup mvn --batch-mode --no-transfer-progress spring-boot:run > "${{ runner.temp }}/medpath-backend.log" 2>&1 &
+          for attempt in $(seq 1 90); do
+            if curl --silent --fail http://127.0.0.1:8081/actuator/health > /dev/null; then
+              echo "Backend is healthy with an empty data directory."
+              exit 0
+            fi
+            sleep 2
+          done
+          cat "${{ runner.temp }}/medpath-backend.log"
+          exit 1
+      - name: Run clean-install browser workflows
+        run: npm run e2e:clean-install

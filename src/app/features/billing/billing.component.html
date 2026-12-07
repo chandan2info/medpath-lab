@@ -4,6 +4,12 @@
      No test search. Tests are fixed from Screen 2.
      ═══════════════════════════════════════════════════════════ -->
 
+@if (billingError()) {
+  <div class="dup-banner" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ billingError() }}</span></div>
+} @else if (!invoiceReady()) {
+  <div class="dup-banner" role="status"><i class="ti ti-loader-2 spin" aria-hidden="true"></i><span>Loading invoice from the local billing register…</span></div>
+}
+
 <!-- Receipt / success overlay -->
 @if (showReceipt()) {
   <div class="receipt-overlay" role="dialog" aria-modal="true" aria-labelledby="receipt-title">
@@ -26,7 +32,7 @@
           <span>Patient</span>
           <span>{{ patient?.firstName }} {{ patient?.lastName }}</span>
         </div>
-        <div class="rcpt-row"><span>Patient ID</span><span class="lis-mono">{{ patient?.id }}</span></div>
+        <div class="rcpt-row"><span>Patient ID</span><span class="lis-mono">{{ patientCode() || 'Not available' }}</span></div>
         <div class="rcpt-row"><span>Subtotal</span><span>₹{{ subtotal().toLocaleString('en-IN') }}</span></div>
         @if (discAmt() > 0) {
           <div class="rcpt-row"><span>Discount</span><span>−₹{{ discAmt().toLocaleString('en-IN') }}</span></div>
@@ -50,11 +56,30 @@
         <button type="button" class="lis-btn lis-btn--secondary receipt-btn" (click)="printReceipt()">
           <i class="ti ti-printer" aria-hidden="true"></i> Print receipt
         </button>
-        <button type="button" class="lis-btn lis-btn--primary receipt-btn"
-          (click)="proceedToSample()">
-          <i class="ti ti-test-pipe" aria-hidden="true"></i>
-          Open Sample Collection · Lab Work
-        </button>
+        @if (collectionPolicyLoading()) {
+          <button type="button" class="lis-btn lis-btn--primary receipt-btn" disabled>
+            <i class="ti ti-loader-2" aria-hidden="true"></i> Checking collection payment rule…
+          </button>
+        } @else if (collectionPolicyError()) {
+          <button type="button" class="lis-btn lis-btn--primary receipt-btn" disabled
+            [attr.title]="collectionPolicyError()">
+            <i class="ti ti-lock" aria-hidden="true"></i> Collection rule unavailable
+          </button>
+          <small class="receipt-policy-error">{{ collectionPolicyError() }}</small>
+        } @else if (collectionEligible()) {
+          <button type="button" class="lis-btn lis-btn--primary receipt-btn"
+            (click)="openSampleCollection()">
+            <i class="ti ti-test-pipe" aria-hidden="true"></i>
+            Open Sample Collection · Lab Work
+          </button>
+        } @else {
+          <button type="button" class="lis-btn lis-btn--primary receipt-btn"
+            (click)="viewOutstandingInvoice()">
+            <i class="ti ti-wallet" aria-hidden="true"></i>
+            View Outstanding Billing
+          </button>
+          <small class="receipt-policy-hint">Minimum payment required for sample collection: ₹{{ collectionMinimum().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</small>
+        }
       </div>
     </div>
   </div>
@@ -315,7 +340,7 @@
           </button>
         </div>
         <button type="button" class="lis-btn lis-btn--primary lis-btn--full confirm-btn"
-          (click)="confirmPayment()" [disabled]="saving() || flow.selectedTests().length === 0" [attr.aria-busy]="saving()">
+          (click)="confirmPayment()" [disabled]="saving() || !invoiceReady() || flow.selectedTests().length === 0" [attr.aria-busy]="saving()">
           @if (saving()) { <i class="ti ti-loader-2 spin" aria-hidden="true"></i> Processing… }
           @else { <i class="ti ti-check" aria-hidden="true"></i> Confirm &amp; Print Receipt }
         </button>
@@ -323,8 +348,8 @@
           <button type="button" class="lis-btn lis-btn--secondary" disabled>
             <i class="ti ti-device-floppy" aria-hidden="true"></i> Save as draft
           </button>
-          <button type="button" class="lis-btn lis-btn--secondary" (click)="proceedToSample()">
-            <i class="ti ti-test-pipe" aria-hidden="true"></i> Sample Collection
+          <button type="button" class="lis-btn lis-btn--secondary" (click)="confirmPayment()" [disabled]="saving() || !invoiceReady()">
+            <i class="ti ti-arrow-right" aria-hidden="true"></i> Save Payment &amp; Continue
           </button>
         </div>
       </section>

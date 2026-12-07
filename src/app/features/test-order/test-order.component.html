@@ -17,7 +17,7 @@
       <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='catalogue'" [attr.aria-selected]="activeView()==='catalogue'" (click)="setView('catalogue')"><i class="ti ti-apps"></i> Test Catalogue</button>
       <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='packages'" [attr.aria-selected]="activeView()==='packages'" (click)="setView('packages')"><i class="ti ti-stack-2"></i> Packages</button>
       <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='recent'" [attr.aria-selected]="activeView()==='recent'" (click)="setView('recent')"><i class="ti ti-history"></i> Recently Ordered</button>
-      <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='favorites'" [attr.aria-selected]="activeView()==='favorites'" (click)="setView('favorites')"><i class="ti ti-heart"></i> Favorites</button>
+      <button type="button" role="tab" class="catalogue-tab" [class.catalogue-tab--active]="activeView()==='favorites'" [attr.aria-selected]="activeView()==='favorites'" (click)="setView('favorites')"><i class="ti ti-heart"></i> Frequently Ordered</button>
     </div>
     <div class="search-bar-wrap lis-search-control" [class.is-invalid]="testQuery().trim().length > 0 && (activeView() === 'packages' ? filteredPackages().length === 0 : visibleTests().length === 0)">
       <i class="ti ti-search search-ico" aria-hidden="true"></i>
@@ -41,8 +41,12 @@
 
   <div class="test-list" [class.test-list--packages]="activeView()==='packages'" role="region" [attr.aria-label]="viewHeading()" tabindex="0">
     @if (activeView()==='packages') {
-      @if (filteredPackages().length===0) {
-        <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-package-off"></i>No packages match “{{ testQuery() }}”</div>
+      @if (flow.packagesLoading()) {
+        <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading packages from the local package master…</div>
+      } @else if (flow.packagesError()) {
+        <div class="empty-tests" role="alert"><i class="ti ti-alert-circle"></i>{{ flow.packagesError() }}</div>
+      } @else if (filteredPackages().length===0) {
+        <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-package-off"></i>{{ testQuery() ? 'No packages match “' + testQuery() + '”' : 'No active packages are configured in the local Excel package master.' }}</div>
       }
       @for (pkg of filteredPackages(); track pkg.id) {
         <article class="package-row" [class.package-row--selected]="isPackageSelected(pkg)">
@@ -58,7 +62,31 @@
       }
     } @else {
       @if (visibleTests().length===0) {
-        <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-search-off"></i>No tests match “{{ testQuery() }}”</div>
+        @if (activeView() === 'catalogue' && flow.catalogueLoading()) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading active tests from the backend catalogue…</div>
+        } @else if (activeView() === 'catalogue' && flow.catalogueError()) {
+          <div class="empty-tests" role="alert">
+            <i class="ti ti-alert-circle"></i>
+            <strong>Backend test catalogue unavailable</strong>
+            <span>{{ flow.catalogueError() }}</span>
+            <span>Configure the laboratory master workbook at Configuration/Test_Master.xlsx in the MedPath data directory. No demo tests are substituted.</span>
+            <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="flow.reloadCatalogue()">Retry catalogue</button>
+          </div>
+        } @else if (activeView() === 'catalogue') {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-flask-off"></i>No active tests are configured in the backend test master.</div>
+        } @else if (activeView() === 'recent' && recentLoading()) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading recent tests…</div>
+        } @else if (activeView() === 'recent' && recentError()) {
+          <div class="empty-tests" role="alert"><i class="ti ti-alert-circle"></i>{{ recentError() }}</div>
+        } @else if (activeView() === 'recent' && recentTestIds().length === 0) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-history"></i>No previous tests found for this patient.</div>
+        } @else if (activeView() === 'favorites' && flow.usageLoading()) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-loader-2"></i>Loading order history…</div>
+        } @else if (activeView() === 'favorites' && flow.popularTests().length === 0) {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-chart-bar"></i>Frequently ordered tests will appear after orders are placed.</div>
+        } @else {
+          <div class="empty-tests" role="status" aria-live="polite"><i class="ti ti-search-off"></i>No tests match “{{ testQuery() }}”</div>
+        }
       }
       @for (t of visibleTests(); track t.id; let i = $index) {
         <button type="button" class="test-row" [class.test-row--selected]="isSelected(t.id)" [class.test-row--highlighted]="highlightedIndex() === i" (click)="toggle(t)" [attr.aria-pressed]="isSelected(t.id)">
@@ -100,7 +128,7 @@
 }
 
 <div class="selection-footer lis-card">
-  <div class="selection-count"><strong>{{ flow.selectedTests().length }} tests selected</strong><span>Subtotal · ₹{{ flow.orderTotal().toLocaleString('en-IN') }}</span><small class="autosave-state" [class.autosave-state--saved]="autoSaveState() === 'saved'" [class.autosave-state--error]="autoSaveState() === 'error'">@if (autoSaveState() === 'saved') { <i class="ti ti-cloud-check"></i> Saved automatically } @else if (autoSaveState() === 'error') { <i class="ti ti-alert-circle"></i> Autosave issue } @else { <i class="ti ti-cloud"></i> Changes save automatically }</small></div>
+  <div class="selection-count"><strong>{{ flow.selectedTests().length }} tests selected</strong><span>Subtotal · ₹{{ flow.orderTotal().toLocaleString('en-IN') }}</span><small class="autosave-state" [class.autosave-state--saved]="autoSaveState() === 'saved'" [class.autosave-state--error]="autoSaveState() === 'error'">@if (autoSaveState() === 'saved') { <i class="ti ti-cloud-check"></i> Saved to Excel } @else if (autoSaveState() === 'saving') { <i class="ti ti-loader-2"></i> Saving to Excel… } @else if (autoSaveState() === 'error') { <i class="ti ti-alert-circle"></i> Autosave issue } @else { <i class="ti ti-cloud"></i> Changes save automatically }</small></div>
   <div class="selection-actions">
     <button type="button" class="lis-btn lis-btn--secondary drafts-toggle" (click)="toggleDrafts()" [attr.aria-expanded]="draftsOpen()"><i class="ti ti-folder-open"></i> Drafts <span>{{ flow.orderDrafts().length }}</span></button>
     <button type="button" class="lis-btn lis-btn--secondary" (click)="saveDraft()" [disabled]="savingDraft()" [attr.aria-busy]="savingDraft()"><i class="ti ti-device-floppy"></i>{{ draftSaved() ? 'Draft saved' : 'Save as draft' }}</button>

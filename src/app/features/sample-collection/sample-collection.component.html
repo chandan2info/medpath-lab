@@ -31,6 +31,9 @@
        Patient summary — identity + status dominate
        ════════════════════════════════════════════════ -->
   <lis-patient-card [patient]="patient!" variant="collection" [priority]="flow.priority()" [collected]="collected()" />
+  @if (collectionError()) {
+    <div class="collection-api-error" role="alert"><i class="ti ti-alert-circle" aria-hidden="true"></i><span>{{ collectionError() }}</span></div>
+  }
 
   <!-- ════════════════════════════════════════════════
        Sample cards + Collection panel
@@ -223,9 +226,9 @@
               <kbd class="kbd-hint">Ctrl+P</kbd>
             </button>
             <button type="button" class="lis-btn lis-btn--primary collect-btn mark-collected-btn"
-              (click)="markCollected()" [disabled]="!collectionFormValid() || !allChecked()">
+              (click)="markCollected()" [disabled]="!collectionFormValid() || !allChecked() || savingCollection()">
               <i class="ti ti-check" aria-hidden="true"></i>
-              <span>Mark as Collected</span>
+              <span>{{ savingCollection() ? "Saving specimen…" : "Mark as Collected" }}</span>
               <kbd class="kbd-hint kbd-hint--on-primary">Enter</kbd>
             </button>
           </div>

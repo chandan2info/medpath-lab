@@ -1,128 +1,120 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
-import { AnalyticsSnapshot, DateRange, AnalyticsKpi, TrendPoint, StatusSlice, DepartmentTat, TopTest, ReferringDoctor } from '../models/analytics.models';
-import { LabWorkflowFacade } from '../../workflow/data-access/lab-workflow.facade';
-import { PatientFlowFacade } from '../../test-order/data-access/patient-flow.facade';
+import { finalize } from 'rxjs/operators';
+import { DateRange, AnalyticsKpi, TrendPoint, StatusSlice, DepartmentTat, TopTest, ReferringDoctor } from '../models/analytics.models';
+import { AnalyticsApiService, AnalyticsSummaryDto } from './analytics-api.service';
 
-const MONEY = (value: number) => `₹${Math.round(value).toLocaleString('en-IN')}`;
-const STATUS_COLORS: Record<StatusSlice['status'], string> = {
-  pending:'#EF9F27', processing:'#5367FE', ready:'#3DC9A8', dispatched:'#0F6E56', critical:'#E24B4A',
+const money = (paise: number): string =>
+  `₹${(paise / 100).toLocaleString('en-IN', { maximumFractionDigits: 0 })}`;
+const STATUS_COLORS: Record<string, string> = {
+  pending: '#E9AE45', processing: '#4C91E8', validation: '#A887E8',
+  ready: '#23BFA4', completed: '#16866F', critical: '#E56C78',
+};
+const localIsoDate = (date: Date): string => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 };
 
-/** Analytics are calculated from the same local workflow records shown by the LIS screens. */
+/** Read-only analytics projection supplied by the backend aggregation endpoint. */
 @Injectable({ providedIn: 'root' })
 export class AnalyticsFacade {
-  private readonly store = inject(LabWorkflowFacade);
-  private readonly flow = inject(PatientFlowFacade);
+  private readonly api = inject(AnalyticsApiService);
   private readonly _range = signal<DateRange>('7d');
   private readonly _departmentFilter = signal<string | 'all'>('all');
   private readonly _loading = signal(false);
+  private readonly _error = signal('');
+  private readonly _summary = signal<AnalyticsSummaryDto | null>(null);
 
   readonly range = this._range.asReadonly();
   readonly departmentFilter = this._departmentFilter.asReadonly();
   readonly loading = this._loading.asReadonly();
-  private readonly _snapshot = computed<AnalyticsSnapshot>(() => this.buildSnapshot());
+  readonly error = this._error.asReadonly();
 
-  readonly kpis = computed<AnalyticsKpi[]>(() => this._snapshot().kpis);
-  readonly trend = computed<TrendPoint[]>(() => this._snapshot().trend);
-  readonly statusBreakdown = computed<StatusSlice[]>(() => this._snapshot().statusBreakdown);
-  readonly collectionRatePct = computed<number>(() => this._snapshot().collectionRatePct);
-  readonly outstandingDues = computed<string>(() => this._snapshot().outstandingDues);
-  readonly allDepartments = computed<DepartmentTat[]>(() => this._snapshot().departmentTat);
-  readonly departmentTat = computed<DepartmentTat[]>(() => {
-    const rows = this._snapshot().departmentTat;
-    const filter = this._departmentFilter();
-    return filter === 'all' ? rows : rows.filter(row => row.id === filter);
-  });
-  readonly topTests = computed<TopTest[]>(() => this._snapshot().topTests);
-  readonly topDoctors = computed<ReferringDoctor[]>(() => this._snapshot().topDoctors);
-  readonly totalSamplesInStatus = computed(() => this.statusBreakdown().reduce((sum, row) => sum + row.count, 0));
-  readonly departmentsOverTarget = computed(() => this._snapshot().departmentTat.filter(row => row.avgHours > row.targetHours).length);
-
-  private buildSnapshot(): AnalyticsSnapshot {
-    const range = this._range();
-    const days: Record<DateRange, number> = { today:1, '7d':7, '30d':30, quarter:90 };
-    const cutoff = Date.now() - days[range] * 86_400_000;
-    const visits = this.store.visits().filter(item => Date.parse(item.createdAt) >= cutoff);
-    const orders = this.store.orders().filter(item => Date.parse(item.createdAt) >= cutoff);
-    const orderIds = new Set(orders.map(item => item.id));
-    const invoices = this.store.invoices().filter(item => orderIds.has(item.orderId));
-    const samples = this.store.samples().filter(item => orderIds.has(item.orderId));
-    const reports = this.store.reports().filter(item => samples.some(sample => sample.id === item.sampleId));
-    const revenue = invoices.reduce((sum, invoice) => sum + invoice.amountReceived, 0);
-    const dues = invoices.reduce((sum, invoice) => sum + invoice.balanceDue, 0);
-    const critical = this.store.results().filter(result => samples.some(sample => sample.id === result.sampleId)
-      && Object.values(result.parameterDetails ?? {}).some(detail => detail.flag === 'critical')).length;
-    const statuses: StatusSlice[] = [
-      { status:'pending', label:'Pending', count:samples.filter(sample => sample.status === 'collected').length, color:STATUS_COLORS.pending },
-      { status:'processing', label:'Processing', count:samples.filter(sample => ['received','processing','results-entered'].includes(sample.status)).length, color:STATUS_COLORS.processing },
-      { status:'ready', label:'Ready', count:samples.filter(sample => ['awaiting-validation','validated'].includes(sample.status)).length, color:STATUS_COLORS.ready },
-      { status:'dispatched', label:'Dispatched', count:reports.filter(report => report.status === 'dispatched').length, color:STATUS_COLORS.dispatched },
-      { status:'critical', label:'Critical', count:critical, color:STATUS_COLORS.critical },
+  private readonly snapshot = computed<AnalyticsSummaryDto | null>(() => this._summary());
+  readonly kpis = computed<AnalyticsKpi[]>(() => {
+    const s = this.snapshot();
+    if (!s) return [];
+    const tat = s.averageTatMinutes === null ? '—' : this.formatDuration(s.averageTatMinutes);
+    return [
+      { id: 'orders', label: 'Tests ordered', value: String(s.totalOrders), delta: 'Orders created in selected period', deltaType: 'neutral', icon: 'clipboard-list', variant: 'primary', spark: '' },
+      { id: 'samples', label: 'Samples received', value: String(s.collectedSamples), delta: `${s.collectionRatePct}% collection rate`, deltaType: 'neutral', icon: 'test-pipe', variant: 'accent', spark: '' },
+      { id: 'reports', label: 'Reports delivered', value: String(s.reportsDelivered), delta: 'Finalized reports in selected period', deltaType: 'neutral', icon: 'file-check', variant: 'accent', spark: '' },
+      { id: 'tat', label: 'Average TAT', value: tat, delta: 'Validated specimens with timestamps', deltaType: 'neutral', icon: 'clock-hour-4', variant: 'primary', spark: '' },
+      { id: 'received', label: 'Payments received', value: money(s.paymentsReceivedPaise), delta: 'Payments recorded in selected period', deltaType: 'neutral', icon: 'currency-rupee', variant: 'accent', spark: '' },
+      { id: 'dues', label: 'Outstanding dues', value: money(s.outstandingDuesPaise), delta: 'Current unpaid invoice balance', deltaType: 'neutral', icon: 'wallet', variant: 'warning', spark: '' },
     ];
-    const trend: TrendPoint[] = Array.from({ length:7 }, (_, offset) => {
-      const day = new Date(Date.now() - (6 - offset) * 86_400_000);
-      const dayKey = day.toISOString().slice(0,10);
-      const dayOrders = orders.filter(order => order.createdAt.slice(0,10) === dayKey);
-      const dayIds = new Set(dayOrders.map(order => order.id));
-      return { label:day.toLocaleDateString('en-GB', { weekday:'short' }), volume:dayOrders.length,
-        revenue:invoices.filter(invoice => dayIds.has(invoice.orderId)).reduce((sum, invoice) => sum + invoice.amountReceived, 0) };
+  });
+  readonly trend = computed<TrendPoint[]>(() => (this.snapshot()?.trend ?? []).map(p => ({ label: p.label, volume: p.samples, averageTatHours: p.averageTatMinutes === null ? null : (p.averageTatMinutes ?? 0) / 60 })));
+  readonly statusBreakdown = computed<StatusSlice[]>(() => (this.snapshot()?.statusBreakdown ?? []).map(s => ({
+    status: s.status as StatusSlice['status'], label: s.label, count: s.count,
+    color: STATUS_COLORS[s.status] ?? '#9A8AAE',
+  })));
+  readonly collectionRatePct = computed(() => this.snapshot()?.collectionRatePct ?? 0);
+  readonly outstandingDues = computed(() => money(this.snapshot()?.outstandingDuesPaise ?? 0));
+  readonly allDepartments = computed<DepartmentTat[]>(() => {
+    const summary = this.snapshot();
+    return (summary?.departments ?? []).map(name => {
+      const metric = summary?.departmentTat.find(item => item.department === name);
+      return { id: name, department: name, samples: metric?.samples ?? 0,
+        avgHours: metric ? Math.round(metric.averageHours * 10) / 10 : 0,
+        targetHours: metric ? Math.round(metric.targetHours * 10) / 10 : 0 };
     });
-    const tests = new Map<string, { orders:number; revenue:number }>();
-    for (const order of orders) for (const id of order.testIds) {
-      const test = this.flow.allTests.find(item => item.id === id);
-      const prior = tests.get(id) ?? { orders:0, revenue:0 };
-      tests.set(id, { orders:prior.orders + 1, revenue:prior.revenue + (test?.price ?? 0) });
-    }
-    const topTests = [...tests.entries()].map(([id, metric]) => ({
-      id, name:this.flow.allTests.find(item => item.id === id)?.name ?? id,
-      orders:metric.orders, revenue:MONEY(metric.revenue), changePercent:0,
-    })).sort((a,b) => b.orders - a.orders).slice(0,5);
-    const doctors = new Map<string, { referrals:number; revenue:number }>();
-    for (const order of orders) {
-      const visit = visits.find(item => item.id === order.visitId);
-      const name = visit?.refDoctor || 'Self / Walk-in';
-      const prior = doctors.get(name) ?? { referrals:0, revenue:0 };
-      doctors.set(name, { referrals:prior.referrals + 1, revenue:prior.revenue + order.total });
-    }
-    const topDoctors: ReferringDoctor[] = [...doctors.entries()].map(([name, metric], index) => ({
-      id:`doctor-${index + 1}`, name, clinic:'Not recorded', referrals:metric.referrals,
-      revenue:MONEY(metric.revenue), changePercent:0,
-    })).sort((a,b) => b.referrals - a.referrals).slice(0,5);
-    const departments = new Map<string, DepartmentTat>();
-    for (const sample of samples) {
-      for (const id of sample.testIds) {
-        const test = this.flow.allTests.find(item => item.id === id);
-        const department = test?.category ?? 'Other';
-        const key = department.toLowerCase().replace(/[^a-z]+/g, '-');
-        const ageHours = Math.max(0, (Date.now() - Date.parse(sample.collectedAt)) / 3_600_000);
-        const prior = departments.get(key);
-        departments.set(key, prior
-          ? { ...prior, samples:prior.samples + 1, avgHours:(prior.avgHours * prior.samples + ageHours) / (prior.samples + 1) }
-          : { id:key, department, avgHours:ageHours, targetHours:4, samples:1 });
-      }
-    }
-    const sampleCount = samples.length;
-    const processedCount = samples.filter(sample => sample.status !== 'collected').length;
-    return {
-      range, collectionRatePct:orders.length ? Math.round(sampleCount / orders.length * 100) : 0,
-      outstandingDues:MONEY(dues),
-      kpis:[
-        { id:'revenue', label:'Revenue', value:MONEY(revenue), delta:'Recorded payments', deltaType:'neutral', icon:'currency-rupee', variant:'primary', spark:'0,20 16,18 32,16 48,14 64,12 80,10 100,8' },
-        { id:'samples', label:'Samples processed', value:String(processedCount), delta:'Current workflow records', deltaType:'neutral', icon:'test-pipe', variant:'accent', spark:'0,20 16,18 32,16 48,14 64,12 80,10 100,8' },
-        { id:'tat', label:'Avg turnaround', value:'—', delta:'No validated timing history', deltaType:'neutral', icon:'clock-hour-4', variant:'accent', spark:'0,16 16,16 32,16 48,16 64,16 80,16 100,16' },
-        { id:'critical', label:'Critical flags', value:String(critical), delta:'From saved result flags', deltaType:'neutral', icon:'alert-triangle', variant:'danger', spark:'0,16 16,16 32,16 48,16 64,16 80,16 100,16' },
-        { id:'collect', label:'Collection rate', value:`${Math.round(sampleCount / Math.max(orders.length, 1) * 100)}%`, delta:'Samples / orders', deltaType:'neutral', icon:'wallet', variant:'warning', spark:'0,20 16,18 32,16 48,14 64,12 80,10 100,8' },
-      ],
-      trend, statusBreakdown:statuses, departmentTat:[...departments.values()], topTests, topDoctors,
-    };
+  });
+  readonly departmentTat = computed(() => {
+    const rows = this.allDepartments();
+    const selected = this._departmentFilter();
+    return selected === 'all' ? rows : rows.filter(row => row.id === selected);
+  });
+  readonly topTests = computed<TopTest[]>(() => (this.snapshot()?.topTests ?? []).map(t => ({
+    id: t.testId, name: t.name, orders: t.orderCount, revenue: money(t.revenuePaise),
+  })));
+  readonly topDoctors = computed<ReferringDoctor[]>(() => (this.snapshot()?.referringProviders ?? []).map((d, index) => ({
+    id: `provider-${index}`, name: d.name, clinic: '', referrals: d.referralCount, revenue: money(d.revenuePaise),
+  })));
+  readonly totalSamplesInStatus = computed(() => this.statusBreakdown().reduce((sum, row) => sum + row.count, 0));
+  readonly departmentsOverTarget = computed(() => this.departmentTat().filter(row => row.targetHours > 0 && row.avgHours > row.targetHours).length);
+  readonly alerts = computed(() => this.snapshot()?.alerts ?? []);
+  readonly totalOrders = computed(() => this.snapshot()?.totalOrders ?? 0);
+  readonly criticalResultSets = computed(() => this.snapshot()?.criticalResultSets ?? 0);
+
+  constructor() { this.refresh(); }
+
+  refresh(): void {
+    const today = new Date();
+    const days: Record<DateRange, number> = { today: 0, '7d': 6, '30d': 29, quarter: 89 };
+    const from = new Date(today);
+    from.setDate(today.getDate() - days[this._range()]);
+    const fromText = localIsoDate(from);
+    const toText = localIsoDate(today);
+    this._loading.set(true);
+    this._error.set('');
+    this.api.summary(fromText, toText, this._departmentFilter())
+      .pipe(finalize(() => this._loading.set(false)))
+      .subscribe({
+        next: response => this._summary.set(response.data),
+        error: error => {
+          this._error.set(error?.error?.error?.message ?? error?.message ?? 'Unable to load analytics from the backend.');
+        },
+      });
   }
 
   setRange(range: DateRange): void {
-    if (range === this._range()) return;
-    this._loading.set(true);
+    if (this._range() === range) return;
     this._range.set(range);
-    setTimeout(() => this._loading.set(false), 120);
+    this.refresh();
   }
-  setDepartmentFilter(id: string | 'all'): void { this._departmentFilter.set(id); }
-  refresh(): void { this._loading.set(true); setTimeout(() => this._loading.set(false), 120); }
+
+  setDepartmentFilter(id: string | 'all'): void {
+    if (this._departmentFilter() === id) return;
+    this._departmentFilter.set(id);
+    this.refresh();
+  }
+
+  private formatDuration(minutes: number): string {
+    if (minutes < 60) return `${minutes}m`;
+    const hours = Math.floor(minutes / 60);
+    const remaining = minutes % 60;
+    return remaining ? `${hours}h ${remaining}m` : `${hours}h`;
+  }
 }

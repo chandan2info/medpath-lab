@@ -40,10 +40,10 @@
   <div class="sidebar-nav" role="list">
     @for (entry of nav; track $index) {
       @if (isSection(entry)) {
-        @if (!sidebar.collapsed()) {
+        @if (!sidebar.collapsed() && (entry.caption !== 'Administration' || (multiStaffEnabled && session.hasPermission('STAFF_MANAGE')))) {
           <div class="nav-caption" role="presentation">{{ entry.caption }}</div>
         }
-      } @else {
+      } @else if ((entry.label !== 'Staff Management' || (multiStaffEnabled && session.hasPermission('STAFF_MANAGE'))) && (entry.label !== 'Admin Center' || session.hasPermission('SETTINGS_MANAGE'))) {
         <div class="nav-item" role="listitem">
           <a
             [routerLink]="entry.route"
@@ -57,12 +57,6 @@
             </span>
             @if (!sidebar.collapsed()) {
               <span class="nav-label">{{ entry.label }}</span>
-              @if (entry.badge && badges && badges[entry.badge] > 0) {
-                <span
-                  class="nav-badge"
-                  [attr.aria-label]="badges[entry.badge] + ' items'"
-                >{{ badges[entry.badge] }}</span>
-              }
             }
           </a>
         </div>

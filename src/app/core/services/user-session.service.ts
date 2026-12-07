@@ -1,4 +1,8 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, signal, effect } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { firstValueFrom } from 'rxjs';
+import { environment } from '../../../environments/environment';
+import { AuthTokenService } from './auth-token.service';
 
 export interface Operator {
   name: string;
@@ -7,28 +11,52 @@ export interface Operator {
   labName: string;
 }
 
-/** Demo-only session state. Replace with a server-managed, secure cookie session when auth APIs are connected. */
-const SESSION_KEY = 'medpath.lis.session';
+export interface UserProfile {
+  userId: string;
+  username: string;
+  displayName: string;
+  role: string;
+  permissions: string[];
+}
+
+interface SetupStatusResponse {
+  setupRequired: boolean;
+}
+
+interface AuthResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresInSeconds: number;
+  userId: string;
+  username: string;
+  displayName: string;
+  role: string;
+}
+
 const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
-
-interface PersistedSession {
-  operator: Operator;
-  lastActivityAt: number;
-}
 
 @Injectable({ providedIn: 'root' })
 export class UserSessionService {
   private readonly _operator = signal<Operator | null>(null);
+  private readonly _profile = signal<UserProfile | null>(null);
   private readonly _loggedIn = signal(false);
-  private lastActivityAt = 0;
-  private lastPersistedAt = 0;
+  private readonly _permissions = signal<ReadonlySet<string>>(new Set());
+  private lastActivityAt = Date.now();
+  private restorePromise: Promise<boolean> | null = null;
 
   readonly operator = this._operator.asReadonly();
+  readonly profile = this._profile.asReadonly();
   readonly isLoggedIn = this._loggedIn.asReadonly();
+  readonly permissions = this._permissions.asReadonly();
 
-  constructor() {
-    this.restoreSession();
+  constructor(private readonly http: HttpClient, private readonly tokenStore: AuthTokenService) {
+    effect(() => {
+      if (this.tokenStore.invalidated()) {
+        this.clearProfile();
+        this.lastActivityAt = 0;
+      }
+    });
     if (typeof window !== 'undefined') {
       for (const eventName of ['pointerdown', 'keydown', 'touchstart']) {
         window.addEventListener(eventName, () => this.recordActivity(), { passive: true });
@@ -37,107 +65,125 @@ export class UserSessionService {
     }
   }
 
-  /** Called after login */
-  setOperator(op: Operator): void {
-    this._operator.set(op);
-    this._loggedIn.set(true);
-    this.persistSession(Date.now());
+  async checkInitialSetup(): Promise<boolean> {
+    const status = await firstValueFrom(this.http.get<SetupStatusResponse>(
+      `${environment.apiUrl}/auth/setup-status`
+    ));
+    return status.setupRequired === true;
   }
 
-  /**
-   * Demo credentials: ravi.anand / MedPath@2024. The active session survives reloads
-   * and expires after 30 minutes without activity. Remember me only affects username.
-   */
-  login(username: string, password: string, remember = false): boolean {
-    const normalizedUsername = username.trim();
-    const credentials: Record<string, { password: string; operator: Operator }> = {
-      'ravi.anand': {
-        password: 'MedPath@2024',
-        operator: {
-          name: 'Ravi Anand',
-          initials: 'RA',
-          role: 'Lab Operator',
-          labName: 'MedPath Diagnostics',
-        },
-      },
-      'test': {
-        password: 'test',
-        operator: {
-          name: 'Test User',
-          initials: 'TU',
-          role: 'Demo Operator',
-          labName: 'MedPath Diagnostics',
-        },
-      },
-    };
-    const account = credentials[normalizedUsername];
-    if (account && password === account.password) {
-      const operator = account.operator;
-      this._operator.set(operator);
-      this._loggedIn.set(true);
-      this.persistSession(Date.now());
-      return true;
+  async setupInitialAdministrator(username: string, displayName: string, password: string): Promise<void> {
+    const response = await firstValueFrom(this.http.post<AuthResponse>(
+      `${environment.apiUrl}/auth/setup`,
+      { username: username.trim(), displayName: displayName.trim(), password }
+    ));
+    if (!response?.accessToken || response.tokenType?.toLowerCase() !== 'bearer') {
+      throw new Error('The authentication server returned an invalid session.');
     }
-    return false;
+    this.tokenStore.set(response.accessToken);
+    try {
+      await this.refreshProfile();
+      this.lastActivityAt = Date.now();
+    } catch (error) {
+      this.tokenStore.clear();
+      this.clearProfile();
+      throw error;
+    }
   }
 
-  logout(): void {
-    this._operator.set(null);
-    this._loggedIn.set(false);
+  async login(username: string, password: string): Promise<void> {
+    const response = await firstValueFrom(this.http.post<AuthResponse>(
+      `${environment.apiUrl}/auth/login`, { username: username.trim(), password }
+    ));
+    if (!response?.accessToken || response.tokenType?.toLowerCase() !== 'bearer') {
+      throw new Error('The authentication server returned an invalid session.');
+    }
+    this.tokenStore.set(response.accessToken);
+    try {
+      await this.refreshProfile();
+      this.lastActivityAt = Date.now();
+    } catch (error) {
+      this.tokenStore.clear();
+      this.clearProfile();
+      throw error;
+    }
+  }
+
+  async ensureSession(): Promise<boolean> {
+    if (this._loggedIn()) return true;
+    if (!this.tokenStore.get()) return false;
+    if (!this.restorePromise) {
+      this.restorePromise = this.refreshProfile()
+        .then(() => { this.lastActivityAt = Date.now(); return true; })
+        .catch(() => { this.clearSession(); return false; })
+        .finally(() => { this.restorePromise = null; });
+    }
+    return this.restorePromise;
+  }
+
+  async refreshProfile(): Promise<void> {
+    const profile = await firstValueFrom(this.http.get<UserProfile>(`${environment.apiUrl}/auth/me`));
+    this._profile.set(profile);
+    this._permissions.set(new Set(profile.permissions ?? []));
+    this._operator.set({
+      name: profile.displayName || profile.username,
+      initials: this.initials(profile.displayName || profile.username),
+      role: this.roleLabel(profile.role),
+      labName: 'MedPath Diagnostics',
+    });
+    this._loggedIn.set(true);
+  }
+
+  hasPermission(permission: string): boolean {
+    return this._permissions().has(permission);
+  }
+
+  async logout(): Promise<void> {
+    try {
+      if (this.tokenStore.get()) {
+        await firstValueFrom(this.http.post<void>(`${environment.apiUrl}/auth/logout`, {}));
+      }
+    } catch {
+      // Local logout must still complete if the API is offline or the token expired.
+    } finally {
+      this.clearSession();
+    }
+  }
+
+  private clearSession(): void {
+    this.tokenStore.clear();
+    this.clearProfile();
     this.lastActivityAt = 0;
-    this.lastPersistedAt = 0;
-    localStorage.removeItem(SESSION_KEY);
     try { sessionStorage.removeItem(ACTIVE_FLOW_KEY); } catch { /* Ignore unavailable tab storage. */ }
   }
 
-  private restoreSession(): void {
-    const saved = localStorage.getItem(SESSION_KEY);
-    if (!saved) return;
-    try {
-      const parsed = JSON.parse(saved) as PersistedSession | Operator;
-      const isLegacySession = 'name' in parsed && !('operator' in parsed);
-      const session: PersistedSession = isLegacySession
-        ? { operator: parsed as Operator, lastActivityAt: Date.now() }
-        : parsed as PersistedSession;
-      if (!session.operator?.name || !session.lastActivityAt || Date.now() - session.lastActivityAt >= IDLE_TIMEOUT_MS) {
-        this.logout();
-        return;
-      }
-      this._operator.set(session.operator);
-      this._loggedIn.set(true);
-      this.lastActivityAt = session.lastActivityAt;
-      this.persistSession(session.lastActivityAt);
-    } catch {
-      this.logout();
-    }
+  private clearProfile(): void {
+    this._operator.set(null);
+    this._profile.set(null);
+    this._permissions.set(new Set());
+    this._loggedIn.set(false);
   }
 
   private recordActivity(): void {
     if (!this._loggedIn()) return;
-    const now = Date.now();
-    if (now - this.lastActivityAt >= IDLE_TIMEOUT_MS) { this.logout(); return; }
-    // Avoid writing on every pointer/key event while preserving a fresh in-memory idle timeout.
-    if (now - this.lastPersistedAt >= 60_000) this.persistSession(now);
-    this.lastActivityAt = now;
+    if (Date.now() - this.lastActivityAt >= IDLE_TIMEOUT_MS) {
+      void this.logout();
+      return;
+    }
+    this.lastActivityAt = Date.now();
   }
 
   private expireIfIdle(): void {
-    if (!this._loggedIn()) return;
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return;
-    try {
-      if (Date.now() - this.lastActivityAt >= IDLE_TIMEOUT_MS) this.logout();
-    } catch {
-      this.logout();
+    if (this._loggedIn() && Date.now() - this.lastActivityAt >= IDLE_TIMEOUT_MS) {
+      void this.logout();
     }
   }
 
-  private persistSession(lastActivityAt: number): void {
-    const operator = this._operator();
-    if (operator) {
-      this.lastActivityAt = lastActivityAt;
-      this.lastPersistedAt = lastActivityAt;
-      localStorage.setItem(SESSION_KEY, JSON.stringify({ operator, lastActivityAt } satisfies PersistedSession));
-    }
+  private initials(name: string): string {
+    return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join('');
+  }
+
+  private roleLabel(role: string): string {
+    return (role || '').toLowerCase().split('_').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ');
   }
 }

@@ -1,7 +1,12 @@
-import { Injectable, computed, inject } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
+import { finalize } from 'rxjs/operators';
 import { KpiCard } from '../../../shared/models/lis.models';
-import { LabWorkflowFacade } from '../../../features/workflow/data-access/lab-workflow.facade';
 import { SampleTrackingFacade } from '../../../features/specimens/data-access/sample-tracking.facade';
+import { DashboardApiService, AlertDto, DashboardSummaryDto } from './dashboard-api.service';
+import { BillingApiService, InvoiceDto } from '../../billing/data-access/billing-api.service';
+import { VisitApiService, VisitDto } from '../../patient-registration/data-access/visit-api.service';
 
 export interface DashboardAlert {
   id: string;
@@ -12,40 +17,80 @@ export interface DashboardAlert {
   actionRoute?: string;
 }
 
+/** Dashboard counters and alerts are read from the local LIS APIs. */
 @Injectable({ providedIn: 'root' })
 export class DashboardFacade {
-  private readonly store = inject(LabWorkflowFacade);
+  private readonly dashboardApi = inject(DashboardApiService);
+  private readonly billingApi = inject(BillingApiService);
+  private readonly visitApi = inject(VisitApiService);
   private readonly tracking = inject(SampleTrackingFacade);
 
+  private readonly _summary = signal<DashboardSummaryDto>({
+    pendingSpecimens: 0, resultsAwaitingReview: 0, reportsReady: 0,
+  });
+  private readonly _invoices = signal<InvoiceDto[]>([]);
+  private readonly _visits = signal<VisitDto[]>([]);
+  private readonly _alerts = signal<DashboardAlert[]>([]);
+  private readonly _loading = signal(false);
+  private readonly _error = signal('');
+
   readonly worklist = this.tracking.samples;
+  readonly loading = this._loading.asReadonly();
+  readonly error = this._error.asReadonly();
+  readonly alerts = this._alerts.asReadonly();
+
   readonly kpis = computed<KpiCard[]>(() => {
-    const visitsToday = this.store.visits().filter(visit => visit.createdAt.slice(0, 10) === new Date().toISOString().slice(0, 10)).length;
-    const queue = this.store.samples().filter(sample => !['validated', 'rejected'].includes(sample.status)).length;
-    const reportsReady = this.store.reports().filter(report => report.status === 'generated').length;
-    const dues = this.store.invoices().reduce((sum, invoice) => sum + invoice.balanceDue, 0);
+    const today = new Date().toISOString().slice(0, 10);
+    const visitsToday = this._visits().filter(visit => visit.createdAt.slice(0, 10) === today).length;
+    const queue = this._summary().pendingSpecimens;
+    const reportsReady = this._summary().reportsReady;
+    const dues = this._invoices().reduce((sum, invoice) => sum + invoice.balancePaise, 0) / 100;
+    const dueCount = this._invoices().filter(invoice => invoice.balancePaise > 0).length;
     return [
-      { id:'patients', label:'Patients today', value:visitsToday, delta:'Live demo workspace', icon:'users', barPct:Math.min(100, visitsToday * 12), barColor:'teal' },
-      { id:'queue', label:'Samples in queue', value:queue, delta:'From active sample records', icon:'test-pipe', barPct:Math.min(100, queue * 18), barColor:'amber' },
-      { id:'reports', label:'Reports ready', value:reportsReady, delta:'Awaiting dispatch', icon:'file-text', barPct:Math.min(100, reportsReady * 20), barColor:'teal' },
-      { id:'dues', label:'Pending payments', value:`₹${dues.toLocaleString('en-IN')}`, delta:`${this.store.invoices().filter(invoice => invoice.balanceDue > 0).length} invoices due`, icon:'currency-rupee', barPct:Math.min(100, dues / 100), barColor:'red' },
+      { id: 'patients', label: 'Patients today', value: visitsToday, delta: 'From saved visits', icon: 'users', barPct: Math.min(100, visitsToday * 10), barColor: 'teal' },
+      { id: 'queue', label: 'Samples in queue', value: queue, delta: 'Local specimen worklist', icon: 'test-pipe', barPct: Math.min(100, queue * 10), barColor: 'amber' },
+      { id: 'reports', label: 'Reports ready', value: reportsReady, delta: 'Awaiting dispatch', icon: 'file-text', barPct: Math.min(100, reportsReady * 10), barColor: 'teal' },
+      { id: 'dues', label: 'Pending payments', value: `₹${dues.toLocaleString('en-IN')}`, delta: `${dueCount} invoices due`, icon: 'currency-rupee', barPct: Math.min(100, dues / 1000), barColor: 'red' },
     ];
   });
-  readonly alerts = computed<DashboardAlert[]>(() => {
-    const pendingReports = this.store.reports().filter(report => report.status === 'generated').length;
-    const unpaid = this.store.invoices().filter(invoice => invoice.balanceDue > 0);
-    const alerts: DashboardAlert[] = [];
-    if (pendingReports) alerts.push({ id:'reports-pending-dispatch', level:'amber', text:`${pendingReports} demo report${pendingReports === 1 ? '' : 's'} ready for dispatch.`, time:'Updated just now', actionLabel:'Review reports', actionRoute:'/dashboard/reports' });
-    if (unpaid.length) alerts.push({ id:'unpaid-invoices', level:'amber', text:`${unpaid.length} invoice${unpaid.length === 1 ? '' : 's'} have a balance due.`, time:'Updated just now', actionLabel:'Review billing', actionRoute:'/dashboard/billing' });
-    return alerts;
-  });
+
   readonly stats = computed(() => ({
-    revenue:`₹${this.store.invoices().reduce((sum, invoice) => sum + invoice.amountReceived, 0).toLocaleString('en-IN')}`,
-    samples:this.store.samples().length,
-    reportsDone:this.store.reports().filter(report => report.status === 'dispatched').length,
+    revenue: `₹${(this._invoices().reduce((sum, invoice) => sum + invoice.paidPaise, 0) / 100).toLocaleString('en-IN')}`,
+    samples: this.worklist().length,
+    reportsDone: this._summary().reportsReady,
   }));
 
-  /** Simulate a live refresh (wire to WebSocket / polling in production). */
+  constructor() { this.refresh(); }
+
   refresh(): void {
-    // TODO: replace with HTTP call.
+    this._loading.set(true);
+    this._error.set('');
+    const failedSources: string[] = [];
+    forkJoin({
+      summary: this.dashboardApi.summary().pipe(catchError(() => { failedSources.push('summary'); return of(null); })),
+      alerts: this.dashboardApi.alerts(undefined, 50).pipe(catchError(() => { failedSources.push('alerts'); return of(null); })),
+      invoices: this.billingApi.invoices(undefined, 100).pipe(catchError(() => { failedSources.push('billing'); return of(null); })),
+      visits: this.visitApi.all().pipe(catchError(() => { failedSources.push('visits'); return of(null); })),
+    }).pipe(finalize(() => this._loading.set(false))).subscribe(data => {
+      if (data.summary) this._summary.set(data.summary.data);
+      if (data.invoices) this._invoices.set(data.invoices.data.items);
+      if (data.visits) this._visits.set(data.visits.data.items);
+      if (data.alerts) this._alerts.set(data.alerts.data.items.map(alert => this.toAlert(alert)));
+      this._error.set(failedSources.length
+        ? `Some dashboard information could not be loaded: ${failedSources.join(', ')}. Retry when the local service is available.`
+        : '');
+    });
+  }
+
+  private toAlert(alert: AlertDto): DashboardAlert {
+    const critical = alert.severity === 'critical' || alert.severity === 'high';
+    return {
+      id: alert.id,
+      level: critical ? 'red' : alert.severity === 'medium' ? 'amber' : 'teal',
+      text: alert.title,
+      time: alert.createdAt,
+      actionLabel: alert.type === 'critical_result' ? 'Review result' : 'Open worklist',
+      actionRoute: alert.type === 'critical_result' ? '/dashboard/validation' : '/dashboard/tracking',
+    };
   }
 }

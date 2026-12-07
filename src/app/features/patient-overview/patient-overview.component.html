@@ -1,0 +1,94 @@
+<div class="patient-overview-page">
+  <nav class="patient-overview-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/dashboard/home"><i class="ti ti-home"></i></a><i class="ti ti-chevron-right"></i>
+    <a routerLink="/dashboard/registration">Register Patient</a><i class="ti ti-chevron-right"></i><span aria-current="page">Patient Overview</span>
+  </nav>
+  @if (loading()) {
+    <div class="overview-state" role="status"><i class="ti ti-loader-2"></i> Loading patient details and visit history…</div>
+  } @else if (error()) {
+    <div class="overview-state overview-state--error" role="alert">{{ error() }} <button type="button" class="overview-btn" (click)="load()">Retry</button></div>
+  } @else if (patient()) {
+    <section class="overview-shell">
+      <header class="overview-heading">
+        <div><h1>Patient Overview</h1><p>Review patient details, visits and start a new visit for the laboratory.</p></div>
+        <div class="overview-heading__actions">
+          <button type="button" class="overview-btn" (click)="editPatient()"><i class="ti ti-pencil"></i> Edit Patient</button>
+          <button type="button" class="overview-btn overview-btn--primary" (click)="startNewVisit()"><i class="ti ti-plus"></i> New Visit</button>
+        </div>
+      </header>
+      <section class="overview-patient-banner" aria-label="Patient summary">
+        <div class="overview-avatar">{{ (patient()?.givenName?.charAt(0) || '') + (patient()?.familyName?.charAt(0) || '') }}</div>
+        <div class="overview-identity">
+          <div class="overview-identity__name">{{ fullName() }} <span>Registered Patient</span></div>
+          <div class="overview-identity__code">{{ patient()?.patientCode }}</div>
+          <div class="overview-identity__meta">
+            <span><i class="ti ti-gender-bigender"></i> {{ patient()?.administrativeSex || 'Unknown' }}</span>
+            <span><i class="ti ti-calendar"></i> {{ age() }} @if (patient()?.dateOfBirth) { (DOB: {{ patient()?.dateOfBirth | date:'dd MMM yyyy' }}) }</span>
+            <span><i class="ti ti-phone"></i> {{ patient()?.mobile || 'Mobile not recorded' }}</span>
+          </div>
+        </div>
+        <div class="overview-stat"><i class="ti ti-droplet"></i><small>Blood Group</small><strong>{{ patient()?.bloodGroup || 'Unknown' }}</strong></div>
+        <div class="overview-stat"><i class="ti ti-shield-check"></i><small>Allergies</small><strong>Not recorded</strong></div>
+        <div class="overview-stat"><i class="ti ti-calendar-event"></i><small>Last Visit</small><strong>
+          @if (visits().length > 0) {
+            {{ visits()[0].createdAt ? (visits()[0].createdAt | date:'dd MMM yyyy') : 'Date unavailable' }}
+          } @else {
+            No visits yet
+          }
+        </strong></div>
+        <div class="overview-stat"><i class="ti ti-stack-2"></i><small>Total Visits</small><strong>{{ visits().length }}</strong></div>
+      </section>
+      <div class="overview-content">
+        <div class="overview-left">
+          <section class="overview-card overview-details">
+            <h2><i class="ti ti-user"></i> Patient Details</h2>
+            <dl>
+              <dt>Full Name</dt><dd>{{ fullName() }}</dd>
+              <dt>Gender</dt><dd>{{ patient()?.administrativeSex || 'Unknown' }}</dd>
+              <dt>Date of Birth</dt><dd>{{ patient()?.dateOfBirth ? (patient()?.dateOfBirth | date:'dd MMM yyyy') : 'Not recorded' }} ({{ age() }})</dd>
+              <dt>Mobile</dt><dd>{{ patient()?.mobile || 'Not recorded' }}</dd>
+              <dt>Address</dt><dd>{{ patient()?.address || 'Not recorded' }}</dd>
+            </dl>
+            <button type="button" class="overview-text-btn" (click)="editPatient()">Edit patient details <i class="ti ti-chevron-right"></i></button>
+
+          </section>
+          <section class="overview-card overview-quick">
+            <h2><i class="ti ti-bolt"></i> Quick Actions</h2>
+            <button type="button" class="overview-btn overview-btn--wide" routerLink="/dashboard/reports"><i class="ti ti-folder"></i> View Reports</button>
+            <button type="button" class="overview-btn overview-btn--wide" routerLink="/dashboard/history"><i class="ti ti-history"></i> Full History</button>
+          </section>
+
+        </div>
+        <section class="overview-card overview-visits">
+          <header class="overview-visits__header">
+            <h2><i class="ti ti-calendar-event"></i> Visits ({{ visits().length }})</h2>
+            <div class="overview-filters" role="group" aria-label="Filter visits">
+              <button type="button" [class.active]="filter()==='all'" (click)="filter.set('all')">All Visits ({{ visits().length }})</button>
+              <button type="button" [class.active]="filter()==='open'" (click)="filter.set('open')">Open ({{ openCount() }})</button>
+              <button type="button" [class.active]="filter()==='completed'" (click)="filter.set('completed')">Completed ({{ completedCount() }})</button>
+            </div>
+          </header>
+          @if (filteredVisits().length) {
+            <div class="overview-table-wrap">
+              <table><thead><tr><th>Visit ID</th><th>Visit Date &amp; Time</th><th>Visit Type</th><th>Referring Doctor</th><th>Tests</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>@for (visit of filteredVisits(); track visit.id) {
+                  <tr><td>{{ visit.visitCode || visit.id }}</td><td>{{ visit.createdAt | date:'dd MMM yyyy, hh:mm a' }}</td><td><span class="visit-type">{{ visit.visitType }}</span></td><td>{{ visit.referringDoctor || '—' }}</td><td>—</td><td><span class="visit-status" [class.visit-status--done]="visit.status==='completed'">{{ statusLabel(visit.status) }}</span></td>
+                    <td>@if (visit.status !== 'completed') { <button type="button" class="overview-btn overview-btn--resume" (click)="resumeVisit(visit)">Resume <i class="ti ti-arrow-right"></i></button> } @else { <button type="button" class="overview-btn overview-btn--small" routerLink="/dashboard/history">View <i class="ti ti-eye"></i></button> }</td>
+                  </tr>
+                }</tbody>
+              </table>
+            </div>
+          } @else {
+            <div class="overview-empty"><i class="ti ti-calendar-plus"></i><strong>No visits found</strong><span>This patient has no visits in the local register yet.</span><button type="button" class="overview-btn overview-btn--primary" (click)="startNewVisit()">Create First Visit</button></div>
+          }
+          <footer class="overview-visits__footer">Showing {{ filteredVisits().length }} of {{ visits().length }} visits</footer>
+        </section>
+      </div>
+      <section class="overview-next-step">
+        <i class="ti ti-info-circle"></i>
+        <div><strong>Next Step</strong><span>Start a new visit to order investigations for this patient, or resume an existing registered visit.</span></div>
+        <button type="button" class="overview-btn overview-btn--primary" (click)="startNewVisit()"><i class="ti ti-plus"></i> New Visit</button>
+      </section>
+    </section>
+  }
+</div>

@@ -5678,7 +5678,9 @@
   flex-direction: column;
   width: 100%;
   min-width: 0;
-  min-height: calc(100dvh - var(--header-height, 56px));
+  /* The outer .pc-container already accounts for the fixed topbar height.
+     Do not reserve a second viewport-sized minimum height here. */
+  min-height: 0;
 }
 
 .pc-container.lis-app-shell .pc-page-content {
@@ -5688,6 +5690,13 @@
   max-width: 100%;
   box-sizing: border-box;
   overflow-x: clip;
+}
+
+/* Home is a content-sized dashboard. Do not stretch its page surface to
+   consume the unused viewport below the final Quick Actions row. */
+.pc-container.lis-app-shell .pc-page-content:has(> app-lis-home) {
+  flex: 0 0 auto;
+  min-height: 0;
 }
 
 .pc-page-content > * {
@@ -5725,7 +5734,7 @@
 
   .pc-container.lis-app-shell > .pc-main-content {
     width: 100%;
-    min-height: calc(100dvh - var(--header-height, 56px));
+    min-height: 0;
   }
 }
 
@@ -7676,5 +7685,129 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
   app-report-preview #rpt-sheet-preview .rpt-tbl th {
     background: var(--rpt-tint-bg, #f0faf6) !important;
     border-color: var(--rpt-tint-border, #75c9b1) !important;
+  }
+}
+
+
+/* Sample Collection is a contained work queue: keep the page shell fixed
+   and let only the queue table body own vertical scrolling. */
+.pc-container.lis-app-shell .pc-page-content:has(> app-sample-collection-queue){
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-sample-collection-queue) > app-sample-collection-queue{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+}
+
+
+/* Give Sample Collection a real viewport-bounded flex area so its inner
+   table scroller can shrink and scroll instead of expanding the page. */
+.pc-container.lis-app-shell:has(.pc-page-content > app-sample-collection-queue){
+  height:calc(100dvh - var(--header-height));
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell:has(.pc-page-content > app-sample-collection-queue) > .pc-main-content{
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-sample-collection-queue){
+  flex:1 1 auto;
+  height:100%;
+  min-height:0;
+  overflow:hidden !important;
+}
+@media(max-width:767px){
+  .pc-container.lis-app-shell:has(.pc-page-content > app-sample-collection-queue){
+    height:calc(100dvh - var(--header-height, 56px));
+  }
+  .pc-container.lis-app-shell .pc-page-content:has(> app-sample-collection-queue){
+    overflow:hidden !important;
+    padding-bottom:0 !important;
+  }
+}
+
+
+/* Patient History uses a fixed application viewport; its data workspace
+   owns scrolling so the page shell and filters do not move with the rows. */
+.pc-container.lis-app-shell:has(.pc-page-content > app-patient-history){
+  height:calc(100dvh - var(--header-height));
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell:has(.pc-page-content > app-patient-history) > .pc-main-content{
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-patient-history){
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden !important;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-patient-history) > app-patient-history{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+@media(max-width:767px){
+  .pc-container.lis-app-shell:has(.pc-page-content > app-patient-history){
+    height:calc(100dvh - var(--header-height, 56px));
+  }
+  .pc-container.lis-app-shell .pc-page-content:has(> app-patient-history){
+    overflow:hidden !important;
+    padding-bottom:0 !important;
+  }
+}
+
+
+/* Analytics route viewport containment: the dashboard content owns scrolling. */
+.pc-container.lis-app-shell:has(.pc-page-content > app-analytics){
+  height:calc(100dvh - var(--header-height));
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell:has(.pc-page-content > app-analytics) > .pc-main-content{
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-analytics){
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden !important;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-analytics) > app-analytics{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+@media(max-width:767px){
+  .pc-container.lis-app-shell:has(.pc-page-content > app-analytics){
+    height:calc(100dvh - var(--header-height, 56px));
+  }
+  .pc-container.lis-app-shell .pc-page-content:has(> app-analytics){
+    overflow:hidden !important;
+    padding-bottom:0 !important;
   }
 }

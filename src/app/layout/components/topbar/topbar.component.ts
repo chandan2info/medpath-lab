@@ -5,6 +5,7 @@ import { SidebarService }    from '../../../core/services/sidebar.service';
 import { ThemeService }      from '../../../core/services/theme.service';
 import { DashboardFacade } from '../../../features/dashboard/data-access/dashboard.facade';
 import { PatientFlowFacade } from '../../../features/test-order/data-access/patient-flow.facade';
+import { PatientApiService, PatientDto } from '../../../features/patient-registration/data-access/patient-api.service';
 import { SampleTrackingFacade } from '../../../features/specimens/data-access/sample-tracking.facade';
 import { UserChipComponent } from '../../../shared/components/user-chip/user-chip.component';
 
@@ -30,6 +31,9 @@ export class TopbarComponent {
   private readonly router = inject(Router);
   private readonly dashboard = inject(DashboardFacade);
   private readonly flow = inject(PatientFlowFacade);
+  private readonly patientApi = inject(PatientApiService);
+  private readonly patientApiResults = signal<SearchResult[]>([]);
+  private patientSearchRequestId = 0;
   private readonly sampleTracking = inject(SampleTrackingFacade);
   readonly searchQuery = signal('');
   readonly searchOpen = signal(false);
@@ -41,24 +45,21 @@ export class TopbarComponent {
     const query = this.searchQuery().trim().toLowerCase();
     if (query.length < 2) return [];
 
-    const patients: SearchResult[] = this.flow.searchPatients(query).map(patient => ({
-      id: patient.id, kind: 'Patient', title: patient.name,
-      subtitle: `${patient.id} · ${patient.mobile}`, route: '/dashboard/registration',
-    }));
+    const patients: SearchResult[] = this.patientApiResults();
     const currentPatient = this.flow.patient();
-    if (currentPatient && [currentPatient.firstName, currentPatient.lastName, currentPatient.id, currentPatient.mobile]
-      .some(value => value.toLowerCase().includes(query)) && !patients.some(item => item.id === currentPatient.id)) {
+    if (currentPatient && [currentPatient.firstName, currentPatient.lastName, currentPatient.patientCode ?? '', currentPatient.id, currentPatient.mobile]
+      .some(value => value.toLowerCase().includes(query)) && !patients.some(item => item.id === currentPatient.id || item.id === currentPatient.patientCode)) {
       patients.unshift({
-        id: currentPatient.id, kind: 'Patient', title: `${currentPatient.firstName} ${currentPatient.lastName}`,
-        subtitle: `${currentPatient.id} · ${currentPatient.mobile}`, route: '/dashboard/registration',
+        id: currentPatient.patientCode || currentPatient.id, kind: 'Patient', title: `${currentPatient.firstName} ${currentPatient.lastName}`,
+        subtitle: `${currentPatient.patientCode || currentPatient.id} · ${currentPatient.mobile}`, route: '/dashboard/registration',
       });
     }
 
     const samples: SearchResult[] = this.sampleTracking.samples()
-      .filter(sample => [sample.id, sample.patientId, sample.patientName, ...sample.tests]
+      .filter(sample => [sample.id, sample.accessionNumber ?? '', sample.patientId, sample.patientName, ...sample.tests]
         .some(value => value.toLowerCase().includes(query)))
       .map(sample => ({
-        id: sample.id, kind: 'Sample', title: sample.id,
+        id: sample.id, kind: 'Sample', title: sample.accessionNumber || sample.id,
         subtitle: `${sample.patientName} · ${sample.tests.join(', ')}`, route: '/dashboard/tracking',
       }));
     const tests: SearchResult[] = this.flow.allTests
@@ -72,13 +73,41 @@ export class TopbarComponent {
 
   setSearchQuery(value: string): void {
     this.searchQuery.set(value);
-    this.searchOpen.set(value.trim().length >= 2);
+    const query = value.trim();
+    this.searchOpen.set(query.length >= 2);
     this.highlightedSearchIndex.set(0);
+    const requestId = ++this.patientSearchRequestId;
+    if (query.length < 2) {
+      this.patientApiResults.set([]);
+      return;
+    }
+    this.patientApi.search({ query, limit: 20 }).subscribe({
+      next: response => {
+        if (requestId !== this.patientSearchRequestId) return;
+        this.patientApiResults.set((response.data?.items ?? []).map(patient => this.toSearchResult(patient)));
+      },
+      error: () => {
+        if (requestId === this.patientSearchRequestId) this.patientApiResults.set([]);
+      },
+    });
+  }
+
+  private toSearchResult(patient: PatientDto): SearchResult {
+    const name = `${patient.givenName} ${patient.familyName}`.trim();
+    return {
+      id: patient.patientCode || patient.id,
+      kind: 'Patient',
+      title: name,
+      subtitle: `${patient.patientCode} · ${patient.mobile || 'No mobile'}`,
+      route: '/dashboard/registration',
+    };
   }
 
   chooseSearchResult(result: SearchResult): void {
     this.searchOpen.set(false);
     this.searchQuery.set('');
+    this.patientApiResults.set([]);
+    this.patientSearchRequestId++;
     this.router.navigate([result.route], { queryParams: { search: result.id } });
   }
 

@@ -2189,3 +2189,83 @@ button.report-row:focus-visible {
     backdrop-filter: none !important;
   }
 }
+
+
+.report-version-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  padding: 12px 16px;
+}
+.report-version-tools__heading,
+.report-version-tools__controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.report-version-tools__heading span,
+.report-version-tools__notice {
+  color: var(--text-secondary, #64748b);
+  font-size: 12px;
+}
+.report-version-tools__controls select {
+  min-width: 160px;
+  min-height: 36px;
+  border: 1px solid var(--border-color, #dbe2ea);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--surface, #fff);
+  color: inherit;
+}
+@media (max-width: 640px) {
+  .report-version-tools { align-items: flex-start; }
+  .report-version-tools__controls { width: 100%; }
+  .report-version-tools__controls select { flex: 1; min-width: 120px; }
+}
+
+
+/* Payment hold: report remains visible for internal review, but release actions stay unavailable. */
+.report-payment-hold {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px 16px;
+  border: 1px solid color-mix(in srgb, #dc5664 38%, var(--border-color));
+  border-radius: 10px;
+  background: color-mix(in srgb, #f05b6b 7%, var(--card-bg));
+  color: var(--text-primary);
+}
+.report-payment-hold > i { color: #c63f50; font-size: 19px; }
+.report-payment-hold > div { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.report-payment-hold > div strong { font-size: 12px; }
+.report-payment-hold > div span { color: var(--text-secondary); font-size: 11px; line-height: 1.45; }
+.report-payment-hold__balance { color: #b83245; font-size: 12px; white-space: nowrap; }
+.reports-header-actions { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.report-payment-status {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 650;
+  white-space: nowrap;
+}
+.report-payment-status--blocked {
+  color: #a92f43; background: #fde8eb; border: 1px solid #f8c5cc;
+}
+.report-payment-hold__collect { flex: 0 0 auto; }
+.preview-actions button:disabled {
+  opacity: .48; cursor: not-allowed; box-shadow: none; transform: none;
+}
+@media(max-width:640px) {
+  .report-payment-hold { align-items: flex-start; flex-wrap: wrap; }
+  .report-payment-hold__balance { margin-left: 30px; }
+  .report-payment-hold__collect { margin-left: 30px; }
+}
+
+@media print {
+  /* Keep the on-screen internal review available, but never print a patient copy
+     while its linked invoice still has an outstanding balance. */
+  .report-sheet--release-blocked { display: none !important; }
+}

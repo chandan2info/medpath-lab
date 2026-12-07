@@ -1,308 +1,236 @@
-<div class="page-header">
-  <div>
-    <h1 class="page-title">Analytics</h1>
-    <nav aria-label="Breadcrumb"><ol class="breadcrumb">
-      <li><a routerLink="/dashboard/home">Home</a></li>
-      <li aria-current="page">Analytics</li>
-    </ol></nav>
-  </div>
-  <div class="page-header-actions">
-    <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="data.refresh()">
-      <i class="ti ti-refresh" aria-hidden="true"></i> Refresh
-    </button>
-    <button type="button" class="lis-btn lis-btn--primary lis-btn--sm">
-      <i class="ti ti-download" aria-hidden="true"></i> Export report
-    </button>
-  </div>
-</div>
-
-<!-- Date range filter chips -->
-<div class="an-range-bar" role="tablist" aria-label="Date range">
-  @for (opt of rangeOptions; track opt.id) {
-    <button
-      type="button"
-      role="tab"
-      class="an-chip"
-      [class.an-chip--active]="activeRange(opt.id)"
-      [attr.aria-selected]="activeRange(opt.id)"
-      (click)="selectRange(opt.id)"
-    >
-      {{ opt.label }}
-    </button>
-  }
-  <span class="an-range-bar__spacer"></span>
-  <div class="an-collect" [class.an-collect--loading]="data.loading()" [attr.aria-busy]="data.loading()">
-    <i class="ti ti-wallet" aria-hidden="true"></i>
-    <span>Collection rate <strong>{{ data.collectionRatePct() }}%</strong></span>
-    <span class="an-collect__sep">·</span>
-    <span>Dues <strong class="an-collect__dues">{{ data.outstandingDues() }}</strong></span>
-  </div>
-</div>
-
-<!-- KPI row -->
-<section class="an-kpi-grid" aria-label="Key metrics" [class.an-fade]="data.loading()">
-  @for (k of data.kpis(); track k.id) {
-    <div class="an-kpi-card">
-      <div class="an-kpi-top">
-        <div class="an-kpi-icon" [ngClass]="'an-kpi-icon--' + k.variant" aria-hidden="true">
-          <i class="ti ti-{{ k.icon }}"></i>
-        </div>
-        <div class="an-kpi-body">
-          <div class="an-kpi-label">{{ k.label }}</div>
-          <div class="an-kpi-value">{{ k.value }}</div>
-        </div>
-        <svg class="an-kpi-spark" [ngClass]="'an-kpi-spark--' + k.variant" viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true">
-          <polyline [attr.points]="k.spark" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
+<section class="an-page">
+  <header class="an-heading">
+    <div class="an-heading__identity">
+      <div class="an-heading__icon"><i class="ti ti-chart-histogram" aria-hidden="true"></i></div>
+      <div>
+        <h1 class="page-title">Analytics</h1>
+        <p>Lab performance, turnaround time, finance and quality insights</p>
       </div>
-      <div class="an-kpi-delta" [ngClass]="'an-kpi-delta--' + k.deltaType">{{ k.delta }}</div>
+    </div>
+    <div class="an-heading__actions">
+      <div class="an-control">
+        <i class="ti ti-calendar" aria-hidden="true"></i>
+        <div class="an-range-options" role="group" aria-label="Analytics date range">
+          @for (opt of rangeOptions; track opt.id) {
+            <button type="button" class="an-chip" [class.an-chip--active]="activeRange(opt.id)"
+              [attr.aria-pressed]="activeRange(opt.id)" (click)="selectRange(opt.id)">{{ opt.label }}</button>
+          }
+        </div>
+      </div>
+      <label class="an-control an-department-control">
+        <i class="ti ti-layers" aria-hidden="true"></i>
+        <span class="sr-only">Department</span>
+        <select [value]="data.departmentFilter()" (change)="selectDepartment($any($event.target).value)">
+          <option value="all">All departments</option>
+          @for (d of data.allDepartments(); track d.id) {
+            <option [value]="d.id">{{ d.department }}</option>
+          }
+        </select>
+      </label>
+      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="data.refresh()" [disabled]="data.loading()">
+        <i class="ti ti-refresh" aria-hidden="true"></i> Refresh
+      </button>
+      <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="exportReport()">
+        <i class="ti ti-download" aria-hidden="true"></i> Export CSV
+      </button>
+    </div>
+  </header>
+
+  <div class="an-content-scroll">
+  @if (data.error()) {
+    <div class="an-error" role="alert">
+      <i class="ti ti-alert-circle" aria-hidden="true"></i>
+      <span>{{ data.error() }}</span>
+      <button type="button" class="an-error__retry" (click)="data.refresh()">Retry</button>
     </div>
   }
-</section>
 
-<!-- Trend + status breakdown -->
-<div class="an-row an-row--split" [class.an-fade]="data.loading()">
-  <div class="lis-card an-chart-card">
-    <div class="lis-card__header">
-      <i class="ti ti-chart-area-line lis-card-icon" aria-hidden="true"></i>
-      <h2 class="lis-card__title">Revenue &amp; volume trend</h2>
-    </div>
-    <div class="lis-card__body an-chart-body">
-      <apx-chart
-        [series]="trendSeries()"
-        [chart]="trendChart"
-        [xaxis]="{ categories: trendCategories(), labels: { style: { fontSize: '11px' } } }"
-        [yaxis]="trendYaxis"
-        [stroke]="trendStroke"
-        [fill]="trendFill"
-        [grid]="trendGrid"
-        [dataLabels]="trendDataLabels"
-        [tooltip]="trendTooltip"
-        [colors]="trendColors"
-        [legend]="trendLegend"
-      ></apx-chart>
-    </div>
-  </div>
+  <section class="an-kpi-grid" aria-label="Key performance indicators" [class.an-fade]="data.loading()">
+    @for (k of data.kpis(); track k.id) {
+      <article class="an-kpi-card" [ngClass]="'an-kpi-card--' + k.variant">
+        <div class="an-kpi-card__icon" [ngClass]="'an-kpi-card__icon--' + k.variant">
+          <i class="ti ti-{{ k.icon }}" aria-hidden="true"></i>
+        </div>
+        <div class="an-kpi-card__content">
+          <div class="an-kpi-card__label">{{ k.label }}</div>
+          <div class="an-kpi-card__value">{{ k.value }}</div>
+          <div class="an-kpi-card__hint">{{ k.delta }}</div>
+        </div>
+      </article>
+    }
+  </section>
 
-  <div class="lis-card an-chart-card an-chart-card--donut">
-    <div class="lis-card__header">
-      <i class="ti ti-chart-donut lis-card-icon" aria-hidden="true"></i>
-      <h2 class="lis-card__title">Sample status</h2>
-      <span class="lis-badge">{{ data.totalSamplesInStatus() }} total</span>
-    </div>
-    <div class="lis-card__body an-chart-body an-chart-body--donut">
-      <apx-chart
-        [series]="statusSeries()"
-        [chart]="statusChart"
-        [labels]="statusLabels()"
-        [colors]="statusColors()"
-        [legend]="statusLegend"
-        [dataLabels]="statusDataLabels"
-        [plotOptions]="statusPlotOptions"
-      ></apx-chart>
-      <ul class="an-legend">
+  <section class="an-primary-grid" [class.an-fade]="data.loading()">
+    <article class="lis-card an-panel an-trend-panel">
+      <header class="an-panel__header">
+        <div class="an-panel__title">
+          <span class="an-panel__icon an-panel__icon--teal"><i class="ti ti-chart-combo" aria-hidden="true"></i></span>
+          <div><h2>Samples & turnaround trend</h2><p>Collected specimens and average TAT by period</p></div>
+        </div>
+        <div class="an-chart-legend">
+          <span><i class="an-legend-dot an-legend-dot--purple"></i> Samples</span>
+          <span><i class="an-legend-dot an-legend-dot--teal"></i> Average TAT</span>
+        </div>
+      </header>
+      <div class="lis-card__body an-chart-body">
+        @if (data.trend().length > 0) {
+          <apx-chart [series]="trendSeries()" [chart]="trendChart"
+            [xaxis]="{ categories: trendCategories(), labels: { style: { fontSize: '11px' } } }"
+            [yaxis]="trendYaxis" [stroke]="trendStroke" [fill]="trendFill" [grid]="trendGrid"
+            [dataLabels]="trendDataLabels" [plotOptions]="trendPlotOptions" [tooltip]="trendTooltip" [colors]="trendColors"
+            [legend]="trendLegend"></apx-chart>
+        } @else {
+          <div class="an-empty-state"><i class="ti ti-chart-line"></i><span>No specimen activity in this period.</span></div>
+        }
+      </div>
+    </article>
+
+    <article class="lis-card an-panel an-status-panel">
+      <header class="an-panel__header">
+        <div class="an-panel__title">
+          <span class="an-panel__icon an-panel__icon--blue"><i class="ti ti-chart-donut" aria-hidden="true"></i></span>
+          <div><h2>Workflow status</h2><p>{{ data.totalSamplesInStatus() }} workflow items in selected period</p></div>
+        </div>
+      </header>
+      <div class="lis-card__body an-status-body">
+        @if (data.totalSamplesInStatus() > 0) {
+          <div class="an-donut-wrap">
+            <apx-chart [series]="statusSeries()" [chart]="statusChart" [labels]="statusLabels()"
+              [colors]="statusColors()" [legend]="statusLegend" [dataLabels]="statusDataLabels"
+              [plotOptions]="statusPlotOptions"></apx-chart>
+          </div>
+          <ul class="an-status-legend">
+            @for (s of data.statusBreakdown(); track s.status) {
+              <li><span class="an-legend-dot" [style.background]="s.color"></span><span>{{ s.label }}</span><strong>{{ s.count }}</strong></li>
+            }
+          </ul>
+        } @else {
+          <div class="an-empty-state"><i class="ti ti-test-pipe"></i><span>No specimens in this period.</span></div>
+        }
+      </div>
+    </article>
+  </section>
+
+  <section class="an-insight-grid" [class.an-fade]="data.loading()">
+    <article class="lis-card an-panel">
+      <header class="an-panel__header">
+        <div class="an-panel__title">
+          <span class="an-panel__icon an-panel__icon--purple"><i class="ti ti-route" aria-hidden="true"></i></span>
+          <div><h2>Workflow funnel</h2><p>Order-to-report progression</p></div>
+        </div>
+        <span class="an-total-pill">{{ data.totalOrders() }} orders</span>
+      </header>
+      <div class="lis-card__body an-funnel">
+        <div class="an-funnel-row">
+          <span>Ordered</span><div class="an-funnel-track"><i [style.width.%]="100"></i></div><strong>{{ data.totalOrders() }}</strong>
+        </div>
         @for (s of data.statusBreakdown(); track s.status) {
-          <li class="an-legend__item">
-            <span class="an-legend__dot" [style.background]="s.color"></span>
-            <span class="an-legend__label">{{ s.label }}</span>
-            <span class="an-legend__count">{{ s.count }}</span>
-          </li>
+          <div class="an-funnel-row">
+            <span>{{ s.label }}</span>
+            <div class="an-funnel-track"><i [style.width.%]="data.totalSamplesInStatus() ? (s.count / data.totalSamplesInStatus() * 100) : 0" [ngClass]="'an-funnel-fill--' + s.status"></i></div>
+            <strong>{{ s.count }}</strong>
+          </div>
         }
-      </ul>
-    </div>
-  </div>
-</div>
+        <div class="an-funnel-footnote"><i class="ti ti-info-circle"></i> Status counts are specimen-based; one order may contain multiple specimens.</div>
+      </div>
+    </article>
 
-<!-- Department TAT -->
-<div class="an-row" [class.an-fade]="data.loading()">
-  <div class="lis-card an-tat-card">
-    <div class="lis-card__header">
-      <i class="ti ti-clock-hour-4 lis-card-icon" aria-hidden="true"></i>
-      <h2 class="lis-card__title">Turnaround time by department</h2>
-      @if (data.departmentsOverTarget() > 0) {
-        <span class="lis-badge lis-badge--danger">{{ data.departmentsOverTarget() }} over target</span>
-      }
-      <div class="an-dept-filter">
-        <button type="button" class="an-dept-chip" [class.an-dept-chip--active]="data.departmentFilter() === 'all'" (click)="selectDepartment('all')">All</button>
-        @for (d of data.allDepartments(); track d.id) {
-          <button
-            type="button"
-            class="an-dept-chip"
-            [class.an-dept-chip--active]="data.departmentFilter() === d.id"
-            (click)="selectDepartment(d.id)"
-          >{{ d.department }}</button>
+    <article class="lis-card an-panel">
+      <header class="an-panel__header">
+        <div class="an-panel__title">
+          <span class="an-panel__icon an-panel__icon--green"><i class="ti ti-wallet" aria-hidden="true"></i></span>
+          <div><h2>Revenue & collections</h2><p>Payments recorded in the selected period</p></div>
+        </div>
+      </header>
+      <div class="lis-card__body an-finance">
+        <div class="an-finance-total">
+          <span class="an-finance-icon"><i class="ti ti-currency-rupee"></i></span>
+          <div><small>Payments received</small><strong>{{ data.kpis().at(4)?.value ?? '—' }}</strong></div>
+        </div>
+        <div class="an-finance-total an-finance-total--due">
+          <span class="an-finance-icon"><i class="ti ti-receipt"></i></span>
+          <div><small>Outstanding dues · current</small><strong>{{ data.kpis().at(5)?.value ?? '—' }}</strong></div>
+        </div>
+        <div class="an-collection-meter">
+          <div><span>Order collection rate</span><strong>{{ data.collectionRatePct() }}%</strong></div>
+          <div class="an-meter-track"><i [style.width.%]="data.collectionRatePct()"></i></div>
+          <small>Collected specimens ÷ orders created in this period</small>
+        </div>
+      </div>
+    </article>
+
+    <article class="lis-card an-panel">
+      <header class="an-panel__header">
+        <div class="an-panel__title">
+          <span class="an-panel__icon an-panel__icon--amber"><i class="ti ti-flask" aria-hidden="true"></i></span>
+          <div><h2>Top tests ordered</h2><p>Most requested tests</p></div>
+        </div>
+      </header>
+      <div class="lis-card__body an-ranked-list">
+        @for (test of data.topTests(); track test.id) {
+          <div class="an-ranked-row">
+            <span>{{ test.name }}</span>
+            <div class="an-ranked-track"><i [style.width.%]="testBarWidth(test.orders)"></i></div>
+            <strong>{{ test.orders }}</strong>
+          </div>
+        }
+        @if (data.topTests().length === 0) { <div class="an-empty-inline">No test orders in this period.</div> }
+      </div>
+    </article>
+  </section>
+
+  <section class="an-bottom-grid" [class.an-fade]="data.loading()">
+    <article class="lis-card an-panel">
+      <header class="an-panel__header">
+        <div class="an-panel__title">
+          <span class="an-panel__icon an-panel__icon--blue"><i class="ti ti-stethoscope" aria-hidden="true"></i></span>
+          <div><h2>Top referring sources</h2><p>Referrals and associated order value</p></div>
+        </div>
+      </header>
+      <div class="an-table-wrap">
+        <table class="an-table">
+          <thead><tr><th>Referring source</th><th>Orders</th><th>Order value</th></tr></thead>
+          <tbody>
+            @for (doctor of data.topDoctors(); track doctor.id) {
+              <tr><td>{{ doctor.name }}</td><td>{{ doctor.referrals }}</td><td>{{ doctor.revenue }}</td></tr>
+            }
+            @if (data.topDoctors().length === 0) { <tr><td colspan="3" class="an-empty-cell">No referral data in this period.</td></tr> }
+          </tbody>
+        </table>
+      </div>
+    </article>
+
+    <article class="lis-card an-panel an-alert-panel">
+      <header class="an-panel__header">
+        <div class="an-panel__title">
+          <span class="an-panel__icon an-panel__icon--amber"><i class="ti ti-bell" aria-hidden="true"></i></span>
+          <div><h2>Operational alerts & actions</h2><p>Items requiring attention</p></div>
+        </div>
+        <span class="an-total-pill">{{ data.alerts().length }} checks</span>
+      </header>
+      <div class="lis-card__body an-alert-list">
+        @for (alert of data.alerts(); track alert.code) {
+          <div class="an-alert-item" [ngClass]="'an-alert-item--' + alert.severity">
+            <span class="an-alert-item__icon">
+              <i class="ti" [ngClass]="alert.code === 'collection' ? 'ti-test-pipe' : alert.code === 'validation' ? 'ti-shield-check' : 'ti-alert-triangle'"></i>
+            </span>
+            <div class="an-alert-item__copy">
+              <strong>{{ alert.title }}</strong>
+              <span>{{ alert.description }}</span>
+            </div>
+            <b>{{ alert.count }}</b>
+          </div>
         }
       </div>
-    </div>
-    <div class="lis-card__body">
-      <ul class="an-tat-list">
-        @for (d of data.departmentTat(); track d.id) {
-          <li class="an-tat-row">
-            <div class="an-tat-name">
-              {{ d.department }}
-              <span class="an-tat-samples">{{ d.samples }} samples</span>
-            </div>
-            <div class="an-tat-bar">
-              <div
-                class="an-tat-bar__fill"
-                [class.an-tat-bar__fill--over]="tatFlag(d.avgHours, d.targetHours) === 'over'"
-                [style.width.%]="tatPct(d.avgHours, d.targetHours)"
-              ></div>
-              <div class="an-tat-bar__target" [style.left.%]="tatPct(d.targetHours, d.targetHours) / 1.4"></div>
-            </div>
-            <div class="an-tat-value" [class.an-tat-value--over]="tatFlag(d.avgHours, d.targetHours) === 'over'">
-              {{ d.avgHours }}h <span class="an-tat-target">/ {{ d.targetHours }}h target</span>
-            </div>
-          </li>
-        }
-        @if (data.departmentTat().length === 0) {
-          <li class="an-empty" role="status" aria-live="polite">No department matches this filter.</li>
-        }
-      </ul>
-    </div>
-  </div>
-</div>
+    </article>
+  </section>
 
-<!-- Top tests + top doctors -->
-<div class="an-row an-row--split" [class.an-fade]="data.loading()">
-  <div class="lis-card">
-    <div class="lis-card__header">
-      <i class="ti ti-flask lis-card-icon" aria-hidden="true"></i>
-      <h2 class="lis-card__title">Top tests ordered</h2>
-    </div>
-    <div class="an-table-wrap">
-      <table class="an-table">
-        <thead>
-          <tr>
-            <th scope="col" [attr.aria-sort]="testsSort.ariaSort('name')">
-              <button type="button" class="th-sort" [class.th-sort--active]="testsSort.isActive('name')" (click)="testsSort.toggle('name')">
-                Test
-                <i class="ti th-sort-icon"
-                   [class.ti-arrows-sort]="!testsSort.isActive('name')"
-                   [class.ti-sort-ascending]="testsSort.isActive('name') && testsSort.dir() === 'asc'"
-                   [class.ti-sort-descending]="testsSort.isActive('name') && testsSort.dir() === 'desc'"
-                   aria-hidden="true"></i>
-              </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="testsSort.ariaSort('orders')">
-              <button type="button" class="th-sort" [class.th-sort--active]="testsSort.isActive('orders')" (click)="testsSort.toggle('orders')">
-                Orders
-                <i class="ti th-sort-icon"
-                   [class.ti-arrows-sort]="!testsSort.isActive('orders')"
-                   [class.ti-sort-ascending]="testsSort.isActive('orders') && testsSort.dir() === 'asc'"
-                   [class.ti-sort-descending]="testsSort.isActive('orders') && testsSort.dir() === 'desc'"
-                   aria-hidden="true"></i>
-              </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="testsSort.ariaSort('revenue')">
-              <button type="button" class="th-sort" [class.th-sort--active]="testsSort.isActive('revenue')" (click)="testsSort.toggle('revenue')">
-                Revenue
-                <i class="ti th-sort-icon"
-                   [class.ti-arrows-sort]="!testsSort.isActive('revenue')"
-                   [class.ti-sort-ascending]="testsSort.isActive('revenue') && testsSort.dir() === 'asc'"
-                   [class.ti-sort-descending]="testsSort.isActive('revenue') && testsSort.dir() === 'desc'"
-                   aria-hidden="true"></i>
-              </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="testsSort.ariaSort('changePercent')">
-              <button type="button" class="th-sort" [class.th-sort--active]="testsSort.isActive('changePercent')" (click)="testsSort.toggle('changePercent')">
-                Change
-                <i class="ti th-sort-icon"
-                   [class.ti-arrows-sort]="!testsSort.isActive('changePercent')"
-                   [class.ti-sort-ascending]="testsSort.isActive('changePercent') && testsSort.dir() === 'asc'"
-                   [class.ti-sort-descending]="testsSort.isActive('changePercent') && testsSort.dir() === 'desc'"
-                   aria-hidden="true"></i>
-              </button>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (t of sortedTopTests(); track t.id) {
-            <tr class="an-table__row">
-              <td class="an-table__primary">{{ t.name }}</td>
-              <td>{{ t.orders }}</td>
-              <td>{{ t.revenue }}</td>
-              <td>
-                <span class="an-change" [class.an-change--up]="t.changePercent >= 0" [class.an-change--down]="t.changePercent < 0">
-                  {{ t.changePercent >= 0 ? '↑' : '↓' }} {{ Math.abs(t.changePercent) }}%
-                </span>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+  @if (data.loading()) {
+    <div class="an-loading" role="status"><span class="an-loading__spinner"></span> Updating analytics from lab records…</div>
+  }
+  <footer class="an-footer">
+    <span><i class="ti ti-database"></i> Live aggregation from MedPath LIS workflow records</span>
+    <span><i class="ti ti-shield-check"></i> Read-only analytics · No duplicate data store</span>
+  </footer>
   </div>
-
-  <div class="lis-card">
-    <div class="lis-card__header">
-      <i class="ti ti-stethoscope lis-card-icon" aria-hidden="true"></i>
-      <h2 class="lis-card__title">Top referring doctors</h2>
-    </div>
-    <div class="an-table-wrap">
-      <table class="an-table">
-        <thead>
-          <tr>
-            <th scope="col" [attr.aria-sort]="doctorsSort.ariaSort('name')">
-              <button type="button" class="th-sort" [class.th-sort--active]="doctorsSort.isActive('name')" (click)="doctorsSort.toggle('name')">
-                Doctor
-                <i class="ti th-sort-icon"
-                   [class.ti-arrows-sort]="!doctorsSort.isActive('name')"
-                   [class.ti-sort-ascending]="doctorsSort.isActive('name') && doctorsSort.dir() === 'asc'"
-                   [class.ti-sort-descending]="doctorsSort.isActive('name') && doctorsSort.dir() === 'desc'"
-                   aria-hidden="true"></i>
-              </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="doctorsSort.ariaSort('referrals')">
-              <button type="button" class="th-sort" [class.th-sort--active]="doctorsSort.isActive('referrals')" (click)="doctorsSort.toggle('referrals')">
-                Referrals
-                <i class="ti th-sort-icon"
-                   [class.ti-arrows-sort]="!doctorsSort.isActive('referrals')"
-                   [class.ti-sort-ascending]="doctorsSort.isActive('referrals') && doctorsSort.dir() === 'asc'"
-                   [class.ti-sort-descending]="doctorsSort.isActive('referrals') && doctorsSort.dir() === 'desc'"
-                   aria-hidden="true"></i>
-              </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="doctorsSort.ariaSort('revenue')">
-              <button type="button" class="th-sort" [class.th-sort--active]="doctorsSort.isActive('revenue')" (click)="doctorsSort.toggle('revenue')">
-                Revenue
-                <i class="ti th-sort-icon"
-                   [class.ti-arrows-sort]="!doctorsSort.isActive('revenue')"
-                   [class.ti-sort-ascending]="doctorsSort.isActive('revenue') && doctorsSort.dir() === 'asc'"
-                   [class.ti-sort-descending]="doctorsSort.isActive('revenue') && doctorsSort.dir() === 'desc'"
-                   aria-hidden="true"></i>
-              </button>
-            </th>
-            <th scope="col" [attr.aria-sort]="doctorsSort.ariaSort('changePercent')">
-              <button type="button" class="th-sort" [class.th-sort--active]="doctorsSort.isActive('changePercent')" (click)="doctorsSort.toggle('changePercent')">
-                Change
-                <i class="ti th-sort-icon"
-                   [class.ti-arrows-sort]="!doctorsSort.isActive('changePercent')"
-                   [class.ti-sort-ascending]="doctorsSort.isActive('changePercent') && doctorsSort.dir() === 'asc'"
-                   [class.ti-sort-descending]="doctorsSort.isActive('changePercent') && doctorsSort.dir() === 'desc'"
-                   aria-hidden="true"></i>
-              </button>
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (doc of sortedTopDoctors(); track doc.id) {
-            <tr class="an-table__row">
-              <td class="an-table__primary">
-                {{ doc.name }}
-                <span class="an-table__sub">{{ doc.clinic }}</span>
-              </td>
-              <td>{{ doc.referrals }}</td>
-              <td>{{ doc.revenue }}</td>
-              <td>
-                <span class="an-change" [class.an-change--up]="doc.changePercent >= 0" [class.an-change--down]="doc.changePercent < 0">
-                  {{ doc.changePercent >= 0 ? '↑' : '↓' }} {{ Math.abs(doc.changePercent) }}%
-                </span>
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
-  </div>
-</div>
+</section>

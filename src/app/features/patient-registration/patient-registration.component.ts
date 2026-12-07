@@ -14,6 +14,10 @@ import { PatientFlowFacade, RegisteredPatient, KnownPatientRecord } from '../tes
 import { DobDatePickerComponent } from '../../shared/components/dob-date-picker/dob-date-picker.component';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
+import { PatientApiService, PatientDto, CreatePatientRequest } from './data-access/patient-api.service';
+import { ApiErrorService } from '../../core/http/api-error.service';
+import { VisitApiService, CreateVisitRequest } from './data-access/visit-api.service';
+import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 
 
 @Component({
@@ -30,6 +34,17 @@ export class PatientRegistrationComponent implements OnInit {
   private readonly route  = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   protected readonly flow = inject(PatientFlowFacade);
+  private readonly patientApi = inject(PatientApiService);
+  private readonly apiErrors = inject(ApiErrorService);
+  private readonly visitApi = inject(VisitApiService);
+  private readonly idempotency = inject(IdempotencyKeyService);
+  private pendingCreatedPatient: PatientDto | null = null;
+  private pendingPatientKey: string | null = null;
+  private pendingPatientSignature: string | null = null;
+  private pendingVisitKey: string | null = null;
+  private pendingVisitSignature: string | null = null;
+  private patientSearchRequestId = 0;
+  private mobileCheckRequestId = 0;
 
   protected readonly bloodGroups = [
     'A+', 'A−', 'B+', 'B−', 'O+', 'O−', 'AB+', 'AB−', 'Unknown'
@@ -60,15 +75,22 @@ export class PatientRegistrationComponent implements OnInit {
   countdown     = signal(3);
 
   // Duplicate-patient detection (Personal Details step)
-  duplicateMatch  = signal<KnownPatientRecord | null>(null);
+  duplicateMatches = signal<KnownPatientRecord[]>([]);
   duplicateDismissed = signal(false);
   patientSearchQuery = signal('');
   patientSearchResults = signal<KnownPatientRecord[]>([]);
+  searchLoading = signal(false);
+  searchError = signal('');
+  registrationError = signal('');
+  mobileCheckLoading = signal(false);
   showExistingPatientSearch = signal(false);
   selectedExistingPatientId = signal<string | null>(null);
   selectedExistingPatient = signal<KnownPatientRecord | null>(null);
   showNewPatientForm = signal(false);
   isEditingExistingPatient = signal(false);
+  visitMode = signal(false);
+  /** True when the clinical step belongs to a patient created moments ago in this flow. */
+  newPatientVisit = signal(false);
   searchAttempted = signal(false);
   detailsPatient = signal<KnownPatientRecord | null>(null);
 
@@ -123,6 +145,57 @@ export class PatientRegistrationComponent implements OnInit {
     this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params => {
       const search = params.get('search');
       const startNew = params.get('new') === 'true';
+      const visitPatientId = params.get('patientId') || this.route.snapshot.paramMap.get('patientId');
+      const dedicatedNewVisitRoute = this.route.snapshot.routeConfig?.path === 'patients/:patientId/visits/new';
+      const editPatient = params.get('edit') === 'true' && !!visitPatientId;
+      if (editPatient) {
+        this.currentStep.set(1);
+        this.visitMode.set(false);
+        this.showExistingPatientSearch.set(false);
+        this.showNewPatientForm.set(true);
+        this.isEditingExistingPatient.set(true);
+        this.patientApi.get(visitPatientId!).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: response => {
+            const patient = this.toKnownPatientRecord(response.data);
+            this.selectedExistingPatient.set(patient);
+            this.selectedExistingPatientId.set(patient.id);
+            this.form.patchValue({
+              firstName: patient.firstName, lastName: patient.lastName, mobile: patient.mobile,
+              dob: patient.dob, gender: patient.gender, bloodGroup: patient.bloodGroup,
+              email: patient.email, address: patient.address
+            });
+            this.form.markAsPristine();
+          },
+          error: error => this.registrationError.set(this.apiErrors.normalize(error).message),
+        });
+        return;
+      }
+      const startVisit = (params.get('visit') === 'true' || dedicatedNewVisitRoute) && !!visitPatientId;
+      if (startVisit) {
+        this.visitMode.set(true);
+        this.newPatientVisit.set(false);
+        this.currentStep.set(2);
+        this.showExistingPatientSearch.set(false);
+        this.showNewPatientForm.set(true);
+        this.patientApi.get(visitPatientId!).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: response => {
+            const patient = this.toKnownPatientRecord(response.data);
+            this.selectedExistingPatient.set(patient);
+            this.selectedExistingPatientId.set(patient.id);
+            this.form.patchValue({
+              firstName: patient.firstName, lastName: patient.lastName, mobile: patient.mobile,
+              dob: patient.dob, gender: patient.gender, bloodGroup: patient.bloodGroup,
+              email: patient.email, address: patient.address
+            });
+          },
+          error: error => {
+            this.registrationError.set(this.apiErrors.normalize(error).message);
+            this.router.navigate(['/dashboard/patients', visitPatientId]);
+          },
+        });
+        return;
+      }
+      this.visitMode.set(false);
       if (startNew) {
         this.currentStep.set(1);
         this.startNewPatientRegistration();
@@ -148,9 +221,9 @@ export class PatientRegistrationComponent implements OnInit {
         return;
       }
 
-      const age = this.flow.calcAge(dob);
-      this.ageDisplay.set(`${age}`);
-      this.ageParts.set(this.flow.calcAgeParts(dob));
+      const parts = this.flow.calcAgeParts(dob);
+      this.ageParts.set(parts);
+      this.ageDisplay.set(`${parts.years}y ${parts.months}m ${parts.days}d`);
       this.dobFormatted.set(this.formatDobDisplay(dob));
       this.ageTick.update(v => v ^ 1);
     });
@@ -281,6 +354,42 @@ export class PatientRegistrationComponent implements OnInit {
     return 'ti-gender-genderless';
   }
 
+  /** Build the shared patient card model for the Clinical Information step.
+   * New patients are represented as pending until the final save creates the master record.
+   */
+  clinicalPatientCard(): RegisteredPatient {
+    const value = this.form.getRawValue();
+    const existing = this.selectedExistingPatient();
+    return {
+      id: existing?.id ?? '',
+      patientCode: existing?.patientCode,
+      version: existing?.version,
+      firstName: existing?.firstName ?? String(value.firstName ?? ''),
+      lastName: existing?.lastName ?? String(value.lastName ?? ''),
+      dob: existing?.dob ?? String(value.dob ?? ''),
+      ageYears: this.flow.calcAge(existing?.dob ?? String(value.dob ?? '')),
+      gender: existing?.gender ?? String(value.gender ?? 'Unknown'),
+      bloodGroup: existing?.bloodGroup ?? String(value.bloodGroup ?? 'Unknown'),
+      mobile: existing?.mobile ?? String(value.mobile ?? ''),
+      email: existing?.email ?? String(value.email ?? ''),
+      address: existing?.address ?? String(value.address ?? ''),
+      refDoctor: String(value.refDoctor || 'Self / Walk-in'),
+      visitType: String(value.visitType || 'Walk-in'),
+      fasting: String(value.fasting || 'Unknown'),
+      collection: String(value.collection || 'At lab counter'),
+      clinicalNotes: String(value.clinicalNotes || ''),
+      medications: String(value.medications || ''),
+      collectionAddress: String(value.collectionAddress || ''),
+      collectionDate: String(value.collectionDate || ''),
+      collectionTime: String(value.collectionTime || ''),
+      collectionInstructions: String(value.collectionInstructions || ''),
+    };
+  }
+
+  clinicalPatientFlowLabel(): string {
+    return this.selectedExistingPatient() ? 'Existing Patient' : 'New Patient';
+  }
+
   // Counts how many of the Step 1 required fields currently hold a
   // non-empty value, powering the progress chip in the card header.
   private updateStep1Progress(): void {
@@ -306,12 +415,62 @@ export class PatientRegistrationComponent implements OnInit {
   // operator proceeds to Test Order.
   onMobileChange(): void {
     this.duplicateDismissed.set(false);
-    const mobile = this.form.value.mobile;
-    if (this.form.get('mobile')?.valid) {
-      this.duplicateMatch.set(this.flow.findByMobile(mobile));
-    } else {
-      this.duplicateMatch.set(null);
+    this.duplicateMatches.set([]);
+    this.registrationError.set('');
+    const requestId = ++this.mobileCheckRequestId;
+    const value = this.form.getRawValue();
+    const mobile = String(value.mobile ?? '').trim();
+    if (!this.form.get('mobile')?.valid) {
+      this.mobileCheckLoading.set(false);
+      return;
     }
+
+    this.mobileCheckLoading.set(true);
+    const identityReady = !!String(value.firstName ?? '').trim()
+      && !!String(value.lastName ?? '').trim()
+      && !!String(value.dob ?? '').trim();
+
+    const mobileMatches$ = this.patientApi.search({ query: mobile, limit: 50 });
+    mobileMatches$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        if (requestId !== this.mobileCheckRequestId) return;
+        const byMobile = (response.data?.items ?? [])
+          .filter(patient => patient.mobile === mobile && patient.id !== this.selectedExistingPatientId());
+        const applyMatches = (identityMatches: PatientDto[]) => {
+          if (requestId !== this.mobileCheckRequestId) return;
+          const combined = new Map<string, KnownPatientRecord>();
+          [...byMobile, ...identityMatches].forEach(patient => {
+            if (patient.id !== this.selectedExistingPatientId()) combined.set(patient.id, this.toKnownPatientRecord(patient));
+          });
+          this.duplicateMatches.set([...combined.values()]);
+          this.mobileCheckLoading.set(false);
+        };
+        if (!identityReady) {
+          applyMatches([]);
+          return;
+        }
+        const sex = String(value.gender ?? '').toLowerCase();
+        this.patientApi.duplicateCandidates({
+          givenName: String(value.firstName ?? '').trim(),
+          familyName: String(value.lastName ?? '').trim(),
+          dateOfBirth: String(value.dob ?? ''),
+          administrativeSex: sex === 'male' || sex === 'female' || sex === 'other' ? sex : 'unknown',
+          excludePatientId: this.selectedExistingPatientId() ?? undefined,
+        }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: candidates => applyMatches(candidates.data ?? []),
+          error: () => {
+            if (requestId !== this.mobileCheckRequestId) return;
+            this.mobileCheckLoading.set(false);
+            this.registrationError.set('Unable to complete duplicate verification. Please retry before continuing.');
+          },
+        });
+      },
+      error: () => {
+        if (requestId !== this.mobileCheckRequestId) return;
+        this.mobileCheckLoading.set(false);
+        this.registrationError.set('Unable to verify patient details against the patient register. Please retry before saving.');
+      },
+    });
   }
 
   dismissDuplicateWarning(): void {
@@ -319,11 +478,34 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   searchExistingPatients(query: string): void {
+    const requestId = ++this.patientSearchRequestId;
     this.patientSearchQuery.set(query);
     this.searchAttempted.set(query.trim().length >= 2);
     this.selectedExistingPatient.set(null);
     this.selectedExistingPatientId.set(null);
-    this.patientSearchResults.set(this.flow.searchPatients(query));
+    this.searchError.set('');
+    const normalized = query.trim();
+    if (normalized.length < 2) {
+      this.patientSearchResults.set([]);
+      this.searchLoading.set(false);
+      return;
+    }
+    this.searchLoading.set(true);
+    this.patientApi.search({ query: normalized, limit: 50 }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: response => {
+        if (requestId !== this.patientSearchRequestId) return;
+        this.patientSearchResults.set((response.data?.items ?? []).map(patient => this.toKnownPatientRecord(patient)));
+        this.searchLoading.set(false);
+      },
+      error: error => {
+        if (requestId !== this.patientSearchRequestId) return;
+        this.patientSearchResults.set([]);
+        this.searchLoading.set(false);
+        this.searchError.set(this.apiErrors.normalize(error).message);
+      },
+    });
   }
 
   setExistingPatientSearch(enabled: boolean): void {
@@ -343,19 +525,10 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   selectExistingPatient(patient: KnownPatientRecord): void {
-    this.showExistingPatientSearch.set(true);
-    this.selectedExistingPatient.set(patient);
-    this.selectedExistingPatientId.set(patient.id);
-    this.searchAttempted.set(false);
-    this.showNewPatientForm.set(false);
-    this.form.patchValue({
-      firstName: patient.firstName, lastName: patient.lastName, mobile: patient.mobile,
-      dob: patient.dob, gender: patient.gender, bloodGroup: patient.bloodGroup,
-      email: patient.email, address: patient.address
-    });
-    this.duplicateMatch.set(null);
-    this.duplicateDismissed.set(true);
-    this.patientSearchResults.set([]);
+    // Patient selection is read-only. Do not create a visit or enter Test Order.
+    this.patientSearchRequestId++;
+    this.searchLoading.set(false);
+    this.router.navigate(['/dashboard/patients', patient.id]);
   }
 
   /** Open a read-only view without selecting the record or changing the form. */
@@ -369,9 +542,15 @@ export class PatientRegistrationComponent implements OnInit {
 
   /** Return from the clinical recap to edit the selected existing patient's demographics. */
   editPatientFromClinical(): void {
-    if (!this.selectedExistingPatient()) return;
     this.currentStep.set(1);
-    this.editSelectedPatient();
+    if (this.selectedExistingPatient()) {
+      this.editSelectedPatient();
+      return;
+    }
+    // A new patient has not been persisted yet; return to the in-memory
+    // demographics form without creating a patient master record.
+    this.showExistingPatientSearch.set(false);
+    this.showNewPatientForm.set(true);
   }
 
   /** Open the prefilled demographics form for the selected existing patient. */
@@ -389,7 +568,7 @@ export class PatientRegistrationComponent implements OnInit {
     this.form.markAsPristine();
   }
 
-  /** Apply edited demographic values to the selected patient summary. */
+  /** Persist existing-patient edits using the workbook row version returned by the API. */
   updateExistingPatient(): void {
     const fields = ['firstName', 'lastName', 'dob', 'gender', 'mobile'];
     fields.forEach(field => this.form.get(field)?.markAsTouched());
@@ -397,26 +576,28 @@ export class PatientRegistrationComponent implements OnInit {
 
     const current = this.selectedExistingPatient();
     if (!current) return;
-    const v = this.form.getRawValue();
-    const updated: KnownPatientRecord = {
-      ...current,
-      firstName: v.firstName,
-      lastName: v.lastName,
-      name: `${v.firstName} ${v.lastName}`.trim(),
-      mobile: v.mobile,
-      dob: v.dob,
-      gender: v.gender,
-      bloodGroup: v.bloodGroup,
-      email: v.email,
-      address: v.address
-    };
-    this.selectedExistingPatient.set(updated);
-    this.selectedExistingPatientId.set(updated.id);
-    this.isEditingExistingPatient.set(false);
-    this.showNewPatientForm.set(false);
-    this.showExistingPatientSearch.set(true);
-    this.patientSearchQuery.set(updated.id);
-    this.searchAttempted.set(false);
+    this.registrationError.set('');
+    this.saving.set(true);
+    this.patientApi.update(current.id, this.toCreatePatientRequest(this.form.getRawValue()), current.version ?? 1).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: response => {
+        const updated = this.toKnownPatientRecord(response.data);
+        this.selectedExistingPatient.set(updated);
+        this.selectedExistingPatientId.set(updated.id);
+        this.isEditingExistingPatient.set(false);
+        this.showNewPatientForm.set(false);
+        this.showExistingPatientSearch.set(true);
+        this.patientSearchQuery.set(updated.patientCode || updated.id);
+        this.searchAttempted.set(false);
+        this.saving.set(false);
+        this.router.navigate(['/dashboard/patients', updated.id]);
+      },
+      error: error => {
+        this.saving.set(false);
+        this.registrationError.set(this.apiErrors.normalize(error).message);
+      },
+    });
   }
 
   cancelExistingPatientEdit(): void {
@@ -436,6 +617,11 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   startNewPatientRegistration(): void {
+    this.visitMode.set(false);
+    this.newPatientVisit.set(false);
+    this.patientSearchRequestId++;
+    this.mobileCheckRequestId++;
+    this.searchLoading.set(false);
     this.showExistingPatientSearch.set(false);
     this.patientSearchQuery.set('');
     this.selectedExistingPatient.set(null);
@@ -454,6 +640,8 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   clearExistingPatientSelection(): void {
+    this.patientSearchRequestId++;
+    this.searchLoading.set(false);
     this.showExistingPatientSearch.set(true);
     this.selectedExistingPatient.set(null);
     this.selectedExistingPatientId.set(null);
@@ -476,7 +664,10 @@ export class PatientRegistrationComponent implements OnInit {
     const step1 = ['firstName', 'lastName', 'dob', 'gender', 'mobile'];
     step1.forEach(f => this.form.get(f)?.markAsTouched());
     const valid = step1.every(f => this.form.get(f)?.valid ?? true);
-    if (!valid) return;
+    if (!valid || this.mobileCheckLoading() || this.registrationError()) return;
+    // A shared mobile number is allowed, but the operator must review
+    // the matching family records and explicitly confirm a new person.
+    if (this.duplicateMatches().length > 0 && !this.duplicateDismissed()) return;
 
     this.step1Saved.set(true);
     setTimeout(() => {
@@ -486,6 +677,10 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   goBack(): void {
+    if (this.visitMode() && this.selectedExistingPatient()) {
+      this.router.navigate(['/dashboard/patients', this.selectedExistingPatient()!.id]);
+      return;
+    }
     if (this.currentStep() === 2) { this.currentStep.set(1); }
     else { this.router.navigate(['/dashboard/home']); }
   }
@@ -497,7 +692,7 @@ export class PatientRegistrationComponent implements OnInit {
     if (this.showSuccess()) return;
     if ((evt.ctrlKey || evt.metaKey) && evt.key === 'Enter') {
       evt.preventDefault();
-      this.currentStep() === 1 ? this.nextStep() : this.saveAndContinue();
+      this.currentStep() === 1 && this.isEditingExistingPatient() ? this.updateExistingPatient() : this.saveAndContinue();
     } else if (evt.key === 'Escape') {
       evt.preventDefault();
       if (this.detailsPatient()) this.closePatientDetails();
@@ -506,57 +701,181 @@ export class PatientRegistrationComponent implements OnInit {
   }
 
   saveAndContinue(): void {
-    // Referring doctor is optional. Home collection requires address and slot.
     this.syncCollectionRules();
+    if (this.duplicateMatches().length > 0 && !this.duplicateDismissed() && !this.selectedExistingPatient()) {
+      this.saving.set(false);
+      this.registrationError.set('Review the patients using this mobile number and confirm whether this is a different person.');
+      return;
+    }
     if (this.form.value.collection === 'Home collection') {
       const requiredFields = ['collectionAddress', 'collectionDate', 'collectionTime'];
       requiredFields.forEach(name => this.form.get(name)?.markAsTouched());
       if (requiredFields.some(name => this.form.get(name)?.invalid)) return;
     }
 
+    this.registrationError.set('');
     this.saving.set(true);
 
-    // Simulate brief save delay (replace with real API call)
-    setTimeout(() => {
-      const v = this.form.value;
-      const pat = this.flow.registerPatient({
-        firstName:    v.firstName,
-        lastName:     v.lastName,
-        dob:          v.dob,
-        ageYears:     this.flow.calcAge(v.dob),
-        gender:       v.gender,
-        bloodGroup:   v.bloodGroup,
-        mobile:       v.mobile,
-        email:        v.email,
-        address:      v.address,
-        refDoctor:    v.refDoctor || 'Self / Walk-in',
-        visitType:    v.visitType,
-        fasting:      v.fasting,
-        collection:   v.collection,
-        clinicalNotes:v.clinicalNotes,
-        medications:  v.medications,
-        collectionAddress: v.collectionAddress,
-        collectionDate: v.collectionDate,
-        collectionTime: v.collectionTime,
-        collectionInstructions: v.collectionInstructions,
-      }, this.selectedExistingPatientId() ?? undefined);
+    // Existing-patient visit mode creates only a visit for the selected patient.
+    if (this.visitMode()) {
+      const existing = this.selectedExistingPatient();
+      if (!existing) {
+        this.saving.set(false);
+        this.registrationError.set('Select a patient before registering a visit.');
+        return;
+      }
+      this.continueWithPatient(existing);
+      return;
+    }
 
+    // A previous attempt may have created the patient but failed to create
+    // the visit. Retry the visit with the same patient instead of creating
+    // a duplicate patient record.
+    if (this.pendingCreatedPatient) {
+      this.continueWithPatient(this.pendingCreatedPatient);
+      return;
+    }
+
+    const existing = this.selectedExistingPatient();
+    if (existing) {
       this.saving.set(false);
-      this.savedPatient.set(pat);
-      this.showSuccess.set(true);
+      this.router.navigate(['/dashboard/patients', existing.id]);
+      return;
+    }
 
-      // Countdown → auto-navigate to test order
-      this._timer = setInterval(() => {
-        this.countdown.update(c => {
-          if (c <= 1) {
-            clearInterval(this._timer);
-            this.router.navigate(['/dashboard/test-order']);
-            return 0;
-          }
-          return c - 1;
-        });
-      }, 1000);
-    }, 600);
+    // New-patient master creation is deliberately deferred until Step 2 is
+    // complete and validated. Only then create the patient and its visit.
+    const request = this.toCreatePatientRequest(this.form.getRawValue());
+    const patientSignature = JSON.stringify(request);
+    if (!this.pendingPatientKey || this.pendingPatientSignature !== patientSignature) {
+      this.pendingPatientKey = this.idempotency.create();
+      this.pendingPatientSignature = patientSignature;
+    }
+    this.patientApi.create(request, this.pendingPatientKey).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: response => {
+        this.pendingPatientKey = null;
+        this.pendingPatientSignature = null;
+        this.pendingCreatedPatient = response.data;
+        this.newPatientVisit.set(true);
+        this.continueWithPatient(response.data);
+      },
+      error: error => {
+        this.saving.set(false);
+        this.registrationError.set(this.apiErrors.normalize(error).message);
+      },
+    });
+  }
+
+  private toCreatePatientRequest(value: any): CreatePatientRequest {
+    const sex = String(value.gender ?? '').toLowerCase();
+    return {
+      givenName: String(value.firstName ?? '').trim(),
+      familyName: String(value.lastName ?? '').trim(),
+      dateOfBirth: value.dob || '',
+      administrativeSex: sex === 'male' || sex === 'female' || sex === 'other' ? sex : 'unknown',
+      mobile: String(value.mobile ?? '').trim(),
+      email: String(value.email ?? '').trim(),
+      bloodGroup: value.bloodGroup || 'Unknown',
+      address: String(value.address ?? '').trim(),
+    };
+  }
+
+  private toKnownPatientRecord(patient: PatientDto): KnownPatientRecord {
+    const gender = (patient.administrativeSex || 'unknown').toLowerCase();
+    const firstName = patient.givenName || '';
+    const lastName = patient.familyName || '';
+    return {
+      id: patient.id,
+      patientCode: patient.patientCode,
+      version: patient.version,
+      name: `${firstName} ${lastName}`.trim(),
+      firstName,
+      lastName,
+      mobile: patient.mobile || '',
+      dob: patient.dateOfBirth || '',
+      gender: gender === 'male' ? 'Male' : gender === 'female' ? 'Female' : gender === 'other' ? 'Other' : 'Unknown',
+      bloodGroup: patient.bloodGroup || 'Unknown',
+      email: patient.email || '',
+      address: patient.address || '',
+      registeredLabel: 'Excel patient master',
+    };
+  }
+
+  private continueWithPatient(patient: PatientDto | KnownPatientRecord): void {
+    const record = 'givenName' in patient ? this.toKnownPatientRecord(patient) : patient;
+    const value = this.form.getRawValue();
+    const visitRequest: CreateVisitRequest = {
+      patientId: record.id,
+      visitType: value.visitType || 'Walk-in',
+      referringDoctor: value.refDoctor || 'Self / Walk-in',
+      fastingStatus: value.fasting || 'Unknown',
+      collectionMethod: value.collection || 'At lab counter',
+      clinicalNotes: value.clinicalNotes || '',
+      medications: value.medications || '',
+      collectionAddress: value.collectionAddress || '',
+      collectionDate: value.collectionDate || '',
+      collectionTime: value.collectionTime || '',
+      collectionInstructions: value.collectionInstructions || '',
+    };
+
+    const visitSignature = JSON.stringify(visitRequest);
+    if (!this.pendingVisitKey || this.pendingVisitSignature !== visitSignature) {
+      this.pendingVisitKey = this.idempotency.create();
+      this.pendingVisitSignature = visitSignature;
+    }
+    this.visitApi.create(visitRequest, this.pendingVisitKey).pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: response => {
+        this.pendingVisitKey = null;
+        this.pendingVisitSignature = null;
+        this.pendingCreatedPatient = null;
+        const registered = this.flow.registerPatient({
+          patientCode: record.patientCode,
+          version: record.version,
+          firstName: record.firstName,
+          lastName: record.lastName,
+          dob: record.dob,
+          ageYears: this.flow.calcAge(record.dob),
+          gender: record.gender,
+          bloodGroup: record.bloodGroup,
+          mobile: record.mobile,
+          email: record.email,
+          address: record.address,
+          refDoctor: value.refDoctor || 'Self / Walk-in',
+          visitType: value.visitType,
+          fasting: value.fasting,
+          collection: value.collection,
+          clinicalNotes: value.clinicalNotes,
+          medications: value.medications,
+          collectionAddress: value.collectionAddress,
+          collectionDate: value.collectionDate,
+          collectionTime: value.collectionTime,
+          collectionInstructions: value.collectionInstructions,
+        }, record.id, response.data.id);
+
+        this.saving.set(false);
+        this.savedPatient.set(registered);
+        this.showSuccess.set(true);
+        this.countdown.set(3);
+        this._timer = setInterval(() => {
+          this.countdown.update(count => {
+            if (count <= 1) {
+              clearInterval(this._timer);
+              this.router.navigate(['/dashboard/test-order']);
+              return 0;
+            }
+            return count - 1;
+          });
+        }, 1000);
+      },
+      error: error => {
+        this.saving.set(false);
+        this.registrationError.set(this.apiErrors.normalize(error).message);
+      },
+    });
   }
 
   goToTestOrder(): void {

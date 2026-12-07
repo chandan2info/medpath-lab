@@ -1,13 +1,20 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { ApiEnvelope } from '../http/api-response.models';
 import { ApiUrlService } from '../http/api-url.service';
 
-export interface SessionDto {
+export interface AuthResponse {
   accessToken: string;
-  expiresAt: string;
-  operator: { id: string; displayName: string; capabilities: string[] };
+  tokenType: string;
+  expiresInSeconds: number;
+  userId: string;
+  username: string;
+  displayName: string;
+  role: string;
+}
+
+export interface SetupStatusResponse {
+  setupRequired: boolean;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -15,19 +22,19 @@ export class IdentityApiService {
   private readonly http = inject(HttpClient);
   private readonly urls = inject(ApiUrlService);
 
-  createSession(username: string, password: string): Observable<ApiEnvelope<SessionDto>> {
-    return this.http.post<ApiEnvelope<SessionDto>>(this.urls.endpoint('auth/sessions'), { username, password });
+  setupStatus(): Observable<SetupStatusResponse> {
+    return this.http.get<SetupStatusResponse>(this.urls.endpoint('auth/setup-status'));
   }
 
-  refreshSession(): Observable<ApiEnvelope<SessionDto>> {
-    return this.http.post<ApiEnvelope<SessionDto>>(this.urls.endpoint('auth/sessions/refresh'), {});
+  setup(username: string, displayName: string, password: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(this.urls.endpoint('auth/setup'), { username, displayName, password });
   }
 
-  revokeSession(): Observable<ApiEnvelope<{ revoked: true }>> {
-    return this.http.delete<ApiEnvelope<{ revoked: true }>>(this.urls.endpoint('auth/sessions/current'));
+  login(username: string, password: string): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(this.urls.endpoint('auth/login'), { username, password });
   }
 
-  requestPasswordReset(usernameOrEmail: string): Observable<ApiEnvelope<{ accepted: true }>> {
-    return this.http.post<ApiEnvelope<{ accepted: true }>>(this.urls.endpoint('auth/password-reset-requests'), { usernameOrEmail });
+  logout(): Observable<void> {
+    return this.http.post<void>(this.urls.endpoint('auth/logout'), {});
   }
 }

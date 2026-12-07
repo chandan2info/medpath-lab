@@ -164,3 +164,37 @@
     min-width:0;
   }
 }
+
+
+/* The queue owns its scrolling area; the page and status toolbar stay fixed. */
+:host{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.collection-queue-header{flex:0 0 auto}
+.collection-queue-table-wrap{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  min-height:0;
+  overflow:hidden;
+}
+.collection-table-toolbar{flex:0 0 auto}
+.collection-queue-scroll{
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+
+.collection-queue-scroll{
+  overflow-x:auto;
+  overflow-y:auto;
+  max-height:100%;
+  scrollbar-gutter:stable;
+}
