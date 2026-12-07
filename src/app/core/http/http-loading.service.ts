@@ -1,0 +1,10 @@
+import { Injectable, computed, signal } from '@angular/core';
+
+@Injectable({ providedIn: 'root' })
+export class HttpLoadingService {
+  private readonly pending = signal(0);
+  readonly loading = computed(() => this.pending() > 0);
+
+  begin(): void { this.pending.update(count => count + 1); }
+  end(): void { this.pending.update(count => Math.max(0, count - 1)); }
+}
