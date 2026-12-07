@@ -6,6 +6,8 @@ import { PatientApiService, PatientDto } from '../patient-registration/data-acce
 import { VisitApiService, VisitDto } from '../patient-registration/data-access/visit-api.service';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { OrderApiService } from '../test-order/data-access/order-api.service';
+import { BillingApiService, InvoiceDto } from '../billing/data-access/billing-api.service';
+import { SpecimenApiService, SpecimenDto } from '../specimens/data-access/specimen-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 
 type VisitFilter = 'all' | 'open' | 'completed';
@@ -26,6 +28,8 @@ export class PatientOverviewComponent implements OnInit {
   private readonly visitsApi = inject(VisitApiService);
   private readonly flow = inject(PatientFlowFacade);
   private readonly orders = inject(OrderApiService);
+  private readonly billing = inject(BillingApiService);
+  private readonly specimens = inject(SpecimenApiService);
   private readonly errors = inject(ApiErrorService);
 
   readonly patient = signal<PatientDto | null>(null);
@@ -123,16 +127,87 @@ export class PatientOverviewComponent implements OnInit {
           this.router.navigate(['/dashboard/test-order']);
           return;
         }
-        this.flow.restoreBackendWorkflow(registeredPatient, visit.id, order.id, order.testIds, order.priority, 0);
-        const destination = visit.status === 'in-lab' ? ['/dashboard/tracking']
-          : visit.status === 'billed' ? ['/dashboard/collection', visit.id]
-          : order.status === 'draft' ? ['/dashboard/test-order']
-          : ['/dashboard/billing/new'];
-        if (visit.status === 'completed') this.router.navigate(['/dashboard/patients', patient.id]);
-        else this.router.navigate(destination);
+
+        if (order.status.toLowerCase() === 'draft') {
+          this.flow.registerPatient(registeredPatient, patient.id, visit.id);
+          this.router.navigate(['/dashboard/test-order']);
+          return;
+        }
+
+        const restored = this.flow.restoreBackendWorkflow(
+          registeredPatient, visit.id, order.id, order.testIds, order.priority, 0,
+        );
+        if (!restored) {
+          this.error.set('The saved order could not be restored. Refresh the patient visit and try again.');
+          return;
+        }
+
+        this.billing.invoices(undefined, 200).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: invoiceResponse => {
+            const invoice = (invoiceResponse.data?.items ?? []).find(item => item.orderId === order.id);
+            if (!invoice || invoice.status === 'unpaid' || invoice.status === 'partial' || invoice.status === 'void' || invoice.status === 'credited') {
+              this.router.navigate(['/dashboard/billing/new']);
+              return;
+            }
+            this.flow.restoreBackendWorkflow(
+              registeredPatient, visit.id, order.id, order.testIds, order.priority, invoice.paidPaise / 100,
+            );
+            this.resumeAfterPayment(visit.id, patient.id, invoice);
+          },
+          error: error => this.error.set(this.errors.normalize(error).message),
+        });
       },
       error: error => this.error.set(this.errors.normalize(error).message),
     });
+  }
+
+  private resumeAfterPayment(visitId: string, patientId: string, invoice: InvoiceDto): void {
+    if (invoice.status !== 'paid') {
+      this.router.navigate(['/dashboard/billing/new']);
+      return;
+    }
+
+    this.specimens.queue({ limit: 200 }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        const visitSamples = (response.data?.items ?? [])
+          .filter(sample => sample.orderId === invoice.orderId)
+          .sort((a, b) => (b.statusChangedAt ?? b.collectedAt ?? '').localeCompare(a.statusChangedAt ?? a.collectedAt ?? ''));
+        const latest = visitSamples[0];
+        if (!latest) {
+          this.router.navigate(['/dashboard/collection', visitId]);
+          return;
+        }
+        this.navigateToNextWorkflowStep(latest, patientId, visitId);
+      },
+      error: error => this.error.set(this.errors.normalize(error).message),
+    });
+  }
+
+  private navigateToNextWorkflowStep(sample: SpecimenDto, patientId: string, visitId: string): void {
+    switch (sample.status) {
+      case 'awaiting_validation':
+      case 'validated':
+      case 'report_generated':
+      case 'dispatched':
+        if (sample.status === 'awaiting_validation') this.router.navigate(['/dashboard/validation']);
+        else this.router.navigate(['/dashboard/reports']);
+        return;
+      case 'results_entered':
+      case 'correction_required':
+        this.router.navigate(['/dashboard/results', sample.id]);
+        return;
+      case 'collected':
+      case 'received':
+      case 'processing':
+      case 'rejected':
+        this.router.navigate(['/dashboard/tracking'], { queryParams: { sampleId: sample.id } });
+        return;
+      case 'cancelled':
+        this.router.navigate(['/dashboard/collection', visitId]);
+        return;
+      default:
+        this.router.navigate(['/dashboard/patients', patientId]);
+    }
   }
 
   statusLabel(status: VisitDto['status']): string {
