@@ -2574,3 +2574,68 @@
   .ph-report-paper-scroll{height:0!important}
   .ph-report-paper{width:760px!important;min-width:760px!important;max-width:none!important}
 }
+
+
+/* Report toolbar: restore the preview label and balance the three control groups. */
+.ph-report-paper-toolbar{
+  display:grid!important;
+  grid-template-columns:minmax(112px,1fr) minmax(120px,auto) minmax(180px,1fr)!important;
+  align-items:center!important;
+  justify-content:stretch!important;
+  column-gap:12px!important;
+  flex:0 0 44px!important;
+  height:44px!important;
+  min-height:44px!important;
+  padding:4px 10px!important;
+  border:0!important;
+  border-bottom:1px solid #d8e5ef!important;
+  border-radius:10px 10px 0 0!important;
+  background:#fff!important;
+}
+.ph-report-paper-toolbar .ph-report-page-nav{
+  grid-column:1!important;
+  justify-self:start!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:5px!important;
+}
+.ph-report-paper-toolbar .ph-report-toolbar-label{
+  display:block!important;
+  grid-column:2!important;
+  justify-self:center!important;
+  min-width:0!important;
+  color:#526985!important;
+  font-size:11px!important;
+  font-weight:600!important;
+  line-height:1.2!important;
+  white-space:nowrap!important;
+  text-align:center!important;
+}
+.ph-report-paper-toolbar .ph-report-zoom-controls{
+  grid-column:3!important;
+  justify-self:end!important;
+  display:flex!important;
+  align-items:center!important;
+  gap:5px!important;
+}
+.ph-report-paper-toolbar .ph-report-page-nav button,
+.ph-report-paper-toolbar .ph-report-zoom-controls button{
+  width:30px!important;height:30px!important;min-height:30px!important;
+  border:1px solid #d9e5ef!important;border-radius:8px!important;
+  background:#fff!important;
+}
+.ph-report-paper-toolbar .ph-report-page-nav strong{
+  min-width:48px!important;padding:6px 8px!important;
+  border-radius:8px!important;background:#f2f6fa!important;
+  font-size:11px!important;
+}
+.ph-report-paper-toolbar .ph-report-zoom-controls strong{
+  min-width:38px!important;font-size:11px!important;
+}
+@media(max-width:680px){
+  .ph-report-paper-toolbar{
+    grid-template-columns:auto minmax(0,1fr) auto!important;
+    column-gap:4px!important;padding:4px 6px!important;
+  }
+  .ph-report-paper-toolbar .ph-report-toolbar-label{font-size:10px!important}
+}
