@@ -7,6 +7,18 @@ export class HttpLoadingService {
   private readonly pending = signal(0);
   readonly palette = signal<LoadingPalette>('mint');
   readonly message = signal('Processing your request…');
+  readonly actionMessage = signal<string | null>(null);
+  private actionCount = 0;
+
+  beginAction(message: string): void {
+    if (this.actionCount === 0) this.actionMessage.set(message);
+    this.actionCount += 1;
+  }
+
+  endAction(): void {
+    this.actionCount = Math.max(0, this.actionCount - 1);
+    if (this.actionCount === 0) this.actionMessage.set(null);
+  }
   private readonly palettes: readonly LoadingPalette[] = ['mint', 'coral', 'violet', 'sea-glass'];
   readonly loading = computed(() => this.pending() > 0);
 
