@@ -326,8 +326,8 @@ export class PatientHistoryComponent {
   }
 
   @HostListener('document:click', ['$event'])
-  closeActionMenu(event: MouseEvent): void {
-    const target = event.target;
+  closeActionMenu(event?: MouseEvent): void {
+    const target = event?.target;
     if (target instanceof Element && target.closest('.ph-row-actions, .ph-action-menu')) return;
     this.menuPatientId.set(null);
   }
