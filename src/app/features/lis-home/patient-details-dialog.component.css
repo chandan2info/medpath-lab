@@ -34,7 +34,7 @@
   min-width: 0;
   overflow: hidden;
   padding: 24px 18px;
-  color: var(--text-on-primary);
+  color: #fff;
   text-align: center;
   background:
     radial-gradient(ellipse at 18% 8%, color-mix(in srgb, var(--primary) 58%, transparent), transparent 36%),
@@ -72,7 +72,7 @@
   left: -45%;
   width: 150%;
   height: 22%;
-  border-bottom: 1px solid color-mix(in srgb, var(--text-on-primary) 48%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, #fff 48%, transparent);
   border-radius: 0 0 50% 50%;
   box-shadow: 0 8px 28px color-mix(in srgb, var(--primary) 18%, transparent);
   pointer-events: none;
@@ -96,7 +96,7 @@
   z-index: 1;
   max-width: 100%;
   margin: 0;
-  color: var(--text-on-primary);
+  color: #fff;
   font-size: clamp(18px, 1.6vw, 23px);
   font-weight: 750;
   line-height: 1.2;
@@ -112,9 +112,9 @@
   gap: 8px;
   max-width: 100%;
   padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--text-on-primary) 28%, transparent);
+  border: 1px solid color-mix(in srgb, #fff 28%, transparent);
   border-radius: 999px;
-  color: var(--text-on-primary);
+  color: #fff;
   background: color-mix(in srgb, var(--primary-dark) 58%, transparent);
   font-size: 13px;
   font-weight: 700;
@@ -127,11 +127,11 @@
   width: 88%;
   height: 1px;
   margin: 6px 0;
-  background: color-mix(in srgb, var(--text-on-primary) 25%, transparent);
+  background: color-mix(in srgb, #fff 25%, transparent);
 }
 .patient-details-profile__status {
   padding: 9px 13px;
-  background: color-mix(in srgb, var(--text-on-primary) 12%, transparent);
+  background: color-mix(in srgb, #fff 12%, transparent);
   font-size: 11px;
 }
 .patient-details-content {
@@ -597,9 +597,9 @@
 .patient-details-readonly {
   min-height: 23px;
   padding: 0 7px;
-  border: 1px solid rgb(225 255 250 / 30%);
+  border: 1px solid color-mix(in srgb, var(--primary-light) 55%, var(--border));
   color: #f4fffd;
-  background: rgb(226 255 249 / 14%);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
   font-size: 9px;
   white-space: nowrap;
 }
@@ -609,14 +609,14 @@
   right: 9px;
   width: 28px;
   height: 28px;
-  border-color: rgb(225 255 250 / 35%);
+  border-color: color-mix(in srgb, var(--primary-light) 60%, var(--border));
   color: #f4fffd;
-  background: rgb(226 255 249 / 14%);
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
   transform: translateY(-50%);
 }
 .patient-details-close:hover {
-  border-color: rgb(225 255 250 / 70%);
-  background: rgb(226 255 249 / 25%);
+  border-color: color-mix(in srgb, var(--primary-light) 85%, var(--border));
+  background: color-mix(in srgb, var(--primary) 20%, transparent);
 }
 .patient-details-profile__divider,
 .patient-details-profile__status,
