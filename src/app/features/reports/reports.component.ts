@@ -177,7 +177,7 @@ export class ReportsComponent implements OnInit {
   }
   markAsDispatched(): void {
     const report = this.selected();
-    if (!report || report.status === 'dispatched') return;
+    if (!report || report.status === 'dispatched' || !report.releaseEligible) return;
     this.dispatchError.set('');
     this.dispatchRecipientRef.set('');
     this.dispatchChannel.set('print');
@@ -190,7 +190,7 @@ export class ReportsComponent implements OnInit {
 
   confirmDispatch(): void {
     const report = this.selected();
-    if (!report || report.status === 'dispatched') {
+    if (!report || report.status === 'dispatched' || !report.releaseEligible) {
       this.showDispatchConfirm.set(false);
       return;
     }
@@ -240,7 +240,7 @@ export class ReportsComponent implements OnInit {
   }
 
   downloadPdf(): void {
-    if (!this.selected()) return;
+    if (!this.selected() || !this.selected()?.releaseEligible) return;
     // Use the same branded report-sheet template as the on-screen preview.
     // The archived backend PDF remains available through the report API, but
     // the operator-facing export must preserve the approved report layout.
@@ -375,7 +375,7 @@ export class ReportsComponent implements OnInit {
   }
 
   printReport(): void {
-    if (!this.selected()) return;
+    if (!this.selected() || !this.selected()?.releaseEligible) return;
     // Print the actual report template so the browser output matches the
     // branded preview rather than opening the backend's plain-text archive.
     window.print();
