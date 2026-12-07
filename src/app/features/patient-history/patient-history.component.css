@@ -2639,3 +2639,75 @@
   }
   .ph-report-paper-toolbar .ph-report-toolbar-label{font-size:10px!important}
 }
+
+
+/* Final report preview alignment: keep the toolbar fully visible and inset
+   the right-hand patient metadata from the column divider. */
+.ph-report-preview{
+  display:flex!important;
+  flex-direction:column!important;
+  min-width:0!important;
+  min-height:0!important;
+  overflow:hidden!important;
+}
+.ph-report-paper-toolbar{
+  box-sizing:border-box!important;
+  flex:0 0 46px!important;
+  height:46px!important;
+  min-height:46px!important;
+  overflow:visible!important;
+  padding:6px 14px!important;
+}
+.ph-report-paper-toolbar .ph-report-page-nav,
+.ph-report-paper-toolbar .ph-report-zoom-controls{
+  min-height:32px!important;
+  align-items:center!important;
+}
+.ph-report-paper-toolbar .ph-report-page-nav button,
+.ph-report-paper-toolbar .ph-report-zoom-controls button{
+  box-sizing:border-box!important;
+  flex:0 0 32px!important;
+  width:32px!important;
+  height:32px!important;
+  min-height:32px!important;
+  padding:0!important;
+  line-height:1!important;
+}
+.ph-report-paper-toolbar .ph-report-page-nav strong{
+  display:flex!important;
+  align-items:center!important;
+  justify-content:center!important;
+  box-sizing:border-box!important;
+  height:32px!important;
+  min-width:52px!important;
+  padding:0 10px!important;
+}
+.ph-report-paper-scroll{
+  flex:1 1 0!important;
+  min-height:0!important;
+  overflow:auto!important;
+}
+.ph-report-paper-grid>.ph-report-detail-column:last-child{
+  padding-left:18px!important;
+  padding-right:22px!important;
+}
+.ph-report-paper-grid>.ph-report-detail-column:last-child>div{
+  grid-template-columns:18px minmax(88px,104px) 7px minmax(0,1fr)!important;
+  column-gap:8px!important;
+}
+.ph-report-paper-grid>.ph-report-detail-column:last-child>div>i{
+  margin-right:2px!important;
+}
+@media(max-width:900px){
+  .ph-report-paper-grid>.ph-report-detail-column:last-child{
+    padding-left:14px!important;
+    padding-right:14px!important;
+  }
+}
+@media(max-width:680px){
+  .ph-report-paper-toolbar{
+    flex-basis:44px!important;
+    height:44px!important;
+    min-height:44px!important;
+  }
+}
