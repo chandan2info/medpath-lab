@@ -773,7 +773,7 @@ export class AdminComponent implements OnInit, OnDestroy {
     }
     if (policy.method === 'PERCENTAGE' && (!Number.isFinite(policy.minimumFloorPaise) || policy.minimumFloorPaise < 0 ||
         (policy.maximumCapPaise != null && (!Number.isFinite(policy.maximumCapPaise) || policy.maximumCapPaise <= 0)))) {
-      this.paymentPolicyError.set('Enter a valid minimum floor and optional maximum cap.'); return;
+      this.paymentPolicyError.set('Enter a valid minimum floor. The optional maximum cap must be at least the floor.'); return;
     }
     if (policy.method === 'FIXED' && (!Number.isFinite(policy.fixedAmountPaise) || policy.fixedAmountPaise <= 0)) {
       this.paymentPolicyError.set('Fixed payment must be greater than zero.'); return;
