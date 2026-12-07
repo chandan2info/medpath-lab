@@ -218,7 +218,6 @@ export class BillingComponent implements OnInit {
       },
       error: error => {
         this.saving.set(false);
-          this.navigateAfterBilling = false;
         this.billingError.set(this.apiErrors.normalize(error).message);
       },
     });
