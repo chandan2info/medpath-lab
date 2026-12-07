@@ -73,7 +73,7 @@
               <table><thead><tr><th>Visit ID</th><th>Visit Date &amp; Time</th><th>Visit Type</th><th>Referring Doctor</th><th>Tests</th><th>Status</th><th>Actions</th></tr></thead>
                 <tbody>@for (visit of filteredVisits(); track visit.id) {
                   <tr><td>{{ visit.visitCode || visit.id }}</td><td>{{ visit.createdAt | date:'dd MMM yyyy, hh:mm a' }}</td><td><span class="visit-type">{{ visit.visitType }}</span></td><td>{{ visit.referringDoctor || '—' }}</td><td>—</td><td><span class="visit-status" [class.visit-status--done]="visit.status==='completed'">{{ statusLabel(visit.status) }}</span></td>
-                    <td>@if (visit.status === 'registered') { <button type="button" class="overview-btn overview-btn--resume" (click)="resumeVisit(visit)">Resume <i class="ti ti-arrow-right"></i></button> } @else { <button type="button" class="overview-btn overview-btn--small" routerLink="/dashboard/history">View <i class="ti ti-eye"></i></button> }</td>
+                    <td>@if (visit.status !== 'completed') { <button type="button" class="overview-btn overview-btn--resume" (click)="resumeVisit(visit)">Resume <i class="ti ti-arrow-right"></i></button> } @else { <button type="button" class="overview-btn overview-btn--small" routerLink="/dashboard/history">View <i class="ti ti-eye"></i></button> }</td>
                   </tr>
                 }</tbody>
               </table>
