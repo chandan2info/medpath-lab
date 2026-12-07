@@ -5,7 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { BillingApiService, InvoiceDto } from '../billing/data-access/billing-api.service';
+import { BillingApiService, CollectionPaymentPolicyDto, InvoiceDto } from '../billing/data-access/billing-api.service';
 import { OrderApiService } from '../test-order/data-access/order-api.service';
 import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
 import { ReportsApiService } from '../reports/data-access/reports-api.service';
@@ -14,7 +14,6 @@ import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 import { PatientApiService } from '../patient-registration/data-access/patient-api.service';
 import { VisitApiService } from '../patient-registration/data-access/visit-api.service';
-import { MINIMUM_COLLECTION_PAYMENT_RUPEES } from '../billing/billing.model';
 
 type BillingView = 'overview' | 'outstanding' | 'invoices';
 type PaymentMode = 'cash' | 'upi' | 'card' | 'credit';
@@ -105,6 +104,7 @@ export class BillingDashboardComponent implements OnInit {
     this.loadError.set('');
     forkJoin({
       invoices: this.billingApi.invoices(undefined, 100),
+      collectionPolicy: this.billingApi.collectionPaymentPolicy(),
       orders: this.orderApi.placed(),
       samples: this.specimenApi.queue({ limit: 100 }),
       reports: this.reportsApi.list({ limit: 100 }),
@@ -145,8 +145,8 @@ export class BillingDashboardComponent implements OnInit {
               reportIds: linkedReports.filter(report => report.status === 'generated').map(report => report.id),
               reportVersions: linkedReports.filter(report => report.status === 'generated').map(report => report.version),
               createdAt: order?.createdAt ?? '',
-              collectionEligible: invoice.paidPaise >= Math.min(MINIMUM_COLLECTION_PAYMENT_RUPEES * 100, invoice.totalPaise),
-              collectionMinimumPayment: Math.min(MINIMUM_COLLECTION_PAYMENT_RUPEES, invoice.totalPaise / 100),
+              collectionEligible: invoice.totalPaise > 0 && invoice.paidPaise >= this.minimumCollectionPayment(invoice.totalPaise, data.collectionPolicy.data),
+              collectionMinimumPayment: this.minimumCollectionPayment(invoice.totalPaise, data.collectionPolicy.data) / 100,
             };
           });
         this.rows.set(baseRows.sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')));
@@ -155,6 +155,26 @@ export class BillingDashboardComponent implements OnInit {
         this.loadError.set(this.apiErrors.normalize(error).message);
       },
     });
+  }
+
+  private minimumCollectionPayment(invoiceTotalPaise: number, policy: CollectionPaymentPolicyDto): number {
+    if (invoiceTotalPaise <= 0) return 0;
+    let required = 0;
+    if (policy.method === 'PERCENTAGE') {
+      required = Math.max(policy.minimumFloorPaise ?? 0,
+        Math.ceil(invoiceTotalPaise * (policy.percentage ?? 20) / 100));
+      if (policy.maximumCapPaise != null && policy.maximumCapPaise > 0) {
+        required = Math.min(required, policy.maximumCapPaise);
+      }
+    } else if (policy.method === 'FIXED') {
+      required = policy.fixedAmountPaise;
+    } else {
+      const slab = policy.slabs?.find(item =>
+        item.maxInvoicePaise === 0 || invoiceTotalPaise <= item.maxInvoicePaise);
+      if (!slab) return invoiceTotalPaise;
+      required = slab.minimumPaymentPaise;
+    }
+    return Math.min(invoiceTotalPaise, Math.max(0, required));
   }
 
   readonly filteredRows = computed(() => {
