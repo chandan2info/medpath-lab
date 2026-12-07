@@ -5,13 +5,16 @@
       <div class="patient-details-avatar" aria-hidden="true"><i class="ti ti-user"></i></div>
       <h2>{{ patient.name }}</h2>
       <span class="patient-details-profile__code"><i class="ti ti-id" aria-hidden="true"></i>{{ patient.patientCode || 'Patient code unavailable' }}</span>
-      <div class="patient-details-profile__meta">
-        <span id="home-patient-details-title" class="patient-details-profile__title"><i class="ti ti-clipboard-list" aria-hidden="true"></i>Patient Details</span>
-        <span class="patient-details-readonly"><i class="ti ti-lock" aria-hidden="true"></i> Read Only</span>
-      </div>
-      <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="close()"><i class="ti ti-x" aria-hidden="true"></i></button>
     </aside>
     <div class="patient-details-content">
+      <header class="patient-details-head">
+        <div class="patient-details-title">
+          <span class="patient-details-title__icon"><i class="ti ti-clipboard-list" aria-hidden="true"></i></span>
+          <h2 id="home-patient-details-title">Patient Details</h2>
+          <span class="patient-details-readonly"><i class="ti ti-lock" aria-hidden="true"></i> Read Only</span>
+        </div>
+        <button type="button" class="patient-details-close" aria-label="Close patient details" (click)="close()"><i class="ti ti-x" aria-hidden="true"></i></button>
+      </header>
       <div class="patient-details-sections">
         <section class="patient-details-section" aria-labelledby="patient-personal-heading">
           <header class="patient-details-section__head">
