@@ -1,4 +1,4 @@
-import { Component, ChangeDetectionStrategy, computed, signal, inject, HostListener, DestroyRef } from '@angular/core';
+import { Component, ChangeDetectionStrategy, ChangeDetectorRef, computed, signal, inject, HostListener, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { ReportsApiService, ReportDto } from '../reports/data-access/reports-api.service';
@@ -17,6 +17,7 @@ interface PatientRow { patient: PatientRecord; latest: VisitRecord; }
 export class PatientHistoryComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly changeDetectorRef = inject(ChangeDetectorRef);
   private readonly historyService = inject(PatientHistoryFacade);
   private readonly reportsApi = inject(ReportsApiService);
   private readonly reportsFacade = inject(ReportsFacade);
@@ -266,12 +267,20 @@ export class PatientHistoryComponent {
   openPatientDetails(patient: PatientRecord): void {
     this.selectPatient(patient);
     this.patientModalOpen.set(true);
-    // Promote the modal to the browser top layer so the application sidebar,
-    // sticky header, and transformed page containers cannot cover or clip it.
-    window.requestAnimationFrame(() => {
-      const modal = document.querySelector('.ph-patient-modal-backdrop') as (HTMLElement & { showPopover?: () => void }) | null;
-      if (modal && !modal.matches(':popover-open')) modal.showPopover?.();
-    });
+
+    // Render the conditional modal before promoting it to the browser top layer.
+    // A requestAnimationFrame can run before Angular has inserted the @if block,
+    // which made the first click appear to do nothing and the second click work.
+    this.changeDetectorRef.detectChanges();
+
+    const modal = document.querySelector('.ph-patient-modal-backdrop') as (HTMLElement & { showPopover?: () => void }) | null;
+    if (modal && !modal.matches(':popover-open')) {
+      try {
+        modal.showPopover?.();
+      } catch {
+        // Keep the Angular-rendered modal visible if top-layer promotion is unavailable.
+      }
+    }
   }
   closePatientDetails(): void {
     const modal = document.querySelector('.ph-patient-modal-backdrop') as (HTMLElement & { hidePopover?: () => void }) | null;
