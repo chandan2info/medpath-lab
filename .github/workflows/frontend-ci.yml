@@ -42,5 +42,7 @@ jobs:
         run: npm ci
       - name: Audit browser storage dependencies
         run: npm run audit:browser-storage
-      - name: Build Angular application
+      - name: Build Angular application (development)
         run: npm run build -- --configuration development
+      - name: Build Angular application (production)
+        run: npm run build -- --configuration production
