@@ -1,0 +1,7 @@
+{
+  "application" : "MedPath LIS",
+  "schemaVersion" : 1,
+  "createdAt" : "2026-12-06T10:58:19.254325Z",
+  "dataRoot" : "/Users/dharvik/Developer/frontend/medpath-lis/medpath-backend/backend/MedPath_Data",
+  "storageMode" : "LOCAL_EXCEL"
+}

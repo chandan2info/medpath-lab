@@ -1,0 +1,25 @@
+[ {
+  "id" : "16842a0b-cb9a-456b-810e-87bae89d9eda",
+  "staffCode" : "STF-00001",
+  "username" : "chandan",
+  "displayName" : "chandan kumr",
+  "role" : "ADMINISTRATOR",
+  "passwordHash" : "$2a$12$iuvMHrwiEMhg.y45XGdKdOBmgpZwdG61SwxRaFGBUzOAOTmeQFekm",
+  "enabled" : true
+}, {
+  "id" : "17860c8f-d245-49f8-82db-c894266c94be",
+  "staffCode" : "STF-00002",
+  "username" : "kriti",
+  "displayName" : "kriti",
+  "role" : "LAB_TECHNICIAN",
+  "passwordHash" : "$2a$12$JmWlgYMdtbsYJ8M1kgVr2OYUggeBg8N9/fJD2U/wMCyA39H/1M9Na",
+  "enabled" : true
+}, {
+  "id" : "88b2f3dc-babf-47eb-a2bd-abf4487112a1",
+  "staffCode" : "STF-00003",
+  "username" : "test123",
+  "displayName" : "test123",
+  "role" : "RECEPTIONIST",
+  "passwordHash" : "$2a$12$Yi38FN8yh6MOF3K7hyxnneFYhmq.Ycx/gQ./SfzgZpBEG1DPEQ1k2",
+  "enabled" : true
+} ]

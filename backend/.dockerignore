@@ -1,5 +1,4 @@
 target/
-MedPath_Data/
 *.log
 *.tmp
 .git/

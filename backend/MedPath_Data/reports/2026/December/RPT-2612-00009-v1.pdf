@@ -1,0 +1,58 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 825 >>
+stream
+BT
+/F1 9 Tf
+48 790 Td
+(MEDPATH LIS - LABORATORY REPORT) Tj
+0 -16 Td
+(Report: RPT-2612-00009   Version: 1) Tj
+0 -16 Td
+(Patient: chandan kumar   Patient ID: PAT-2612-00001) Tj
+0 -16 Td
+(Specimen: SMP-2612-00012   Sample ID: SMP-2612-00012) Tj
+0 -16 Td
+(Order ID: ORD-2612-00025   Collected: 2026-12-07T09:20:00Z) Tj
+0 -16 Td
+(Result revision: 1   Approved by: chandan kumr \(STF-00001\)) Tj
+0 -16 Td
+(----------------------------------------------------------------) Tj
+0 -16 Td
+(Analyte | Result | Unit | Reference | Classification) Tj
+0 -16 Td
+(VITD.vitd-0 | 10.0 |  | Not configured | unavailable) Tj
+0 -16 Td
+(----------------------------------------------------------------) Tj
+0 -16 Td
+(Clinical interpretation requires review by an authorized pathologist.) Tj
+0 -16 Td
+(Generated at: 2026-12-07T09:20:33.447461Z) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1186
+%%EOF

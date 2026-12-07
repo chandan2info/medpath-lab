@@ -1,0 +1,60 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 1143 >>
+stream
+BT
+/F1 9 Tf
+48 790 Td
+(MEDPATH LIS - LABORATORY REPORT) Tj
+0 -16 Td
+(Report: RPT-2612-00002   Version: 1) Tj
+0 -16 Td
+(Patient: Hello user   Patient ID: 1fd6cca7-6a86-423e-9f68-126849986967) Tj
+0 -16 Td
+(Specimen: SMP-2612-00003   Sample ID: d43d1992-cd55-4fbf-839e-428fc7251645) Tj
+0 -16 Td
+(Order ID: 8d2777d6-bb06-4142-ba76-baf8246ecc23   Collected: 2026-12-06T11:38:00Z) Tj
+0 -16 Td
+(Result revision: 1   Approved by: MedPathUser[id=16842a0b-cb9a-456b-810e-87bae89d9eda, username=chandan, displayName=chandan kumr, role=ADMINISTRATOR, passwordHash=$2a$12$iuvMHrwiEMhg.y45XGdKdOBmgpZwdG61SwxRaFGBUzOAOTmeQFekm, enabled=true]) Tj
+0 -16 Td
+(----------------------------------------------------------------) Tj
+0 -16 Td
+(Analyte | Result | Unit | Reference | Classification) Tj
+0 -16 Td
+(MALARIA.malaria-0 | 10.0 |  | Not configured | unavailable) Tj
+0 -16 Td
+(CREAT.creat-0 | 100.0 |  | Not configured | unavailable) Tj
+0 -16 Td
+(----------------------------------------------------------------) Tj
+0 -16 Td
+(Clinical interpretation requires review by an authorized pathologist.) Tj
+0 -16 Td
+(Generated at: 2026-12-06T11:46:09.611014Z) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1505
+%%EOF

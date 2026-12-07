@@ -1,0 +1,100 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+5 0 obj
+<< /Length 2501 >>
+stream
+BT
+/F1 9 Tf
+48 790 Td
+(MEDPATH LIS - LABORATORY REPORT) Tj
+0 -16 Td
+(Report: RPT-00001   Version: 1) Tj
+0 -16 Td
+(Patient: chandan kumar   Patient ID: 69bf7a9f-98e9-48b4-8759-7849fb06411e) Tj
+0 -16 Td
+(Specimen: SMP-00002   Sample ID: 1649b143-a132-4ecb-82d7-48a787812744) Tj
+0 -16 Td
+(Order ID: 883f60d2-e309-4a48-98f0-8a87ff45c3da   Collected: 2026-12-03T16:24:00Z) Tj
+0 -16 Td
+(Result revision: 1   Approved by: MedPathUser[id=16842a0b-cb9a-456b-810e-87bae89d9eda, username=chandan, displayName=chandan kumr, role=ADMINISTRATOR, passwordHash=$2a$12$iuvMHrwiEMhg.y45XGdKdOBmgpZwdG61SwxRaFGBUzOAOTmeQFekm, enabled=true]) Tj
+0 -16 Td
+(----------------------------------------------------------------) Tj
+0 -16 Td
+(Analyte | Result | Unit | Reference | Classification) Tj
+0 -16 Td
+(CBC.cbc-0 | 10.0 | g/dL | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-1 | 90.0 | cells/?L | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-2 | 67.0 | cells/?L | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-3 | 676.0 | ?10?/?L | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-4 | 65.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-5 | 565.0 | fL | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-6 | 56.0 | pg | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-7 | 56.0 | g/dL | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-8 | 56.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-9 | 5.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-10 | 6.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-11 | 565.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-12 | 6.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-13 | 56.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-14 | 6.0 | fL | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-15 | 56.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-16 | 56.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-17 | 6.0 | fL | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-18 | 56.0 | mm/hr | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-19 | 6.0 | cells/?L | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-20 | 5.0 | cells/?L | Not configured | unavailable) Tj
+0 -16 Td
+(CBC.cbc-21 | 56.0 | % | Not configured | unavailable) Tj
+0 -16 Td
+(----------------------------------------------------------------) Tj
+0 -16 Td
+(Clinical interpretation requires review by an authorized pathologist.) Tj
+0 -16 Td
+(Generated at: 2026-12-03T16:41:08.808433Z) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000311 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+2863
+%%EOF
