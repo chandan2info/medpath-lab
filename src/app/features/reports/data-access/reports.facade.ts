@@ -22,6 +22,7 @@ export interface ReportRow {
   test: string;
   date: string;
   status: ReportStatus;
+  invoiceNumber: string;
   invoiceTotalPaise: number;
   invoicePaidPaise: number;
   invoiceBalancePaise: number;
@@ -96,6 +97,7 @@ export class ReportsFacade {
       test: testNames.join(', ') || 'Not available',
       date: this.formatDate(report.createdAt),
       status: report.status === 'finalized' ? 'dispatched' : report.status === 'void' ? 'pending' : 'generated',
+      invoiceNumber: report.invoiceNumber ?? '',
       invoiceTotalPaise: report.invoiceTotalPaise ?? 0,
       invoicePaidPaise: report.invoicePaidPaise ?? 0,
       invoiceBalancePaise: report.invoiceBalancePaise ?? 0,
