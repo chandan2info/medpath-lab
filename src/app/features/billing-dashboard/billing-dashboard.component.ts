@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -12,6 +12,8 @@ import { ReportsApiService } from '../reports/data-access/reports-api.service';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
+import { PatientApiService } from '../patient-registration/data-access/patient-api.service';
+import { VisitApiService } from '../patient-registration/data-access/visit-api.service';
 
 type BillingView = 'overview' | 'outstanding' | 'invoices';
 type PaymentMode = 'cash' | 'upi' | 'card' | 'credit';
@@ -34,6 +36,8 @@ interface BillingRow {
   patientCode: string;
   orderId: string;
   visitId: string;
+  patientId: string;
+  sampleId?: string;
   tests: string[];
   reportCount: number;
   readyReportCount: number;
@@ -41,8 +45,7 @@ interface BillingRow {
   reportVersions: number[];
   createdAt: string;
   collectionEligible: boolean;
-  visitAmountReceived: number;
-  visitMinimumPayment: number;
+  collectionMinimumPayment: number;
 }
 
 @Component({
@@ -55,6 +58,9 @@ interface BillingRow {
 })
 export class BillingDashboardComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly patientApi = inject(PatientApiService);
+  private readonly visitApi = inject(VisitApiService);
   private readonly billingApi = inject(BillingApiService);
   private readonly orderApi = inject(OrderApiService);
   private readonly specimenApi = inject(SpecimenApiService);
@@ -129,31 +135,20 @@ export class BillingDashboardComponent implements OnInit {
               patientName: sample?.patientName || invoice.patientName || order?.patientName || 'Patient details unavailable',
               patientCode: sample?.patientCode || invoice.patientCode || order?.patientCode || 'Patient code unavailable',
               orderId: invoice.orderId,
-              visitId: order?.visitId ?? invoice.orderId,
+              visitId: order?.visitId ?? '',
+              patientId: order?.patientId ?? '',
+              sampleId: sample?.id,
               tests,
               reportCount: linkedReports.length,
               readyReportCount: linkedReports.filter(report => report.status === 'generated').length,
               reportIds: linkedReports.filter(report => report.status === 'generated').map(report => report.id),
               reportVersions: linkedReports.filter(report => report.status === 'generated').map(report => report.version),
               createdAt: order?.createdAt ?? '',
-              collectionEligible: false,
-              visitAmountReceived: 0,
-              visitMinimumPayment: 0,
+              collectionEligible: invoice.paidPaise >= Math.min(10_000, invoice.totalPaise),
+              collectionMinimumPayment: Math.min(100, invoice.totalPaise / 100),
             };
           });
-        const visitPayments = new Map<string, { received: number; total: number }>();
-        for (const row of baseRows) {
-          const current = visitPayments.get(row.visitId) ?? { received: 0, total: 0 };
-          current.received += row.invoice.amountReceived;
-          current.total += row.invoice.total;
-          visitPayments.set(row.visitId, current);
-        }
-        this.rows.set(baseRows.map(row => {
-          const payment = visitPayments.get(row.visitId) ?? { received: 0, total: 0 };
-          const minimum = Math.min(100, payment.total);
-          return { ...row, visitAmountReceived: payment.received, visitMinimumPayment: minimum,
-            collectionEligible: payment.received >= minimum };
-        }).sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')));
+        this.rows.set(baseRows.sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')));
       },
       error: error => {
         this.loadError.set(this.apiErrors.normalize(error).message);
@@ -210,6 +205,77 @@ export class BillingDashboardComponent implements OnInit {
   updatePaymentFilter(value: PaymentFilter): void { this.paymentFilter.set(value); this.currentPage.set(1); }
   updateDateFilter(value: DateFilter): void { this.dateFilter.set(value); this.currentPage.set(1); }
   setPage(page: number): void { this.currentPage.set(Math.min(Math.max(1, page), this.pageCount())); }
+
+  startCollection(row: BillingRow): void {
+    if (!row.collectionEligible) {
+      this.feedback.set(`Receive at least ₹${row.collectionMinimumPayment.toFixed(2)} against this invoice before starting sample collection.`);
+      return;
+    }
+    if (row.sampleId) {
+      this.router.navigate(['/dashboard/tracking'], { queryParams: { sampleId: row.sampleId } });
+      return;
+    }
+    if (!row.patientId || !row.visitId || !row.orderId) {
+      this.feedback.set('The patient, visit or order details are unavailable. Refresh billing and try again.');
+      return;
+    }
+
+    this.savingAction.set(true);
+    forkJoin({
+      patient: this.patientApi.get(row.patientId),
+      visits: this.visitApi.byPatient(row.patientId),
+      order: this.orderApi.get(row.orderId),
+    }).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.savingAction.set(false)),
+    ).subscribe({
+      next: response => {
+        const patient = response.patient.data;
+        const visit = response.visits.data.items.find(item => item.id === row.visitId);
+        const order = response.order.data;
+        if (!visit || order.visitId !== visit.id || order.patientId !== patient.id) {
+          this.feedback.set('The invoice could not be matched to its patient visit and order.');
+          return;
+        }
+        const registeredPatient = {
+          id: patient.id,
+          patientCode: patient.patientCode,
+          version: patient.version,
+          firstName: patient.givenName,
+          lastName: patient.familyName,
+          dob: patient.dateOfBirth || '',
+          ageYears: patient.dateOfBirth ? this.flow.calcAge(patient.dateOfBirth) : '',
+          gender: patient.administrativeSex === 'male' ? 'Male'
+            : patient.administrativeSex === 'female' ? 'Female'
+            : patient.administrativeSex === 'other' ? 'Other' : 'Unknown',
+          bloodGroup: patient.bloodGroup || 'Unknown',
+          mobile: patient.mobile || '',
+          email: patient.email || '',
+          address: patient.address || '',
+          refDoctor: visit.referringDoctor || 'Self / Walk-in',
+          visitType: visit.visitType,
+          fasting: visit.fastingStatus || 'Unknown',
+          collection: visit.collectionMethod,
+          clinicalNotes: visit.clinicalNotes || '',
+          medications: visit.medications || '',
+          collectionAddress: visit.collectionAddress || '',
+          collectionDate: visit.collectionDate || '',
+          collectionTime: visit.collectionTime || '',
+          collectionInstructions: visit.collectionInstructions || '',
+        };
+        const restored = this.flow.restoreBackendWorkflow(
+          registeredPatient, visit.id, order.id, order.testIds, order.priority,
+          row.invoice.amountReceived,
+        );
+        if (!restored) {
+          this.feedback.set('The saved order could not be restored. Refresh billing and try again.');
+          return;
+        }
+        this.router.navigate(['/dashboard/collection', visit.id]);
+      },
+      error: error => this.feedback.set(this.apiErrors.normalize(error).message),
+    });
+  }
 
   openPayment(row: BillingRow): void {
     if (row.invoice.balanceDue <= 0) return;
