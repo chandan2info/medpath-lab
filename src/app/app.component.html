@@ -1,3 +1,14 @@
 <!-- Skip-to-content for screen-reader users -->
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <router-outlet />
+
+
+@if (httpLoading.loading()) {
+  <div class="global-loading-backdrop" role="status" aria-live="polite" aria-label="Waiting for server response">
+    <div class="global-loading-card">
+      <div class="liquid-ring" aria-hidden="true"><span class="liquid-ring__core"><i class="ti ti-flask-2"></i></span></div>
+      <strong>Processing your request</strong>
+      <span>Please wait while MedPath securely saves and loads your data.</span>
+    </div>
+  </div>
+}
