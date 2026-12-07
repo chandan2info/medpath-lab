@@ -119,9 +119,17 @@ export class PatientOverviewComponent implements OnInit {
     };
     this.orders.byVisit(visit.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: response => {
-        const order = [...(response.data?.items ?? [])]
-          .filter(item => !['cancelled', 'deleted'].includes(item.status.toLowerCase()))
-          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+        const activeOrders = [...(response.data?.items ?? [])]
+          .filter(item => !['cancelled', 'deleted'].includes(item.status.toLowerCase()));
+        const newestFirst = (items: typeof activeOrders) =>
+          items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+
+        // A visit can contain a confirmed/placed order and a newer stale draft.
+        // Resume the committed clinical order first; use a draft only when no
+        // non-draft active order exists for this visit.
+        const order = newestFirst(activeOrders.filter(item => item.status.toLowerCase() !== 'draft'))[0]
+          ?? newestFirst(activeOrders.filter(item => item.status.toLowerCase() === 'draft'))[0];
+
         if (!order) {
           this.flow.registerPatient(registeredPatient, patient.id, visit.id);
           this.router.navigate(['/dashboard/test-order']);
