@@ -202,9 +202,9 @@
               </div>
               <div class="ph-report-paper-section"><strong>{{ detail.testTitle }}</strong><span>{{ detail.groupTitle }}</span></div>
               <table class="ph-report-results"><thead><tr><th>Test Parameter</th><th>Result</th><th>Reference Range</th><th>Unit</th><th>Interpretation</th></tr></thead><tbody>@for (row of detail.rows; track row.name) { <tr><td>{{ row.name }}</td><td><strong>{{ row.result }}</strong></td><td>{{ row.ref }}</td><td>{{ row.unit }}</td><td><span class="ph-report-flag" [class.is-low]="row.flag==='low'" [class.is-high]="row.flag==='high'" [class.is-critical]="row.flag==='critical'">{{ row.flag }}</span></td></tr> } @empty { <tr><td colspan="5">No result values are available in this report record.</td></tr> }</tbody></table>
-              @if(detail.rows.some(row => row.flag !== 'normal' && row.flag !== 'unavailable')) {
+              @if(reportInterpretationRows().length > 0) {
                 <section class="ph-report-interpretation"><div><i class="ti ti-info-circle"></i><strong>Interpretation</strong></div>
-                  @for (row of detail.rows.filter(item => item.flag !== 'normal' && item.flag !== 'unavailable'); track row.name) {
+                  @for (row of reportInterpretationRows(); track row.name) {
                     <p><b>{{ row.name }}</b><span>{{ row.flag === 'critical' ? 'Critical result' : row.flag === 'low' ? 'Below reference range' : 'Above reference range' }}</span></p>
                   }
                 </section>
