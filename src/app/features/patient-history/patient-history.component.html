@@ -142,13 +142,53 @@
   </section>
 
 @if (selectedInvoice(); as invoice) {
-  <div class="ph-modal-backdrop" role="presentation" (click)="closeInvoice()">
-    <section class="ph-invoice-modal" role="dialog" aria-modal="true" aria-labelledby="ph-invoice-title" (click)="$event.stopPropagation()">
-      <header><div><span class="ph-modal-kicker">PATIENT INVOICE</span><h2 id="ph-invoice-title">Invoice {{ invoice.id }}</h2><small>{{ selectedPatient()?.name }} · {{ selectedPatient()?.id }}</small></div><button type="button" aria-label="Close invoice" (click)="closeInvoice()"><i class="ti ti-x"></i></button></header>
-      <div class="ph-invoice-total"><span>Invoice total</span><strong>₹{{ invoice.total.toLocaleString('en-IN') }}</strong></div>
-      <div class="ph-invoice-breakdown"><div><span>Received</span><strong>₹{{ invoice.amountReceived.toLocaleString('en-IN') }}</strong></div><div><span>Balance due</span><strong>₹{{ invoice.balanceDue.toLocaleString('en-IN') }}</strong></div><div><span>Payment status</span><strong>{{ invoice.status }}</strong></div><div><span>Payment mode</span><strong>{{ invoice.paymentMode }}</strong></div></div>
-      <div class="ph-payment-history"><strong>Payment history</strong>@for (payment of invoice.payments; track payment.id) { <div><span>{{ payment.id }} · {{ payment.recordedAt }}</span><strong>₹{{ payment.amount.toLocaleString('en-IN') }}</strong><small>{{ payment.mode }}</small></div> } @empty { <p>No payments recorded yet.</p> }</div>
-      <footer><button type="button" class="ph-modal-secondary" (click)="closeInvoice()">Close</button><button type="button" class="ph-modal-primary" (click)="printInvoice()"><i class="ti ti-printer"></i> Print invoice</button></footer>
+  <div class="ph-modal-backdrop ph-invoice-backdrop" role="presentation" (click)="closeInvoice()">
+    <section class="ph-invoice-modal ph-document-modal" role="dialog" aria-modal="true" aria-labelledby="ph-invoice-title" (click)="$event.stopPropagation()">
+      <header><div><span class="ph-modal-kicker">MEDPATH DIAGNOSTICS · PATIENT INVOICE</span><h2 id="ph-invoice-title">Invoice {{ invoice.id }}</h2><small>{{ selectedPatient()?.name }} · {{ selectedPatient()?.patientCode || 'Patient ID unavailable' }}</small></div><button type="button" aria-label="Close invoice" (click)="closeInvoice()"><i class="ti ti-x"></i></button></header>
+      <div class="ph-invoice-document">
+        <div class="ph-invoice-brand"><span class="ph-invoice-brand-icon"><i class="ti ti-flask"></i></span><div><strong>MedPath Diagnostics</strong><small>Clinical Laboratory</small></div><span class="ph-invoice-copy-label">INVOICE</span></div>
+        <div class="ph-invoice-parties"><div><small>BILL TO</small><strong>{{ selectedPatient()?.name }}</strong><span>{{ selectedPatient()?.patientCode || 'Patient ID unavailable' }}</span><span>{{ selectedPatient()?.mobile }}</span></div><div><small>INVOICE DETAILS</small><strong>{{ invoice.id }}</strong><span>Order: {{ selectedInvoiceVisit()?.orderId }}</span><span>Created: {{ invoice.createdAt }}</span></div></div>
+        <div class="ph-invoice-lines"><div class="ph-invoice-lines-head"><span>Description</span><span>Amount</span></div><div class="ph-invoice-line"><div><strong>{{ selectedInvoiceVisit()?.tests?.join(', ') || 'Laboratory services' }}</strong><small>Services linked to this order</small></div><strong>₹{{ invoice.total.toLocaleString('en-IN') }}</strong></div></div>
+        <div class="ph-invoice-totals"><div><span>Invoice total</span><strong>₹{{ invoice.total.toLocaleString('en-IN') }}</strong></div><div><span>Amount received</span><strong>₹{{ invoice.amountReceived.toLocaleString('en-IN') }}</strong></div><div class="is-balance"><span>Balance due</span><strong>₹{{ invoice.balanceDue.toLocaleString('en-IN') }}</strong></div></div>
+        <div class="ph-invoice-payment-status"><span>Payment status</span><strong [class.is-paid]="invoice.status==='paid'" [class.is-partial]="invoice.status==='partial'">{{ invoice.status }}</strong><span>Payment mode: {{ invoice.paymentMode }}</span></div>
+        <div class="ph-payment-history"><strong>Payment history</strong>@for (payment of invoice.payments; track payment.id) { <div><span>{{ payment.id }} · {{ payment.recordedAt }}</span><strong>₹{{ payment.amount.toLocaleString('en-IN') }}</strong><small>{{ payment.mode }}</small></div> } @empty { <p>No payments recorded yet.</p> }</div>
+        <footer class="ph-invoice-note">Thank you for choosing MedPath Diagnostics. Please retain this invoice for your records.</footer>
+      </div>
+      <footer class="ph-document-actions"><button type="button" class="ph-modal-secondary" (click)="closeInvoice()">Close</button><button type="button" class="ph-modal-primary" (click)="printInvoice()"><i class="ti ti-printer"></i> Print invoice</button></footer>
+    </section>
+  </div>
+}
+
+@if (reportViewerOpen()) {
+  <div class="ph-modal-backdrop ph-report-backdrop" role="presentation" (click)="closeReportViewer()">
+    <section class="ph-report-viewer" role="dialog" aria-modal="true" aria-labelledby="ph-report-viewer-title" (click)="$event.stopPropagation()">
+      <header class="ph-report-viewer-header">
+        <div class="ph-report-viewer-title"><span class="ph-report-viewer-icon"><i class="ti ti-file-text"></i></span><div><h2 id="ph-report-viewer-title">Lab Report{{ selectedReport() ? ' – '+selectedReport()?.patientCode : '' }}</h2><small>@if(selectedReport()){Report ID: {{ selectedReport()?.reportNumber }} · Reported {{ selectedReport()?.createdAt }} } @else {Loading report details…}</small></div></div>
+        <div class="ph-report-viewer-actions">
+          <button type="button" class="ph-modal-secondary" (click)="printReportViewer()" [disabled]="!selectedReport() || !reportReleaseEligible()"><i class="ti ti-printer"></i> Print</button>
+          <button type="button" class="ph-modal-secondary" (click)="printReportViewer()" [disabled]="!selectedReport() || !reportReleaseEligible()"><i class="ti ti-printer"></i> Reprint</button>
+          <button type="button" class="ph-modal-primary" (click)="downloadReport()" [disabled]="!selectedReport() || !reportReleaseEligible()"><i class="ti ti-download"></i> Download</button>
+          <button type="button" class="ph-report-close" aria-label="Close report viewer" (click)="closeReportViewer()"><i class="ti ti-x"></i></button>
+        </div>
+      </header>
+      @if (selectedReport() && !reportReleaseEligible()) { <div class="ph-report-payment-hold" role="status"><i class="ti ti-lock"></i><span><strong>Internal review only · Awaiting full payment</strong><small>Printing and download are disabled until this invoice is fully settled.</small></span></div> }
+      @if (reportViewerLoading()) { <div class="ph-report-loading" role="status"><i class="ti ti-loader-2"></i> Loading report from the report register…</div> }
+      @if (reportViewerError()) { <div class="ph-report-error" role="alert">{{ reportViewerError() }}</div> }
+      @if (selectedReport(); as report) {
+        @if (reportDetail(); as detail) {
+          <div class="ph-report-viewer-body">
+            <aside class="ph-report-visit-list"><h3>Report details</h3><div class="ph-report-visit-item is-active"><i class="ti ti-test-pipe"></i><span><strong>{{ detail.testTitle }}</strong><small>{{ report.reportNumber }} · v{{ report.version }}</small></span><span class="ph-report-status" [class.is-final]="report.status==='finalized'">{{ report.status }}</span></div><div class="ph-report-meta-note"><span>Order</span><strong>{{ report.orderCode || report.orderId || 'Not available' }}</strong></div><div class="ph-report-meta-note"><span>Accession</span><strong>{{ report.accessionNumber || detail.sampleId || 'Not available' }}</strong></div></aside>
+            <main class="ph-report-paper-scroll"><article class="ph-report-paper" id="ph-report-print-sheet">
+              <div class="ph-report-paper-brand"><span><i class="ti ti-flask"></i></span><div><strong>MedPath Diagnostics</strong><small>Clinical Laboratory</small></div><b>LABORATORY REPORT</b></div>
+              <div class="ph-report-paper-grid"><div><small>Patient name</small><strong>{{ report.patientName || selectedPatient()?.name }}</strong></div><div><small>Patient ID</small><strong>{{ report.patientCode || selectedPatient()?.patientCode }}</strong></div><div><small>Age / Gender</small><strong>{{ detail.patientAgeSex }}</strong></div><div><small>Order ID</small><strong>{{ report.orderCode || report.orderId || 'Not available' }}</strong></div><div><small>Sample ID</small><strong>{{ detail.sampleId || report.accessionNumber || 'Not available' }}</strong></div><div><small>Collected on</small><strong>{{ detail.collectedOn }}</strong></div><div><small>Reported on</small><strong>{{ detail.reportedOn }}</strong></div><div><small>Referred by</small><strong>{{ detail.referredBy }}</strong></div></div>
+              <div class="ph-report-paper-section"><strong>{{ detail.testTitle }}</strong><span>{{ detail.groupTitle }}</span></div>
+              <table class="ph-report-results"><thead><tr><th>Test Parameter</th><th>Result</th><th>Reference Range</th><th>Unit</th><th>Interpretation</th></tr></thead><tbody>@for (row of detail.rows; track row.name) { <tr><td>{{ row.name }}</td><td><strong>{{ row.result }}</strong></td><td>{{ row.ref }}</td><td>{{ row.unit }}</td><td><span class="ph-report-flag" [class.is-low]="row.flag==='low'" [class.is-high]="row.flag==='high'" [class.is-critical]="row.flag==='critical'">{{ row.flag }}</span></td></tr> } @empty { <tr><td colspan="5">No result values are available in this report record.</td></tr> }</tbody></table>
+              @if(detail.note){<div class="ph-report-remarks"><strong>Remarks</strong><p>{{ detail.note }}</p></div>}
+              <div class="ph-report-paper-footer"><span>Report generated from the approved result set. Refer to the laboratory for clarification.</span><div><strong>{{ detail.authorisedBy }}</strong><small>{{ detail.qualification }}</small><small>Authorised reviewer</small></div></div>
+            </article></main>
+          </div>
+        }
+      }
     </section>
   </div>
 }
