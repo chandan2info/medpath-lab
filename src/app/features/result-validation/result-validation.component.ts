@@ -139,8 +139,9 @@ export class ResultValidationComponent {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: () => {
-          this.approving.set(false);
+          // Switch states without a render frame in which neither spinner is visible.
           this.generatingReport.set(true);
+          this.approving.set(false);
           this.data.generateReport(item.sample.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
             next: report => {
               this.generatingReport.set(false);
