@@ -116,7 +116,10 @@
                   @if (hasReport(item.sample.id)) {
                     <span class="report-created"><i class="ti ti-check"></i> Report created</span>
                   } @else if (canGenerateReport()) {
-                    <button type="button" class="btn-report" (click)="generateReport(item.sample.id)"><i class="ti ti-refresh"></i> Retry report generation</button>
+                    <button type="button" class="btn-report" (click)="generateReport(item.sample.id)" [disabled]="generatingReportSamples().has(item.sample.id)">
+                      <i class="ti" [class.ti-loader-2]="generatingReportSamples().has(item.sample.id)" [class.ti-spin]="generatingReportSamples().has(item.sample.id)" [class.ti-file-plus]="!generatingReportSamples().has(item.sample.id)"></i>
+                      {{ generatingReportSamples().has(item.sample.id) ? "Generating…" : reportGenerationFailed().has(item.sample.id) ? "Retry generation" : "Generate report" }}
+                    </button>
                   } @else {
                     <span class="report-created">Report generation not required</span>
                   }
