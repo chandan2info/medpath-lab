@@ -881,3 +881,10 @@
 .patient-details-field__icon[class*="patient-details-icon--"] {
   border-radius: 10px;
 }
+
+
+/* Heading icons removed; preserve the distinct semantic accents on detail-field icons. */
+.patient-details-title { gap: 8px; }
+.patient-details-section__head { gap: 0; }
+.patient-details-title__icon,
+.patient-details-section__icon { display: none !important; }
