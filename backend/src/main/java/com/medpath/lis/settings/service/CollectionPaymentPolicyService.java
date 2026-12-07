@@ -66,7 +66,7 @@ public class CollectionPaymentPolicyService implements MinimumCollectionPaymentC
         if (policy.schemaVersion() != 1) throw new IllegalArgumentException("Unsupported collection payment policy version.");
         if (policy.percentage() < 1 || policy.percentage() > 100) throw new IllegalArgumentException("Percentage must be between 1 and 100.");
         if (policy.minimumFloorPaise() < 0 || policy.fixedAmountPaise() <= 0) throw new IllegalArgumentException("Payment amounts must be positive.");
-        if (policy.maximumCapPaise() != null && policy.maximumCapPaise() <= 0) throw new IllegalArgumentException("Maximum cap must be greater than zero or omitted.");
+        if (policy.maximumCapPaise() != null && (policy.maximumCapPaise() <= 0 || policy.maximumCapPaise() < policy.minimumFloorPaise())) throw new IllegalArgumentException("Maximum cap must be greater than or equal to the minimum floor.");
         if (policy.slabs() == null || policy.slabs().isEmpty()) throw new IllegalArgumentException("Configure at least one payment slab.");
         long previous = 0L;
         boolean unlimitedSeen = false;
