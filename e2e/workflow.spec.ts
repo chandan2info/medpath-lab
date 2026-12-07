@@ -307,7 +307,10 @@ test('synthetic patient lifecycle flows from registration through history and re
   await page.getByRole('searchbox', { name: 'Search validation queue' }).fill(marker);
   await page.getByRole('row').filter({ hasText: marker }).getByRole('button', { name: /Review/ }).click();
   await page.getByRole('button', { name: 'Approve results' }).click();
-  await expect(page.getByRole('status').filter({ hasText: /approved|validated/i })).toBeVisible();
+  // Approval and report generation are separate backend operations. Do not
+  // navigate to tracking until the report-generation operation has succeeded;
+  // the generic validation notice also matches the partial-failure message.
+  await expect(page.getByRole('status').filter({ hasText: /report .* generated successfully/i })).toBeVisible({ timeout: 15000 });
   await page.goto('/#/dashboard/tracking');
   await page.getByRole('searchbox', { name: 'Search samples' }).fill(marker);
   const validatedSampleRow = page.getByRole('row').filter({ hasText: marker });
