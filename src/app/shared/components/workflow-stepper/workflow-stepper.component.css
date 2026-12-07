@@ -17,16 +17,31 @@
    ══════════════════════════════════════════════ */
 .wfs-timeline {
   position: relative;
-  display: flex; align-items: flex-start; gap: 0;
-  overflow-x: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  min-width: 0;
+  overflow: visible;
 }
-.wfs-step { padding-top: 6px; display: flex; flex-direction: column; align-items: center; gap: 6px; flex-shrink: 0; width: 92px; position: relative; z-index: 1; }
+.wfs-step {
+  padding-top: 6px;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: auto;
+  min-width: 0;
+  position: relative;
+  z-index: 1;
+}
 
 .wfs-track {
   position: absolute;
   top: 20px;
-  left: 46px;
-  right: 46px;
+  left: calc(50% / var(--wfs-step-count, 3));
+  right: calc(50% / var(--wfs-step-count, 3));
   height: 3px;
   border-radius: 2px;
   overflow: hidden;
@@ -69,10 +84,10 @@
 /* Dense variant — for narrower slots such as the Billing page header,
    where the stepper sits to the right of the title instead of on its
    own full-width row. Same visual language, smaller footprint. */
-.wfs-timeline--dense .wfs-step { width: 68px; gap: 4px; }
+.wfs-timeline--dense .wfs-step { flex: 1 1 0; width: auto; min-width: 0; gap: 4px; }
 .wfs-timeline--dense .wfs-dot { width: 24px; height: 24px; font-size: 11px; }
 .wfs-timeline--dense .wfs-label { font-size: 9.5px; }
-.wfs-timeline--dense .wfs-track { top: 10.5px; left: 34px; right: 34px; }
+.wfs-timeline--dense .wfs-track { top: 10.5px; left: calc(50% / var(--wfs-step-count, 3)); right: calc(50% / var(--wfs-step-count, 3)); }
 
 /* Keep every workflow step visible on narrow screens. The desktop fixed
    widths remain unchanged; mobile distributes the available width evenly
@@ -90,7 +105,7 @@
     width: 100%;
     min-width: 0;
     max-width: 100%;
-    overflow-x: hidden;
+    overflow: visible;
     box-sizing: border-box;
   }
 
