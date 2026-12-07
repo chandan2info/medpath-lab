@@ -981,3 +981,91 @@
   .ph-patient-modal--history>.ph-detail-head{min-height:76px;padding:9px 18px}
   .ph-patient-modal--history>.ph-detail-tabs{min-height:50px}
 }
+
+
+/* Patient history content: keep long visit/report/result lists inside their own scroll regions. */
+.ph-patient-modal--history .ph-history-dashboard{
+  display:grid;
+  grid-template-columns:300px minmax(0,1fr);
+  overflow:hidden;
+}
+.ph-patient-modal--history .ph-history-main{
+  display:flex;
+  flex-direction:column;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+}
+.ph-patient-modal--history .ph-history-toolbar{flex:none}
+.ph-patient-modal--history .ph-history-timeline{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:100%;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding-top:1px;
+  padding-right:8px;
+  padding-bottom:12px;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.ph-patient-modal--history .ph-reports-dashboard{
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+.ph-patient-modal--history .ph-reports-summary,
+.ph-patient-modal--history .ph-reports-toolbar,
+.ph-patient-modal--history .ph-reports-footer{flex:none}
+.ph-patient-modal--history .ph-reports-table-wrap{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:100%;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.ph-patient-modal--history .ph-trends-dashboard{
+  overflow:hidden;
+}
+.ph-patient-modal--history .ph-trends-main{
+  min-height:0;
+  overflow-y:auto;
+  overflow-x:hidden;
+  padding-right:6px;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.ph-patient-modal--history .ph-trends-table-wrap{
+  max-height:min(36vh,320px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-gutter:stable;
+}
+.ph-patient-modal--history .ph-history-timeline,
+.ph-patient-modal--history .ph-reports-table-wrap,
+.ph-patient-modal--history .ph-trends-main,
+.ph-patient-modal--history .ph-trends-table-wrap{
+  scrollbar-width:thin;
+  scrollbar-color:var(--border-color) transparent;
+}
+.ph-patient-modal--history .ph-history-timeline::-webkit-scrollbar,
+.ph-patient-modal--history .ph-reports-table-wrap::-webkit-scrollbar,
+.ph-patient-modal--history .ph-trends-main::-webkit-scrollbar,
+.ph-patient-modal--history .ph-trends-table-wrap::-webkit-scrollbar{width:7px;height:7px}
+.ph-patient-modal--history .ph-history-timeline::-webkit-scrollbar-thumb,
+.ph-patient-modal--history .ph-reports-table-wrap::-webkit-scrollbar-thumb,
+.ph-patient-modal--history .ph-trends-main::-webkit-scrollbar-thumb,
+.ph-patient-modal--history .ph-trends-table-wrap::-webkit-scrollbar-thumb{
+  border-radius:10px;background:var(--border-color)
+}
+@media(max-width:700px){
+  .ph-patient-modal--history .ph-history-dashboard{display:flex;overflow:hidden}
+  .ph-patient-modal--history .ph-history-main{flex:1;min-height:0}
+  .ph-patient-modal--history .ph-history-timeline{min-height:0}
+  .ph-patient-modal--history .ph-reports-dashboard{min-height:0}
+  .ph-patient-modal--history .ph-reports-table-wrap{max-height:100%}
+  .ph-patient-modal--history .ph-trends-dashboard{overflow:auto}
+  .ph-patient-modal--history .ph-trends-main{overflow:visible}
+  .ph-patient-modal--history .ph-trends-table-wrap{max-height:42vh}
+}
