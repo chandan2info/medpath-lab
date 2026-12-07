@@ -24,6 +24,9 @@ medpath:
       enabled: false
   data-reset:
     enabled: ${MEDPATH_ALLOW_DATA_RESET:false}
+  catalog:
+    seed:
+      enabled: ${MEDPATH_CATALOG_SEED_ENABLED:false}
   storage:
     mode: LOCAL_EXCEL
     root: ${MEDPATH_DATA_DIR:./MedPath_Data}
