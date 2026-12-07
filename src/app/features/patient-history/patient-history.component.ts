@@ -98,6 +98,30 @@ export class PatientHistoryComponent {
   completedCount = computed(() => this.filteredVisits().filter(item => item.visit.resultStatus === 'Completed').length);
   completionRate = computed(() => this.filteredVisitCount() ? Math.round(this.completedCount() / this.filteredVisitCount() * 100) : 0);
   totalTests = computed(() => this.selectedPatient()?.visits.reduce((sum,visit) => sum + visit.tests.length,0) ?? 0);
+  patientHistorySearch = signal('');
+  patientHistoryStatus = signal('all');
+  patientHistoryCompletedCount = computed(() => this.selectedPatient()?.visits.filter(visit => visit.resultStatus === 'Completed').length ?? 0);
+  patientHistoryPendingCount = computed(() => this.selectedPatient()?.visits.filter(visit => visit.resultStatus === 'Pending').length ?? 0);
+  patientHistoryTotalSpend = computed(() => this.selectedPatient()?.visits.reduce((sum, visit) => sum + visit.amount, 0) ?? 0);
+  patientHistoryGroups = computed(() => {
+    const query = this.patientHistorySearch().trim().toLowerCase();
+    const status = this.patientHistoryStatus();
+    const visits = (this.selectedPatient()?.visits ?? []).filter(visit => {
+      const matchesQuery = !query || [visit.date, visit.invoiceId, visit.orderId, ...visit.tests]
+        .some(value => value.toLowerCase().includes(query));
+      return matchesQuery && (status === 'all' || visit.resultStatus === status);
+    });
+    const groups = new Map<string, { dateValue: string; date: string; visits: VisitRecord[]; totalAmount: number }>();
+    for (const visit of visits) {
+      const group = groups.get(visit.dateValue) ?? {
+        dateValue: visit.dateValue, date: visit.date, visits: [], totalAmount: 0
+      };
+      group.visits.push(visit);
+      group.totalAmount += visit.amount;
+      groups.set(visit.dateValue, group);
+    }
+    return [...groups.values()].sort((a, b) => b.dateValue.localeCompare(a.dateValue));
+  });
   compareEligibleVisits = computed(() => (this.selectedPatient()?.visits ?? []).filter(visit => visit.results.length > 0));
   compareVisits = computed(() => (this.selectedPatient()?.visits ?? [])
     .filter(visit => this.selectedCompareOrders().includes(visit.invoiceId))
