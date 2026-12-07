@@ -14,6 +14,7 @@ import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 import { PatientApiService } from '../patient-registration/data-access/patient-api.service';
 import { VisitApiService } from '../patient-registration/data-access/visit-api.service';
+import { HttpLoadingService } from '../../core/http/http-loading.service';
 
 type BillingView = 'overview' | 'outstanding' | 'invoices';
 type PaymentMode = 'cash' | 'upi' | 'card' | 'credit';
@@ -69,6 +70,7 @@ export class BillingDashboardComponent implements OnInit {
   private readonly idempotency = inject(IdempotencyKeyService);
   private readonly apiErrors = inject(ApiErrorService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly httpLoading = inject(HttpLoadingService);
 
   readonly activeView = signal<BillingView>('overview');
   readonly query = signal('');
@@ -101,6 +103,7 @@ export class BillingDashboardComponent implements OnInit {
   }
 
   refresh(): void {
+    this.httpLoading.beginAction('Refreshing billing information…');
     this.loading.set(true);
     this.loadError.set('');
     forkJoin({
@@ -109,7 +112,10 @@ export class BillingDashboardComponent implements OnInit {
       orders: this.orderApi.placed(),
       samples: this.specimenApi.queue({ limit: 100 }),
       reports: this.reportsApi.list({ limit: 100 }),
-    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.loading.set(false))).subscribe({
+    }).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.loading.set(false);
+      this.httpLoading.endAction();
+    })).subscribe({
       next: data => {
         const reports = data.reports.data.items;
         const orders = data.orders.data.items;
@@ -301,10 +307,14 @@ export class BillingDashboardComponent implements OnInit {
 
   viewSample(row: BillingRow): void {
     if (!row.sampleId || this.savingAction()) return;
+    this.httpLoading.beginAction('Opening sample details…');
     this.savingAction.set(true);
     this.specimenApi.get(row.sampleId).pipe(
       takeUntilDestroyed(this.destroyRef),
-      finalize(() => this.savingAction.set(false)),
+      finalize(() => {
+        this.savingAction.set(false);
+        this.httpLoading.endAction();
+      }),
     ).subscribe({
       next: response => this.selectedSample.set(response.data),
       error: error => this.feedback.set(this.apiErrors.normalize(error).message),
@@ -326,10 +336,14 @@ export class BillingDashboardComponent implements OnInit {
     if (!Number.isFinite(amount) || amount <= 0 || amount > row.invoice.balanceDue) {
       this.feedback.set('Enter an amount greater than zero and no more than the outstanding balance.'); return;
     }
+    this.httpLoading.beginAction('Recording payment securely…');
     this.savingPayment.set(true);
     this.billingApi.recordPayment(row.invoice.backendId, {
       amountPaise: Math.round(amount * 100), method: this.paymentMode(),
-    }, this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.savingPayment.set(false))).subscribe({
+    }, this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => {
+      this.savingPayment.set(false);
+      this.httpLoading.endAction();
+    })).subscribe({
       next: () => {
         this.selectedRow.set(null);
         this.activeView.set('outstanding');
