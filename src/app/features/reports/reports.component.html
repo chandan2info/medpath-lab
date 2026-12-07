@@ -44,7 +44,7 @@
       <strong>Report generated · Awaiting full payment</strong>
       <span>Internal review is available. Patient-facing PDF, printing and dispatch are locked until the invoice balance is cleared.</span>
     </div>
-    <strong class="report-payment-hold__balance">Outstanding: ₹{{ (selected()?.invoiceBalancePaise ?? 0) / 100 | number:'1.2-2' }}</strong>
+    <strong class="report-payment-hold__balance">Outstanding: {{ outstandingBalanceLabel() }}</strong>
   </div>
 }
 
@@ -120,6 +120,8 @@
           <div>
             @if (r.status === 'pending') {
               <span class="lis-pill lis-pill--pending">Pending</span>
+            } @else if (!r.releaseEligible) {
+              <span class="lis-pill lis-pill--pending">Awaiting payment</span>
             } @else if (r.status === 'generated') {
               <span class="lis-pill lis-pill--ready">Generated</span>
             } @else {
