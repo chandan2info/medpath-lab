@@ -844,3 +844,40 @@
   .patient-details-readonly { min-height: 21px; padding: 0 5px; font-size: 8px; }
   .patient-details-close { flex-basis: 26px; width: 26px; height: 26px; font-size: 14px; }
 }
+
+
+/* Semantic icon accents: intentionally distinct from the active LIS theme color. */
+.patient-details-title__icon.patient-details-icon--violet {
+  color: color-mix(in srgb, #a78bfa 72%, var(--text-primary));
+  background: color-mix(in srgb, #8b5cf6 19%, var(--bg-surface));
+}
+.patient-details-icon--personal,
+.patient-details-icon--dob {
+  --patient-icon-accent: #a78bfa;
+}
+.patient-details-icon--gender,
+.patient-details-icon--contact,
+.patient-details-icon--email {
+  --patient-icon-accent: #38bdf8;
+}
+.patient-details-icon--blood {
+  --patient-icon-accent: #f472b6;
+}
+.patient-details-icon--mobile {
+  --patient-icon-accent: #22c1c3;
+}
+.patient-details-icon--address {
+  --patient-icon-accent: #f59e0b;
+}
+.patient-details-section__icon[class*="patient-details-icon--"],
+.patient-details-field__icon[class*="patient-details-icon--"] {
+  color: color-mix(in srgb, var(--patient-icon-accent) 76%, var(--text-primary));
+  background: color-mix(in srgb, var(--patient-icon-accent) 19%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--patient-icon-accent) 26%, transparent);
+}
+.patient-details-section__icon[class*="patient-details-icon--"] {
+  border-radius: 10px;
+}
+.patient-details-field__icon[class*="patient-details-icon--"] {
+  border-radius: 10px;
+}
