@@ -219,9 +219,21 @@
         <span class="report-success-icon"><i class="ti ti-file-check"></i></span>
         <p class="eyebrow">VALIDATION COMPLETE</p>
         <h2 id="report-success-title">Report generated successfully</h2>
-        <p class="report-success-copy">The approved results for <strong>{{ report.patientName }}</strong> have been saved as report <strong>{{ report.reportNumber || report.id }}</strong>.</p>
-        <div class="report-success-meta"><span>Sample</span><strong>{{ report.sampleId }}</strong><span>Report status</span><strong>Generated · Ready for review</strong></div>
-        <footer><button type="button" class="btn-cancel" (click)="stayOnValidation()">Stay on Validation</button><button type="button" class="btn-approve" (click)="goToGeneratedReport()"><i class="ti ti-file-search"></i> Go to Reports</button></footer>
+        <p class="report-success-copy">The approved results have been saved as report <strong>{{ report.reportNumber || report.id }}</strong>.</p>
+        <div class="report-success-meta">
+          <span>Patient name</span><strong>{{ report.patientName }}</strong>
+          <span>Test order</span><strong>{{ report.testOrder }}</strong>
+          <span>Sample</span><strong>{{ report.sampleId }}</strong>
+          <span>Report status</span><strong>Generated · Ready for review</strong>
+        </div>
+        <footer class="report-success-actions">
+          <button type="button" class="report-success-action report-success-action--secondary" (click)="stayOnValidation()">
+            <i class="ti ti-arrow-left" aria-hidden="true"></i> Stay on Validation
+          </button>
+          <button type="button" class="report-success-action report-success-action--primary" (click)="goToGeneratedReport()">
+            <i class="ti ti-file-search" aria-hidden="true"></i> Go to Reports
+          </button>
+        </footer>
       </section>
     </div>
   }
