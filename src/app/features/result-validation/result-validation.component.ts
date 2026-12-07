@@ -5,6 +5,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ValidationResultRecord, ValidationSample, ValidationVisit, ValidationOrder } from '../results/data-access/result-validation.models';
 import { ResultValidationFacade } from '../results/data-access/result-validation.facade';
 import { UserSessionService } from '../../core/services/user-session.service';
+import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 
 type ValidationTab = 'pending' | 'validated' | 'returned';
 interface ValidationItem {
@@ -26,6 +27,7 @@ export class ResultValidationComponent {
   private readonly data = inject(ResultValidationFacade);
   private readonly router = inject(Router);
   private readonly session = inject(UserSessionService);
+  private readonly patientFlow = inject(PatientFlowFacade);
   private readonly destroyRef = inject(DestroyRef);
   readonly canValidate = computed(() => this.session.hasPermission('RESULT_VALIDATE'));
   readonly canGenerateReport = computed(() => this.session.hasPermission('REPORT_GENERATE'));
@@ -42,7 +44,7 @@ export class ResultValidationComponent {
   readonly approving = signal(false);
   readonly generatingReport = signal(false);
   readonly reportGenerationFailed = signal<Set<string>>(new Set());
-  readonly generatedReport = signal<{ id: string; reportNumber?: string; patientName: string; sampleId: string } | null>(null);
+  readonly generatedReport = signal<{ id: string; reportNumber?: string; patientName: string; testOrder: string; sampleId: string } | null>(null);
 
   readonly items = computed<ValidationItem[]>(() => {
     const visits = this.data.visits();
@@ -147,7 +149,7 @@ export class ResultValidationComponent {
               this.generatingReport.set(false);
               this.reportGenerationFailed.update(ids => { const next = new Set(ids); next.delete(item.sample.id); return next; });
               this.closeReview();
-              this.generatedReport.set({ id: report.id, reportNumber: report.reportNumber, patientName: item.sample.patientName, sampleId: item.sample.accessionNumber || 'Sample ID unavailable' });
+              this.generatedReport.set({ id: report.id, reportNumber: report.reportNumber, patientName: item.sample.patientName, testOrder: this.testNames(item.sample), sampleId: item.sample.accessionNumber || 'Sample ID unavailable' });
               this.showNotice(`Results validated and report ${report.reportNumber || report.id} generated successfully.`, 'success');
             },
             error: error => {
@@ -214,7 +216,8 @@ export class ResultValidationComponent {
   }
 
   testNames(sample: ValidationSample): string {
-    return sample.testIds.join(', ');
+    const names = sample.testIds.map(id => this.patientFlow.allTests.find(test => test.id === id)?.name ?? id);
+    return names.join(', ') || 'Test details unavailable';
   }
 
   formatParameter(key: string): string {
