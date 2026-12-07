@@ -174,4 +174,38 @@ class ExcelSpecimenRepositoryTest {
         assertEquals("collected", collected.getFirst().status());
     }
 
+
+    @Test
+    void generatesReportFromProcessingSpecimenForPreviouslyApprovedResults() throws Exception {
+        createTestMaster();
+        createTestPackageMaster();
+        ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
+        var patient = patients.create(new PatientRegistration("Legacy", "Approved", "1990-01-01", "female",
+                "9876543210", "", "", ""));
+        ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patients);
+        var visit = visits.create(new VisitRegistration(patient.id(), "Walk-in", "", "", "At lab counter",
+                "", "", "", "", "", ""));
+        ExcelTestCatalogRepository catalog = new ExcelTestCatalogRepository(tempDirectory.toString());
+        ExcelOrderRepository orders = new ExcelOrderRepository(tempDirectory.toString(), visits, catalog);
+        var order = orders.create(new OrderPlacement(visit.id(), List.of("CBC"), "routine", 0));
+        ExcelBillingRepository billing = new ExcelBillingRepository(tempDirectory.toString(), orders);
+        var invoice = billing.issueInvoice(order.id());
+        billing.recordPayment(invoice.id(), new PaymentRecording(10_000, "cash", ""), "legacy-payment");
+        ExcelSpecimenRepository specimens = new ExcelSpecimenRepository(
+                tempDirectory.toString(), orders, catalog, patients, billing);
+        var request = new SpecimenCollection(order.id(), Instant.now().toString(), List.of(
+                new ChecklistCompletion("identity", true), new ChecklistCompletion("barcode", true),
+                new ChecklistCompletion("mixed", true), new ChecklistCompletion("sealed", true),
+                new ChecklistCompletion("consent", true)), "", "Operator", "fasting", "Lab");
+        var sample = specimens.collect(request, "legacy-collection").getFirst();
+        var received = specimens.transition(sample.id(), "receive", sample.version(), "legacy-receive", "");
+        var processing = specimens.transition(received.id(), "start-processing", received.version(), "legacy-processing", "");
+
+        // Older records can have approved result sets while the specimen remained
+        // in processing because initial submission did not advance specimen status.
+        var reportGenerated = specimens.transition(processing.id(), "report-generated",
+                processing.version(), "legacy-report-generated", "");
+        assertEquals("report_generated", reportGenerated.status());
+    }
+
 }
