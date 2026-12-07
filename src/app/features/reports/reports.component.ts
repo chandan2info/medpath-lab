@@ -239,6 +239,11 @@ export class ReportsComponent implements OnInit {
     return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
   }
 
+  outstandingBalanceLabel(): string {
+    const balance = Math.max(0, this.selected()?.invoiceBalancePaise ?? 0) / 100;
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', minimumFractionDigits: 2 }).format(balance);
+  }
+
   downloadPdf(): void {
     if (!this.selected() || !this.selected()?.releaseEligible) return;
     // Use the same branded report-sheet template as the on-screen preview.
