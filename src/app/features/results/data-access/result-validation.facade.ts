@@ -23,8 +23,6 @@ export class ResultValidationFacade {
   readonly results = this._results.asReadonly();
   readonly reports = this._reports.asReadonly();
 
-  constructor() { this.refresh().subscribe({ error: () => undefined }); }
-
   refresh(): Observable<void> {
     this.loading.set(true);
     this.error.set('');
