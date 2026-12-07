@@ -72,6 +72,8 @@ export class BillingComponent implements OnInit {
     : Math.min(this.subtotal(), Math.round(this.discountPct() * 100) / 100));
   grandTotal  = computed(() => this.subtotal() - this.discAmt());
   outstanding = computed(() => Math.max(0, this.grandTotal() - this.advance()));
+  readonly collectionMinimum = computed(() => Math.min(100, this.grandTotal()));
+  readonly collectionEligible = computed(() => this.advance() >= this.collectionMinimum());
   paidPercentage = computed(() => this.grandTotal() > 0
     ? Math.min(100, Math.round((this.advance() / this.grandTotal()) * 100)) : 0);
   payMode     = this.flow.payMode;
@@ -334,8 +336,19 @@ export class BillingComponent implements OnInit {
     printWindow.print();
   }
 
+  openSampleCollection(): void {
+    if (!this.invoiceBackendId || !this.collectionEligible()) return;
+    const visitId = this.flow.activeVisitId();
+    if (!visitId) {
+      this.billingError.set('The saved visit is unavailable. Open the patient visit and resume the order before collection.');
+      return;
+    }
+    this.showReceipt.set(false);
+    this.router.navigate(['/dashboard/collection', visitId]);
+  }
+
   viewOutstandingInvoice(): void {
-    if (!this.invoiceBackendId) return;
+    if (!this.invoiceBackendId || this.collectionEligible()) return;
     this.showReceipt.set(false);
     this.router.navigate(['/dashboard/billing'], {
       queryParams: { view: 'outstanding', invoice: this.invoiceId },
