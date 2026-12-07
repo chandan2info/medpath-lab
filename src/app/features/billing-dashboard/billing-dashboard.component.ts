@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, OnInit, DestroyRef } from '@angular/core';
-import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
+import { CurrencyPipe, DatePipe, NgClass, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
@@ -51,7 +51,7 @@ interface BillingRow {
 @Component({
   selector: 'app-billing-dashboard',
   standalone: true,
-  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, NgClass],
+  imports: [RouterLink, FormsModule, CurrencyPipe, DatePipe, NgClass, TitleCasePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './billing-dashboard.component.html',
   styleUrl: './billing-dashboard.component.css'
