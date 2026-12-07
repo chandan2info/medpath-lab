@@ -3,7 +3,7 @@ package com.medpath.lis.settings.controller;
 import com.medpath.lis.auth.domain.model.MedPathUser;
 import com.medpath.lis.common.constants.AppConstants;
 import com.medpath.lis.common.response.ApiEnvelope;
-import com.medpath.lis.settings.domain.model.CollectionPaymentPolicy;
+import com.medpath.lis.settings.model.dto.CollectionPaymentPolicyDto;
 import com.medpath.lis.settings.service.CollectionPaymentPolicyService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,20 +21,20 @@ public class CollectionPaymentPolicyController {
 
     @GetMapping
     @PreAuthorize("hasAnyAuthority('BILLING_READ', 'SAMPLE_COLLECT', 'SETTINGS_MANAGE')")
-    public ApiEnvelope<CollectionPaymentPolicy> get() {
-        return ApiEnvelope.of(policyService.current());
+    public ApiEnvelope<CollectionPaymentPolicyDto> get() {
+        return ApiEnvelope.of(CollectionPaymentPolicyDto.from(policyService.current()));
     }
 
     @PutMapping
     @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     @ResponseStatus(HttpStatus.OK)
-    public ApiEnvelope<CollectionPaymentPolicy> update(@RequestBody CollectionPaymentPolicy request,
+    public ApiEnvelope<CollectionPaymentPolicyDto> update(@RequestBody CollectionPaymentPolicyDto request,
                                                          Authentication authentication) {
         MedPathUser actor = (MedPathUser) authentication.getPrincipal();
-        CollectionPaymentPolicy updated = policyService.update(request);
+        var updated = policyService.update(request.toDomain());
         // Actor identity is retained in the application log for operational traceability.
         org.slf4j.LoggerFactory.getLogger(CollectionPaymentPolicyController.class)
                 .info("Collection payment policy updated by administrator {}", actor.username());
-        return ApiEnvelope.of(updated);
+        return ApiEnvelope.of(CollectionPaymentPolicyDto.from(updated));
     }
 }
