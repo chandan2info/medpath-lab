@@ -811,3 +811,80 @@
  .ph-patient-modal--history .ph-reports-filter,.ph-patient-modal--history .ph-reports-sort{flex:1;min-width:0;padding:0 7px}
  .ph-patient-modal--history .ph-reports-footer{align-items:flex-start;flex-direction:column}
 }
+
+
+/* Patient Trends tab: result-first trend dashboard. */
+.ph-patient-modal--history .ph-trends-dashboard{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;flex:1;min-height:0;overflow:auto;padding:18px;background:var(--body-bg)}
+.ph-patient-modal--history .ph-trends-sidebar{display:flex;flex-direction:column;gap:13px}
+.ph-patient-modal--history .ph-trends-overview,.ph-patient-modal--history .ph-trends-about,.ph-patient-modal--history .ph-trends-chart-card,.ph-patient-modal--history .ph-trends-results-card{border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg);box-shadow:0 3px 12px rgba(20,60,100,.035)}
+.ph-patient-modal--history .ph-trends-overview{padding:15px}
+.ph-patient-modal--history .ph-trends-overview h3,.ph-patient-modal--history .ph-trends-about h4{display:flex;align-items:center;gap:9px;margin:0 0 16px;color:var(--text-primary);font-size:14px}
+.ph-patient-modal--history .ph-trends-overview h3 i,.ph-patient-modal--history .ph-trends-about h4 i{color:var(--lis-primary);font-size:18px}
+.ph-patient-modal--history .ph-trends-field{display:flex;flex-direction:column;gap:7px;margin-bottom:13px}
+.ph-patient-modal--history .ph-trends-field>span{font-size:10px;font-weight:650;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-trends-field select{height:39px;padding:0 10px;border:1px solid var(--border-color);border-radius:8px;background:var(--card-bg);color:var(--text-primary);font:11px var(--font-family)}
+.ph-patient-modal--history .ph-trends-summary{margin-top:17px;padding:12px;border:1px solid var(--border-color);border-radius:10px;background:var(--body-bg)}
+.ph-patient-modal--history .ph-trends-summary h4{display:flex;align-items:center;gap:8px;margin:0 0 9px;font-size:12px;color:var(--text-primary)}
+.ph-patient-modal--history .ph-trends-summary h4 i{color:var(--lis-primary)}
+.ph-patient-modal--history .ph-trends-summary>div{display:flex;justify-content:space-between;gap:8px;padding:8px 0;border-top:1px solid var(--border-color);font-size:10px;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-trends-summary>div strong{color:var(--text-primary);font-size:10px;text-align:right}
+.ph-patient-modal--history .ph-trends-about{padding:13px;background:var(--lis-primary-xlight)}
+.ph-patient-modal--history .ph-trends-about h4{margin-bottom:8px;font-size:12px}
+.ph-patient-modal--history .ph-trends-about p{margin:0;color:var(--text-secondary);font-size:10px;line-height:1.6}
+.ph-patient-modal--history .ph-trends-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+.ph-patient-modal--history .ph-trends-main-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.ph-patient-modal--history .ph-trends-main-heading>div:first-child{display:flex;align-items:center;gap:10px;min-width:0}
+.ph-patient-modal--history .ph-trends-heading-icon{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:9px;background:var(--lis-primary-xlight);color:var(--lis-primary);font-size:18px}
+.ph-patient-modal--history .ph-trends-main-heading h3{margin:0;color:var(--text-primary);font-size:15px}
+.ph-patient-modal--history .ph-trends-main-heading small{display:block;margin-top:4px;color:var(--text-secondary);font-size:10px}
+.ph-patient-modal--history .ph-trends-view-toggle{display:flex;gap:7px;flex:none}
+.ph-patient-modal--history .ph-trends-view-toggle button{display:flex;align-items:center;gap:7px;height:35px;padding:0 11px;border:1px solid var(--border-color);border-radius:8px;background:var(--card-bg);color:var(--text-secondary);font:600 10px var(--font-family);cursor:pointer}
+.ph-patient-modal--history .ph-trends-view-toggle button.active{border-color:var(--lis-primary);background:var(--lis-primary-xlight);color:var(--lis-primary)}
+.ph-patient-modal--history .ph-trends-chart-card{padding:14px 16px}
+.ph-patient-modal--history .ph-trends-chart-title{display:flex;align-items:center;justify-content:space-between;color:var(--text-primary);font-size:11px}
+.ph-patient-modal--history .ph-trends-chart-title span{color:var(--text-secondary);font-size:10px}
+.ph-patient-modal--history .ph-trends-svg{display:block;width:100%;height:auto;max-height:350px;margin-top:9px;overflow:visible}
+.ph-patient-modal--history .ph-trend-gridline{stroke:var(--border-color);stroke-width:1;stroke-dasharray:4 4}
+.ph-patient-modal--history .ph-trend-axis-label{fill:var(--text-secondary);font-size:10px}
+.ph-patient-modal--history .ph-trends-line{fill:none;stroke:var(--lis-primary);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ph-patient-modal--history .ph-trends-dot{fill:var(--card-bg);stroke:var(--lis-primary);stroke-width:3}
+.ph-patient-modal--history .ph-trend-value-label{fill:var(--text-primary);font-size:10px;font-weight:700}
+.ph-patient-modal--history .ph-trends-chart-legend{display:flex;align-items:center;gap:12px;padding:8px 4px 0;border-top:1px solid var(--border-color)}
+.ph-patient-modal--history .ph-trends-chart-legend span{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--text-secondary);font-size:10px}
+.ph-patient-modal--history .ph-trends-chart-legend span i{width:8px;height:8px;border-radius:50%;background:var(--lis-primary)}
+.ph-patient-modal--history .ph-trends-chart-legend small{color:var(--text-secondary);font-size:9px;line-height:1.4}
+.ph-patient-modal--history .ph-trends-single{min-height:260px}
+.ph-patient-modal--history .ph-trends-single-value{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;min-height:200px;text-align:center}
+.ph-patient-modal--history .ph-trends-single-icon{display:grid;place-items:center;width:45px;height:45px;border-radius:50%;background:var(--lis-primary-xlight);color:var(--lis-primary);font-size:22px}
+.ph-patient-modal--history .ph-trends-single-value>strong{font-size:25px;color:var(--text-primary)}
+.ph-patient-modal--history .ph-trends-single-value>span:not(.ph-trends-single-icon){font-size:11px;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-trends-single-value>small{max-width:390px;color:var(--text-secondary);font-size:10px;line-height:1.5}
+.ph-patient-modal--history .ph-trends-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:9px;min-height:260px;color:var(--text-secondary);text-align:center}
+.ph-patient-modal--history .ph-trends-empty i{font-size:30px;color:var(--lis-primary)}
+.ph-patient-modal--history .ph-trends-empty strong{color:var(--text-primary);font-size:13px}
+.ph-patient-modal--history .ph-trends-empty span{font-size:10px}
+.ph-patient-modal--history .ph-trends-results-card{overflow:hidden}
+.ph-patient-modal--history .ph-trends-results-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-bottom:1px solid var(--border-color)}
+.ph-patient-modal--history .ph-trends-results-heading h4{display:flex;align-items:center;gap:8px;margin:0;font-size:12px;color:var(--text-primary)}
+.ph-patient-modal--history .ph-trends-results-heading h4 i{color:var(--lis-primary);font-size:16px}
+.ph-patient-modal--history .ph-trends-results-heading>span{font-size:10px;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-trends-results-heading button{border:0;background:transparent;color:var(--lis-primary);font:600 10px var(--font-family);cursor:pointer}
+.ph-patient-modal--history .ph-trends-table-wrap{overflow:auto}
+.ph-patient-modal--history .ph-trends-table{width:100%;border-collapse:collapse;text-align:left}
+.ph-patient-modal--history .ph-trends-table th{height:35px;padding:0 13px;background:var(--body-bg);color:var(--text-secondary);font-size:10px;font-weight:700;white-space:nowrap}
+.ph-patient-modal--history .ph-trends-table td{height:38px;padding:7px 13px;border-top:1px solid var(--border-color);color:var(--text-primary);font-size:10px;white-space:nowrap}
+.ph-patient-modal--history .ph-trends-table td strong{font-size:11px}
+.ph-patient-modal--history .ph-trends-source{color:var(--text-secondary);font-size:9px}
+.ph-patient-modal--history .ph-trends-no-data{text-align:center;color:var(--text-secondary)!important}
+@media(max-width:900px){.ph-patient-modal--history .ph-trends-dashboard{grid-template-columns:220px minmax(0,1fr);gap:10px;padding:12px}}
+@media(max-width:680px){
+ .ph-patient-modal--history .ph-trends-dashboard{display:flex;flex-direction:column;padding:10px}
+ .ph-patient-modal--history .ph-trends-sidebar{display:grid;grid-template-columns:1fr 1fr}
+ .ph-patient-modal--history .ph-trends-about{align-self:stretch}
+ .ph-patient-modal--history .ph-trends-main-heading{align-items:flex-start;flex-direction:column}
+ .ph-patient-modal--history .ph-trends-view-toggle{width:100%}
+ .ph-patient-modal--history .ph-trends-view-toggle button{flex:1;justify-content:center}
+ .ph-patient-modal--history .ph-trends-svg{min-width:520px}
+ .ph-patient-modal--history .ph-trends-chart-card{overflow:auto}
+ .ph-patient-modal--history .ph-trends-sidebar{grid-template-columns:1fr}
+}
