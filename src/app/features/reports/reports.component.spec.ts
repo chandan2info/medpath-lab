@@ -11,6 +11,7 @@ describe('ReportsComponent test heading', () => {
   const report: ReportRow = {
     id: 'RPT-QA-001', version: 1, patientName: 'Synthetic Patient', patientCode: 'PAT-QA-001',
     test: 'CBC, ESR, LFT, KFT, TSH', date: '27 Nov 2026', status: 'generated',
+    invoiceTotalPaise: 20000, invoicePaidPaise: 20000, invoiceBalancePaise: 0, invoiceStatus: 'paid', releaseEligible: true,
   };
   const detail: ReportDetail = {
     patientAgeSex: '30 years / Female', collectedOn: '27 Nov 2026, 10:00',
@@ -58,6 +59,19 @@ describe('ReportsComponent test heading', () => {
     expect(element.querySelectorAll('.rpt-test-chip--overflow').length).toBe(0);
     expect(element.querySelector('.rpt-test-list-toggle')?.textContent?.trim()).toBe('Show less');
   });
+  it('blocks PDF preview and printing while an invoice has an outstanding balance', () => {
+    const component = fixture.componentInstance;
+    component.selected.set({
+      ...report, invoiceTotalPaise: 20000, invoicePaidPaise: 10000,
+      invoiceBalancePaise: 10000, invoiceStatus: 'partial', releaseEligible: false,
+    });
+    const print = spyOn(window, 'print');
+    component.downloadPdf();
+    component.printReport();
+    expect(component.showPdfPreview()).toBeFalse();
+    expect(print).not.toHaveBeenCalled();
+  });
+
   it('opens the branded report-sheet PDF preview and prints the selected report template', () => {
     const component = fixture.componentInstance;
     expect(component.selected()?.id).toBe(report.id);
