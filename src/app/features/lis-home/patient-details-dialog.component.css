@@ -534,3 +534,178 @@
     border-left: 0;
   }
 }
+
+
+/* Unified identity/title header: removes the redundant toolbar row and uses the full width. */
+.patient-details-dialog {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.patient-details-profile {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  align-items: center;
+  justify-content: initial;
+  justify-items: initial;
+  gap: 2px 10px;
+  padding: 9px 12px;
+  text-align: left;
+}
+.patient-details-avatar {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+.patient-details-profile h2 {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: end;
+  font-size: 15px;
+}
+.patient-details-profile__code {
+  grid-column: 2;
+  grid-row: 2;
+  justify-content: flex-start;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  font-size: 10px;
+}
+.patient-details-profile__meta {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-right: 36px;
+}
+.patient-details-profile__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #f4fffd;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.patient-details-profile__title i { font-size: 15px; }
+.patient-details-readonly {
+  min-height: 23px;
+  padding: 0 7px;
+  border: 1px solid rgb(225 255 250 / 30%);
+  color: #f4fffd;
+  background: rgb(226 255 249 / 14%);
+  font-size: 9px;
+  white-space: nowrap;
+}
+.patient-details-close {
+  position: absolute;
+  top: 50%;
+  right: 9px;
+  width: 28px;
+  height: 28px;
+  border-color: rgb(225 255 250 / 35%);
+  color: #f4fffd;
+  background: rgb(226 255 249 / 14%);
+  transform: translateY(-50%);
+}
+.patient-details-close:hover {
+  border-color: rgb(225 255 250 / 70%);
+  background: rgb(226 255 249 / 25%);
+}
+.patient-details-profile__divider,
+.patient-details-profile__status,
+.patient-details-profile__glow { display: none; }
+.patient-details-content { min-height: 0; }
+.patient-details-head { display: none; }
+.patient-details-sections {
+  gap: 6px;
+  padding: 7px 9px 9px;
+}
+.patient-details-section {
+  padding: 6px 9px 7px;
+  border-radius: 11px;
+  box-shadow: none;
+}
+.patient-details-section__head {
+  gap: 7px;
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+}
+.patient-details-section__icon {
+  flex-basis: 25px;
+  width: 25px;
+  height: 25px;
+  font-size: 13px;
+}
+.patient-details-section__head h3 { font-size: 12px; }
+.patient-details-fields--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.patient-details-fields--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.patient-details-field {
+  gap: 6px;
+  padding: 3px 5px;
+}
+.patient-details-field + .patient-details-field { border-left: 1px solid var(--border); }
+.patient-details-field__icon {
+  flex: 0 0 28px;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-size: 15px;
+}
+.patient-details-field > div { gap: 1px; }
+.patient-details-field small { font-size: 9px; }
+.patient-details-field strong { font-size: 11px; line-height: 1.2; }
+.patient-details-address { gap: 7px; padding: 0 4px; }
+.patient-details-address .patient-details-field__icon {
+  flex-basis: 28px;
+  width: 28px;
+  height: 28px;
+  font-size: 15px;
+}
+.patient-details-address strong { font-size: 11px; line-height: 1.25; }
+.patient-details-registration { gap: 6px; }
+.patient-details-registration > span {
+  min-width: 0;
+  padding: 5px 7px;
+  font-size: 10px;
+}
+.patient-details-registration > strong {
+  gap: 5px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+}
+.patient-details-registration > strong i { font-size: 14px; }
+@media (max-width: 480px) {
+  .patient-details-overlay { padding: 8px; }
+  .patient-details-dialog {
+    width: min(450px, calc(100vw - 16px));
+    height: min(350px, calc(100dvh - 16px));
+    max-height: min(350px, calc(100dvh - 16px));
+  }
+  .patient-details-profile {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 2px 7px;
+    padding: 8px 10px;
+  }
+  .patient-details-avatar { width: 38px; height: 38px; }
+  .patient-details-avatar i { font-size: 21px; }
+  .patient-details-profile h2 { font-size: 13px; }
+  .patient-details-profile__code { font-size: 9px; }
+  .patient-details-profile__meta { gap: 4px; padding-right: 32px; }
+  .patient-details-profile__title { font-size: 9px; gap: 3px; }
+  .patient-details-profile__title i { font-size: 12px; }
+  .patient-details-readonly { min-height: 20px; padding: 0 5px; font-size: 8px; }
+  .patient-details-close { right: 7px; width: 25px; height: 25px; font-size: 14px; }
+}
+@media (max-width: 380px) {
+  .patient-details-profile { grid-template-columns: 34px minmax(0, 1fr) auto; }
+  .patient-details-avatar { width: 34px; height: 34px; }
+  .patient-details-profile__title { display: none; }
+  .patient-details-fields--three { grid-template-columns: minmax(0, 1fr); }
+  .patient-details-field + .patient-details-field {
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+}
