@@ -19,7 +19,8 @@ function resolveLoadingMessage(request: HttpRequest<unknown>): string {
   }
   if (/\/test-orders?|\/orders?/.test(url)) return writing ? 'Saving test order…' : 'Loading test order details…';
   if (/\/invoices?|\/payments?/.test(url)) {
-    if (/payment/.test(url) || method === 'POST' && /invoice/.test(url)) return 'Recording payment securely…';
+    if (/payment/.test(url)) return 'Recording payment securely…';
+    if (method === 'POST' && /invoice/.test(url)) return 'Generating invoice…';
     return writing ? 'Updating billing details…' : 'Loading billing information…';
   }
   if (/\/specimens?|\/samples?/.test(url)) return writing ? 'Saving sample collection details…' : 'Loading specimen details…';
