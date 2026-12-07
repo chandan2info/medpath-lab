@@ -191,3 +191,10 @@
   overscroll-behavior:contain;
   -webkit-overflow-scrolling:touch;
 }
+
+.collection-queue-scroll{
+  overflow-x:auto;
+  overflow-y:auto;
+  max-height:100%;
+  scrollbar-gutter:stable;
+}
