@@ -20,6 +20,16 @@ export interface InvoiceDto {
   version: number;
 }
 
+export interface CollectionPaymentPolicyDto {
+  schemaVersion: number;
+  method: 'PERCENTAGE' | 'SLAB' | 'FIXED';
+  percentage: number;
+  minimumFloorPaise: number;
+  maximumCapPaise: number | null;
+  fixedAmountPaise: number;
+  slabs: Array<{ maxInvoicePaise: number; minimumPaymentPaise: number }>;
+}
+
 export interface PaymentRequestDto {
   amountPaise: number;
   method: 'cash' | 'upi' | 'card' | 'bank_transfer' | 'credit' | 'gateway';
@@ -31,6 +41,12 @@ export class BillingApiService {
   private readonly http = inject(HttpClient);
   private readonly urls = inject(ApiUrlService);
   private readonly idempotency = inject(IdempotencyKeyService);
+
+  collectionPaymentPolicy(): Observable<ApiEnvelope<CollectionPaymentPolicyDto>> {
+    return this.http.get<ApiEnvelope<CollectionPaymentPolicyDto>>(
+      this.urls.endpoint('system/settings/collection-payment-policy'),
+    );
+  }
 
   invoices(cursor?: string, limit = 20): Observable<ApiEnvelope<CursorPage<InvoiceDto>>> {
     let params = new HttpParams().set('limit', limit);
