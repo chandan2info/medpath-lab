@@ -748,3 +748,66 @@
  .ph-patient-modal--history .ph-history-order-actions button span{display:none}
  .ph-patient-modal--history .ph-history-order-amount{justify-self:start;text-align:left}
 }
+
+
+/* Patient report tab: compact report register with summary and operational filters. */
+.ph-patient-modal--history .ph-reports-dashboard{flex:1;min-height:0;overflow:auto;padding:18px 20px 14px;background:var(--body-bg)}
+.ph-patient-modal--history .ph-reports-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px;padding:13px 15px;border:1px solid var(--border-color);border-radius:12px;background:linear-gradient(105deg,var(--card-bg),color-mix(in srgb,var(--lis-primary-xlight) 52%,var(--card-bg)))}
+.ph-patient-modal--history .ph-reports-metric{display:flex;align-items:center;gap:12px;min-width:0;padding:2px 12px;border-right:1px solid var(--border-color)}
+.ph-patient-modal--history .ph-reports-metric:last-child{border-right:0}
+.ph-patient-modal--history .ph-reports-metric-icon{display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:12px;background:var(--lis-primary-xlight);color:var(--lis-primary);font-size:21px}
+.ph-patient-modal--history .ph-reports-metric>div{display:flex;flex-direction:column;gap:3px}
+.ph-patient-modal--history .ph-reports-metric>div>span{font-size:11px;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-reports-metric>div>strong{font-size:22px;line-height:1.1;color:var(--text-primary);font-weight:750}
+.ph-patient-modal--history .ph-reports-metric.is-generated .ph-reports-metric-icon{background:color-mix(in srgb,var(--color-success) 12%,var(--card-bg));color:var(--color-success)}
+.ph-patient-modal--history .ph-reports-metric.is-pending .ph-reports-metric-icon{background:color-mix(in srgb,var(--lis-warning) 12%,var(--card-bg));color:var(--lis-warning)}
+.ph-patient-modal--history .ph-reports-toolbar{display:flex;align-items:center;gap:9px;margin-bottom:13px}
+.ph-patient-modal--history .ph-reports-search,.ph-patient-modal--history .ph-reports-filter,.ph-patient-modal--history .ph-reports-sort{display:flex;align-items:center;gap:8px;height:39px;padding:0 11px;border:1px solid var(--border-color);border-radius:9px;background:var(--card-bg);color:var(--text-secondary);box-shadow:0 2px 5px rgba(20,60,100,.035)}
+.ph-patient-modal--history .ph-reports-search{flex:1;min-width:170px}
+.ph-patient-modal--history .ph-reports-search>i,.ph-patient-modal--history .ph-reports-filter>i,.ph-patient-modal--history .ph-reports-sort>i{font-size:15px;color:var(--lis-primary);flex:none}
+.ph-patient-modal--history .ph-reports-search input,.ph-patient-modal--history .ph-reports-filter select,.ph-patient-modal--history .ph-reports-sort select{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--text-primary);font:11px var(--font-family)}
+.ph-patient-modal--history .ph-reports-filter select,.ph-patient-modal--history .ph-reports-sort select{cursor:pointer}
+.ph-patient-modal--history .ph-reports-search button{border:0;background:transparent;color:var(--text-secondary);cursor:pointer}
+.ph-patient-modal--history .ph-reports-sort{margin-left:auto}
+.ph-patient-modal--history .ph-reports-table-wrap{overflow:auto;border:1px solid var(--border-color);border-radius:12px;background:var(--card-bg)}
+.ph-patient-modal--history .ph-reports-table{width:100%;min-width:850px;border-collapse:separate;border-spacing:0;text-align:left}
+.ph-patient-modal--history .ph-reports-table thead th{height:42px;padding:0 12px;background:color-mix(in srgb,var(--lis-primary-xlight) 58%,var(--card-bg));border-bottom:1px solid var(--border-color);color:var(--text-secondary);font-size:10px;font-weight:750;white-space:nowrap}
+.ph-patient-modal--history .ph-reports-table tbody td{height:62px;padding:8px 12px;border-bottom:1px solid var(--border-color);color:var(--text-primary);font-size:11px;white-space:nowrap}
+.ph-patient-modal--history .ph-reports-table tbody tr:last-child td{border-bottom:0}
+.ph-patient-modal--history .ph-reports-table tbody tr:hover{background:color-mix(in srgb,var(--lis-primary-xlight) 30%,var(--card-bg))}
+.ph-patient-modal--history .ph-report-name-cell{display:flex;align-items:center;gap:10px;min-width:190px}
+.ph-patient-modal--history .ph-report-file-icon{display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:10px;background:var(--lis-primary-xlight);color:var(--lis-primary);font-size:17px}
+.ph-patient-modal--history .ph-report-name-cell>span:last-child{display:flex;flex-direction:column;gap:4px;min-width:0}
+.ph-patient-modal--history .ph-report-name-cell strong{font-size:11px;font-weight:700;color:var(--text-primary)}
+.ph-patient-modal--history .ph-report-name-cell small{font-size:9px;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-reports-table .lis-mono{font-size:10px;color:var(--text-secondary)}
+.ph-patient-modal--history .ph-report-test-count{display:inline-flex;padding:5px 8px;border-radius:7px;background:var(--body-bg);color:var(--text-secondary);font-size:10px}
+.ph-patient-modal--history .ph-report-amount{font-weight:700;text-align:right}
+.ph-patient-modal--history .ph-report-table-status{display:inline-flex;align-items:center;gap:6px;padding:6px 9px;border:1px solid color-mix(in srgb,var(--color-success) 22%,transparent);border-radius:20px;background:color-mix(in srgb,var(--color-success) 10%,var(--card-bg));color:var(--color-success);font-size:10px;font-weight:700}
+.ph-patient-modal--history .ph-report-table-status.is-pending{border-color:color-mix(in srgb,var(--lis-warning) 24%,transparent);background:color-mix(in srgb,var(--lis-warning) 10%,var(--card-bg));color:var(--lis-warning)}
+.ph-patient-modal--history .ph-report-table-status.is-dispatched{border-color:color-mix(in srgb,var(--lis-primary) 22%,transparent);background:var(--lis-primary-xlight);color:var(--lis-primary)}
+.ph-patient-modal--history .ph-report-table-actions{display:flex;align-items:center;gap:7px}
+.ph-patient-modal--history .ph-report-table-actions button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-width:70px;height:32px;padding:0 9px;border:1px solid var(--border-color);border-radius:8px;background:var(--card-bg);color:var(--text-primary);font:600 10px var(--font-family);cursor:pointer}
+.ph-patient-modal--history .ph-report-table-actions button.is-primary{border-color:color-mix(in srgb,var(--lis-primary) 34%,transparent);background:var(--lis-primary-xlight);color:var(--lis-primary)}
+.ph-patient-modal--history .ph-report-table-actions button:disabled{opacity:.35;cursor:not-allowed;background:var(--body-bg)}
+.ph-patient-modal--history .ph-reports-empty{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;min-height:190px;color:var(--text-secondary);font-size:11px}
+.ph-patient-modal--history .ph-reports-empty>i{font-size:27px;color:var(--lis-primary)}
+.ph-patient-modal--history .ph-reports-empty strong{color:var(--text-primary);font-size:13px}
+.ph-patient-modal--history .ph-reports-empty button{padding:6px 10px;border:1px solid var(--border-color);border-radius:7px;background:var(--card-bg);color:var(--lis-primary);cursor:pointer}
+.ph-patient-modal--history .ph-reports-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 4px 2px;color:var(--text-secondary);font-size:10px}
+@media(max-width:850px){
+ .ph-patient-modal--history .ph-reports-toolbar{flex-wrap:wrap}
+ .ph-patient-modal--history .ph-reports-search{flex-basis:100%}
+ .ph-patient-modal--history .ph-reports-sort{margin-left:0}
+}
+@media(max-width:600px){
+ .ph-patient-modal--history .ph-reports-dashboard{padding:10px}
+ .ph-patient-modal--history .ph-reports-summary{gap:4px;padding:9px 5px}
+ .ph-patient-modal--history .ph-reports-metric{gap:6px;padding:2px 5px}
+ .ph-patient-modal--history .ph-reports-metric-icon{width:29px;height:29px;border-radius:8px;font-size:15px}
+ .ph-patient-modal--history .ph-reports-metric>div>span{font-size:8px}
+ .ph-patient-modal--history .ph-reports-metric>div>strong{font-size:17px}
+ .ph-patient-modal--history .ph-reports-toolbar{gap:6px}
+ .ph-patient-modal--history .ph-reports-filter,.ph-patient-modal--history .ph-reports-sort{flex:1;min-width:0;padding:0 7px}
+ .ph-patient-modal--history .ph-reports-footer{align-items:flex-start;flex-direction:column}
+}
