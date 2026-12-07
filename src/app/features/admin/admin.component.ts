@@ -152,7 +152,7 @@ interface CollectionPaymentPolicy {
             @if (paymentMethod() === 'SLAB') {
               <div class="policy-slab-table">
                 <div class="policy-slab-heading"><strong>Invoice amount range</strong><strong>Minimum payment (₹)</strong></div>
-                @for (slab of paymentSlabs(); track $index; let i = $index) {
+                @for (slab of paymentSlabs(); track slab.maxInvoice + '-' + slab.minimumPayment; let i = $index) {
                   <div class="policy-slab-row">
                     <label><span>{{ i === paymentSlabs().length - 1 ? 'Above previous range' : 'Up to (₹)' }}</span>
                       @if (i === paymentSlabs().length - 1) { <input value="No upper limit" disabled /> }
