@@ -28,6 +28,7 @@ import com.medpath.lis.specimen.domain.model.CollectionPlan;
 import com.medpath.lis.specimen.domain.model.CollectionRequirement;
 import com.medpath.lis.specimen.domain.model.SpecimenLabel;
 import com.medpath.lis.specimen.repository.SpecimenRepository;
+import com.medpath.lis.settings.service.MinimumCollectionPaymentCalculator;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,16 +53,26 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
     private final TestCatalogRepository catalog;
     private final PatientRepository patients;
     private final BillingRepository billing;
+    private final MinimumCollectionPaymentCalculator paymentCalculator;
     private final ObjectMapper mapper=new ObjectMapper();
 
     @Autowired
     public ExcelSpecimenRepository(StorageProperties storage, OrderRepository orders,
-            TestCatalogRepository catalog, PatientRepository patients, BillingRepository billing) {
+            TestCatalogRepository catalog, PatientRepository patients, BillingRepository billing,
+            MinimumCollectionPaymentCalculator paymentCalculator) {
         this.workbookPath = storage.resolve(StorageConstants.DATA_DIRECTORY, SpecimenConstants.WORKBOOK_FILE_NAME);
         this.orders = orders;
         this.catalog = catalog;
         this.patients = patients;
         this.billing = billing;
+        this.paymentCalculator = paymentCalculator;
+    }
+
+    /** Backwards-compatible test constructor retaining the original ₹100 default policy. */
+    public ExcelSpecimenRepository(StorageProperties storage, OrderRepository orders,
+            TestCatalogRepository catalog, PatientRepository patients, BillingRepository billing) {
+        this(storage, orders, catalog, patients, billing,
+                invoiceTotal -> Math.min(SpecimenConstants.MINIMUM_COLLECTION_PAYMENT_PAISE, invoiceTotal));
     }
 
     public ExcelSpecimenRepository(String root, OrderRepository orders, TestCatalogRepository catalog,
@@ -99,8 +110,8 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         }
         LabOrder order=orders.findById(request.orderId()).orElseThrow(UnknownOrderException::new);
         Invoice invoice=billing.findByOrderId(order.id()).orElseThrow(PaymentRequiredException::new);
-        long minimum=Math.min(SpecimenConstants.MINIMUM_COLLECTION_PAYMENT_PAISE,invoice.totalPaise());
-        if(invoice.paidPaise()<minimum)throw new PaymentRequiredException();
+        long minimum = paymentCalculator.minimumPaymentPaise(invoice.totalPaise());
+        if (invoice.totalPaise() <= 0 || invoice.paidPaise() < minimum) throw new PaymentRequiredException();
         Set<String> completed=new HashSet<>();
         request.checklist().stream().filter(ChecklistCompletion::completed).map(ChecklistCompletion::item).forEach(completed::add);
         if(!completed.containsAll(REQUIRED_CHECKLIST))throw new InvalidSpecimenTransitionException("Complete all required collection checklist items before saving.");
