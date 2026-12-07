@@ -3,7 +3,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReportsFacade } from './data-access/reports.facade';
 import type { ReportRow } from './data-access/reports.facade';
 import type { ReportDto } from './data-access/reports-api.service';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NgTemplateOutlet } from '@angular/common';
 import { PdfPreferencesService } from '../../core/services/pdf-preferences.service';
 
@@ -21,6 +21,7 @@ type ReportStatusFilter = 'all' | 'pending' | 'generated' | 'dispatched';
 export class ReportsComponent implements OnInit {
   private readonly reportsData = inject(ReportsFacade);
   private readonly pdfPreferences = inject(PdfPreferencesService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   readonly customPdfSettings = this.pdfPreferences.customSettingsEnabled;
   reports = this.reportsData.reports;
@@ -237,6 +238,14 @@ export class ReportsComponent implements OnInit {
 
   initials(name: string): string {
     return name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+  }
+
+  collectPayment(): void {
+    const report = this.selected();
+    if (!report || report.releaseEligible || !report.invoiceNumber) return;
+    this.router.navigate(['/dashboard/billing'], {
+      queryParams: { view: 'outstanding', invoice: report.invoiceNumber },
+    });
   }
 
   outstandingBalanceLabel(): string {
