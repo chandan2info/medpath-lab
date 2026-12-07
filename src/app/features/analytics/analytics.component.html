@@ -144,11 +144,11 @@
       <div class="lis-card__body an-finance">
         <div class="an-finance-total">
           <span class="an-finance-icon"><i class="ti ti-currency-rupee"></i></span>
-          <div><small>Payments received</small><strong>{{ data.kpis()[4]?.value ?? '—' }}</strong></div>
+          <div><small>Payments received</small><strong>{{ data.kpis().at(4)?.value ?? '—' }}</strong></div>
         </div>
         <div class="an-finance-total an-finance-total--due">
           <span class="an-finance-icon"><i class="ti ti-receipt"></i></span>
-          <div><small>Outstanding dues · current</small><strong>{{ data.kpis()[5]?.value ?? '—' }}</strong></div>
+          <div><small>Outstanding dues · current</small><strong>{{ data.kpis().at(5)?.value ?? '—' }}</strong></div>
         </div>
         <div class="an-collection-meter">
           <div><span>Order collection rate</span><strong>{{ data.collectionRatePct() }}%</strong></div>
