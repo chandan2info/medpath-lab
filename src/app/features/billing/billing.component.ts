@@ -8,7 +8,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { NgClass, DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { catchError, map, of, switchMap } from 'rxjs';
+import { catchError, finalize, map, of, switchMap } from 'rxjs';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { PaymentMode } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
@@ -97,13 +97,13 @@ export class BillingComponent implements OnInit {
     this.collectionPolicyError.set('');
     this.billingApi.collectionPaymentPolicy().pipe(
       takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.collectionPolicyLoading.set(false)),
     ).subscribe({
       next: response => this.collectionPaymentPolicy.set(response.data),
       error: error => {
         this.collectionPaymentPolicy.set(null);
         this.collectionPolicyError.set(this.apiErrors.normalize(error).message);
       },
-      complete: () => this.collectionPolicyLoading.set(false),
     });
   }
 
