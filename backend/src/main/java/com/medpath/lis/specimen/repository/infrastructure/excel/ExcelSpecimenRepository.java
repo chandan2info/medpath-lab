@@ -99,7 +99,7 @@ public class ExcelSpecimenRepository implements SpecimenRepository {
         }
         LabOrder order=orders.findById(request.orderId()).orElseThrow(UnknownOrderException::new);
         Invoice invoice=billing.findByOrderId(order.id()).orElseThrow(PaymentRequiredException::new);
-        long minimum=Math.min(10000,invoice.totalPaise());
+        long minimum=Math.min(SpecimenConstants.MINIMUM_COLLECTION_PAYMENT_PAISE,invoice.totalPaise());
         if(invoice.paidPaise()<minimum)throw new PaymentRequiredException();
         Set<String> completed=new HashSet<>();
         request.checklist().stream().filter(ChecklistCompletion::completed).map(ChecklistCompletion::item).forEach(completed::add);
