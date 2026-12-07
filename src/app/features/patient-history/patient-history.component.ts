@@ -414,8 +414,18 @@ export class PatientHistoryComponent {
     if (!invoice) { this.notice.set('No invoice has been generated for this order yet.'); return; }
     this.selectedInvoice.set(invoice);
     this.selectedInvoiceVisit.set(visit);
+    window.setTimeout(() => this.showInvoicePopover(), 0);
   }
-  closeInvoice(): void { this.selectedInvoice.set(null); this.selectedInvoiceVisit.set(null); }
+  private showInvoicePopover(): void {
+    const viewer = document.getElementById('ph-invoice-popover') as HTMLElement & { showPopover?: () => void };
+    if (viewer && !viewer.matches(':popover-open')) viewer.showPopover?.();
+  }
+  closeInvoice(): void {
+    const viewer = document.getElementById('ph-invoice-popover') as HTMLElement & { hidePopover?: () => void };
+    if (viewer?.matches(':popover-open')) viewer.hidePopover?.();
+    this.selectedInvoice.set(null);
+    this.selectedInvoiceVisit.set(null);
+  }
   printInvoice(): void { if (this.selectedInvoice()) window.print(); }
   setPage(page: number): void { this.page.set(Math.min(Math.max(1,page),this.pageCount())); }
   exportCsv(): void {
