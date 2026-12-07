@@ -63,7 +63,6 @@ export class BillingComponent implements OnInit {
   invoiceBackendId = '';
   private pendingPaymentKey: string | null = null;
   private pendingPaymentSignature: string | null = null;
-  private navigateAfterBilling = false;
   showReceipt     = signal(false);
   invoiceId       = this.flow.generateInvoiceId();
 
@@ -180,13 +179,11 @@ export class BillingComponent implements OnInit {
         const current = currentResponse.data;
         if (current.totalPaise !== Math.round(this.grandTotal() * 100)) {
           this.saving.set(false);
-          this.navigateAfterBilling = false;
           this.billingError.set('The order total has changed. Reload the invoice before taking payment.');
           return;
         }
         if (requestedPaidPaise < current.paidPaise) {
           this.saving.set(false);
-          this.navigateAfterBilling = false;
           this.billingError.set('Recorded payments cannot be reduced here. Use the payment reversal workflow.');
           return;
         }
@@ -215,8 +212,7 @@ export class BillingComponent implements OnInit {
           },
           error: error => {
             this.saving.set(false);
-          this.navigateAfterBilling = false;
-            this.billingError.set(this.apiErrors.normalize(error).message);
+              this.billingError.set(this.apiErrors.normalize(error).message);
           },
         });
       },
@@ -245,16 +241,9 @@ export class BillingComponent implements OnInit {
   private finishBilling(invoice: InvoiceDto): void {
     this.applyBackendInvoice(invoice);
     this.saving.set(false);
-    if (this.navigateAfterBilling) {
-      this.navigateAfterBilling = false;
-      this.router.navigate(['/dashboard/collection'], { queryParams: { source: 'billing' } });
-      return;
-    }
+    // Payment capture ends on the receipt. Collection eligibility is shown
+    // separately in Billing > Outstanding; do not route from payment capture.
     this.showReceipt.set(true);
-    const minimumCollectionPayment = Math.min(100, invoice.totalPaise / 100);
-    if (invoice.paidPaise / 100 < minimumCollectionPayment) {
-      window.alert(`Invoice saved. Receive at least ₹${minimumCollectionPayment.toFixed(2)} to make this patient eligible for sample collection.`);
-    }
   }
 
 
@@ -346,16 +335,12 @@ export class BillingComponent implements OnInit {
     printWindow.print();
   }
 
-  proceedToSample(): void {
-    if (!this.invoiceReady() || !this.invoiceBackendId || this.saving()) return;
-    if (this.discountPct() > 0 && !this.discountReason()) return;
-    const minimumCollectionPayment = Math.min(100, this.grandTotal());
-    if (this.advance() < minimumCollectionPayment) {
-      window.alert(`Receive at least ₹${minimumCollectionPayment.toFixed(2)} before starting sample collection.`);
-      return;
-    }
-    this.navigateAfterBilling = true;
-    this.confirmPayment();
+  viewOutstandingInvoice(): void {
+    if (!this.invoiceBackendId) return;
+    this.showReceipt.set(false);
+    this.router.navigate(['/dashboard/billing'], {
+      queryParams: { view: 'outstanding', invoice: this.invoiceId },
+    });
   }
 
   // Invoice and payment state are read directly from the Excel-backed billing API.
