@@ -3,8 +3,8 @@ spring:
     name: medpath-lis-backend
 
 server:
-  address: 127.0.0.1
-  port: 8081
+  address: ${SERVER_ADDRESS:127.0.0.1}
+  port: ${PORT:8081}
   shutdown: graceful
 
 management:
@@ -17,6 +17,8 @@ management:
       show-details: never
 
 medpath:
+  cors:
+    allowed-origins: ${MEDPATH_CORS_ALLOWED_ORIGINS:http://localhost:4200,http://127.0.0.1:4300}
   features:
     multi-staff:
       enabled: false
