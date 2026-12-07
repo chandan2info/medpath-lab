@@ -7,7 +7,7 @@ import { finalize } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { BillingApiService, CollectionPaymentPolicyDto, InvoiceDto } from '../billing/data-access/billing-api.service';
 import { OrderApiService } from '../test-order/data-access/order-api.service';
-import { SpecimenApiService } from '../specimens/data-access/specimen-api.service';
+import { SpecimenApiService, SpecimenDto } from '../specimens/data-access/specimen-api.service';
 import { ReportsApiService } from '../reports/data-access/reports-api.service';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
@@ -80,6 +80,7 @@ export class BillingDashboardComponent implements OnInit {
   readonly loading = signal(false);
   readonly loadError = signal('');
   readonly selectedRow = signal<BillingRow | null>(null);
+  readonly selectedSample = signal<SpecimenDto | null>(null);
   readonly pendingDelete = signal<BillingRow | null>(null);
   readonly paymentAmount = signal(0);
   readonly paymentMode = signal<PaymentMode>('cash');
@@ -298,6 +299,20 @@ export class BillingDashboardComponent implements OnInit {
     });
   }
 
+  viewSample(row: BillingRow): void {
+    if (!row.sampleId || this.savingAction()) return;
+    this.savingAction.set(true);
+    this.specimenApi.get(row.sampleId).pipe(
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.savingAction.set(false)),
+    ).subscribe({
+      next: response => this.selectedSample.set(response.data),
+      error: error => this.feedback.set(this.apiErrors.normalize(error).message),
+    });
+  }
+
+  closeSample(): void { this.selectedSample.set(null); }
+
   openPayment(row: BillingRow): void {
     if (row.invoice.balanceDue <= 0) return;
     this.selectedRow.set(row); this.paymentAmount.set(row.invoice.balanceDue); this.paymentMode.set('cash');
@@ -316,7 +331,15 @@ export class BillingDashboardComponent implements OnInit {
       amountPaise: Math.round(amount * 100), method: this.paymentMode(),
     }, this.idempotency.create()).pipe(takeUntilDestroyed(this.destroyRef), finalize(() => this.savingPayment.set(false))).subscribe({
       next: () => {
-        this.selectedRow.set(null); this.feedback.set('Payment recorded successfully in the local billing workbook.'); this.refresh();
+        this.selectedRow.set(null);
+        this.activeView.set('outstanding');
+        this.query.set('');
+        this.currentPage.set(1);
+        this.paymentFilter.set('all');
+        this.dateFilter.set('all');
+        this.feedback.set('Payment recorded successfully. Outstanding invoices have been refreshed.');
+        void this.router.navigate([], { relativeTo: this.route, queryParams: { view: 'outstanding', invoice: null }, queryParamsHandling: 'merge', replaceUrl: true });
+        this.refresh();
       },
       error: error => this.feedback.set(this.apiErrors.normalize(error).message),
     });
