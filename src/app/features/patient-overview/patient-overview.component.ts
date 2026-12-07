@@ -186,15 +186,16 @@ export class PatientOverviewComponent implements OnInit {
   private navigateToNextWorkflowStep(sample: SpecimenDto, patientId: string, visitId: string): void {
     switch (sample.status) {
       case 'awaiting_validation':
-      case 'validated':
-      case 'report_generated':
-      case 'dispatched':
-        if (sample.status === 'awaiting_validation') this.router.navigate(['/dashboard/validation']);
-        else this.router.navigate(['/dashboard/reports']);
-        return;
       case 'results_entered':
+      case 'validated':
+        this.router.navigate(['/dashboard/validation']);
+        return;
       case 'correction_required':
         this.router.navigate(['/dashboard/results', sample.id]);
+        return;
+      case 'report_generated':
+      case 'dispatched':
+        this.router.navigate(['/dashboard/reports']);
         return;
       case 'collected':
       case 'received':
