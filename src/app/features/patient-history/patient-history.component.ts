@@ -291,24 +291,46 @@ export class PatientHistoryComponent {
   openPatientReport(patient: PatientRecord, visit: VisitRecord, reprint = false): void { this.selectPatient(patient); this.openReport(visit, reprint); }
   openPatientInvoice(patient: PatientRecord, visit: VisitRecord): void { this.selectPatient(patient); this.showInvoice(visit); }
   toggleActionMenu(patientId: string, event: MouseEvent): void {
-    if (this.menuPatientId() === patientId) { this.menuPatientId.set(null); return; }
+    event.stopPropagation();
+    if (this.menuPatientId() === patientId) {
+      this.closeActionMenu();
+      return;
+    }
+
     const trigger = event.currentTarget as HTMLElement;
     const rect = trigger.getBoundingClientRect();
     const menuWidth = 240;
     const menuHeight = 236;
     const gap = 8;
-    // Open directly beneath the three-dot trigger, aligned to its right edge.
-    // The fixed-position menu intentionally overlays the next table row.
     const belowTop = rect.bottom + gap;
     const aboveTop = rect.top - menuHeight - gap;
     const top = belowTop + menuHeight <= window.innerHeight - 12
       ? belowTop
       : Math.max(12, aboveTop);
     const left = Math.min(window.innerWidth - menuWidth - 12, Math.max(12, rect.right - menuWidth));
+
     this.menuPosition.set({ top, left });
     this.menuPatientId.set(patientId);
+
+    // Promote the menu to the browser top layer so the table's scroll viewport
+    // cannot clip it. Force the @if block to render before calling showPopover.
+    this.changeDetectorRef.detectChanges();
+    const menu = document.querySelector('.ph-action-menu') as (HTMLElement & { showPopover?: () => void }) | null;
+    if (menu && !menu.matches(':popover-open')) {
+      try {
+        menu.showPopover?.();
+      } catch {
+        // The fixed-position fallback remains usable in browsers without popover support.
+      }
+    }
   }
-  @HostListener('document:click') closeActionMenu(): void { this.menuPatientId.set(null); }
+
+  @HostListener('document:click', ['$event'])
+  closeActionMenu(event: MouseEvent): void {
+    const target = event.target;
+    if (target instanceof Element && target.closest('.ph-row-actions, .ph-action-menu')) return;
+    this.menuPatientId.set(null);
+  }
   @HostListener('document:scroll') closeActionMenuOnScroll(): void { this.menuPatientId.set(null); }
   @HostListener('document:keydown.escape') closeActionMenuOnEscape(): void { this.menuPatientId.set(null); this.closeReportViewer(); this.closeInvoice(); this.closePatientDetails(); }
   resetPagination(): void { this.page.set(1); this.testPage.set(1); }
