@@ -70,10 +70,13 @@ class JsonCollectionPaymentPolicyRepositoryTest {
 
     @Test
     void failedSaveDoesNotReplaceCachedPolicy() throws IOException {
-        Path systemPath = temporaryDirectory.resolve("System");
-        Files.writeString(systemPath, "not a directory");
+        // Initialize against a valid, empty storage root so the repository loads
+        // its default policy before the storage path is deliberately made invalid.
         JsonCollectionPaymentPolicyRepository repository = repository(temporaryDirectory);
         CollectionPaymentPolicy original = repository.load();
+
+        Path systemPath = temporaryDirectory.resolve("System");
+        Files.writeString(systemPath, "not a directory");
 
         assertThrows(RuntimeException.class, () -> repository.save(CollectionPaymentPolicy.defaults()));
         assertEquals(original, repository.load());
