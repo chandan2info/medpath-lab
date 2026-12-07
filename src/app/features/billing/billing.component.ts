@@ -13,7 +13,7 @@ import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade
 import { PaymentMode } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
 import { PatientCardComponent } from '../../shared/components/patient-card/patient-card.component';
-import { BillingApiService, InvoiceDto } from './data-access/billing-api.service';
+import { BillingApiService, CollectionPaymentPolicyDto, InvoiceDto } from './data-access/billing-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 import { PatientApiService } from '../patient-registration/data-access/patient-api.service';
@@ -65,6 +65,9 @@ export class BillingComponent implements OnInit {
   billingError    = signal('');
   invoiceBackendId = '';
   readonly patientCode = signal('');
+  readonly collectionPaymentPolicy = signal<CollectionPaymentPolicyDto | null>(null);
+  readonly collectionPolicyLoading = signal(true);
+  readonly collectionPolicyError = signal('');
   private pendingPaymentKey: string | null = null;
   private pendingPaymentSignature: string | null = null;
   showReceipt     = signal(false);
@@ -83,9 +86,45 @@ export class BillingComponent implements OnInit {
   get patient() { return this.flow.patient(); }
 
   ngOnInit(): void {
+    this.loadCollectionPaymentPolicy();
     effect(() => {
       if (!this.flow.catalogueLoading()) this.initializeBilling();
     }, { injector: this.injector });
+  }
+
+  private loadCollectionPaymentPolicy(): void {
+    this.collectionPolicyLoading.set(true);
+    this.collectionPolicyError.set('');
+    this.billingApi.collectionPaymentPolicy().pipe(
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
+      next: response => this.collectionPaymentPolicy.set(response.data),
+      error: error => {
+        this.collectionPaymentPolicy.set(null);
+        this.collectionPolicyError.set(this.apiErrors.normalize(error).message);
+      },
+      complete: () => this.collectionPolicyLoading.set(false),
+    });
+  }
+
+  private minimumCollectionPayment(invoiceTotalPaise: number, policy: CollectionPaymentPolicyDto): number {
+    if (invoiceTotalPaise <= 0) return 0;
+    let required = 0;
+    if (policy.method === 'PERCENTAGE') {
+      required = Math.max(policy.minimumFloorPaise ?? 0,
+        Math.ceil(invoiceTotalPaise * (policy.percentage ?? 20) / 100));
+      if (policy.maximumCapPaise != null && policy.maximumCapPaise > 0) {
+        required = Math.min(required, policy.maximumCapPaise);
+      }
+    } else if (policy.method === 'FIXED') {
+      required = policy.fixedAmountPaise;
+    } else {
+      const slab = policy.slabs?.find(item =>
+        item.maxInvoicePaise === 0 || invoiceTotalPaise <= item.maxInvoicePaise);
+      if (!slab) return invoiceTotalPaise;
+      required = slab.minimumPaymentPaise;
+    }
+    return Math.min(invoiceTotalPaise, Math.max(0, required));
   }
 
   private initializeBilling(): void {
