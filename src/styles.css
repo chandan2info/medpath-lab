@@ -7773,3 +7773,41 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
     padding-bottom:0 !important;
   }
 }
+
+
+/* Analytics route viewport containment: the dashboard content owns scrolling. */
+.pc-container.lis-app-shell:has(.pc-page-content > app-analytics){
+  height:calc(100dvh - var(--header-height));
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell:has(.pc-page-content > app-analytics) > .pc-main-content{
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-analytics){
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden !important;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-analytics) > app-analytics{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+@media(max-width:767px){
+  .pc-container.lis-app-shell:has(.pc-page-content > app-analytics){
+    height:calc(100dvh - var(--header-height, 56px));
+  }
+  .pc-container.lis-app-shell .pc-page-content:has(> app-analytics){
+    overflow:hidden !important;
+    padding-bottom:0 !important;
+  }
+}
