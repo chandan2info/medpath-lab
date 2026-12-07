@@ -324,6 +324,9 @@ export class PatientHistoryComponent {
     const report = this.selectedReport();
     return report ? this.reportsFacade.getReportDetail(report.id, report) : null;
   });
+  reportInterpretationRows = computed(() =>
+    (this.reportDetail()?.rows ?? []).filter(row => row.flag !== 'normal' && row.flag !== 'unavailable')
+  );
   reportReleaseEligible = computed(() => {
     const report = this.selectedReport();
     return !!report && (report.invoiceTotalPaise ?? 0) > 0 &&
