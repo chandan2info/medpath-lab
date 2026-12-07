@@ -17,7 +17,7 @@
   width: min(980px, calc(100vw - 40px));
   max-height: min(760px, calc(100dvh - 40px));
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--lis-primary, #35c9a8) 35%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--primary) 35%, var(--border));
   border-radius: 20px;
   color: var(--text-primary);
   background: var(--bg-surface);
@@ -34,12 +34,17 @@
   min-width: 0;
   overflow: hidden;
   padding: 24px 18px;
-  color: #f5fffd;
+  color: var(--text-on-primary);
   text-align: center;
   background:
-    radial-gradient(ellipse at 18% 8%, rgb(112 236 219 / 58%), transparent 36%),
-    radial-gradient(ellipse at 100% 90%, rgb(67 211 192 / 42%), transparent 38%),
-    linear-gradient(155deg, #087e82 0%, #075a68 55%, #0b8790 100%);
+    radial-gradient(ellipse at 18% 8%, color-mix(in srgb, var(--primary) 58%, transparent), transparent 36%),
+    radial-gradient(ellipse at 100% 90%, color-mix(in srgb, var(--primary-deeper) 34%, transparent), transparent 38%),
+    linear-gradient(
+      155deg,
+      color-mix(in srgb, var(--primary-dark) 78%, var(--bg-page)) 0%,
+      color-mix(in srgb, var(--primary) 62%, var(--bg-page)) 55%,
+      color-mix(in srgb, var(--primary-deeper) 66%, var(--bg-page)) 100%
+    );
 }
 .patient-details-profile::before,
 .patient-details-profile::after {
@@ -48,7 +53,7 @@
   bottom: -12%;
   left: -30%;
   height: 34%;
-  border: 1px solid rgb(184 255 244 / 28%);
+  border: 1px solid color-mix(in srgb, var(--primary-light) 70%, transparent);
   border-radius: 50% 50% 0 0;
   content: "";
   transform: rotate(-10deg);
@@ -58,7 +63,7 @@
   bottom: -20%;
   left: -15%;
   height: 28%;
-  border-color: rgb(184 255 244 / 19%);
+  border-color: color-mix(in srgb, var(--primary-light) 55%, transparent);
   transform: rotate(12deg);
 }
 .patient-details-profile__glow {
@@ -67,9 +72,9 @@
   left: -45%;
   width: 150%;
   height: 22%;
-  border-bottom: 1px solid rgb(219 255 249 / 48%);
+  border-bottom: 1px solid color-mix(in srgb, var(--text-on-primary) 48%, transparent);
   border-radius: 0 0 50% 50%;
-  box-shadow: 0 8px 28px rgb(112 245 224 / 18%);
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--primary) 18%, transparent);
   pointer-events: none;
 }
 .patient-details-avatar {
@@ -79,11 +84,11 @@
   place-items: center;
   width: 96px;
   height: 96px;
-  border: 4px solid rgb(231 255 251 / 90%);
+  border: 4px solid color-mix(in srgb, var(--primary) 24%, var(--bg-surface));
   border-radius: 50%;
-  color: #078c8c;
-  background: linear-gradient(145deg, #effffb, #a7eee7);
-  box-shadow: 0 0 0 8px rgb(214 255 248 / 12%), 0 12px 30px rgb(0 34 45 / 22%);
+  color: var(--primary-deeper);
+  background: color-mix(in srgb, var(--bg-surface) 84%, var(--primary));
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--primary) 14%, transparent), 0 12px 30px rgb(0 0 0 / 22%);
 }
 .patient-details-avatar i { font-size: 52px; line-height: 1; }
 .patient-details-profile h2 {
@@ -91,7 +96,7 @@
   z-index: 1;
   max-width: 100%;
   margin: 0;
-  color: #fff;
+  color: var(--text-on-primary);
   font-size: clamp(18px, 1.6vw, 23px);
   font-weight: 750;
   line-height: 1.2;
@@ -107,10 +112,10 @@
   gap: 8px;
   max-width: 100%;
   padding: 8px 12px;
-  border: 1px solid rgb(225 255 250 / 22%);
+  border: 1px solid color-mix(in srgb, var(--text-on-primary) 28%, transparent);
   border-radius: 999px;
-  color: #f4fffd;
-  background: rgb(1 125 133 / 58%);
+  color: var(--text-on-primary);
+  background: color-mix(in srgb, var(--primary-dark) 58%, transparent);
   font-size: 13px;
   font-weight: 700;
   overflow-wrap: anywhere;
@@ -122,11 +127,11 @@
   width: 88%;
   height: 1px;
   margin: 6px 0;
-  background: rgb(227 255 250 / 25%);
+  background: color-mix(in srgb, var(--text-on-primary) 25%, transparent);
 }
 .patient-details-profile__status {
   padding: 9px 13px;
-  background: rgb(226 255 249 / 12%);
+  background: color-mix(in srgb, var(--text-on-primary) 12%, transparent);
   font-size: 11px;
 }
 .patient-details-content {
@@ -135,7 +140,7 @@
   min-width: 0;
   min-height: 0;
   background:
-    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--lis-primary, #35c9a8) 11%, transparent), transparent 38%),
+    radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--primary) 11%, transparent), transparent 38%),
     var(--bg-surface);
 }
 .patient-details-head {
@@ -146,7 +151,7 @@
   min-height: 68px;
   padding: 11px 18px;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-surface) 88%, var(--lis-primary, #35c9a8));
+  background: color-mix(in srgb, var(--bg-surface) 92%, var(--primary));
 }
 .patient-details-title {
   display: flex;
@@ -164,8 +169,8 @@
   min-height: 38px;
   padding: 0 10px;
   border-radius: 12px;
-  color: var(--lis-primary-strong, #087e82);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 15%, var(--bg-surface));
+  color: var(--primary-deeper);
+  background: color-mix(in srgb, var(--primary) 15%, var(--bg-surface));
 }
 .patient-details-title__icon { width: 40px; padding: 0; font-size: 21px; }
 .patient-details-title h2 {
@@ -176,7 +181,7 @@
 }
 .patient-details-readonly {
   min-height: 36px;
-  border: 1px solid color-mix(in srgb, var(--lis-primary, #35c9a8) 22%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--border));
   border-radius: 999px;
   font-size: 12px;
   font-weight: 700;
@@ -196,8 +201,8 @@
   transition: background-color 140ms ease, border-color 140ms ease;
 }
 .patient-details-close:hover {
-  border-color: var(--lis-primary, #35c9a8);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 12%, var(--bg-surface));
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg-surface));
 }
 .patient-details-sections {
   display: grid;
@@ -209,9 +214,9 @@
 .patient-details-section {
   min-width: 0;
   padding: 11px 13px 12px;
-  border: 1px solid color-mix(in srgb, var(--lis-primary, #35c9a8) 18%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--border));
   border-radius: 18px;
-  background: color-mix(in srgb, var(--bg-surface) 91%, var(--lis-primary, #35c9a8));
+  background: color-mix(in srgb, var(--bg-surface) 94%, var(--primary));
   box-shadow: 0 7px 16px rgb(10 80 92 / 7%);
 }
 .patient-details-section__head {
@@ -220,7 +225,7 @@
   gap: 10px;
   margin-bottom: 9px;
   padding-bottom: 7px;
-  border-bottom: 1px solid color-mix(in srgb, var(--lis-primary, #35c9a8) 45%, var(--border));
+  border-bottom: 1px solid color-mix(in srgb, var(--primary) 45%, var(--border));
 }
 .patient-details-section__icon {
   display: grid;
@@ -229,8 +234,8 @@
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  color: var(--lis-primary-strong, #087e82);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 20%, var(--bg-surface));
+  color: var(--primary-deeper);
+  background: color-mix(in srgb, var(--primary) 20%, var(--bg-surface));
   font-size: 18px;
 }
 .patient-details-section__head h3 {
@@ -260,8 +265,8 @@
   width: 46px;
   height: 46px;
   border-radius: 13px;
-  color: var(--lis-primary-strong, #087e82);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 17%, var(--bg-surface));
+  color: var(--primary-deeper);
+  background: color-mix(in srgb, var(--primary) 17%, var(--bg-surface));
   font-size: 23px;
 }
 .patient-details-field > div { display: grid; gap: 4px; min-width: 0; }
@@ -314,13 +319,13 @@
   align-items: center;
   gap: 9px;
   padding: 8px 12px;
-  border: 1px solid color-mix(in srgb, var(--lis-primary, #35c9a8) 24%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--primary) 24%, var(--border));
   border-radius: 12px;
   color: var(--text-primary);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 15%, var(--bg-surface));
+  background: color-mix(in srgb, var(--primary) 15%, var(--bg-surface));
   font-size: 14px;
 }
-.patient-details-registration > strong i { color: var(--lis-primary-strong, #087e82); font-size: 20px; }
+.patient-details-registration > strong i { color: var(--primary-deeper); font-size: 20px; }
 @media (max-width: 900px) {
   .patient-details-dialog { grid-template-columns: 190px minmax(0, 1fr); }
   .patient-details-profile { padding: 26px 16px; }
@@ -761,7 +766,7 @@
   min-height: 48px;
   padding: 5px 10px;
   border-bottom: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-surface) 88%, var(--lis-primary, #35c9a8));
+  background: color-mix(in srgb, var(--bg-surface) 88%, var(--primary));
 }
 .patient-details-title {
   display: flex;
@@ -774,8 +779,8 @@
   width: 30px;
   min-height: 30px;
   border-radius: 9px;
-  color: var(--lis-primary-strong, #087e82);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 15%, var(--bg-surface));
+  color: var(--primary-deeper);
+  background: color-mix(in srgb, var(--primary) 15%, var(--bg-surface));
   font-size: 16px;
 }
 .patient-details-title h2 {
@@ -791,10 +796,10 @@
   gap: 5px;
   min-height: 25px;
   padding: 0 7px;
-  border: 1px solid color-mix(in srgb, var(--lis-primary, #35c9a8) 25%, var(--border));
+  border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
   border-radius: 999px;
-  color: var(--lis-primary-strong, #087e82);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 12%, var(--bg-surface));
+  color: var(--primary-deeper);
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg-surface));
   font-size: 9px;
   font-weight: 700;
   white-space: nowrap;
@@ -812,8 +817,8 @@
   transform: none;
 }
 .patient-details-close:hover {
-  border-color: var(--lis-primary, #35c9a8);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 12%, var(--bg-surface));
+  border-color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 12%, var(--bg-surface));
 }
 .patient-details-sections {
   flex: 1 1 auto;
