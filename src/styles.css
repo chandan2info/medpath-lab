@@ -7705,3 +7705,32 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
   height:100%;
   overflow:hidden;
 }
+
+
+/* Give Sample Collection a real viewport-bounded flex area so its inner
+   table scroller can shrink and scroll instead of expanding the page. */
+.pc-container.lis-app-shell:has(.pc-page-content > app-sample-collection-queue){
+  height:calc(100dvh - var(--header-height));
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell:has(.pc-page-content > app-sample-collection-queue) > .pc-main-content{
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-sample-collection-queue){
+  flex:1 1 auto;
+  height:100%;
+  min-height:0;
+  overflow:hidden !important;
+}
+@media(max-width:767px){
+  .pc-container.lis-app-shell:has(.pc-page-content > app-sample-collection-queue){
+    height:calc(100dvh - var(--header-height, 56px));
+  }
+  .pc-container.lis-app-shell .pc-page-content:has(> app-sample-collection-queue){
+    overflow:hidden !important;
+    padding-bottom:0 !important;
+  }
+}
