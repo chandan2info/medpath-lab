@@ -82,7 +82,7 @@ export const httpLoadingInterceptor: HttpInterceptorFn = (request, next) => {
     let started = false;
     const delay = setTimeout(() => {
       started = true;
-      loading.begin(resolveLoadingMessage(request));
+      loading.begin(loading.actionMessage() ?? resolveLoadingMessage(request));
     }, 300);
 
     return next(request).pipe(finalize(() => {
