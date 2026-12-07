@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal, OnInit, DestroyRef } from '@angular/core';
 import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { finalize } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -54,6 +54,7 @@ interface BillingRow {
   styleUrl: './billing-dashboard.component.css'
 })
 export class BillingDashboardComponent implements OnInit {
+  private readonly route = inject(ActivatedRoute);
   private readonly billingApi = inject(BillingApiService);
   private readonly orderApi = inject(OrderApiService);
   private readonly specimenApi = inject(SpecimenApiService);
@@ -80,7 +81,17 @@ export class BillingDashboardComponent implements OnInit {
   readonly savingPayment = signal(false);
   readonly savingAction = signal(false);
 
-  ngOnInit(): void { this.refresh(); }
+  ngOnInit(): void {
+    const params = this.route.snapshot.queryParamMap;
+    if (params.get('view') === 'outstanding') {
+      this.activeView.set('outstanding');
+      this.paymentFilter.set('all');
+      this.dateFilter.set('all');
+      const invoice = params.get('invoice');
+      if (invoice) this.query.set(invoice);
+    }
+    this.refresh();
+  }
 
   refresh(): void {
     this.loading.set(true);
