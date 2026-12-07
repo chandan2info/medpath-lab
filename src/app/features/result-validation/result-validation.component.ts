@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal, DestroyRef } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal, DestroyRef, OnInit } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DatePipe, UpperCasePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
@@ -23,7 +23,7 @@ interface ValidationItem {
   templateUrl: './result-validation.component.html',
   styleUrl: './result-validation.component.css'
 })
-export class ResultValidationComponent {
+export class ResultValidationComponent implements OnInit {
   private readonly data = inject(ResultValidationFacade);
   private readonly router = inject(Router);
   private readonly session = inject(UserSessionService);
@@ -92,6 +92,18 @@ export class ResultValidationComponent {
   });
 
   readonly selectedItem = computed(() => this.items().find(item => item.sample.id === this.selectedSampleId()) ?? null);
+  ngOnInit(): void {
+    // The validation facade is shared across routes. Always reload from the API
+    // when entering this page so a just-submitted result is not hidden by stale
+    // data left from an earlier visit.
+    this.data.refresh().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      error: error => this.showNotice(
+        error instanceof Error ? error.message : 'Unable to refresh the validation queue. Please retry.',
+        'error',
+      ),
+    });
+  }
+
   readonly resultRows = computed(() => {
     const result = this.selectedItem()?.result;
     if (!result) return [];
