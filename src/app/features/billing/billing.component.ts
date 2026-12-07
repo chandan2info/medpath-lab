@@ -239,6 +239,7 @@ export class BillingComponent implements OnInit {
   }
 
   private applyBackendInvoice(invoice: InvoiceDto): void {
+    if (invoice.patientCode) this.patientCode.set(invoice.patientCode);
     this.invoiceBackendId = invoice.id;
     this.invoiceId = invoice.invoiceNumber;
     this.advance.set(invoice.paidPaise / 100);
