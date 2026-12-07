@@ -942,43 +942,54 @@
 }
 
 
-/* Patient lookup: keep the registration shortcut visible in the results header. */
+/* Registration is a secondary path; patient selection remains the primary action. */
 .home-patient-lookup__results-head {
   align-items: center;
   flex-wrap: wrap;
 }
-.home-patient-lookup__register {
+.home-patient-lookup__register-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 9px;
+  padding: 9px 2px 1px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+.home-patient-lookup__register-footer a,
+.home-patient-lookup__register-empty {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 0 14px;
-  border: 1px solid color-mix(in srgb, var(--lis-primary, #35c9a8) 65%, white);
-  border-radius: 10px;
-  color: var(--text-primary);
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 12%, var(--bg-surface));
+  gap: 4px;
+  padding: 2px 0;
+  border: 0;
+  color: var(--lis-primary-mid, var(--primary-light));
+  background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
-  white-space: nowrap;
+  text-decoration: none;
   cursor: pointer;
-  transition: background-color 140ms ease, border-color 140ms ease;
 }
-.home-patient-lookup__register:hover {
-  background: color-mix(in srgb, var(--lis-primary, #35c9a8) 20%, var(--bg-surface));
-  border-color: var(--lis-primary, #35c9a8);
+.home-patient-lookup__register-footer a:hover,
+.home-patient-lookup__register-empty:hover {
+  color: var(--lis-primary, #35c9a8);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
-.home-patient-lookup__register:focus-visible {
+.home-patient-lookup__register-footer a:focus-visible,
+.home-patient-lookup__register-empty:focus-visible {
   outline: 2px solid var(--lis-primary, #35c9a8);
-  outline-offset: 2px;
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+.home-patient-lookup__register-empty {
+  align-self: center;
+  white-space: nowrap;
 }
 @media (max-width: 767px) {
-  .home-patient-lookup__results-head {
-    align-items: flex-start;
-  }
-  .home-patient-lookup__register {
-    order: 3;
-    width: 100%;
-  }
+  .home-patient-lookup__results-head { align-items: flex-start; }
+  .home-patient-lookup__register-footer { justify-content: flex-start; }
 }
