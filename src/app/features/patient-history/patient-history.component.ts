@@ -334,6 +334,7 @@ export class PatientHistoryComponent {
     if (!visit.reportId) { this.notice.set('No report is available for this order.'); return; }
     this.selectedReportVisit.set(visit);
     this.reportViewerOpen.set(true);
+    window.setTimeout(() => this.showReportPopover(), 0);
     this.loadReportById(visit.reportId, reprint);
   }
   openRelatedReport(reportId: string): void { this.loadReportById(reportId); }
@@ -358,7 +359,13 @@ export class PatientHistoryComponent {
     const viewer = document.querySelector('.ph-report-viewer') as HTMLElement & { requestFullscreen?: () => Promise<void> };
     if (viewer?.requestFullscreen) void viewer.requestFullscreen().catch(() => this.reportViewerError.set('Fullscreen is not available in this browser.'));
   }
+  private showReportPopover(): void {
+    const viewer = document.getElementById('ph-report-popover') as HTMLElement & { showPopover?: () => void };
+    if (viewer && !viewer.matches(':popover-open')) viewer.showPopover?.();
+  }
   closeReportViewer(): void {
+    const viewer = document.getElementById('ph-report-popover') as HTMLElement & { hidePopover?: () => void };
+    if (viewer?.matches(':popover-open')) viewer.hidePopover?.();
     this.reportViewerOpen.set(false);
     this.selectedReport.set(null);
     this.selectedReportVisit.set(null);
