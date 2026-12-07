@@ -144,7 +144,7 @@
 @if (selectedInvoice(); as invoice) {
   <div id="ph-invoice-popover" class="ph-modal-backdrop ph-invoice-backdrop" popover="manual" role="presentation" (click)="closeInvoice()">
     <section class="ph-invoice-modal ph-document-modal" role="dialog" aria-modal="true" aria-labelledby="ph-invoice-title" (click)="$event.stopPropagation()">
-      <header><div><span class="ph-modal-kicker">MEDPATH DIAGNOSTICS · PATIENT INVOICE</span><h2 id="ph-invoice-title">Invoice {{ invoice.id }}</h2><small>{{ selectedPatient()?.name }} · {{ selectedPatient()?.patientCode || 'Patient ID unavailable' }}</small></div><button type="button" aria-label="Close invoice" (click)="closeInvoice()"><i class="ti ti-x"></i></button></header>
+      <header><div><span class="ph-modal-kicker">MEDPATH DIAGNOSTICS · PATIENT INVOICE</span><h2 id="ph-invoice-title">Invoice {{ invoice.id }}</h2><small>{{ selectedPatient()?.name }} · {{ selectedPatient()?.patientCode || 'Patient ID unavailable' }}</small></div><button type="button" class="ph-invoice-close" aria-label="Close invoice" title="Close invoice" (click)="closeInvoice()"><i class="ti ti-x"></i></button></header>
       <div class="ph-invoice-document">
         <div class="ph-invoice-brand"><span class="ph-invoice-brand-icon"><i class="ti ti-flask"></i></span><div><strong>MedPath Diagnostics</strong><small>Clinical Laboratory</small></div><span class="ph-invoice-copy-label">INVOICE</span></div>
         <div class="ph-invoice-parties"><div><small>BILL TO</small><strong>{{ selectedPatient()?.name }}</strong><span>{{ selectedPatient()?.patientCode || 'Patient ID unavailable' }}</span><span>{{ selectedPatient()?.mobile }}</span></div><div><small>INVOICE DETAILS</small><strong>{{ invoice.id }}</strong><span>Order: {{ selectedInvoiceVisit()?.orderId }}</span><span>Created: {{ invoice.createdAt }}</span></div></div>
@@ -168,7 +168,7 @@
           <button type="button" class="ph-modal-secondary" (click)="printReportViewer()" [disabled]="!selectedReport() || !reportReleaseEligible()"><i class="ti ti-printer"></i> Print</button>
           <button type="button" class="ph-modal-secondary" (click)="printReportViewer()" [disabled]="!selectedReport() || !reportReleaseEligible()"><i class="ti ti-printer"></i> Reprint</button>
           <button type="button" class="ph-modal-primary" (click)="downloadReport()" [disabled]="!selectedReport() || !reportReleaseEligible()"><i class="ti ti-download"></i> Download</button>
-          <button type="button" class="ph-report-close" aria-label="Close report viewer" (click)="closeReportViewer()"><i class="ti ti-x"></i></button>
+          <button type="button" class="ph-report-close" aria-label="Close report viewer" title="Close report" (click)="closeReportViewer()"><i class="ti ti-x"></i></button>
         </div>
       </header>
       @if (selectedReport() && !reportReleaseEligible()) { <div class="ph-report-payment-hold" role="status"><i class="ti ti-lock"></i><span><strong>Internal review only · Awaiting full payment</strong><small>Printing and download are disabled until this invoice is fully settled.</small></span></div> }
