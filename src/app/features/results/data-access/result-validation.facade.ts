@@ -75,20 +75,15 @@ export class ResultValidationFacade {
       .filter(sample => !!sample.accessionNumber)
       .map(sample => [sample.accessionNumber!, sample.id]));
 
-    // Approval/report generation can be retried after a lost response. Check the
-    // persisted report register first so an existing report is treated as success.
-    return this.reportsApi.list({ limit: 100 }).pipe(
-      switchMap(response => {
-        const existing = response.data.items.find(report => report.resultSetId === result.id);
-        if (existing) return of(existing);
-        return this.reportsApi.generate(result.id, 'medpath-default-v1').pipe(
-          map(generated => generated.data),
-          catchError(error => this.reportsApi.list({ limit: 100 }).pipe(
-            map(latest => latest.data.items.find(report => report.resultSetId === result.id) ?? null),
-            switchMap(persisted => persisted ? of(persisted) : throwError(() => error)),
-          )),
-        );
-      }),
+    // Always ask the backend to generate (or return) the report. The backend
+    // owns idempotency and also reconciles the specimen to report_generated when
+    // a report already exists. A client-side list shortcut can leave the report
+    // persisted while the specimen remains in results_entered after a partial
+    // backend failure. Do not convert a persisted report into success when the
+    // generation request failed: report persistence and specimen synchronization
+    // are both part of this workflow operation.
+    return this.reportsApi.generate(result.id, 'medpath-default-v1').pipe(
+      map(generated => generated.data),
       map(report => this.toReport(report, sampleByResult, sampleByAccession)),
       tap(report => this._reports.update(items => [report, ...items.filter(item => item.id !== report.id)])),
     );
