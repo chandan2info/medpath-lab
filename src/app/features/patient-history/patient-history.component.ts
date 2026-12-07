@@ -171,6 +171,32 @@ export class PatientHistoryComponent {
       }))
     }));
   });
+  trendDisplayMode = signal<'chart' | 'table'>('chart');
+  trendDateRange = signal('all');
+  filteredTrendPoints = computed(() => {
+    const points = this.trendPoints();
+    const range = this.trendDateRange();
+    if (range === 'all') return points;
+    const days = range === '30days' ? 30 : range === '3months' ? 90 : 183;
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - days);
+    return points.filter(point => {
+      const date = new Date(point.date);
+      return !Number.isNaN(date.getTime()) && date >= cutoff;
+    });
+  });
+  recentTrendPoints = computed(() => this.filteredTrendPoints().slice(-3).reverse());
+  trendAxisTicks = computed(() => {
+    const values = this.filteredTrendPoints().map(point => point.value);
+    if (!values.length) return [];
+    const min = Math.min(...values), max = Math.max(...values);
+    const padding = Math.max((max - min) * 0.2, Math.abs(max || 1) * 0.05);
+    const low = min - padding, high = max + padding;
+    return Array.from({ length: 5 }, (_, index) => {
+      const value = high - ((high - low) * index / 4);
+      return { label: Number(value.toFixed(2)).toString(), y: 20 + index * 51.25 };
+    });
+  });
   trendPoints = computed(() => {
     const patient = this.activeView() === 'Trends & Analytics' ? this.analyticsPatient() : this.selectedPatient();
     return (patient?.visits ?? []).slice()
@@ -187,14 +213,19 @@ export class PatientHistoryComponent {
     return values.length ? Math.max(...values) : 1;
   });
   trendChartCoordinates = computed(() => {
-    const points = this.trendPoints();
+    const points = this.filteredTrendPoints();
     const min = this.trendMin();
-    const range = this.trendMax() === min ? 1 : this.trendMax() - min;
-    const step = 250 / Math.max(1, points.length - 1);
+    const max = this.trendMax();
+    const range = max === min ? Math.max(Math.abs(max) * 0.1, 1) : max - min;
+    const padding = range * 0.2;
+    const low = min - padding;
+    const high = max + padding;
+    const step = points.length > 1 ? 677 / (points.length - 1) : 0;
     return points.map((point, index) => ({
-      x: 40 + index * step,
-      y: 130 - ((point.value - min) / range) * 95,
-      label: point.date.slice(0, 6)
+      x: 58 + index * step,
+      y: 225 - ((point.value - low) / (high - low)) * 205,
+      label: point.date,
+      value: point.value,
     }));
   });
   trendPolyline = computed(() => this.trendChartCoordinates().map(point => `${point.x},${point.y}`).join(' '));
