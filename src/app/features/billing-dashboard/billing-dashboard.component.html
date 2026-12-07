@@ -58,7 +58,7 @@
                   <span class="billing-settled-label"><i class="ti ti-check"></i> Settled</span>
                 }
                 @if (row.collectionEligible) {
-                  <button type="button" class="billing-collect-button" (click)="startCollection(row)" [disabled]="savingAction()" [attr.aria-label]="(row.sampleId ? 'View sample for invoice ' : 'Start sample collection for invoice ') + row.invoice.id">
+                  <button type="button" class="billing-collect-button" (click)="row.sampleId ? viewSample(row) : startCollection(row)" [disabled]="savingAction()" [attr.aria-label]="(row.sampleId ? 'View sample for invoice ' : 'Start sample collection for invoice ') + row.invoice.id">
                     <i class="ti" [ngClass]="row.sampleId ? 'ti-eye' : 'ti-test-pipe'"></i>
                     <span>{{ row.sampleId ? 'View Sample' : 'Start Collection' }}</span>
                   </button>
@@ -90,3 +90,31 @@
   </div>
 }
 
+
+
+@if (selectedSample(); as sample) {
+  <div class="sample-readonly-backdrop" role="presentation" (click)="closeSample()">
+    <section class="sample-readonly-dialog" role="dialog" aria-modal="true" aria-labelledby="sample-readonly-title" (click)="$event.stopPropagation()">
+      <header class="sample-readonly-header">
+        <div><span class="dialog-kicker">SPECIMEN DETAILS · READ ONLY</span><h2 id="sample-readonly-title">Sample overview</h2></div>
+        <button type="button" class="close-dialog" aria-label="Close sample details" (click)="closeSample()"><i class="ti ti-x"></i></button>
+      </header>
+      <div class="sample-readonly-identity">
+        <span class="sample-readonly-icon"><i class="ti ti-test-pipe"></i></span>
+        <div><strong>{{ sample.accessionNumber || sample.barcode }}</strong><small>{{ sample.patientName || 'Patient details unavailable' }} · {{ sample.patientCode || 'Patient ID unavailable' }}</small></div>
+        <span class="sample-readonly-status">{{ sample.status.replaceAll('_', ' ') | titlecase }}</span>
+      </div>
+      <div class="sample-readonly-grid">
+        <div><small>Barcode</small><strong>{{ sample.barcode || '—' }}</strong></div>
+        <div><small>Priority</small><strong>{{ sample.priority || 'Routine' | titlecase }}</strong></div>
+        <div><small>Collected at</small><strong>{{ sample.collectedAt ? (sample.collectedAt | date:'dd MMM yyyy, h:mm a') : 'Not recorded' }}</strong></div>
+        <div><small>Collector</small><strong>{{ sample.collector || 'Not recorded' }}</strong></div>
+        <div><small>Collection site</small><strong>{{ sample.collectionSite || 'Not recorded' }}</strong></div>
+        <div><small>Fasting status</small><strong>{{ sample.fastingStatus || 'Unknown' | titlecase }}</strong></div>
+      </div>
+      <section class="sample-readonly-tests"><h3>Tests in this sample</h3><div class="sample-readonly-chips">@for (testId of sample.testIds ?? []; track testId) { <span>{{ testId }}</span> } @empty { <span>Test information unavailable</span> }</div></section>
+      @if (sample.notes) { <p class="sample-readonly-notes"><strong>Notes:</strong> {{ sample.notes }}</p> }
+      <footer><span><i class="ti ti-lock"></i> View only · No changes can be made here</span><button type="button" class="primary-action" (click)="closeSample()">Close</button></footer>
+    </section>
+  </div>
+}

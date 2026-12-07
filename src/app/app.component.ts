@@ -1,6 +1,7 @@
 import { AfterViewInit, Component, ElementRef, HostListener, OnDestroy, inject } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
+import { HttpLoadingService } from './core/http/http-loading.service';
 
 @Component({
   selector: 'app-root',
@@ -12,6 +13,7 @@ import { filter, Subscription } from 'rxjs';
 export class AppComponent implements AfterViewInit, OnDestroy {
   private readonly host = inject(ElementRef<HTMLElement>);
   private readonly router = inject(Router);
+  readonly httpLoading = inject(HttpLoadingService);
   private observer?: MutationObserver;
   private routeScrollSubscription?: Subscription;
   private activeDialog: HTMLElement | null = null;

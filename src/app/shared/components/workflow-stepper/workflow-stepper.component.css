@@ -134,3 +134,10 @@
   }
 }
 
+
+
+/* Stable equal-width columns prevent step names colliding with adjacent labels. */
+.wfs-step{box-sizing:border-box;padding-inline:3px}
+.wfs-label{display:block;max-width:100%;min-height:1.25em;line-height:1.25;white-space:normal;text-align:center;overflow-wrap:anywhere}
+.wfs-timeline--dense .wfs-label{font-size:9px;letter-spacing:-.01em}
+@media(max-width:640px){.wfs-label,.wfs-timeline--dense .wfs-label{font-size:8px;line-height:1.2}}

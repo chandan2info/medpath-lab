@@ -3557,3 +3557,8 @@ select.settlement-input {
   text-align: right;
 }
 .receipt-policy-error { color: var(--color-danger); }
+
+
+/* Header stepper: reserve a predictable width so four labels never overlap. */
+.page-header>lis-workflow-stepper{display:block;flex:0 1 390px;width:min(390px,42%);min-width:320px;margin:2px 0 0 auto;padding:8px 12px;border:1px solid var(--border-color);border-radius:11px;background:color-mix(in srgb,var(--card-bg) 88%,transparent)}
+@media(max-width:760px){.page-header>lis-workflow-stepper{flex:1 1 100%;width:100%;min-width:0;margin:8px 0 0}}

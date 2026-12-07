@@ -6,3 +6,19 @@
   transition: top 0.1s;
 }
 .skip-link:focus { top: 0; }
+
+
+
+/* Liquid Ring uses the existing brand tokens; the palette changes on each
+   new loading session without introducing unrelated colors. */
+.global-loading-backdrop{--loading-accent:var(--primary);--loading-accent-soft:var(--accent);--loading-accent-deep:var(--primary-dark);position:fixed;inset:0;z-index:10000;display:grid;place-items:center;padding:20px;background:color-mix(in srgb,var(--bg-page,#0f172a) 58%,transparent);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.global-loading-backdrop[data-loading-palette="coral"]{--loading-accent:var(--secondary);--loading-accent-soft:var(--secondary-light);--loading-accent-deep:var(--secondary-dark)}
+.global-loading-backdrop[data-loading-palette="violet"]{--loading-accent:var(--primary-deeper);--loading-accent-soft:var(--primary-xlight);--loading-accent-deep:var(--primary-light)}
+.global-loading-backdrop[data-loading-palette="sea-glass"]{--loading-accent:var(--accent-dark);--loading-accent-soft:var(--accent-light);--loading-accent-deep:var(--primary)}
+.global-loading-card{display:flex;flex-direction:column;align-items:center;gap:9px;width:min(310px,calc(100vw - 40px));padding:24px 22px 21px;border:1px solid color-mix(in srgb,var(--loading-accent) 42%,var(--border-color));border-radius:18px;background:var(--card-bg,var(--bg-surface));box-shadow:0 22px 65px rgba(0,0,0,.25),0 0 28px color-mix(in srgb,var(--loading-accent) 13%,transparent);text-align:center;transition:border-color .25s,box-shadow .25s}
+.global-loading-card strong{color:var(--text-primary);font-size:14px;font-weight:700}.global-loading-card>span{max-width:245px;color:var(--text-secondary);font-size:11px;line-height:1.5}
+.liquid-ring{position:relative;display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 12%,var(--loading-accent) 38%,var(--loading-accent-soft) 58%,var(--loading-accent-deep) 76%,transparent 91%);animation:liquidRingSpin 1.05s linear infinite;filter:drop-shadow(0 0 10px color-mix(in srgb,var(--loading-accent) 42%,transparent))}
+.liquid-ring:before{position:absolute;inset:5px;border-radius:50%;background:var(--card-bg,var(--bg-surface));content:""}
+.liquid-ring__core{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:color-mix(in srgb,var(--loading-accent) 16%,var(--card-bg,var(--bg-surface)));color:var(--loading-accent);font-size:21px}
+@keyframes liquidRingSpin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.liquid-ring{animation-duration:3s}}
