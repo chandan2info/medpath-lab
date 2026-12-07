@@ -22,7 +22,7 @@ export interface ReportRow {
   test: string;
   date: string;
   status: ReportStatus;
-  invoiceNumber: string;
+  invoiceNumber?: string;
   invoiceTotalPaise: number;
   invoicePaidPaise: number;
   invoiceBalancePaise: number;
