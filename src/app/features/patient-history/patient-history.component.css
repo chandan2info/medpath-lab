@@ -2034,3 +2034,156 @@
   .ph-report-visit-list{max-height:108px!important}
   .ph-report-paper{width:760px!important;max-width:none!important;min-width:760px!important}
 }
+
+
+/* Patient History report viewer — follow the supplied full-size report design. */
+.ph-report-viewer{
+  width:min(1260px,92vw)!important;
+  height:min(910px,90dvh)!important;
+  max-height:90dvh!important;
+  border-radius:20px!important;
+}
+.ph-report-viewer-header{
+  min-height:88px!important;
+  padding:15px 26px!important;
+  gap:20px!important;
+}
+.ph-report-viewer-title{gap:16px!important}
+.ph-report-viewer-icon{width:58px!important;height:58px!important;border-radius:16px!important;font-size:27px!important}
+.ph-report-viewer-title h2{font-size:22px!important}
+.ph-report-viewer-title small{margin-top:6px!important;font-size:12px!important}
+.ph-report-viewer-actions{gap:10px!important}
+.ph-report-viewer-actions button{min-height:44px!important;padding:0 17px!important;font-size:12px!important}
+.ph-report-viewer-actions .ph-report-close{width:46px!important;height:46px!important}
+.ph-report-payment-hold{
+  min-height:66px!important;
+  padding:11px 30px!important;
+}
+.ph-report-payment-hold>i{font-size:23px!important}
+.ph-report-payment-hold strong{font-size:14px!important}
+.ph-report-payment-hold small{font-size:12px!important}
+.ph-report-viewer-body{
+  grid-template-columns:282px minmax(0,1fr)!important;
+  gap:14px!important;
+  padding:14px 10px 14px 16px!important;
+}
+.ph-report-visit-list{
+  padding:18px!important;
+  border-radius:14px!important;
+}
+.ph-report-visit-list h3{
+  margin-bottom:17px!important;
+  color:#111d38!important;
+  font-size:15px!important;
+  letter-spacing:0!important;
+}
+.ph-report-visit-item{
+  display:flex!important;
+  min-height:70px!important;
+  margin-bottom:10px!important;
+  padding:12px 13px!important;
+  border-radius:12px!important;
+  background:#f1f5fb!important;
+}
+.ph-report-visit-item.is-active{
+  border-color:#58c9f3!important;
+  background:linear-gradient(110deg,#e5f7ff,#eaf8ff)!important;
+  box-shadow:inset 3px 0 #00a8e0!important;
+}
+.ph-report-visit-item>i{font-size:23px!important}
+.ph-report-visit-item>span:nth-child(2) strong{font-size:13px!important}
+.ph-report-visit-item>span:nth-child(2) small{font-size:10px!important}
+.ph-report-status{
+  display:inline-flex!important;
+  width:max-content!important;
+  padding:4px 9px!important;
+  border-radius:999px!important;
+  background:#fff0d7!important;
+  color:#b65d00!important;
+  font-size:10px!important;
+  font-weight:750!important;
+}
+.ph-report-status.is-final{
+  background:#c9f4dc!important;
+  color:#087d49!important;
+}
+.ph-report-meta-note{padding:14px 2px!important;font-size:11px!important}
+.ph-report-preview{border-radius:14px!important}
+.ph-report-paper-toolbar{
+  min-height:58px!important;
+  padding:7px 18px!important;
+  grid-template-columns:auto minmax(0,1fr) auto!important;
+  gap:18px!important;
+  font-size:12px!important;
+}
+.ph-report-paper-toolbar>span{justify-self:center!important;font-size:12px!important}
+.ph-report-paper-toolbar>div{gap:10px!important}
+.ph-report-paper-toolbar button{width:38px!important;height:38px!important;font-size:19px!important}
+.ph-report-paper-toolbar>div:last-child button{width:38px!important;height:38px!important}
+.ph-report-paper-toolbar strong{font-size:13px!important}
+.ph-report-paper-scroll{
+  padding:20px 16px!important;
+}
+.ph-report-paper{
+  width:min(100%,920px)!important;
+  max-width:920px!important;
+  min-height:100%!important;
+  padding:30px 30px 26px!important;
+  border-radius:7px!important;
+}
+.ph-report-paper-brand{
+  grid-template-columns:74px minmax(0,1fr) auto!important;
+  min-height:88px!important;
+  gap:16px!important;
+  padding-bottom:18px!important;
+}
+.ph-report-brand-mark{
+  width:72px!important;height:72px!important;border-radius:19px!important;font-size:38px!important;
+}
+.ph-report-paper-brand>div strong{font-size:27px!important}
+.ph-report-paper-brand>div small{font-size:13px!important}
+.ph-report-paper-brand>b{padding:12px 17px!important;font-size:12px!important}
+.ph-report-paper-grid{
+  grid-template-columns:1fr 1fr!important;
+  gap:0 28px!important;
+  padding:17px 0 15px!important;
+}
+.ph-report-paper-grid>div{
+  grid-template-columns:19px 112px 8px minmax(0,1fr)!important;
+  gap:8px!important;
+  padding:8px 0!important;
+}
+.ph-report-paper-grid>div>i{font-size:17px!important}
+.ph-report-paper-grid small,.ph-report-paper-grid strong{font-size:12px!important}
+.ph-report-paper-section{padding:16px 0 12px!important}
+.ph-report-paper-section strong{font-size:20px!important}
+.ph-report-paper-section span{font-size:12px!important}
+.ph-report-results th{padding:12px 11px!important;font-size:12px!important}
+.ph-report-results td{padding:13px 11px!important;font-size:12px!important}
+.ph-report-flag{font-size:11px!important}
+.ph-report-interpretation{margin-top:14px!important;padding:14px 17px!important}
+.ph-report-interpretation>div{font-size:16px!important}
+.ph-report-interpretation p{font-size:12px!important}
+.ph-report-remarks{margin-top:13px!important;padding:13px 16px!important;font-size:12px!important}
+.ph-report-generated-note{margin-top:16px!important;padding-top:12px!important;font-size:12px!important}
+.ph-report-paper-footer{margin-top:16px!important;padding-top:11px!important;font-size:11px!important}
+.ph-report-paper-footer>div strong{font-size:12px!important}
+
+@media(max-width:900px){
+  .ph-report-viewer{width:96vw!important;height:92dvh!important;max-height:92dvh!important}
+  .ph-report-viewer-body{grid-template-columns:230px minmax(0,1fr)!important}
+  .ph-report-paper{padding:24px!important}
+  .ph-report-paper-grid>div{grid-template-columns:17px 90px 7px minmax(0,1fr)!important}
+}
+@media(max-width:680px){
+  .ph-report-backdrop[popover]{padding:0!important}
+  .ph-report-viewer{width:100vw!important;height:100dvh!important;max-height:100dvh!important;border-radius:0!important}
+  .ph-report-viewer-header{grid-template-columns:minmax(0,1fr) auto!important;padding:9px 10px!important}
+  .ph-report-viewer-actions{gap:4px!important;flex-wrap:wrap!important}
+  .ph-report-viewer-actions button{min-height:32px!important;padding:0 7px!important;font-size:9px!important}
+  .ph-report-viewer-body{display:flex!important;flex-direction:column!important;padding:7px!important;gap:7px!important}
+  .ph-report-visit-list{max-height:120px!important;padding:8px!important}
+  .ph-report-visit-item{display:inline-flex!important;width:min(48%,270px)!important;min-height:50px!important;margin:0 4px 4px 0!important;padding:6px!important}
+  .ph-report-meta-note{display:none!important}
+  .ph-report-paper{width:760px!important;max-width:none!important;min-width:760px!important;padding:24px!important}
+}
