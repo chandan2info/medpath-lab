@@ -28,6 +28,10 @@ export interface ReportDto {
   values?: Array<ResultValueDto>;
   reviewedBy?: string;
   specimenTypes?: string[];
+  invoiceTotalPaise?: number;
+  invoicePaidPaise?: number;
+  invoiceBalancePaise?: number;
+  invoiceStatus?: 'unpaid' | 'partial' | 'paid' | 'void' | 'credited' | 'unknown';
 }
 
 @Injectable({ providedIn: 'root' })
