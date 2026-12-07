@@ -4,6 +4,7 @@ import com.medpath.lis.common.config.StorageProperties;
 import com.medpath.lis.common.constants.StorageConstants;
 import com.medpath.lis.common.exception.UserStorageException;
 import com.medpath.lis.settings.domain.model.CollectionPaymentPolicy;
+import com.medpath.lis.settings.constants.SettingsConstants;
 import com.medpath.lis.settings.repository.CollectionPaymentPolicyRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
@@ -27,7 +28,7 @@ public class JsonCollectionPaymentPolicyRepository implements CollectionPaymentP
     @Autowired
     public JsonCollectionPaymentPolicyRepository(JsonMapper mapper, StorageProperties storage) {
         this.mapper = mapper;
-        this.settingsFile = storage.resolve(StorageConstants.SYSTEM_DIRECTORY, "collection-payment-policy.json");
+        this.settingsFile = storage.resolve(StorageConstants.SYSTEM_DIRECTORY, SettingsConstants.COLLECTION_PAYMENT_POLICY_FILE_NAME);
         this.cached = readFromDisk();
     }
 
