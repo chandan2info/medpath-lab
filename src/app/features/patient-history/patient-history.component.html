@@ -142,7 +142,7 @@
   </section>
 
 @if (selectedInvoice(); as invoice) {
-  <div class="ph-modal-backdrop ph-invoice-backdrop" role="presentation" (click)="closeInvoice()">
+  <div id="ph-invoice-popover" class="ph-modal-backdrop ph-invoice-backdrop" popover="manual" role="presentation" (click)="closeInvoice()">
     <section class="ph-invoice-modal ph-document-modal" role="dialog" aria-modal="true" aria-labelledby="ph-invoice-title" (click)="$event.stopPropagation()">
       <header><div><span class="ph-modal-kicker">MEDPATH DIAGNOSTICS · PATIENT INVOICE</span><h2 id="ph-invoice-title">Invoice {{ invoice.id }}</h2><small>{{ selectedPatient()?.name }} · {{ selectedPatient()?.patientCode || 'Patient ID unavailable' }}</small></div><button type="button" aria-label="Close invoice" (click)="closeInvoice()"><i class="ti ti-x"></i></button></header>
       <div class="ph-invoice-document">
