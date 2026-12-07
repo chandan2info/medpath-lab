@@ -294,8 +294,8 @@ export class PatientHistoryComponent {
     if (this.menuPatientId() === patientId) { this.menuPatientId.set(null); return; }
     const trigger = event.currentTarget as HTMLElement;
     const rect = trigger.getBoundingClientRect();
-    const menuWidth = 260;
-    const menuHeight = 266;
+    const menuWidth = 240;
+    const menuHeight = 236;
     const gap = 8;
     // Open directly beneath the three-dot trigger, aligned to its right edge.
     // The fixed-position menu intentionally overlays the next table row.
@@ -304,7 +304,7 @@ export class PatientHistoryComponent {
     const top = belowTop + menuHeight <= window.innerHeight - 12
       ? belowTop
       : Math.max(12, aboveTop);
-    const left = Math.max(12, rect.right - menuWidth);
+    const left = Math.min(window.innerWidth - menuWidth - 12, Math.max(12, rect.right - menuWidth));
     this.menuPosition.set({ top, left });
     this.menuPatientId.set(patientId);
   }
