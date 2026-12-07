@@ -318,6 +318,7 @@ export class ReportsComponent implements OnInit {
   }
 
   savePdfFromPreview(): void {
+    if (!this.selected() || !this.selected()?.releaseEligible) return;
     const report = document.querySelector('.pdf-preview-paper .report-sheet') as HTMLElement | null;
     if (!report) return;
 
