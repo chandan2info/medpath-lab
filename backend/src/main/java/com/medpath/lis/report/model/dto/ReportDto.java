@@ -15,7 +15,7 @@ public record ReportDto(
         String dateOfBirth, String administrativeSex, String accessionNumber, String collectedAt,
         String orderId, List<String> testIds, List<ResultValueDto> values, String reviewedBy,
         List<String> specimenTypes, String patientCode, String orderCode,
-        long invoiceTotalPaise, long invoicePaidPaise, long invoiceBalancePaise, String invoiceStatus
+        String invoiceNumber, long invoiceTotalPaise, long invoicePaidPaise, long invoiceBalancePaise, String invoiceStatus
 ) {
     private static String reviewerLabel(String value) {
         if (value == null || value.isBlank()) return "Not available";
@@ -30,7 +30,7 @@ public record ReportDto(
                      List<String> specimenTypes) {
         this(id, reportNumber, version, resultSetId, status, contentHash, createdAt, sampleId, patientId,
                 patientName, dateOfBirth, administrativeSex, accessionNumber, collectedAt, orderId, testIds,
-                values, reviewedBy, specimenTypes, "", "", 0, 0, 0, "unknown");
+                values, reviewedBy, specimenTypes, "", "", "", 0, 0, 0, "unknown");
     }
 
     /** Backwards-compatible projection constructor before invoice settlement metadata was added. */
@@ -41,7 +41,7 @@ public record ReportDto(
                      List<String> specimenTypes, String patientCode, String orderCode) {
         this(id, reportNumber, version, resultSetId, status, contentHash, createdAt, sampleId, patientId,
                 patientName, dateOfBirth, administrativeSex, accessionNumber, collectedAt, orderId, testIds,
-                values, reviewedBy, specimenTypes, patientCode, orderCode, 0, 0, 0, "unknown");
+                values, reviewedBy, specimenTypes, patientCode, orderCode, "", 0, 0, 0, "unknown");
     }
 
     public static ReportDto from(LabReport report, LabResultSet result, Specimen specimen, Patient patient, String orderCode) {
@@ -57,7 +57,7 @@ public record ReportDto(
                 specimen.orderId(), specimen.testIds(), result.values().stream().map(ResultValueDto::from).toList(),
                 reviewerLabel(result.reviewedBy()), specimen.specimenGroups().stream().map(group -> group.specimenType()).distinct().toList(),
                 patient.patientCode(), orderCode,
-                invoice == null ? 0 : invoice.totalPaise(), invoice == null ? 0 : invoice.paidPaise(),
+                invoice == null ? "" : invoice.invoiceNumber(), invoice == null ? 0 : invoice.totalPaise(), invoice == null ? 0 : invoice.paidPaise(),
                 invoice == null ? 0 : invoice.balancePaise(), invoice == null ? "unknown" : invoice.status());
     }
 }
