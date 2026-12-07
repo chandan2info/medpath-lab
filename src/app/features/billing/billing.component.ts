@@ -16,6 +16,7 @@ import { BillingApiService, InvoiceDto } from './data-access/billing-api.service
 import { ApiErrorService } from '../../core/http/api-error.service';
 import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 import { MINIMUM_COLLECTION_PAYMENT_RUPEES } from './billing.model';
+import { PatientApiService } from '../patient-registration/data-access/patient-api.service';
 
 @Component({
   selector: 'app-billing',
@@ -29,6 +30,7 @@ export class BillingComponent implements OnInit {
   protected readonly flow   = inject(PatientFlowFacade);
   private   readonly router = inject(Router);
   private readonly billingApi = inject(BillingApiService);
+  private readonly patientApi = inject(PatientApiService);
   private readonly apiErrors = inject(ApiErrorService);
   private readonly idempotency = inject(IdempotencyKeyService);
   private readonly destroyRef = inject(DestroyRef);
@@ -62,6 +64,7 @@ export class BillingComponent implements OnInit {
   invoiceReady    = signal(false);
   billingError    = signal('');
   invoiceBackendId = '';
+  readonly patientCode = signal('');
   private pendingPaymentKey: string | null = null;
   private pendingPaymentSignature: string | null = null;
   showReceipt     = signal(false);
@@ -102,6 +105,15 @@ export class BillingComponent implements OnInit {
     if (this.flow.selectedTests().length === 0) {
       this.billingError.set('The saved tests are not available in the current catalogue. Refresh the test catalogue before continuing.');
       return;
+    }
+
+    const currentPatient = this.flow.patient();
+    this.patientCode.set(currentPatient?.patientCode || '');
+    if (currentPatient?.id) {
+      this.patientApi.get(currentPatient.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+        next: response => this.patientCode.set(response.data.patientCode || ''),
+        error: () => this.patientCode.set(currentPatient.patientCode || ''),
+      });
     }
 
     const orderId = this.flow.activeOrderId();
@@ -308,7 +320,7 @@ export class BillingComponent implements OnInit {
         <h2 class="section-title">Patient details</h2>
         <section class="patient-grid avoid-break">
           <div class="field"><label>Patient name</label><strong>${escape(`${patient.firstName} ${patient.lastName}`.trim())}</strong></div>
-          <div class="field"><label>Patient ID</label><strong class="code">${escape(patient.patientCode || patient.id)}</strong></div>
+          <div class="field"><label>Patient ID</label><strong class="code">${escape(this.patientCode() || 'Not available')}</strong></div>
           <div class="field"><label>Mobile</label><strong>${escape(patient.mobile)}</strong></div>
         </section>
         <h2 class="section-title">Investigations</h2>
