@@ -1,8 +1,8 @@
 import { Injectable, computed, signal } from '@angular/core';
 
-@Injectable({ providedIn: 'root' })
 export type LoadingPalette = 'mint' | 'coral' | 'violet' | 'sea-glass';
 
+@Injectable({ providedIn: 'root' })
 export class HttpLoadingService {
   private readonly pending = signal(0);
   readonly palette = signal<LoadingPalette>('mint');
