@@ -32,7 +32,7 @@
           <span>Patient</span>
           <span>{{ patient?.firstName }} {{ patient?.lastName }}</span>
         </div>
-        <div class="rcpt-row"><span>Patient ID</span><span class="lis-mono">{{ patient?.id }}</span></div>
+        <div class="rcpt-row"><span>Patient ID</span><span class="lis-mono">{{ patientCode() || 'Not available' }}</span></div>
         <div class="rcpt-row"><span>Subtotal</span><span>₹{{ subtotal().toLocaleString('en-IN') }}</span></div>
         @if (discAmt() > 0) {
           <div class="rcpt-row"><span>Discount</span><span>−₹{{ discAmt().toLocaleString('en-IN') }}</span></div>
