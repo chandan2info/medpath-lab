@@ -133,4 +133,45 @@ class ExcelSpecimenRepositoryTest {
                 () -> specimens.transition(sample.id(), "start-processing", 1, "stale-1", ""));
         assertTrue(tempDirectory.resolve("Data/Samples.xlsx").toFile().isFile());
     }
+
+    @Test
+    void collectionMinimumIsEvaluatedSeparatelyForEachInvoice() throws Exception {
+        createTestMaster();
+        createTestPackageMaster();
+        ExcelPatientRepository patients = new ExcelPatientRepository(tempDirectory.toString());
+        var patient = patients.create(new PatientRegistration("Invoice", "Eligibility", "1990-01-01", "female",
+                "9876543210", "", "", ""));
+        ExcelVisitRepository visits = new ExcelVisitRepository(tempDirectory.toString(), patients);
+        var visit = visits.create(new VisitRegistration(patient.id(), "Walk-in", "", "", "At lab counter",
+                "", "", "", "", "", ""));
+        ExcelTestCatalogRepository catalog = new ExcelTestCatalogRepository(tempDirectory.toString());
+        ExcelOrderRepository orders = new ExcelOrderRepository(tempDirectory.toString(), visits, catalog);
+        ExcelBillingRepository billing = new ExcelBillingRepository(tempDirectory.toString(), orders);
+
+        var firstOrder = orders.create(new OrderPlacement(visit.id(), List.of("CBC"), "routine", 0));
+        var firstInvoice = billing.issueInvoice(firstOrder.id());
+        billing.recordPayment(firstInvoice.id(), new PaymentRecording(10_000, "cash", ""), "invoice-one-payment");
+
+        var secondOrder = orders.create(new OrderPlacement(visit.id(), List.of("ESR"), "routine", 0));
+        var secondInvoice = billing.issueInvoice(secondOrder.id());
+        billing.recordPayment(secondInvoice.id(), new PaymentRecording(6_000, "cash", ""), "invoice-two-payment-1");
+
+        ExcelSpecimenRepository specimens = new ExcelSpecimenRepository(
+                tempDirectory.toString(), orders, catalog, patients, billing);
+        var request = new SpecimenCollection(secondOrder.id(), Instant.now().toString(), List.of(
+                new ChecklistCompletion("identity", true), new ChecklistCompletion("barcode", true),
+                new ChecklistCompletion("mixed", true), new ChecklistCompletion("sealed", true),
+                new ChecklistCompletion("consent", true)), "", "Operator", "fasting", "Lab");
+
+        // The first invoice has received ₹100, but that payment must not make
+        // the separate ₹80 invoice eligible while it has only received ₹60.
+        assertThrows(ExcelSpecimenRepository.PaymentRequiredException.class,
+                () -> specimens.collect(request, "invoice-two-collection-before-minimum"));
+
+        billing.recordPayment(secondInvoice.id(), new PaymentRecording(2_000, "cash", ""), "invoice-two-payment-2");
+        var collected = specimens.collect(request, "invoice-two-collection-after-minimum");
+        assertEquals(1, collected.size());
+        assertEquals("collected", collected.getFirst().status());
+    }
+
 }
