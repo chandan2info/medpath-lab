@@ -56,11 +56,19 @@
         <button type="button" class="lis-btn lis-btn--secondary receipt-btn" (click)="printReceipt()">
           <i class="ti ti-printer" aria-hidden="true"></i> Print receipt
         </button>
-        <button type="button" class="lis-btn lis-btn--primary receipt-btn"
-          (click)="viewOutstandingInvoice()">
-          <i class="ti ti-test-pipe" aria-hidden="true"></i>
-          View Outstanding Invoice
-        </button>
+        @if (collectionEligible()) {
+          <button type="button" class="lis-btn lis-btn--primary receipt-btn"
+            (click)="openSampleCollection()">
+            <i class="ti ti-test-pipe" aria-hidden="true"></i>
+            Open Sample Collection · Lab Work
+          </button>
+        } @else {
+          <button type="button" class="lis-btn lis-btn--primary receipt-btn"
+            (click)="viewOutstandingInvoice()">
+            <i class="ti ti-wallet" aria-hidden="true"></i>
+            View Outstanding Billing
+          </button>
+        }
       </div>
     </div>
   </div>
@@ -329,9 +337,15 @@
           <button type="button" class="lis-btn lis-btn--secondary" disabled>
             <i class="ti ti-device-floppy" aria-hidden="true"></i> Save as draft
           </button>
-          <button type="button" class="lis-btn lis-btn--secondary" (click)="proceedToSample()">
-            <i class="ti ti-test-pipe" aria-hidden="true"></i> Sample Collection
-          </button>
+          @if (collectionEligible()) {
+            <button type="button" class="lis-btn lis-btn--secondary" (click)="openSampleCollection()">
+              <i class="ti ti-test-pipe" aria-hidden="true"></i> Sample Collection
+            </button>
+          } @else {
+            <button type="button" class="lis-btn lis-btn--secondary" (click)="viewOutstandingInvoice()">
+              <i class="ti ti-wallet" aria-hidden="true"></i> Outstanding Billing
+            </button>
+          }
         </div>
       </section>
     </div>
