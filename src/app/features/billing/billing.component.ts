@@ -79,6 +79,12 @@ export class BillingComponent implements OnInit {
     : Math.min(this.subtotal(), Math.round(this.discountPct() * 100) / 100));
   grandTotal  = computed(() => this.subtotal() - this.discAmt());
   outstanding = computed(() => Math.max(0, this.grandTotal() - this.advance()));
+  readonly collectionMinimum = computed(() => {
+    const policy = this.collectionPaymentPolicy();
+    return policy ? this.minimumCollectionPayment(Math.round(this.grandTotal() * 100), policy) / 100 : this.grandTotal();
+  });
+  readonly collectionEligible = computed(() => !!this.collectionPaymentPolicy() &&
+    this.grandTotal() > 0 && this.advance() >= this.collectionMinimum());
   paidPercentage = computed(() => this.grandTotal() > 0
     ? Math.min(100, Math.round((this.advance() / this.grandTotal()) * 100)) : 0);
   payMode     = this.flow.payMode;
