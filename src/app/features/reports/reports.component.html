@@ -18,11 +18,11 @@
           <i class="ti ti-download" aria-hidden="true"></i> Save as PDF
         </button>
         <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
-          disabled title="Patient email or phone is not included in the demo data">
+          [disabled]="!selected()?.releaseEligible" title="Patient email or phone is not included in the demo data">
           <i class="ti ti-send" aria-hidden="true"></i> Send to patient
         </button>
         <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
-          disabled title="Patient phone number is not included in the demo data">
+          [disabled]="!selected()?.releaseEligible" title="Patient phone number is not included in the demo data">
           <i class="ti ti-brand-whatsapp" aria-hidden="true"></i> WhatsApp
         </button>
         <button type="button" class="lis-btn lis-btn--primary lis-btn--sm"
