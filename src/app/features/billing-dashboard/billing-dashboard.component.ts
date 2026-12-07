@@ -14,6 +14,7 @@ import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 import { PatientApiService } from '../patient-registration/data-access/patient-api.service';
 import { VisitApiService } from '../patient-registration/data-access/visit-api.service';
+import { MINIMUM_COLLECTION_PAYMENT_RUPEES } from '../billing/billing.model';
 
 type BillingView = 'overview' | 'outstanding' | 'invoices';
 type PaymentMode = 'cash' | 'upi' | 'card' | 'credit';
@@ -144,8 +145,8 @@ export class BillingDashboardComponent implements OnInit {
               reportIds: linkedReports.filter(report => report.status === 'generated').map(report => report.id),
               reportVersions: linkedReports.filter(report => report.status === 'generated').map(report => report.version),
               createdAt: order?.createdAt ?? '',
-              collectionEligible: invoice.paidPaise >= Math.min(10_000, invoice.totalPaise),
-              collectionMinimumPayment: Math.min(100, invoice.totalPaise / 100),
+              collectionEligible: invoice.paidPaise >= Math.min(MINIMUM_COLLECTION_PAYMENT_RUPEES * 100, invoice.totalPaise),
+              collectionMinimumPayment: Math.min(MINIMUM_COLLECTION_PAYMENT_RUPEES, invoice.totalPaise / 100),
             };
           });
         this.rows.set(baseRows.sort((a, b) => Date.parse(b.createdAt || '') - Date.parse(a.createdAt || '')));
