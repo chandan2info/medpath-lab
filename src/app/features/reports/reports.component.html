@@ -8,6 +8,7 @@
   </div>
   @if (selected()) {
     <div class="preview-actions page-header-actions">
+      @if (selected()?.releaseEligible) {
       <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="downloadPdf()">
         <i class="ti ti-download" aria-hidden="true"></i> Save as PDF
       </button>
@@ -21,13 +22,31 @@
         <i class="ti ti-printer" aria-hidden="true"></i> Print
       </button>
       @if (selected()?.status !== 'dispatched') {
+        @if (selected()?.releaseEligible) {
         <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="markAsDispatched()">
           <i class="ti ti-send-check" aria-hidden="true"></i> Mark dispatched
         </button>
+        } @else {
+          <span class="lis-pill lis-pill--pending" title="Collect the outstanding invoice balance before releasing this report">Awaiting payment</span>
+        }
+      }
+      } @else {
+        <span class="lis-pill lis-pill--pending" title="Collect the outstanding invoice balance before releasing this report">Awaiting payment</span>
       }
     </div>
   }
 </div>
+
+@if (selected() && !selected()?.releaseEligible) {
+  <div class="report-payment-hold" role="status" aria-live="polite">
+    <i class="ti ti-lock" aria-hidden="true"></i>
+    <div>
+      <strong>Report generated · Awaiting full payment</strong>
+      <span>Internal review is available. Patient-facing PDF, printing and dispatch are locked until the invoice balance is cleared.</span>
+    </div>
+    <strong class="report-payment-hold__balance">Outstanding: ₹{{ (selected()?.invoiceBalancePaise ?? 0) / 100 | number:'1.2-2' }}</strong>
+  </div>
+}
 
 @if (selected()) {
   <section class="report-version-tools lis-card" aria-label="Report version history">
