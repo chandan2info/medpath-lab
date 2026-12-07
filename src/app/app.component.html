@@ -2,6 +2,7 @@
 <a class="skip-link" href="#main-content">Skip to main content</a>
 <router-outlet />
 
+<!-- Global HTTP progress UI is the single source of loading feedback. Avoid page-specific delayed-request popups; use HttpLoadingService action messages instead. -->
 @if (httpLoading.loading()) {
   <div class="global-loading-backdrop" [attr.data-loading-palette]="httpLoading.palette()" role="status" aria-live="polite" aria-label="Waiting for server response">
     <div class="global-loading-card">
