@@ -2249,3 +2249,9 @@ button.report-row:focus-visible {
   .report-payment-hold { align-items: flex-start; flex-wrap: wrap; }
   .report-payment-hold__balance { margin-left: 30px; }
 }
+
+@media print {
+  /* Keep the on-screen internal review available, but never print a patient copy
+     while its linked invoice still has an outstanding balance. */
+  .report-sheet--release-blocked { display: none !important; }
+}
