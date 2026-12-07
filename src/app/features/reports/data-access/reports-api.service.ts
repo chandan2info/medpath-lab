@@ -28,6 +28,7 @@ export interface ReportDto {
   values?: Array<ResultValueDto>;
   reviewedBy?: string;
   specimenTypes?: string[];
+  invoiceNumber?: string;
   invoiceTotalPaise?: number;
   invoicePaidPaise?: number;
   invoiceBalancePaise?: number;
