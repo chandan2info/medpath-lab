@@ -7,32 +7,37 @@
     </ol></nav>
   </div>
   @if (selected()) {
-    <div class="preview-actions page-header-actions">
-      @if (selected()?.releaseEligible) {
-      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="downloadPdf()">
-        <i class="ti ti-download" aria-hidden="true"></i> Save as PDF
-      </button>
-      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" disabled title="Patient email or phone is not included in the demo data">
-        <i class="ti ti-send" aria-hidden="true"></i> Send to patient
-      </button>
-      <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" disabled title="Patient phone number is not included in the demo data">
-        <i class="ti ti-brand-whatsapp" aria-hidden="true"></i> WhatsApp
-      </button>
-      <button type="button" class="lis-btn lis-btn--primary lis-btn--sm" (click)="printReport()">
-        <i class="ti ti-printer" aria-hidden="true"></i> Print
-      </button>
-      @if (selected()?.status !== 'dispatched') {
-        @if (selected()?.releaseEligible) {
-        <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm" (click)="markAsDispatched()">
-          <i class="ti ti-send-check" aria-hidden="true"></i> Mark dispatched
+    <div class="reports-header-actions">
+      @if (!selected()?.releaseEligible) {
+        <span class="report-payment-status report-payment-status--blocked">Awaiting payment</span>
+      }
+      <div class="preview-actions page-header-actions">
+        <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
+          (click)="downloadPdf()" [disabled]="!selected()?.releaseEligible"
+          [attr.title]="selected()?.releaseEligible ? 'Save report as PDF' : 'Collect the outstanding invoice balance to release this report'">
+          <i class="ti ti-download" aria-hidden="true"></i> Save as PDF
         </button>
-        } @else {
-          <span class="lis-pill lis-pill--pending" title="Collect the outstanding invoice balance before releasing this report">Awaiting payment</span>
+        <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
+          disabled title="Patient email or phone is not included in the demo data">
+          <i class="ti ti-send" aria-hidden="true"></i> Send to patient
+        </button>
+        <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
+          disabled title="Patient phone number is not included in the demo data">
+          <i class="ti ti-brand-whatsapp" aria-hidden="true"></i> WhatsApp
+        </button>
+        <button type="button" class="lis-btn lis-btn--primary lis-btn--sm"
+          (click)="printReport()" [disabled]="!selected()?.releaseEligible"
+          [attr.title]="selected()?.releaseEligible ? 'Print report' : 'Collect the outstanding invoice balance to release this report'">
+          <i class="ti ti-printer" aria-hidden="true"></i> Print
+        </button>
+        @if (selected()?.status !== 'dispatched') {
+          <button type="button" class="lis-btn lis-btn--secondary lis-btn--sm"
+            (click)="markAsDispatched()" [disabled]="!selected()?.releaseEligible"
+            [attr.title]="selected()?.releaseEligible ? 'Mark report dispatched' : 'Collect the outstanding invoice balance to release this report'">
+            <i class="ti ti-send-check" aria-hidden="true"></i> Mark dispatched
+          </button>
         }
-      }
-      } @else {
-        <span class="lis-pill lis-pill--pending" title="Collect the outstanding invoice balance before releasing this report">Awaiting payment</span>
-      }
+      </div>
     </div>
   }
 </div>
@@ -45,6 +50,10 @@
       <span>Internal review is available. Patient-facing PDF, printing and dispatch are locked until the invoice balance is cleared.</span>
     </div>
     <strong class="report-payment-hold__balance">Outstanding: {{ outstandingBalanceLabel() }}</strong>
+    <button type="button" class="lis-btn lis-btn--primary lis-btn--sm report-payment-hold__collect"
+      (click)="collectPayment()" [disabled]="!selected()?.invoiceNumber">
+      <i class="ti ti-wallet" aria-hidden="true"></i> Collect Payment
+    </button>
   </div>
 }
 
@@ -121,7 +130,7 @@
             @if (r.status === 'pending') {
               <span class="lis-pill lis-pill--pending">Pending</span>
             } @else if (!r.releaseEligible) {
-              <span class="lis-pill lis-pill--pending">Awaiting payment</span>
+              <span class="report-payment-status report-payment-status--blocked">Awaiting payment</span>
             } @else if (r.status === 'generated') {
               <span class="lis-pill lis-pill--ready">Generated</span>
             } @else {
