@@ -15,6 +15,7 @@ import { PatientCardComponent } from '../../shared/components/patient-card/patie
 import { BillingApiService, InvoiceDto } from './data-access/billing-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
+import { MINIMUM_COLLECTION_PAYMENT_RUPEES } from './billing.model';
 
 @Component({
   selector: 'app-billing',
@@ -72,7 +73,7 @@ export class BillingComponent implements OnInit {
     : Math.min(this.subtotal(), Math.round(this.discountPct() * 100) / 100));
   grandTotal  = computed(() => this.subtotal() - this.discAmt());
   outstanding = computed(() => Math.max(0, this.grandTotal() - this.advance()));
-  readonly collectionMinimum = computed(() => Math.min(100, this.grandTotal()));
+  readonly collectionMinimum = computed(() => Math.min(MINIMUM_COLLECTION_PAYMENT_RUPEES, this.grandTotal()));
   readonly collectionEligible = computed(() => this.advance() >= this.collectionMinimum());
   paidPercentage = computed(() => this.grandTotal() > 0
     ? Math.min(100, Math.round((this.advance() / this.grandTotal()) * 100)) : 0);
