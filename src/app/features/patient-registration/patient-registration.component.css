@@ -2285,6 +2285,28 @@
   display: grid;
   gap: 6px;
   min-width: 0;
+  /* Keep the duplicate-review panel compact: show four patient matches,
+     then let the operator scroll within this list for additional matches. */
+  max-height: 248px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lis-primary, #0b91c9) rgba(11, 145, 201, .10);
+}
+.duplicate-review__list::-webkit-scrollbar { width: 7px; }
+.duplicate-review__list::-webkit-scrollbar-track {
+  border-radius: 999px;
+  background: rgba(11, 145, 201, .08);
+}
+.duplicate-review__list::-webkit-scrollbar-thumb {
+  border: 1px solid rgba(255,255,255,.7);
+  border-radius: 999px;
+  background: rgba(11, 145, 201, .48);
+}
+.duplicate-review__list::-webkit-scrollbar-thumb:hover {
+  background: rgba(11, 145, 201, .72);
 }
 .duplicate-patient {
   display: grid;
