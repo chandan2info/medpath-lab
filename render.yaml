@@ -1,10 +1,40 @@
 services:
+  # Angular SPA served through Render's global static-site CDN.
   - type: web
-    name: medpath-lis-ui
+    name: medpath-lis-ui-staging
     runtime: static
+    branch: feature/local-first-multistaff-disabled
     buildCommand: npm ci && npm run build -- --configuration production
     staticPublishPath: dist/crypto-dashboard/browser
     routes:
       - type: rewrite
         source: /*
         destination: /index.html
+
+  # Spring Boot API. The attached disk is required because Phase 1 stores
+  # Excel workbooks and security/settings JSON files on the local filesystem.
+  - type: web
+    name: medpath-lis-api-staging
+    runtime: docker
+    branch: feature/local-first-multistaff-disabled
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    region: singapore
+    plan: 1c-2g
+    healthCheckPath: /actuator/health
+    autoDeployTrigger: commit
+    disk:
+      name: medpath-lis-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: SERVER_ADDRESS
+        value: 0.0.0.0
+      - key: MEDPATH_DATA_DIR
+        value: /var/data
+      - key: MEDPATH_LOG_FILE
+        value: /var/data/Logs/medpath-backend.log
+      - key: MEDPATH_ALLOW_DATA_RESET
+        value: "false"
+      - key: MEDPATH_CORS_ALLOWED_ORIGINS
+        value: https://medpath-lis-ui-staging.onrender.com
