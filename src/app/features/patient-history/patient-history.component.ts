@@ -1,6 +1,8 @@
 import { Component, ChangeDetectionStrategy, computed, signal, inject, HostListener, DestroyRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { ReportsApiService, ReportDto } from '../reports/data-access/reports-api.service';
+import { ReportsFacade, ReportDetail } from '../reports/data-access/reports.facade';
 import { PatientHistoryFacade, HistoryPatientRecord, HistoryVisitRecord, HistoryInvoiceRecord } from './data-access/patient-history.facade';
 
 type VisitRecord = HistoryVisitRecord;
@@ -16,6 +18,8 @@ export class PatientHistoryComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly historyService = inject(PatientHistoryFacade);
+  private readonly reportsApi = inject(ReportsApiService);
+  private readonly reportsFacade = inject(ReportsFacade);
   get allPatients(): PatientRecord[] { return this.historyService.patients(); }
   readonly viewTabs = ['All Patients', 'By Patient', 'By Test', 'Report Comparison', 'Trends & Analytics'];
   readonly detailTabs = ['History', 'Reports', 'Trends'];
@@ -310,23 +314,87 @@ export class PatientHistoryComponent {
   toggleCompare(orderId: string, checked: boolean): void {
     this.selectedCompareOrders.update(ids => checked ? (ids.length < 3 ? [...ids,orderId] : ids) : ids.filter(id => id !== orderId));
   }
+  selectedReport = signal<ReportDto | null>(null);
+  reportViewerOpen = signal(false);
+  reportViewerLoading = signal(false);
+  reportViewerError = signal('');
+  reportDetail = computed<ReportDetail | null>(() => {
+    const report = this.selectedReport();
+    return report ? this.reportsFacade.getReportDetail(report.id, report) : null;
+  });
+  reportReleaseEligible = computed(() => {
+    const report = this.selectedReport();
+    return !!report && (report.invoiceTotalPaise ?? 0) > 0 &&
+      (report.invoiceBalancePaise ?? 0) <= 0 &&
+      (report.invoicePaidPaise ?? 0) >= (report.invoiceTotalPaise ?? 0);
+  });
   openReport(visit: VisitRecord, reprint = false): void {
     if (!visit.reportId) { this.notice.set('No report is available for this order.'); return; }
-    this.activeDetailTab.set('Reports');
-    this.router.navigate(['/dashboard/reports'], {
-      state: { reportId: visit.reportId, printAfterOpen: reprint },
+    this.reportViewerOpen.set(true);
+    this.reportViewerLoading.set(true);
+    this.reportViewerError.set('');
+    this.selectedReport.set(null);
+    this.reportsApi.get(visit.reportId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        this.selectedReport.set(response.data);
+        this.reportViewerLoading.set(false);
+        if (reprint && this.isReportReleased(response.data)) window.setTimeout(() => this.printReportViewer(), 150);
+      },
+      error: () => {
+        this.reportViewerLoading.set(false);
+        this.reportViewerError.set('Unable to load this report. Please try again.');
+      },
+    });
+  }
+  closeReportViewer(): void {
+    this.reportViewerOpen.set(false);
+    this.selectedReport.set(null);
+    this.reportViewerError.set('');
+  }
+  private isReportReleased(report: ReportDto): boolean {
+    return (report.invoiceTotalPaise ?? 0) > 0 &&
+      (report.invoiceBalancePaise ?? 0) <= 0 &&
+      (report.invoicePaidPaise ?? 0) >= (report.invoiceTotalPaise ?? 0);
+  }
+  printReportViewer(): void {
+    if (!this.reportReleaseEligible()) {
+      this.notice.set('Report printing is locked until the invoice is fully settled.');
+      return;
+    }
+    window.print();
+  }
+  downloadReport(): void {
+    const report = this.selectedReport();
+    if (!report || !this.reportReleaseEligible()) {
+      this.notice.set('Report download is locked until the invoice is fully settled.');
+      return;
+    }
+    this.reportsApi.content(report.id, report.version).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: blob => {
+        const url = URL.createObjectURL(blob);
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = (report.reportNumber || report.id) + '.pdf';
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      },
+      error: () => this.reportViewerError.set('Unable to download the archived report. Please try again.'),
     });
   }
   startNewOrder(patient: PatientRecord): void {
     this.router.navigate(['/dashboard/registration'], { queryParams: { search: patient.id } });
   }
   selectedInvoice = signal<HistoryInvoiceRecord | null>(null);
+  selectedInvoiceVisit = signal<VisitRecord | null>(null);
   showInvoice(visit: VisitRecord): void {
     const invoice = visit.invoiceRecord;
     if (!invoice) { this.notice.set('No invoice has been generated for this order yet.'); return; }
     this.selectedInvoice.set(invoice);
+    this.selectedInvoiceVisit.set(visit);
   }
-  closeInvoice(): void { this.selectedInvoice.set(null); }
+  closeInvoice(): void { this.selectedInvoice.set(null); this.selectedInvoiceVisit.set(null); }
   printInvoice(): void { if (this.selectedInvoice()) window.print(); }
   setPage(page: number): void { this.page.set(Math.min(Math.max(1,page),this.pageCount())); }
   exportCsv(): void {
