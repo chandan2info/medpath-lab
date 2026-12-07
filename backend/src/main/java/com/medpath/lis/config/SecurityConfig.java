@@ -14,6 +14,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 import java.util.List;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
@@ -60,6 +61,14 @@ public class SecurityConfig {
                                 "/actuator/health"
                         ).permitAll()
                         .requestMatchers("/api/v1/staff/**").hasAuthority("STAFF_MANAGE")
+                        // Billing and sample-collection operators need read access to the
+                        // collection policy; policy changes remain administrator-only.
+                        .requestMatchers(HttpMethod.GET,
+                                "/api/v1/system/settings/collection-payment-policy")
+                        .hasAnyAuthority("BILLING_READ", "BILLING_CREATE", "SAMPLE_COLLECT", "SETTINGS_MANAGE")
+                        .requestMatchers(HttpMethod.PUT,
+                                "/api/v1/system/settings/collection-payment-policy")
+                        .hasAuthority("SETTINGS_MANAGE")
                         .requestMatchers("/api/v1/system/settings/**").hasAuthority("SETTINGS_MANAGE")
                         .requestMatchers("/api/v1/auth/me", "/api/v1/auth/logout").authenticated()
                         .anyRequest().authenticated()
