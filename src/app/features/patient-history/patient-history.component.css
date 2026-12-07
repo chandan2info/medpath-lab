@@ -1229,3 +1229,59 @@
  .ph-invoice-backdrop[popover]{padding:0}
  .ph-invoice-backdrop .ph-invoice-modal{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
 }
+
+
+/* Final visual refinement: stable close controls and cleaner document chrome. */
+.ph-report-viewer{width:min(1360px,calc(100vw - 48px));height:min(92dvh,1080px);border:1px solid rgba(110,160,190,.38);border-radius:18px;box-shadow:0 32px 100px rgba(4,18,34,.42)}
+.ph-report-viewer-header{position:relative;min-height:78px;padding:14px 72px 14px 20px;background:linear-gradient(115deg,#fff 0%,#f6fbff 100%);border-bottom:1px solid #d9e9f5}
+.ph-report-viewer-title h2{font-size:17px;letter-spacing:-.02em;color:#172b4d}
+.ph-report-viewer-title small{font-size:11px;color:#7183a7;overflow-wrap:anywhere}
+.ph-report-viewer-actions{margin-left:auto;margin-right:42px;gap:8px;flex-wrap:nowrap}
+.ph-report-viewer-actions button{min-height:38px;padding:0 13px;border-radius:9px;font-size:11px;font-weight:650;white-space:nowrap}
+.ph-report-close{position:absolute!important;top:16px;right:16px;z-index:5;display:grid!important;place-items:center;flex:0 0 40px!important;width:40px!important;min-width:40px;height:40px!important;min-height:40px!important;padding:0!important;margin:0!important;border:1px solid #cfe2f3!important;border-radius:10px!important;background:#f0f7ff!important;color:#5d7295!important;box-sizing:border-box;line-height:1;font-size:18px}
+.ph-report-close:hover,.ph-invoice-close:hover{border-color:#12a8e8!important;background:#e1f5ff!important;color:#078bc8!important}
+.ph-report-close:focus-visible,.ph-invoice-close:focus-visible{outline:3px solid rgba(0,166,230,.3);outline-offset:2px}
+.ph-report-payment-hold{padding:11px 20px;background:linear-gradient(90deg,#fff7e8,#fffaf1);border-bottom:1px solid #f2e2c3}
+.ph-report-viewer-body{gap:14px;padding:14px;background:#f0f6fc}
+.ph-report-visit-list{border-color:#d8e8f5;border-radius:12px;padding:14px;box-shadow:0 3px 12px rgba(24,75,115,.04)}
+.ph-report-visit-list h3{font-size:11px;letter-spacing:.07em;color:#7384a6}
+.ph-report-paper-scroll{border-color:#d8e6f1;border-radius:12px;background:#e8eff6;padding:16px}
+.ph-report-paper{max-width:850px;padding:34px 38px;border:1px solid #e3eaf0;border-radius:2px;box-shadow:0 8px 28px rgba(28,55,80,.12)}
+.ph-report-paper-brand{padding-bottom:18px}
+.ph-report-paper-grid{padding:18px 0}
+.ph-report-results th{padding:11px 9px}
+.ph-report-results td{padding:12px 9px}
+.ph-invoice-backdrop .ph-invoice-modal{position:relative;width:min(880px,calc(100vw - 48px));max-height:calc(100dvh - 48px);padding:24px 26px 20px;border:1px solid rgba(110,160,190,.38);border-radius:18px;box-shadow:0 32px 100px rgba(4,18,34,.42);background:linear-gradient(180deg,#fff 0%,#fff 100%)}
+.ph-invoice-modal>header{position:relative;min-height:72px;padding:0 56px 16px 0;border-bottom:1px solid #d9e9f5}
+.ph-invoice-modal h2{font-size:20px;letter-spacing:-.025em;color:#172b4d}
+.ph-invoice-modal header small{font-size:11px}
+.ph-invoice-close{position:absolute;top:0;right:0;display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;padding:0;border:1px solid #cfe2f3;border-radius:10px;background:#f0f7ff;color:#5d7295;cursor:pointer;font-size:18px;line-height:1;box-sizing:border-box}
+.ph-invoice-document{padding:20px 6px 12px}
+.ph-invoice-brand{padding-bottom:18px}
+.ph-invoice-brand>div strong{font-size:18px;letter-spacing:-.02em}
+.ph-invoice-parties{padding:20px 0}
+.ph-invoice-parties>div{padding:12px 14px;border:1px solid #e0ebf5;border-radius:10px;background:#f8fbff}
+.ph-invoice-lines{border-color:#d5e6f4;border-radius:10px}
+.ph-invoice-lines-head{padding:12px 14px;background:#eaf5ff;color:#334b70}
+.ph-invoice-line{padding:14px}
+.ph-invoice-totals{gap:10px;padding:18px 0}
+.ph-invoice-totals>div{min-width:260px;font-size:11px}
+.ph-invoice-totals .is-balance{padding-top:9px;border-top:1px dashed #d5e4f0}
+.ph-invoice-payment-status{gap:10px;padding:15px 0}
+.ph-payment-history>strong{display:block;margin-bottom:9px;font-size:12px}
+.ph-payment-history>div{padding:12px 14px;border:1px solid #d5e6f4;border-radius:10px;background:#f0f7ff}
+.ph-invoice-note{margin-top:14px;padding-top:14px}
+.ph-document-actions{padding-top:14px}
+@media(max-width:760px){
+ .ph-report-viewer{width:100vw;height:100dvh;border-radius:0}
+ .ph-report-viewer-header{padding:12px 60px 12px 14px;align-items:flex-start}
+ .ph-report-viewer-actions{margin:10px 0 0;flex-wrap:wrap}
+ .ph-report-close{top:12px;right:12px}
+ .ph-report-viewer-title{align-items:flex-start}
+ .ph-report-viewer-body{padding:8px;gap:8px}
+ .ph-report-paper{padding:18px;min-width:640px}
+ .ph-invoice-backdrop .ph-invoice-modal{width:100vw;height:100dvh;max-height:100dvh;padding:18px 16px;border-radius:0}
+ .ph-invoice-modal>header{padding-right:50px}
+ .ph-invoice-parties{grid-template-columns:1fr;gap:9px}
+ .ph-invoice-totals>div{min-width:220px}
+}
