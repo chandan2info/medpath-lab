@@ -56,7 +56,17 @@
         <button type="button" class="lis-btn lis-btn--secondary receipt-btn" (click)="printReceipt()">
           <i class="ti ti-printer" aria-hidden="true"></i> Print receipt
         </button>
-        @if (collectionEligible()) {
+        @if (collectionPolicyLoading()) {
+          <button type="button" class="lis-btn lis-btn--primary receipt-btn" disabled>
+            <i class="ti ti-loader-2" aria-hidden="true"></i> Checking collection payment rule…
+          </button>
+        } @else if (collectionPolicyError()) {
+          <button type="button" class="lis-btn lis-btn--primary receipt-btn" disabled
+            [attr.title]="collectionPolicyError()">
+            <i class="ti ti-lock" aria-hidden="true"></i> Collection rule unavailable
+          </button>
+          <small class="receipt-policy-error">{{ collectionPolicyError() }}</small>
+        } @else if (collectionEligible()) {
           <button type="button" class="lis-btn lis-btn--primary receipt-btn"
             (click)="openSampleCollection()">
             <i class="ti ti-test-pipe" aria-hidden="true"></i>
@@ -68,6 +78,7 @@
             <i class="ti ti-wallet" aria-hidden="true"></i>
             View Outstanding Billing
           </button>
+          <small class="receipt-policy-hint">Minimum payment required for sample collection: ₹{{ collectionMinimum().toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) }}</small>
         }
       </div>
     </div>
