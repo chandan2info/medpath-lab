@@ -13,6 +13,9 @@ import com.medpath.lis.result.service.ResultService;
 import com.medpath.lis.specimen.domain.model.Specimen;
 import com.medpath.lis.specimen.service.SpecimenService;
 import com.medpath.lis.order.service.OrderService;
+import com.medpath.lis.billing.domain.model.Invoice;
+import com.medpath.lis.billing.service.BillingService;
+import com.medpath.lis.common.exception.BusinessValidationException;
 import com.medpath.lis.common.util.ActorDisplayName;
 import jakarta.validation.Valid;
 import org.springframework.http.*;
@@ -29,9 +32,10 @@ public class ReportController {
     private final SpecimenService specimens;
     private final PatientService patients;
     private final OrderService orders;
+    private final BillingService billing;
 
-    public ReportController(ReportService reports, ResultService results, SpecimenService specimens, PatientService patients, OrderService orders) {
-        this.reports=reports; this.results=results; this.specimens=specimens; this.patients=patients; this.orders=orders;
+    public ReportController(ReportService reports, ResultService results, SpecimenService specimens, PatientService patients, OrderService orders, BillingService billing) {
+        this.reports=reports; this.results=results; this.specimens=specimens; this.patients=patients; this.orders=orders; this.billing=billing;
     }
 
     @GetMapping
@@ -57,6 +61,7 @@ public class ReportController {
     @GetMapping("/{reportId}/versions/{version}/content")
     @PreAuthorize("hasAuthority('REPORT_READ')")
     public ResponseEntity<byte[]> content(@PathVariable String reportId,@PathVariable int version){
+        requireFullyPaidForRelease(reportId);
         byte[] content=reports.content(reportId,version);
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_PDF)
                 .header(HttpHeaders.CONTENT_DISPOSITION,"inline; filename=\""+reportId+"-v"+version+".pdf\"")
@@ -72,6 +77,7 @@ public class ReportController {
     @PreAuthorize("hasAuthority('REPORT_DISPATCH')")
     public ApiEnvelope<DeliveryResponse> dispatch(@PathVariable String reportId,@PathVariable int version,
             @Valid @RequestBody DispatchReportRequest request,@RequestHeader("Idempotency-Key") String key){
+        requireFullyPaidForRelease(reportId);
         ReportDelivery d=reports.dispatch(reportId,version,request.channel(),request.recipientRef(),key,actor());
         return ApiEnvelope.of(new DeliveryResponse(d.deliveryId(),d.status()));
     }
@@ -83,8 +89,28 @@ public class ReportController {
         Patient patient=patients.findById(specimen.patientId())
                 .orElseThrow(()->new com.medpath.lis.common.exception.ResourceNotFoundException("The patient linked to this report does not exist."));
         String orderCode = orders.findById(specimen.orderId()).map(com.medpath.lis.order.domain.model.LabOrder::orderCode).orElse("");
-        return ReportDto.from(report,result,specimen,patient,orderCode);
+        Invoice invoice = billing.findByOrderId(specimen.orderId()).orElse(null);
+        return ReportDto.from(report,result,specimen,patient,orderCode,invoice);
     }
+
+    /**
+     * Patient-facing PDF access and every dispatch channel require full settlement.
+     * Internal report metadata/review remains readable while an invoice is partially paid.
+     */
+    private void requireFullyPaidForRelease(String reportId) {
+        LabReport report = reports.find(reportId);
+        LabResultSet result = results.review(report.resultSetId());
+        Specimen specimen = specimens.findById(result.specimenId())
+                .orElseThrow(() -> new com.medpath.lis.common.exception.ResourceNotFoundException("The specimen linked to this report does not exist."));
+        Invoice invoice = billing.findByOrderId(specimen.orderId())
+                .orElseThrow(() -> new BusinessValidationException("Report release is blocked because no invoice is linked to this order."));
+        if (invoice.totalPaise() <= 0 || invoice.balancePaise() > 0 || invoice.paidPaise() < invoice.totalPaise()) {
+            throw new BusinessValidationException("Report release is blocked until the invoice is fully paid. Outstanding balance: "
+                    + String.format(java.util.Locale.ROOT, "%.2f", Math.max(0, invoice.balancePaise()) / 100.0) + " "
+                    + invoice.currency() + ".");
+        }
+    }
+
     private String actor(){return ActorDisplayName.from(SecurityContextHolder.getContext().getAuthentication());}
     public record DeliveryResponse(String deliveryId,String status){}
 }
