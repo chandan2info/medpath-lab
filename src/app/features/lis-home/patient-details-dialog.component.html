@@ -9,7 +9,7 @@
     <div class="patient-details-content">
       <header class="patient-details-head">
         <div class="patient-details-title">
-          <span class="patient-details-title__icon"><i class="ti ti-clipboard-list" aria-hidden="true"></i></span>
+          <span class="patient-details-title__icon patient-details-icon--violet"><i class="ti ti-clipboard-list" aria-hidden="true"></i></span>
           <h2 id="home-patient-details-title">Patient Details</h2>
           <span class="patient-details-readonly"><i class="ti ti-lock" aria-hidden="true"></i> Read Only</span>
         </div>
@@ -18,47 +18,47 @@
       <div class="patient-details-sections">
         <section class="patient-details-section" aria-labelledby="patient-personal-heading">
           <header class="patient-details-section__head">
-            <span class="patient-details-section__icon"><i class="ti ti-user" aria-hidden="true"></i></span>
+            <span class="patient-details-section__icon patient-details-icon--personal"><i class="ti ti-user" aria-hidden="true"></i></span>
             <h3 id="patient-personal-heading">Personal Information</h3>
           </header>
           <div class="patient-details-fields patient-details-fields--three">
             <div class="patient-details-field">
-              <span class="patient-details-field__icon"><i class="ti ti-calendar" aria-hidden="true"></i></span>
+              <span class="patient-details-field__icon patient-details-icon--dob"><i class="ti ti-calendar" aria-hidden="true"></i></span>
               <div><small>Date of Birth</small><strong>{{ patient.dob ? (patient.dob | date:'dd MMM yyyy') : 'Not recorded' }}</strong></div>
             </div>
             <div class="patient-details-field">
-              <span class="patient-details-field__icon"><i class="ti ti-gender-male" aria-hidden="true"></i></span>
+              <span class="patient-details-field__icon patient-details-icon--gender"><i class="ti ti-gender-male" aria-hidden="true"></i></span>
               <div><small>Gender</small><strong>{{ patient.gender || 'Not recorded' }}</strong></div>
             </div>
             <div class="patient-details-field">
-              <span class="patient-details-field__icon"><i class="ti ti-droplet" aria-hidden="true"></i></span>
+              <span class="patient-details-field__icon patient-details-icon--blood"><i class="ti ti-droplet" aria-hidden="true"></i></span>
               <div><small>Blood Group</small><strong>{{ patient.bloodGroup || 'Unknown' }}</strong></div>
             </div>
           </div>
         </section>
         <section class="patient-details-section" aria-labelledby="patient-contact-heading">
           <header class="patient-details-section__head">
-            <span class="patient-details-section__icon"><i class="ti ti-phone" aria-hidden="true"></i></span>
+            <span class="patient-details-section__icon patient-details-icon--contact"><i class="ti ti-phone" aria-hidden="true"></i></span>
             <h3 id="patient-contact-heading">Contact Information</h3>
           </header>
           <div class="patient-details-fields patient-details-fields--two">
             <div class="patient-details-field">
-              <span class="patient-details-field__icon"><i class="ti ti-phone-call" aria-hidden="true"></i></span>
+              <span class="patient-details-field__icon patient-details-icon--mobile"><i class="ti ti-phone-call" aria-hidden="true"></i></span>
               <div><small>Mobile</small><strong>{{ patient.mobile ? '+91 ' + patient.mobile : 'Not recorded' }}</strong></div>
             </div>
             <div class="patient-details-field">
-              <span class="patient-details-field__icon"><i class="ti ti-mail" aria-hidden="true"></i></span>
+              <span class="patient-details-field__icon patient-details-icon--email"><i class="ti ti-mail" aria-hidden="true"></i></span>
               <div><small>Email</small><strong>{{ patient.email || 'Not recorded' }}</strong></div>
             </div>
           </div>
         </section>
         <section class="patient-details-section patient-details-section--address" aria-labelledby="patient-address-heading">
           <header class="patient-details-section__head">
-            <span class="patient-details-section__icon"><i class="ti ti-map-pin" aria-hidden="true"></i></span>
+            <span class="patient-details-section__icon patient-details-icon--address"><i class="ti ti-map-pin" aria-hidden="true"></i></span>
             <h3 id="patient-address-heading">Address</h3>
           </header>
           <div class="patient-details-address">
-            <span class="patient-details-field__icon"><i class="ti ti-map-pin" aria-hidden="true"></i></span>
+            <span class="patient-details-field__icon patient-details-icon--address"><i class="ti ti-map-pin" aria-hidden="true"></i></span>
             <strong>{{ patient.address || 'Not recorded' }}</strong>
           </div>
         </section>
