@@ -8,6 +8,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { NgClass, DatePipe, TitleCasePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { catchError, map, of, switchMap } from 'rxjs';
 import { PatientFlowFacade } from '../test-order/data-access/patient-flow.facade';
 import { PaymentMode } from '../../shared/models/lis.models';
 import { WorkflowStepperComponent, WorkflowStep } from '../../shared/components/workflow-stepper/workflow-stepper.component';
@@ -108,20 +109,30 @@ export class BillingComponent implements OnInit {
     }
 
     const currentPatient = this.flow.patient();
-    this.patientCode.set(currentPatient?.patientCode || '');
-    if (currentPatient?.id) {
-      this.patientApi.get(currentPatient.id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: response => this.patientCode.set(response.data.patientCode || ''),
-        error: () => this.patientCode.set(currentPatient.patientCode || ''),
-      });
-    }
+    if (!currentPatient) return;
 
     const orderId = this.flow.activeOrderId();
     if (!orderId) {
       this.billingError.set('The test order has not been saved by the backend. Return to order review and retry.');
       return;
     }
-    this.billingApi.issueInvoice(orderId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+
+    // Resolve the public patient code before making the invoice receipt available.
+    // The patient lookup and invoice request must not race each other.
+    const patientCode$ = currentPatient.id
+      ? this.patientApi.get(currentPatient.id).pipe(
+          map(response => this.toDisplayPatientCode(response.data.patientCode) || this.toDisplayPatientCode(currentPatient.patientCode)),
+          catchError(() => of(this.toDisplayPatientCode(currentPatient.patientCode))),
+        )
+      : of(this.toDisplayPatientCode(currentPatient.patientCode));
+
+    patientCode$.pipe(
+      switchMap(patientCode => {
+        this.patientCode.set(patientCode);
+        return this.billingApi.issueInvoice(orderId);
+      }),
+      takeUntilDestroyed(this.destroyRef),
+    ).subscribe({
       next: response => {
         this.applyBackendInvoice(response.data);
         this.invoiceReady.set(true);
@@ -238,8 +249,15 @@ export class BillingComponent implements OnInit {
     });
   }
 
+  private toDisplayPatientCode(value?: string | null): string {
+    const code = value?.trim() ?? '';
+    // Internal UUIDs are identifiers, never patient-facing codes.
+    return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(code) ? '' : code;
+  }
+
   private applyBackendInvoice(invoice: InvoiceDto): void {
-    if (invoice.patientCode) this.patientCode.set(invoice.patientCode);
+    const invoicePatientCode = this.toDisplayPatientCode(invoice.patientCode);
+    if (invoicePatientCode) this.patientCode.set(invoicePatientCode);
     this.invoiceBackendId = invoice.id;
     this.invoiceId = invoice.invoiceNumber;
     this.advance.set(invoice.paidPaise / 100);
