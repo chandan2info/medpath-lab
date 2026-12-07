@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping(AppConstants.API_V1_BASE_PATH + "/system/settings/collection-payment-policy")
-@PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
 public class CollectionPaymentPolicyController {
     private final CollectionPaymentPolicyService policyService;
 
@@ -21,11 +20,13 @@ public class CollectionPaymentPolicyController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyAuthority('BILLING_READ', 'SAMPLE_COLLECT', 'SETTINGS_MANAGE')")
     public ApiEnvelope<CollectionPaymentPolicy> get() {
         return ApiEnvelope.of(policyService.current());
     }
 
     @PutMapping
+    @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     @ResponseStatus(HttpStatus.OK)
     public ApiEnvelope<CollectionPaymentPolicy> update(@RequestBody CollectionPaymentPolicy request,
                                                          Authentication authentication) {
