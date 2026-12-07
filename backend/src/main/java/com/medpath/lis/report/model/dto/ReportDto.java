@@ -33,6 +33,17 @@ public record ReportDto(
                 values, reviewedBy, specimenTypes, "", "", 0, 0, 0, "unknown");
     }
 
+    /** Backwards-compatible projection constructor before invoice settlement metadata was added. */
+    public ReportDto(String id, String reportNumber, int version, String resultSetId, String status,
+                     String contentHash, String createdAt, String sampleId, String patientId, String patientName,
+                     String dateOfBirth, String administrativeSex, String accessionNumber, String collectedAt,
+                     String orderId, List<String> testIds, List<ResultValueDto> values, String reviewedBy,
+                     List<String> specimenTypes, String patientCode, String orderCode) {
+        this(id, reportNumber, version, resultSetId, status, contentHash, createdAt, sampleId, patientId,
+                patientName, dateOfBirth, administrativeSex, accessionNumber, collectedAt, orderId, testIds,
+                values, reviewedBy, specimenTypes, patientCode, orderCode, 0, 0, 0, "unknown");
+    }
+
     public static ReportDto from(LabReport report, LabResultSet result, Specimen specimen, Patient patient, String orderCode) {
         return from(report, result, specimen, patient, orderCode, null);
     }
