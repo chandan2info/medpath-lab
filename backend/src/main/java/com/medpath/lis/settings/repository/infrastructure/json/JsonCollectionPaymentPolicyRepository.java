@@ -13,6 +13,7 @@ import tools.jackson.databind.json.JsonMapper;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.LinkOption;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.attribute.PosixFilePermission;
@@ -39,7 +40,10 @@ public class JsonCollectionPaymentPolicyRepository implements CollectionPaymentP
     public synchronized void save(CollectionPaymentPolicy policy) {
         Path temporary = null;
         try {
+            rejectSymbolicLink(settingsFile.getParent());
             Files.createDirectories(settingsFile.getParent());
+            rejectSymbolicLink(settingsFile.getParent());
+            rejectSymbolicLink(settingsFile);
             restrictPermissions(settingsFile.getParent(), true);
             temporary = Files.createTempFile(settingsFile.getParent(), "collection-policy-", ".tmp");
             mapper.writerWithDefaultPrettyPrinter().writeValue(temporary.toFile(), policy);
@@ -61,7 +65,13 @@ public class JsonCollectionPaymentPolicyRepository implements CollectionPaymentP
     }
 
     private CollectionPaymentPolicy readFromDisk() {
-        if (Files.notExists(settingsFile)) return CollectionPaymentPolicy.defaults();
+        rejectSymbolicLink(settingsFile.getParent());
+        rejectSymbolicLink(settingsFile);
+        if (Files.notExists(settingsFile, LinkOption.NOFOLLOW_LINKS)) return CollectionPaymentPolicy.defaults();
+        if (!Files.isRegularFile(settingsFile, LinkOption.NOFOLLOW_LINKS)) {
+            throw new UserStorageException("Local collection payment policy is not a regular file.",
+                    new IOException("Expected a regular policy file."));
+        }
         try {
             CollectionPaymentPolicy loaded = mapper.readValue(settingsFile.toFile(), CollectionPaymentPolicy.class);
             if (loaded == null || loaded.schemaVersion() != 1 || loaded.method() == null) {
@@ -71,6 +81,17 @@ public class JsonCollectionPaymentPolicyRepository implements CollectionPaymentP
             return loaded;
         } catch (tools.jackson.core.JacksonException exception) {
             throw new UserStorageException("Unable to read local collection payment policy.", exception);
+        }
+    }
+
+    /**
+     * Rejects symbolic links at the policy path boundary. Following a link here
+     * could read or overwrite files outside the configured MedPath data directory.
+     */
+    private void rejectSymbolicLink(Path path) {
+        if (path != null && Files.isSymbolicLink(path)) {
+            throw new UserStorageException("Symbolic links are not allowed for local collection payment policy storage.",
+                    new IOException("Symbolic link detected: " + path));
         }
     }
 
