@@ -31,7 +31,7 @@ export class ResultValidationFacade {
     return forkJoin({
       results: this.resultsApi.list(),
       specimens: this.specimensApi.queue({ limit: 100 }),
-      reports: this.reportsApi.list({ query: result.id, limit: 100 }),
+      reports: this.reportsApi.list({ limit: 100 }),
     }).pipe(
       tap(({ results, specimens, reports }) => {
         const mappedResults = results.data.items.map(item => this.toResult(item));
@@ -77,12 +77,20 @@ export class ResultValidationFacade {
       .filter(sample => !!sample.accessionNumber)
       .map(sample => [sample.accessionNumber!, sample.id]));
 
-    return this.reportsApi.generate(result.id, 'medpath-default-v1').pipe(
-      map(response => response.data),
-      catchError(error => this.reportsApi.list({ limit: 100 }).pipe(
-        map(response => response.data.items.find(report => report.resultSetId === result.id) ?? null),
-        switchMap(existing => existing ? of(existing) : throwError(() => error)),
-      )),
+    // Approval/report generation can be retried after a lost response. Check the
+    // persisted report register first so an existing report is treated as success.
+    return this.reportsApi.list({ limit: 100 }).pipe(
+      switchMap(response => {
+        const existing = response.data.items.find(report => report.resultSetId === result.id);
+        if (existing) return of(existing);
+        return this.reportsApi.generate(result.id, 'medpath-default-v1').pipe(
+          map(generated => generated.data),
+          catchError(error => this.reportsApi.list({ limit: 100 }).pipe(
+            map(latest => latest.data.items.find(report => report.resultSetId === result.id) ?? null),
+            switchMap(persisted => persisted ? of(persisted) : throwError(() => error)),
+          )),
+        );
+      }),
       map(report => this.toReport(report, sampleByResult, sampleByAccession)),
       tap(report => this._reports.update(items => [report, ...items.filter(item => item.id !== report.id)])),
     );
