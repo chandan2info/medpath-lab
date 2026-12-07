@@ -765,8 +765,12 @@
 .home-patient-lookup__empty-copy strong { font-size: 12px; line-height: 1.35; }
 .home-patient-lookup__empty-copy small { color: var(--text-secondary); font-size: 10px; line-height: 1.45; }
 .home-patient-lookup__empty > .lis-btn { grid-column: 2; grid-row: 2; justify-self: start; min-height: 36px; padding-inline: 12px; }
+/* Keep the floating patient results above the dashboard without clipping them at the hero edge. */
 .home-hero:has(.home-patient-lookup__results),
-.home-hero:has(.home-patient-lookup__empty) { z-index: 12; }
+.home-hero:has(.home-patient-lookup__empty) {
+  z-index: 12;
+  overflow: visible;
+}
 .home-kpis,
 .home-workspace,
 .home-quick-actions { position: relative; z-index: 1; }
