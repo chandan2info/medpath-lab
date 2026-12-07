@@ -150,3 +150,50 @@
   .an-funnel-row { grid-template-columns:90px minmax(35px,1fr) 24px; }
   .an-footer { flex-direction:column; }
 }
+
+
+/* Analytics page chrome stays fixed; dashboard sections scroll inside. */
+:host{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.an-page{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.an-heading{
+  flex:0 0 auto;
+}
+.an-content-scroll{
+  flex:1 1 auto;
+  min-height:0;
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  display:flex;
+  flex-direction:column;
+  gap:16px;
+  padding:0 1px 8px 0;
+}
+@media(max-width:767px){
+  :host,
+  .an-page{
+    min-height:0;
+    overflow:hidden;
+  }
+  .an-content-scroll{
+    min-height:0;
+    overflow-x:hidden;
+    overflow-y:auto;
+    touch-action:pan-y;
+  }
+}
