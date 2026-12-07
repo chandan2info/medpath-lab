@@ -1214,3 +1214,18 @@
  .ph-report-backdrop[popover]{padding:0}
  .ph-report-viewer{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
 }
+
+/* Invoice viewer uses the browser top layer, matching the report viewer. */
+.ph-invoice-backdrop[popover]{
+  position:fixed;inset:0;z-index:auto;display:grid;place-items:center;
+  box-sizing:border-box;width:100vw;height:100dvh;max-width:none;max-height:none;
+  margin:0;padding:clamp(12px,2vw,28px);border:0;
+  background:rgba(5,12,24,.72);backdrop-filter:blur(4px);overflow:hidden;
+}
+.ph-invoice-backdrop[popover]:not(:popover-open){display:none}
+.ph-invoice-backdrop[popover]:popover-open{display:grid}
+.ph-invoice-backdrop .ph-invoice-modal{width:min(900px,calc(100vw - 40px));max-height:calc(100dvh - 40px);overflow:auto}
+@media(max-width:760px){
+ .ph-invoice-backdrop[popover]{padding:0}
+ .ph-invoice-backdrop .ph-invoice-modal{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+}
