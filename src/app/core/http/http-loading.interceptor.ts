@@ -24,7 +24,10 @@ function resolveLoadingMessage(request: HttpRequest<unknown>): string {
     return writing ? 'Updating billing details…' : 'Loading billing information…';
   }
   if (/\/specimens?|\/samples?/.test(url)) return writing ? 'Saving sample collection details…' : 'Loading specimen details…';
-  if (/\/results?/.test(url)) return writing ? 'Saving investigation results…' : 'Loading investigation results…';
+  if (/\/results?/.test(url)) {
+    if (/validate|validation|approve|approval/.test(url)) return 'Validating laboratory results…';
+    return writing ? 'Saving investigation results…' : 'Loading investigation results…';
+  }
   if (/\/reports?/.test(url)) {
     if (/dispatch/.test(url)) return 'Preparing report for dispatch…';
     return writing ? 'Generating laboratory report…' : 'Loading laboratory reports…';
