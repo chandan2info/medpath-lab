@@ -19,7 +19,11 @@ public class CollectionPaymentPolicyService implements MinimumCollectionPaymentC
     }
 
     public CollectionPaymentPolicy current() {
-        return repository.load();
+        CollectionPaymentPolicy policy = repository.load();
+        // Validate persisted data as well as incoming updates. A manually edited or
+        // partially corrupted local settings file must never drive collection decisions.
+        validate(policy);
+        return policy;
     }
 
     public synchronized CollectionPaymentPolicy update(CollectionPaymentPolicy policy) {
