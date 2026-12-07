@@ -2,6 +2,8 @@ import { AfterViewInit, ChangeDetectionStrategy, Component, DestroyRef, ElementR
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
 import { filter } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { UserSessionService } from '../../../core/services/user-session.service';
+import { environment } from '../../../../environments/environment';
 
 type WorkflowGroup = 'Workspace' | 'Patient workflow' | 'Lab workflow' | 'Records';
 
@@ -25,6 +27,8 @@ export class MobileTabBarComponent implements AfterViewInit {
   private resizeObserver?: ResizeObserver;
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly session = inject(UserSessionService);
+  private readonly multiStaffEnabled = environment.features.multiStaff;
 
   readonly moreOpen = signal(false);
   private readonly currentUrl = signal(this.router.url);
@@ -38,7 +42,7 @@ export class MobileTabBarComponent implements AfterViewInit {
     { label: 'Report', icon: 'ti-file-text', route: '/dashboard/reports', group: 'Lab workflow' },
   ];
 
-  readonly moreItems: MobileNavItem[] = [
+  private readonly allMoreItems: MobileNavItem[] = [
     { label: 'Test Order', icon: 'ti-test-pipe', route: '/dashboard/test-order', group: 'Patient workflow' },
     { label: 'Review Order', icon: 'ti-clipboard-check', route: '/dashboard/review-order', group: 'Patient workflow' },
     { label: 'Billing', icon: 'ti-receipt', route: '/dashboard/billing', group: 'Patient workflow' },
@@ -47,8 +51,20 @@ export class MobileTabBarComponent implements AfterViewInit {
     { label: 'Report Preview', icon: 'ti-file-description', route: '/dashboard/report-preview', group: 'Lab workflow' },
     { label: 'Patient History', icon: 'ti-history', route: '/dashboard/history', group: 'Records' },
     { label: 'Analytics', icon: 'ti-chart-bar', route: '/dashboard/analytics', group: 'Records' },
+    { label: 'Analytics', icon: 'ti-chart-bar', route: '/dashboard/analytics', group: 'Records' },
+    { label: 'Staff Management', icon: 'ti-users', route: '/dashboard/staff', group: 'Records' },
+    { label: 'Admin Center', icon: 'ti-shield-check', route: '/dashboard/admin', group: 'Records' },
     { label: 'Settings', icon: 'ti-settings', route: '/dashboard/settings', group: 'Records' },
   ];
+
+  get moreItems(): MobileNavItem[] {
+    return this.allMoreItems.filter(item => {
+      if (item.route === '/dashboard/analytics') return this.session.hasPermission('ANALYTICS_READ');
+      if (item.route === '/dashboard/staff') return this.multiStaffEnabled && this.session.hasPermission('STAFF_MANAGE');
+      if (item.route === '/dashboard/admin') return this.session.hasPermission('SETTINGS_MANAGE');
+      return true;
+    });
+  }
 
   ngAfterViewInit(): void {
     const hostElement = this.host.nativeElement as HTMLElement;
