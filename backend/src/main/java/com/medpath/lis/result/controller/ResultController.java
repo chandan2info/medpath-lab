@@ -62,8 +62,11 @@ public class ResultController {
             @RequestHeader("If-Match") String ifMatch, @RequestHeader("Idempotency-Key") String key) {
         LabResultSet submitted = results.submit(resultSetId, parseVersion(ifMatch), key, actor());
         specimens.findById(submitted.specimenId()).ifPresent(specimen -> {
-            if (com.medpath.lis.specimen.domain.model.SpecimenStatus.CORRECTION_REQUIRED.value().equals(specimen.status())) {
-                specimens.transition(specimen.id(), "results-entered", specimen.version(), "result-resubmit:" + key, "");
+            String status = specimen.status();
+            if (com.medpath.lis.specimen.domain.model.SpecimenStatus.PROCESSING.value().equals(status)
+                    || com.medpath.lis.specimen.domain.model.SpecimenStatus.CORRECTION_REQUIRED.value().equals(status)) {
+                specimens.transition(specimen.id(), "results-entered", specimen.version(),
+                        "result-submit:" + key, "");
             }
         });
         return ApiEnvelope.of(toDto(submitted));
