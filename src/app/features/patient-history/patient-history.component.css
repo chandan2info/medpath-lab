@@ -1529,3 +1529,119 @@
  .ph-report-paper-scroll{height:auto!important;overflow:visible!important;padding:0!important}
  .ph-report-paper{width:100%!important;max-width:none!important}
 }
+
+
+/* Visual alignment with the approved paired report + invoice reference. */
+.ph-report-viewer{width:min(1280px,96vw);height:min(790px,94dvh);border-radius:17px}
+.ph-report-viewer-body{grid-template-columns:245px minmax(0,1fr);gap:10px;padding:10px}
+.ph-report-visit-list{padding:14px;background:linear-gradient(180deg,#fff,#f8fbff)}
+.ph-report-visit-list h3{font-size:12px;letter-spacing:.025em;color:#182c4b}
+.ph-report-visit-item{display:grid;grid-template-columns:25px minmax(0,1fr) auto;align-items:center;gap:8px;min-height:56px;margin:0 0 7px;padding:9px 10px;background:#f0f5fb;border:1px solid #e0eaf4;border-radius:10px;text-align:left}
+.ph-report-visit-item>i{font-size:17px;color:#079dc5}
+.ph-report-visit-item>span:nth-child(2){display:grid;gap:3px;min-width:0}
+.ph-report-visit-item>span:nth-child(2) strong{font-size:10px;line-height:1.25}
+.ph-report-visit-item>span:nth-child(2) small{font-size:9px}
+.ph-report-visit-item .ph-report-status{align-self:start;font-size:9px}
+.ph-report-visit-item.is-active{background:linear-gradient(110deg,#dff5ff,#e9f9f7);border-color:#19b3e7;box-shadow:inset 3px 0 #08a6df}
+.ph-report-meta-note{display:flex;justify-content:space-between;gap:8px;padding:11px 2px;border-bottom:1px solid #dce8f2;font-size:10px}
+.ph-report-meta-note strong{font-size:10px}
+.ph-report-paper-toolbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.ph-report-paper-toolbar>div:last-child{justify-self:end}
+.ph-report-page-nav{display:flex;align-items:center;gap:8px}
+.ph-report-page-nav button{width:28px;height:28px;font-size:13px}
+.ph-report-page-nav strong{min-width:42px;padding:5px 8px;border-radius:7px;background:#f3f7fb;text-align:center}
+.ph-report-paper-scroll{padding:12px}
+.ph-report-paper{width:min(100%,760px);max-width:760px;padding:26px 30px 22px}
+.ph-report-paper-brand{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:0 0 16px;border-bottom:0}
+.ph-report-paper-brand:before{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:#05a7a0}
+.ph-report-paper-brand>span{width:48px;height:48px}
+.ph-report-paper-brand>div strong{font-size:20px}
+.ph-report-paper-brand>b{font-size:10px}
+.ph-report-paper-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 18px;padding:16px 0 13px;border-bottom:1px solid #dce8ed}
+.ph-report-paper-grid>div{display:grid;grid-template-columns:15px 92px 8px minmax(0,1fr);align-items:center;gap:5px;padding:5px 0}
+.ph-report-paper-grid>div>i{font-size:12px;color:#0097a9}
+.ph-report-paper-grid small{width:auto;font-size:9px;color:#536e7f}
+.ph-report-paper-grid>div>b{font-size:9px;color:#8a9cad}
+.ph-report-paper-grid strong{font-size:9px;overflow-wrap:anywhere}
+.ph-report-paper-section{padding:13px 0 9px}
+.ph-report-paper-section strong{font-size:13px}
+.ph-report-results th{padding:9px 8px;font-size:9px}
+.ph-report-results td{padding:9px 8px;font-size:9px}
+.ph-report-interpretation{margin-top:12px;padding:11px 13px;border-radius:9px;background:linear-gradient(100deg,#edf3ff,#e8efff);color:#20395a}
+.ph-report-interpretation>div{display:flex;align-items:center;gap:7px;margin-bottom:7px;font-size:11px}
+.ph-report-interpretation>div i{color:#079bd1;font-size:15px}
+.ph-report-interpretation p{display:grid;grid-template-columns:minmax(0,1fr) 1fr;gap:10px;margin:4px 0;font-size:9px}
+.ph-report-remarks{display:flex;align-items:flex-start;gap:8px;margin-top:10px;padding:11px 12px;border:0;border-radius:8px;background:#eaf0ff;font-size:9px}
+.ph-report-remarks>i{flex:0 0 auto;color:#078fc5;font-size:14px}
+.ph-report-remarks p{margin:0}
+.ph-report-generated-note{display:flex;align-items:center;gap:8px;margin-top:9px;padding-top:9px;border-top:1px solid #dce8ed;font-size:9px;color:#536e7f}
+.ph-report-generated-note i{color:#009ca5;font-size:14px}
+.ph-report-paper-footer{margin-top:18px;padding-top:10px;font-size:9px}
+.ph-invoice-backdrop[popover]{padding:clamp(12px,2vw,28px);background:rgba(8,17,30,.68);backdrop-filter:blur(6px)}
+.ph-invoice-backdrop .ph-invoice-modal{width:min(720px,94vw);max-height:calc(100dvh - 32px);padding:19px 20px 16px;border-radius:16px;overflow-y:auto}
+.ph-invoice-modal>header{min-height:64px;padding:0 52px 12px 0;border-bottom:0}
+.ph-invoice-modal .ph-modal-kicker{font-size:8px;letter-spacing:.12em}
+.ph-invoice-modal h2{font-size:18px}
+.ph-invoice-modal header small{font-size:10px}
+.ph-invoice-close{top:0;right:0;width:38px;height:38px}
+.ph-invoice-document{padding:12px 0 8px}
+.ph-invoice-brand{display:flex;align-items:center;gap:11px;padding:0 0 14px}
+.ph-invoice-brand-icon{width:44px;height:44px}
+.ph-invoice-brand>div strong{font-size:17px}
+.ph-invoice-brand>div small{font-size:10px}
+.ph-invoice-copy-label{margin-left:auto;border-radius:8px;font-size:10px}
+.ph-invoice-parties{display:grid;grid-template-columns:1fr 1.08fr;gap:10px;padding:13px 0}
+.ph-invoice-parties>div.ph-invoice-party-card{padding:10px 12px;border-radius:9px}
+.ph-invoice-party-card small{font-size:9px;font-weight:750;letter-spacing:0}
+.ph-invoice-party-card strong{font-size:11px}
+.ph-invoice-party-card span{font-size:9px}
+.ph-invoice-patient-grid{display:grid;grid-template-columns:1fr auto;gap:9px;align-items:center}
+.ph-invoice-patient-grid>div{display:grid;gap:4px;min-width:0}
+.ph-invoice-patient-grid>div+div{padding-left:10px;border-left:1px solid #d7e5ef}
+.ph-invoice-patient-grid span{display:flex;align-items:center;gap:5px;font-size:9px;color:#7183a7}
+.ph-invoice-patient-grid span i{color:#0698b9}
+.ph-invoice-party-card dl{display:grid;grid-template-columns:82px minmax(0,1fr);gap:5px 8px;margin:7px 0 0;font-size:9px}
+.ph-invoice-party-card dt{color:#7183a7}
+.ph-invoice-party-card dd{margin:0;color:#172b4d;overflow-wrap:anywhere}
+.ph-invoice-lines{border-radius:9px}
+.ph-invoice-lines-head,.ph-invoice-line{grid-template-columns:30px minmax(0,1fr) 80px}
+.ph-invoice-lines-head{padding:9px 12px;font-size:9px}
+.ph-invoice-line{padding:10px 12px}
+.ph-invoice-line>div strong{font-size:11px}
+.ph-invoice-line>div small{font-size:9px}
+.ph-invoice-line>strong:last-child{font-size:11px}
+.ph-invoice-payment-summary{display:grid;grid-template-columns:minmax(0,1fr) 210px;gap:12px;align-items:center;padding:12px 0 8px}
+.ph-invoice-payment-status{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0;border:0;font-size:9px}
+.ph-invoice-payment-status>span:first-child{display:flex;align-items:center;gap:5px;color:#172b4d}
+.ph-invoice-payment-status>span:first-child i,.ph-invoice-mode i{color:#009eaa;font-size:14px}
+.ph-invoice-payment-status strong{padding:5px 8px;font-size:9px}
+.ph-invoice-mode{display:flex;align-items:center;gap:5px;padding-left:10px;border-left:1px solid #d5e2ed;color:#7183a7}
+.ph-invoice-mode b{color:#172b4d}
+.ph-invoice-totals{gap:6px;padding:9px 10px;border:1px solid #d5e6f4;border-radius:9px;background:#fbfdff}
+.ph-invoice-totals>div{min-width:0;font-size:9px}
+.ph-invoice-totals .is-balance{margin:0 -10px -9px;padding:8px 10px;border:0;border-radius:0 0 9px 9px;background:linear-gradient(90deg,#e5f4ff,#dff3ff)}
+.ph-invoice-totals .is-balance strong{font-size:15px}
+.ph-payment-history{margin-top:8px}
+.ph-payment-history>strong{display:block;margin-bottom:8px;font-size:11px}
+.ph-payment-history>div{padding:9px 12px;border-radius:9px}
+.ph-payment-history>div>span{font-size:9px}
+.ph-payment-history>div>strong{font-size:11px}
+.ph-invoice-note{display:flex;align-items:center;gap:8px;margin-top:10px;padding:9px 11px;font-size:9px}
+.ph-invoice-note i{font-size:14px;color:#078fc5}
+.ph-document-actions{padding-top:11px}
+.ph-document-actions button{min-height:36px;padding:0 14px;font-size:10px}
+@media(max-width:780px){
+ .ph-report-viewer{width:98vw;height:96dvh}
+ .ph-report-viewer-body{grid-template-columns:200px minmax(0,1fr)}
+ .ph-report-paper{width:700px;max-width:none}
+ .ph-invoice-backdrop .ph-invoice-modal{width:min(720px,96vw);padding:16px}
+ .ph-invoice-payment-summary{grid-template-columns:1fr}
+ .ph-invoice-totals{max-width:none}
+}
+@media(max-width:600px){
+ .ph-report-paper-grid{grid-template-columns:1fr}
+ .ph-report-paper{width:650px;min-width:650px;padding:20px}
+ .ph-invoice-parties{grid-template-columns:1fr}
+ .ph-invoice-patient-grid{grid-template-columns:1fr auto}
+ .ph-invoice-party-card dl{grid-template-columns:75px minmax(0,1fr)}
+}
