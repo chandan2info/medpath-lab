@@ -152,7 +152,7 @@ interface CollectionPaymentPolicy {
             @if (paymentMethod() === 'SLAB') {
               <div class="policy-slab-table">
                 <div class="policy-slab-heading"><strong>Invoice amount range</strong><strong>Minimum payment (₹)</strong></div>
-                @for (slab of paymentSlabs(); track slab.maxInvoice + '-' + slab.minimumPayment; let i = $index) {
+                @for (slab of paymentSlabs(); track slab.id; let i = $index) {
                   <div class="policy-slab-row">
                     <label><span>{{ i === paymentSlabs().length - 1 ? 'Above previous range' : 'Up to (₹)' }}</span>
                       @if (i === paymentSlabs().length - 1) { <input value="No upper limit" disabled /> }
@@ -496,11 +496,11 @@ export class AdminComponent implements OnInit, OnDestroy {
   readonly paymentCap = signal('');
   readonly paymentFixedAmount = signal('100');
   readonly paymentSlabs = signal([
-    { maxInvoice: '500', minimumPayment: '100' },
-    { maxInvoice: '1000', minimumPayment: '200' },
-    { maxInvoice: '2500', minimumPayment: '500' },
-    { maxInvoice: '5000', minimumPayment: '1000' },
-    { maxInvoice: '', minimumPayment: '1250' }
+    { id: 1, maxInvoice: '500', minimumPayment: '100' },
+    { id: 2, maxInvoice: '1000', minimumPayment: '200' },
+    { id: 3, maxInvoice: '2500', minimumPayment: '500' },
+    { id: 4, maxInvoice: '5000', minimumPayment: '1000' },
+    { id: 5, maxInvoice: '', minimumPayment: '1250' }
   ]);
 
   readonly activityLoading = signal(false);
@@ -719,7 +719,8 @@ export class AdminComponent implements OnInit, OnDestroy {
       this.paymentCap.set(policy.maximumCapPaise == null ? '' : String(policy.maximumCapPaise / 100));
       this.paymentFixedAmount.set(String((policy.fixedAmountPaise ?? 10000) / 100));
       if (policy.slabs?.length) {
-        this.paymentSlabs.set(policy.slabs.map(slab => ({
+        this.paymentSlabs.set(policy.slabs.map((slab, index) => ({
+          id: index + 1,
           maxInvoice: slab.maxInvoicePaise === 0 ? '' : String(slab.maxInvoicePaise / 100),
           minimumPayment: String(slab.minimumPaymentPaise / 100)
         })));
