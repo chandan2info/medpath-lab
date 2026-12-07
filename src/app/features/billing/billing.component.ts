@@ -3,7 +3,7 @@
 //  Single purpose: collect payment for ordered
 //  tests. Tests already decided on Screen 2.
 // ─────────────────────────────────────────────
-import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit, DestroyRef } from '@angular/core';
+import { Component, signal, computed, inject, ChangeDetectionStrategy, OnInit, DestroyRef, effect, Injector } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { NgClass, DatePipe, TitleCasePipe } from '@angular/common';
@@ -31,6 +31,8 @@ export class BillingComponent implements OnInit {
   private readonly apiErrors = inject(ApiErrorService);
   private readonly idempotency = inject(IdempotencyKeyService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
+  private billingInitializationStarted = false;
 
   protected readonly payModes: { id: PaymentMode; icon: string; label: string }[] = [
     { id: 'cash',   icon: 'cash',        label: 'Cash'   },
@@ -78,24 +80,40 @@ export class BillingComponent implements OnInit {
   get patient() { return this.flow.patient(); }
 
   ngOnInit(): void {
+    effect(() => {
+      if (!this.flow.catalogueLoading()) this.initializeBilling();
+    }, { injector: this.injector });
+  }
+
+  private initializeBilling(): void {
+    if (this.billingInitializationStarted) return;
+    this.billingInitializationStarted = true;
+
     if (!this.flow.patient()) {
       this.router.navigate(['/dashboard/registration']);
-    } else if (this.flow.selectedTests().length === 0) {
-      this.router.navigate(['/dashboard/test-order']);
-    } else {
-      const orderId = this.flow.activeOrderId();
-      if (!orderId) {
-        this.billingError.set('The test order has not been saved by the backend. Return to order review and retry.');
-        return;
-      }
-      this.billingApi.issueInvoice(orderId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-        next: response => {
-          this.applyBackendInvoice(response.data);
-          this.invoiceReady.set(true);
-        },
-        error: error => this.billingError.set(this.apiErrors.normalize(error).message),
-      });
+      return;
     }
+    if (this.flow.selectedIds().size === 0) {
+      this.router.navigate(['/dashboard/test-order']);
+      return;
+    }
+    if (this.flow.selectedTests().length === 0) {
+      this.billingError.set('The saved tests are not available in the current catalogue. Refresh the test catalogue before continuing.');
+      return;
+    }
+
+    const orderId = this.flow.activeOrderId();
+    if (!orderId) {
+      this.billingError.set('The test order has not been saved by the backend. Return to order review and retry.');
+      return;
+    }
+    this.billingApi.issueInvoice(orderId).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: response => {
+        this.applyBackendInvoice(response.data);
+        this.invoiceReady.set(true);
+      },
+      error: error => this.billingError.set(this.apiErrors.normalize(error).message),
+    });
   }
 
   setPayMode(m: PaymentMode): void { this.flow.setPayMode(m); }
