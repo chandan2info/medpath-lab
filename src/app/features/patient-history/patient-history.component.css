@@ -2711,3 +2711,87 @@
     min-height:44px!important;
   }
 }
+
+
+/* Patient History: keep the page chrome stationary and scroll only the
+   active data panel. This is intentionally scoped to this feature. */
+:host{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.ph-page{
+  flex:1 1 auto;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.ph-page-header,
+.ph-filter-card,
+.ph-metrics{
+  flex:0 0 auto;
+}
+.ph-workspace{
+  flex:1 1 auto;
+  min-height:0;
+  overflow:hidden;
+}
+.ph-table-card{
+  display:flex;
+  flex-direction:column;
+  min-height:0;
+  height:100%;
+  overflow:hidden;
+}
+.ph-table-heading,
+.ph-table-footer{
+  flex:0 0 auto;
+}
+.ph-table-scroll{
+  flex:1 1 auto;
+  min-height:0;
+  max-height:100%;
+  overflow-x:auto !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.ph-patient-table thead th{
+  position:sticky;
+  top:0;
+  z-index:3;
+}
+.ph-patient-grid{
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+}
+.ph-analytics-view,
+.ph-report-comparison-workspace{
+  flex:1 1 auto;
+  min-height:0;
+  overscroll-behavior:contain;
+}
+@media(max-width:767px){
+  :host,
+  .ph-page,
+  .ph-workspace,
+  .ph-table-card{
+    min-height:0;
+    overflow:hidden;
+  }
+  .ph-page{
+    height:100%;
+    gap:10px;
+  }
+  .ph-table-scroll{
+    min-height:0;
+    overflow-x:auto !important;
+    overflow-y:auto !important;
+    touch-action:pan-x pan-y;
+  }
+}
