@@ -1471,3 +1471,61 @@
   .ph-report-paper-scroll{height:auto!important;overflow:visible!important}
   .ph-report-paper{width:100%!important;max-width:none!important}
 }
+
+
+/* Final alignment to the approved report modal composition. */
+.ph-report-backdrop[popover]{padding:clamp(16px,2vw,30px);background:rgba(8,17,30,.76);backdrop-filter:blur(7px)}
+.ph-report-viewer{width:min(1480px,92vw);height:min(940px,94dvh);max-height:calc(100dvh - 32px);border:1px solid #c9dfef;border-radius:18px;background:#f1f7fc}
+.ph-report-viewer-header{min-height:84px;padding:14px 76px 14px 22px;background:linear-gradient(105deg,#fff 0%,#f5fbff 65%,#eaf9f8 100%)}
+.ph-report-viewer-title h2{font-size:19px;font-weight:750;letter-spacing:-.025em}
+.ph-report-viewer-title small{font-size:11px}
+.ph-report-viewer-actions{gap:9px}
+.ph-report-viewer-actions button{min-height:40px;padding:0 14px;border-radius:9px;font-size:11px;font-weight:700}
+.ph-report-close{top:17px!important;right:17px!important;width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important}
+.ph-report-payment-hold{min-height:66px;padding:11px 24px;background:linear-gradient(90deg,#fff6e8,#fffaf1)}
+.ph-report-viewer-body{grid-template-columns:320px minmax(0,1fr);gap:14px;padding:18px;background:#eff6fc}
+.ph-report-visit-list{padding:16px;border-radius:12px}
+.ph-report-visit-list h3{font-size:11px;letter-spacing:.075em;margin-bottom:16px}
+.ph-report-visit-item{min-height:72px;padding:12px;border-radius:12px}
+.ph-report-visit-item strong{font-size:11px}
+.ph-report-visit-item small,.ph-report-status{font-size:10px}
+.ph-report-meta-note{padding:12px 3px;font-size:11px}
+.ph-report-preview{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:hidden;border:1px solid #d4e4f0;border-radius:12px;background:#e7eff6}
+.ph-report-paper-toolbar{display:flex;align-items:center;justify-content:space-between;flex:0 0 52px;min-height:52px;box-sizing:border-box;padding:0 14px;background:#fff;border-bottom:1px solid #d7e5ef;color:#4d607c;font-size:11px}
+.ph-report-paper-toolbar>div{display:flex;align-items:center;gap:9px}
+.ph-report-paper-toolbar button{display:grid;place-items:center;width:34px;height:34px;border:1px solid #d4e2ed;border-radius:8px;background:#fff;color:#314966;font-size:16px;cursor:pointer}
+.ph-report-paper-toolbar button:hover{border-color:#0aa5d8;background:#f0faff;color:#008fc4}
+.ph-report-paper-toolbar strong{min-width:42px;text-align:center;font-size:11px;color:#263b58}
+.ph-report-paper-scroll{flex:1 1 auto;min-height:0;height:auto;overflow:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:14px;background:#e7eff6;border:0;border-radius:0}
+.ph-report-paper{width:min(100%,870px);max-width:870px;min-height:0;margin:0 auto;padding:34px 38px 30px;box-shadow:0 12px 30px rgba(30,60,85,.14)}
+.ph-report-paper-brand{padding-bottom:20px}
+.ph-report-paper-brand>div strong{font-size:21px}
+.ph-report-paper-grid{gap:0 30px;padding:20px 0}
+.ph-report-paper-grid>div{padding:7px 0;gap:12px}
+.ph-report-paper-grid small{width:112px}
+.ph-report-paper-grid strong{font-size:10px}
+.ph-report-paper-section{padding:16px 0 12px}
+.ph-report-results th{padding:11px 9px}
+.ph-report-results td{padding:12px 9px}
+.ph-report-remarks{margin-top:18px;padding:14px}
+.ph-report-paper-footer{margin-top:38px;padding-top:14px}
+@media(max-width:900px){
+ .ph-report-viewer{width:96vw;height:94dvh}
+ .ph-report-viewer-body{grid-template-columns:260px minmax(0,1fr);padding:12px}
+}
+@media(max-width:680px){
+ .ph-report-backdrop[popover]{padding:0}
+ .ph-report-viewer{width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+ .ph-report-viewer-header{padding:12px 60px 12px 14px}
+ .ph-report-viewer-body{display:flex;flex-direction:column;overflow:hidden;padding:8px}
+ .ph-report-visit-list{flex:0 0 auto;max-height:132px}
+ .ph-report-preview{flex:1 1 auto}
+ .ph-report-paper-scroll{width:100%;box-sizing:border-box}
+ .ph-report-paper{width:700px;max-width:none;min-width:700px;padding:22px}
+}
+@media print{
+ .ph-report-preview{overflow:visible!important;border:0!important}
+ .ph-report-paper-toolbar{display:none!important}
+ .ph-report-paper-scroll{height:auto!important;overflow:visible!important;padding:0!important}
+ .ph-report-paper{width:100%!important;max-width:none!important}
+}
