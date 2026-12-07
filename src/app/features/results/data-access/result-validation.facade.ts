@@ -31,7 +31,7 @@ export class ResultValidationFacade {
     return forkJoin({
       results: this.resultsApi.list(),
       specimens: this.specimensApi.queue({ limit: 100 }),
-      reports: this.reportsApi.list({ limit: 100 }),
+      reports: this.reportsApi.list({ query: result.id, limit: 100 }),
     }).pipe(
       tap(({ results, specimens, reports }) => {
         const mappedResults = results.data.items.map(item => this.toResult(item));
