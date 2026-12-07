@@ -158,7 +158,7 @@
 
   <ng-template #reportSheet>
   <!-- Reusable report markup shared by the page and PDF preview -->
-  <div class="report-sheet" id="report-sheet" aria-label="Report preview">
+  <div class="report-sheet" id="report-sheet" aria-label="Report preview" [class.report-sheet--release-blocked]="!selected()?.releaseEligible">
         <!-- Top panel: header + patient band, grouped as one card -->
         <div class="rpt-panel rpt-panel--top">
         <div class="rpt-header">
