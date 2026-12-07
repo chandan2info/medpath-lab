@@ -337,15 +337,9 @@
           <button type="button" class="lis-btn lis-btn--secondary" disabled>
             <i class="ti ti-device-floppy" aria-hidden="true"></i> Save as draft
           </button>
-          @if (collectionEligible()) {
-            <button type="button" class="lis-btn lis-btn--secondary" (click)="openSampleCollection()">
-              <i class="ti ti-test-pipe" aria-hidden="true"></i> Sample Collection
-            </button>
-          } @else {
-            <button type="button" class="lis-btn lis-btn--secondary" (click)="viewOutstandingInvoice()">
-              <i class="ti ti-wallet" aria-hidden="true"></i> Outstanding Billing
-            </button>
-          }
+          <button type="button" class="lis-btn lis-btn--secondary" (click)="confirmPayment()" [disabled]="saving() || !invoiceReady()">
+            <i class="ti ti-arrow-right" aria-hidden="true"></i> Save Payment &amp; Continue
+          </button>
         </div>
       </section>
     </div>
