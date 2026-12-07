@@ -51,7 +51,6 @@ export class MobileTabBarComponent implements AfterViewInit {
     { label: 'Report Preview', icon: 'ti-file-description', route: '/dashboard/report-preview', group: 'Lab workflow' },
     { label: 'Patient History', icon: 'ti-history', route: '/dashboard/history', group: 'Records' },
     { label: 'Analytics', icon: 'ti-chart-bar', route: '/dashboard/analytics', group: 'Records' },
-    { label: 'Analytics', icon: 'ti-chart-bar', route: '/dashboard/analytics', group: 'Records' },
     { label: 'Staff Management', icon: 'ti-users', route: '/dashboard/staff', group: 'Records' },
     { label: 'Admin Center', icon: 'ti-shield-check', route: '/dashboard/admin', group: 'Records' },
     { label: 'Settings', icon: 'ti-settings', route: '/dashboard/settings', group: 'Records' },
