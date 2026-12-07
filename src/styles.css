@@ -7734,3 +7734,42 @@ html[data-effect-progress-animations="off"] .stat-progress-fill::after {
     padding-bottom:0 !important;
   }
 }
+
+
+/* Patient History uses a fixed application viewport; its data workspace
+   owns scrolling so the page shell and filters do not move with the rows. */
+.pc-container.lis-app-shell:has(.pc-page-content > app-patient-history){
+  height:calc(100dvh - var(--header-height));
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell:has(.pc-page-content > app-patient-history) > .pc-main-content{
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-patient-history){
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden !important;
+}
+.pc-container.lis-app-shell .pc-page-content:has(> app-patient-history) > app-patient-history{
+  display:flex;
+  flex:1 1 auto;
+  flex-direction:column;
+  height:100%;
+  min-height:0;
+  overflow:hidden;
+}
+@media(max-width:767px){
+  .pc-container.lis-app-shell:has(.pc-page-content > app-patient-history){
+    height:calc(100dvh - var(--header-height, 56px));
+  }
+  .pc-container.lis-app-shell .pc-page-content:has(> app-patient-history){
+    overflow:hidden !important;
+    padding-bottom:0 !important;
+  }
+}
