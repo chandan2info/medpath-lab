@@ -20,7 +20,7 @@ public class CollectionPaymentPolicyController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyAuthority('BILLING_READ', 'SAMPLE_COLLECT', 'SETTINGS_MANAGE')")
+    @PreAuthorize("hasAnyAuthority('BILLING_READ', 'BILLING_CREATE', 'SAMPLE_COLLECT', 'SETTINGS_MANAGE')")
     public ApiEnvelope<CollectionPaymentPolicyDto> get() {
         return ApiEnvelope.of(CollectionPaymentPolicyDto.from(policyService.current()));
     }
