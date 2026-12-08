@@ -37,6 +37,7 @@ const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
 const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const IDLE_WARNING_MS = 2 * 60 * 1000;
 const IDLE_TIMEOUT_STORAGE_KEY = 'medpath.session-idle-timeout-minutes';
+const IDLE_TIMEOUT_ENABLED_STORAGE_KEY = 'medpath.session-idle-timeout-enabled';
 
 @Injectable({ providedIn: 'root' })
 export class UserSessionService {
@@ -46,6 +47,9 @@ export class UserSessionService {
   private readonly _permissions = signal<ReadonlySet<string>>(new Set());
   private lastActivityAt = Date.now();
   private idleTimeoutMs = this.loadIdleTimeoutMs();
+  private idleTimeoutEnabled = this.loadIdleTimeoutEnabled();
+  private lastPolicyRefreshAt = 0;
+  private policyRefreshInFlight = false;
   private restorePromise: Promise<boolean> | null = null;
   private readonly _idleWarningSeconds = signal<number | null>(null);
   readonly idleWarningSeconds = this._idleWarningSeconds.asReadonly();
@@ -88,7 +92,6 @@ export class UserSessionService {
     this.tokenStore.set(response.accessToken);
     try {
       await this.refreshProfile();
-      this.applyAuthTimeout(response.expiresInSeconds);
       this.lastActivityAt = Date.now();
     } catch (error) {
       this.tokenStore.clear();
@@ -139,6 +142,7 @@ export class UserSessionService {
       labName: 'MedPath Diagnostics',
     });
     this._loggedIn.set(true);
+    await this.refreshGlobalSessionPolicy();
   }
 
   hasPermission(permission: string): boolean {
@@ -174,6 +178,7 @@ export class UserSessionService {
 
   private recordActivity(): void {
     if (!this._loggedIn()) return;
+    if (!this.idleTimeoutEnabled) { this.lastActivityAt = Date.now(); return; }
     if (this._idleWarningSeconds() !== null) return;
     if (Date.now() - this.lastActivityAt >= this.idleTimeoutMs) {
       void this.logout();
@@ -184,6 +189,8 @@ export class UserSessionService {
 
   private expireIfIdle(): void {
     if (!this._loggedIn()) return;
+    if (Date.now() - this.lastPolicyRefreshAt >= 60_000) void this.refreshGlobalSessionPolicy();
+    if (!this.idleTimeoutEnabled) { this._idleWarningSeconds.set(null); return; }
     const remainingMs = this.idleTimeoutMs - (Date.now() - this.lastActivityAt);
     if (remainingMs <= 0) {
       void this.logout();
@@ -202,15 +209,37 @@ export class UserSessionService {
     this._idleWarningSeconds.set(null);
   }
 
-  setIdleTimeoutMinutes(minutes: number): void {
+  setIdleTimeoutPolicy(enabled: boolean, minutes: number): void {
     if (!Number.isInteger(minutes) || minutes < 5 || minutes > 30) return;
+    this.idleTimeoutEnabled = enabled;
     this.idleTimeoutMs = minutes * 60_000;
-    try { localStorage.setItem(IDLE_TIMEOUT_STORAGE_KEY, String(minutes)); } catch { /* Storage may be unavailable. */ }
+    if (!enabled) this._idleWarningSeconds.set(null);
+    try {
+      localStorage.setItem(IDLE_TIMEOUT_STORAGE_KEY, String(minutes));
+      localStorage.setItem(IDLE_TIMEOUT_ENABLED_STORAGE_KEY, String(enabled));
+    } catch { /* Storage may be unavailable. */ }
   }
 
-  private applyAuthTimeout(expiresInSeconds: number): void {
-    const minutes = Math.round(expiresInSeconds / 60);
-    this.setIdleTimeoutMinutes(minutes);
+  private async refreshGlobalSessionPolicy(): Promise<void> {
+    if (this.policyRefreshInFlight || !this.tokenStore.get()) return;
+    this.policyRefreshInFlight = true;
+    try {
+      const policy = await firstValueFrom(this.http.get<{ enabled: boolean; idleTimeoutMinutes: number }>(
+        `${environment.apiUrl}/system/settings/session-timeout/effective`
+      ));
+      this.setIdleTimeoutPolicy(policy.enabled, policy.idleTimeoutMinutes);
+      this.lastPolicyRefreshAt = Date.now();
+    } catch {
+      // Authentication and API availability must not depend on the optional policy refresh.
+      this.lastPolicyRefreshAt = Date.now();
+    } finally {
+      this.policyRefreshInFlight = false;
+    }
+  }
+
+  private loadIdleTimeoutEnabled(): boolean {
+    try { return localStorage.getItem(IDLE_TIMEOUT_ENABLED_STORAGE_KEY) !== 'false'; }
+    catch { return true; }
   }
 
   private loadIdleTimeoutMs(): number {
