@@ -38,10 +38,25 @@ interface CollectionPaymentPolicy {
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'master-data'" (click)="selectSection('master-data')"><i class="ti ti-stack-2"></i> Master Data</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'data-management'" (click)="selectSection('data-management')"><i class="ti ti-database"></i> Data Management</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'billing-policy'" (click)="selectSection('billing-policy')"><i class="ti ti-wallet"></i> Billing &amp; Collection</button>
+        <button type="button" class="admin-tab" [class.active]="activeSection() === 'security'" (click)="selectSection('security')"><i class="ti ti-shield-lock"></i> Security</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'activity-logs'" (click)="selectSection('activity-logs')"><i class="ti ti-file-text"></i> Activity Logs</button>
         <button type="button" class="admin-tab" [class.active]="activeSection() === 'system-information'" (click)="selectSection('system-information')"><i class="ti ti-info-circle"></i> System Information</button>
       </nav>
 
+      @if (activeSection() === 'security') {
+        <section class="workspace-section security-section">
+          <div class="section-heading"><div><h2>Security &amp; Sessions</h2><p>Manage the inactivity policy applied to every signed-in user.</p></div><span class="policy-admin-chip"><i class="ti ti-shield-check"></i> Administrator only</span></div>
+          <section class="overview-panel session-policy-panel" aria-labelledby="session-timeout-heading">
+            <div class="overview-panel-heading"><span class="overview-panel-icon"><i class="ti ti-clock"></i></span><div><h3 id="session-timeout-heading">Automatic session timeout</h3><p>Users are signed out after the selected period of inactivity. A warning appears two minutes before sign-out.</p></div></div>
+            <div class="policy-fields policy-fields--single"><label><span>Idle timeout</span><select aria-label="Session idle timeout in minutes" [value]="idleTimeoutMinutes()" (change)="onIdleTimeoutChange($event)" [disabled]="timeoutLoading() || timeoutSaving()">@for (minute of timeoutOptions; track minute) { <option [value]="minute">{{ minute }} minutes</option> }</select></label></div>
+            <p class="policy-example">Allowed range: 5–30 minutes. Default: 30 minutes. This setting applies to all users.</p>
+            @if (timeoutLoading()) { <p class="feedback" role="status">Loading security settings…</p> }
+            @if (timeoutSaving()) { <p class="feedback" role="status">Saving session timeout…</p> }
+            @if (timeoutError()) { <p class="feedback error" role="alert">{{ timeoutError() }}</p> }
+            @if (timeoutMessage()) { <p class="feedback success" role="status">{{ timeoutMessage() }}</p> }
+          </section>
+        </section>
+      }
       @if (activeSection() === 'overview') {
         <div class="overview-heading"><div><h2>Workspace Overview</h2><p>Key configuration and master data status.</p></div></div>
         <div class="overview-layout">
@@ -507,6 +522,12 @@ export class AdminComponent implements OnInit, OnDestroy {
   readonly activityError = signal('');
   readonly systemInfo = signal<AdminSystemInfo | null>(null);
   readonly systemError = signal('');
+  readonly idleTimeoutMinutes = signal(30);
+  readonly timeoutOptions = [5, 10, 15, 20, 25, 30];
+  readonly timeoutLoading = signal(false);
+  readonly timeoutSaving = signal(false);
+  readonly timeoutError = signal('');
+  readonly timeoutMessage = signal('');
   readonly activeSection = signal('overview');
   readonly masterTab = signal<'import' | 'catalogue' | 'packages' | 'package-tests'>('import');
   readonly resetDialogStep = signal<1 | 2>(1);
@@ -607,7 +628,7 @@ export class AdminComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
-    await Promise.all([this.loadResetStatus(), this.loadActivities(), this.loadSystemInfo(), this.loadTestCatalogStatus(), this.loadCollectionPaymentPolicy()]);
+    await Promise.all([this.loadResetStatus(), this.loadActivities(), this.loadSystemInfo(), this.loadTestCatalogStatus(), this.loadCollectionPaymentPolicy(), this.loadSessionTimeout()]);
     this.activityStreamStopped = false;
     void this.connectActivityStream();
   }
@@ -681,7 +702,35 @@ export class AdminComponent implements OnInit, OnDestroy {
     }
   }
 
-  selectSection(section: 'overview' | 'master-data' | 'data-management' | 'billing-policy' | 'activity-logs' | 'system-information'): void {
+  private async loadSessionTimeout(): Promise<void> {
+    this.timeoutLoading.set(true);
+    this.timeoutError.set('');
+    try {
+      const result = await firstValueFrom(this.http.get<{ idleTimeoutMinutes: number }>(environment.apiUrl + '/system/settings/session-timeout'));
+      this.idleTimeoutMinutes.set(result.idleTimeoutMinutes);
+      this.session.setIdleTimeoutMinutes(result.idleTimeoutMinutes);
+    } catch (error: any) {
+      this.timeoutError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.' : error?.status === 403 ? 'Only an administrator can view session timeout settings.' : 'Session timeout settings could not be loaded.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.timeoutLoading.set(false); }
+  }
+
+  async onIdleTimeoutChange(event: Event): Promise<void> {
+    const value = Number((event.target as HTMLSelectElement).value);
+    if (!this.timeoutOptions.includes(value) || this.timeoutSaving()) return;
+    this.timeoutSaving.set(true); this.timeoutError.set(''); this.timeoutMessage.set('');
+    try {
+      const result = await firstValueFrom(this.http.put<{ idleTimeoutMinutes: number }>(environment.apiUrl + '/system/settings/session-timeout', { idleTimeoutMinutes: value }));
+      this.idleTimeoutMinutes.set(result.idleTimeoutMinutes);
+      this.session.setIdleTimeoutMinutes(result.idleTimeoutMinutes);
+      this.timeoutMessage.set(`Session timeout updated to ${result.idleTimeoutMinutes} minutes for all users.`);
+    } catch (error: any) {
+      this.timeoutError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.' : error?.status === 403 ? 'Only an administrator can change the session timeout.' : error?.error?.message || 'Session timeout could not be saved. Please try again.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.timeoutSaving.set(false); }
+  }
+
+  selectSection(section: 'overview' | 'master-data' | 'data-management' | 'billing-policy' | 'security' | 'activity-logs' | 'system-information'): void {
     this.activeSection.set(section);
     if (section === 'overview') this.masterTab.set('import');
     if (section === 'activity-logs') void this.loadActivityPage(0);
