@@ -2,7 +2,7 @@ package com.medpath.lis.settings.domain.model;
 
 /** Persisted runtime settings for operating mode and session security. */
 public record OperatingModeSettings(int schemaVersion, boolean multiStaffEnabled, int idleTimeoutMinutes) {
-    public static final int DEFAULT_IDLE_TIMEOUT_MINUTES = 5;
+    public static final int DEFAULT_IDLE_TIMEOUT_MINUTES = 30;
     public static final int MIN_IDLE_TIMEOUT_MINUTES = 5;
     public static final int MAX_IDLE_TIMEOUT_MINUTES = 30;
 
