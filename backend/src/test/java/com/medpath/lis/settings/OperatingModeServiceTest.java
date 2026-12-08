@@ -71,11 +71,6 @@ class OperatingModeServiceTest {
             }
 
             @Override
-            public OperatingModeSettings setIdleTimeoutMinutes(int minutes, String actorUsername) {
-                return initial;
-            }
-
-            @Override
             public void save(OperatingModeSettings settings) {
                 throw new UserStorageException("Simulated settings write failure.",
                         new IllegalStateException("Storage unavailable."));
