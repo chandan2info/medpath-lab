@@ -13,10 +13,14 @@ export class HttpLoadingService {
   beginAction(message: string): void {
     if (this.actionCount === 0) this.actionMessage.set(message);
     this.actionCount += 1;
+    this.message.set(this.actionMessage() ?? message);
   }
 
   updateAction(message: string): void {
-    if (this.actionCount > 0) this.actionMessage.set(message);
+    if (this.actionCount > 0) {
+      this.actionMessage.set(message);
+      this.message.set(this.actionMessage() ?? message);
+    }
   }
 
   endAction(): void {
