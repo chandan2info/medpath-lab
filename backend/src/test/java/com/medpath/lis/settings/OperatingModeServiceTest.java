@@ -81,6 +81,40 @@ class OperatingModeServiceTest {
 
 
     @Test
+    void globalTimeoutCanBeDisabledAndReenabledWithoutLosingTheSelectedDuration() {
+        var mapper = JsonMapper.builder().build();
+        var tokens = new LocalTokenService();
+        var repository = new JsonOperatingModeSettingsRepository(mapper, tempDir.toString());
+        var service = new OperatingModeServiceImpl(repository, tokens);
+
+        service.setSessionTimeoutPolicy(false, 10, "admin");
+
+        assertThat(service.current().idleTimeoutEnabled()).isFalse();
+        assertThat(service.current().idleTimeoutMinutes()).isEqualTo(10);
+        assertThat(tokens.idleTimeoutEnabled()).isFalse();
+        assertThat(tokens.idleTimeoutSeconds()).isEqualTo(600L);
+
+        service.setSessionTimeoutPolicy(true, 10, "admin");
+
+        assertThat(service.current().idleTimeoutEnabled()).isTrue();
+        assertThat(tokens.idleTimeoutEnabled()).isTrue();
+        assertThat(new JsonOperatingModeSettingsRepository(mapper, tempDir.toString()).load().idleTimeoutEnabled()).isTrue();
+    }
+
+    @Test
+    void olderSettingsWithoutEnabledFlagRemainEnabledByDefault() throws Exception {
+        Path systemDirectory = tempDir.resolve("System");
+        Files.createDirectories(systemDirectory);
+        Files.writeString(systemDirectory.resolve("settings.json"),
+                "{\"schemaVersion\":1,\"multiStaffEnabled\":false,\"idleTimeoutMinutes\":15}");
+
+        var settings = new JsonOperatingModeSettingsRepository(JsonMapper.builder().build(), tempDir.toString()).load();
+
+        assertThat(settings.idleTimeoutEnabled()).isTrue();
+        assertThat(settings.idleTimeoutMinutes()).isEqualTo(15);
+    }
+
+    @Test
     void failedSettingsWriteKeepsPreviousEffectiveMode() {
         OperatingModeSettings initial = OperatingModeSettings.defaults();
         OperatingModeSettingsRepository failingRepository = new OperatingModeSettingsRepository() {
