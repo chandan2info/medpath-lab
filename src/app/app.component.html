@@ -12,3 +12,23 @@
     </div>
   </div>
 }
+
+@if (session.idleWarningSeconds() !== null) {
+  <div class="session-timeout-backdrop">
+    <section class="session-timeout-dialog" role="alertdialog" aria-modal="true"
+      aria-labelledby="session-timeout-title" aria-describedby="session-timeout-description">
+      <div class="session-timeout-icon"><i class="ti ti-clock-exclamation" aria-hidden="true"></i></div>
+      <h2 id="session-timeout-title">Your session is about to expire</h2>
+      <p id="session-timeout-description">
+        You will be automatically signed out in
+        <strong>{{ (session.idleWarningSeconds()! / 60) | number:'1.0-0' }}:{{ (session.idleWarningSeconds()! % 60).toString().padStart(2, '0') }}</strong>
+        due to inactivity.
+      </p>
+      <button type="button" class="session-continue-button" (click)="session.continueSession()">
+        <i class="ti ti-refresh" aria-hidden="true"></i>
+        Continue session
+      </button>
+      <span class="session-timeout-note">Your work will remain saved. Unsaved changes may be lost if you are signed out.</span>
+    </section>
+  </div>
+}
