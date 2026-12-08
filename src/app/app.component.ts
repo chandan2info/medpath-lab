@@ -27,6 +27,11 @@ export class AppComponent implements AfterViewInit, OnDestroy {
     return this.host.nativeElement as HTMLElement;
   }
 
+  sessionWarningTime(): string {
+    const seconds = this.session.idleWarningSeconds() ?? 0;
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+  }
+
   ngAfterViewInit(): void {
     this.observer = new MutationObserver(() => this.syncDialogFocus());
     this.observer.observe(this.root, { childList: true, subtree: true });
