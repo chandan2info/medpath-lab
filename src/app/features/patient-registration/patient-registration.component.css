@@ -33,8 +33,12 @@
 .registration-overview__title {
   display: flex;
   align-items: center;
+  align-self: start;
   min-width: 0;
   gap: 12px;
+  /* Keep the page heading aligned with the top row controls/stepper.
+     The stepper's intrinsic height must not vertically push the title down. */
+  padding-top: 8px;
 }
 .registration-overview__title .page-title { margin: 0; }
 .registration-overview__title nav { margin-top: 2px; }
