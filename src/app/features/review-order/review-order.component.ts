@@ -8,9 +8,10 @@ import { PatientCardComponent } from '../../shared/components/patient-card/patie
 import { OrderApiService } from '../test-order/data-access/order-api.service';
 import { ApiErrorService } from '../../core/http/api-error.service';
 import { IdempotencyKeyService } from '../../core/http/idempotency-key.service';
+import { HttpLoadingService } from '../../core/http/http-loading.service';
 @Component({selector:'app-review-order',standalone:true,imports:[RouterLink,TitleCasePipe,DatePipe,WorkflowStepperComponent,PatientCardComponent],changeDetection:ChangeDetectionStrategy.OnPush,templateUrl:'./review-order.component.html',styleUrl:'./review-order.component.css'})
 export class ReviewOrderComponent implements OnInit{
- protected readonly flow=inject(PatientFlowFacade);private readonly router=inject(Router);private readonly elementRef=inject(ElementRef<HTMLElement>);private readonly destroyRef=inject(DestroyRef);private readonly orderApi=inject(OrderApiService);private readonly apiErrors=inject(ApiErrorService);private readonly idempotency=inject(IdempotencyKeyService);private pendingOrderKey:string|null=null;private pendingOrderSignature:string|null=null;saving=signal(false);errorMessage=signal('');
+ protected readonly flow=inject(PatientFlowFacade);private readonly router=inject(Router);private readonly elementRef=inject(ElementRef<HTMLElement>);private readonly destroyRef=inject(DestroyRef);private readonly orderApi=inject(OrderApiService);private readonly apiErrors=inject(ApiErrorService);private readonly idempotency=inject(IdempotencyKeyService);private readonly httpLoading=inject(HttpLoadingService);private pendingOrderKey:string|null=null;private pendingOrderSignature:string|null=null;saving=signal(false);errorMessage=signal('');
  alertsOpen=signal(false);
  alertFilter=signal<'all'|'action'|'warning'|'info'>('all');
  alertItems=computed(()=>{const items:{id:string,title:string,message:string,severity:'action'|'warning'|'info',icon:string}[]=[];if(this.hasFastingRequirement())items.push({id:'fasting-confirmation',title:'Fasting confirmation required',message:'Confirm whether the patient has fasted for 8–10 hours before collection.',severity:'action',icon:'ti-alert-triangle'});for(const [index,note] of this.preparationNotes().filter(n=>!/fasting/i.test(n)).entries())items.push({id:'prep-'+index,title:'Preparation instruction',message:note,severity:'warning',icon:'ti-alert-triangle'});if(this.flow.priority()==='stat')items.push({id:'stat-processing',title:'STAT processing selected',message:'Process this order immediately and notify the responsible team.',severity:'action',icon:'ti-bolt'});return items;});
@@ -43,6 +44,7 @@ export class ReviewOrderComponent implements OnInit{
   };
   this.saving.set(true);
   this.errorMessage.set('');
+  this.httpLoading.beginAction('Saving the test order and preparing billing…');
   this.reconcileVisitOrders(orderRequest,true);
  }
  private reconcileVisitOrders(orderRequest:{visitId:string;testIds:string[];priority:'routine'|'urgent'|'stat';discountPaise:number},saveDraftIfMissing:boolean):void{
@@ -69,19 +71,19 @@ export class ReviewOrderComponent implements OnInit{
           this.orderApi.confirm(review.data.order.id,review.data.order.version,this.idempotency.create())
            .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
             next:confirmed=>this.attachOrderAndContinue(confirmed.data),
-            error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
+            error:error=>{this.saving.set(false);this.httpLoading.endAction();this.errorMessage.set(this.apiErrors.normalize(error).message);},
            });
          },
-         error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
+         error:error=>{this.saving.set(false);this.httpLoading.endAction();this.errorMessage.set(this.apiErrors.normalize(error).message);},
         });
        },
-       error:error=>{this.saving.set(false);this.errorMessage.set(this.apiErrors.normalize(error).message);},
+       error:error=>{this.saving.set(false);this.httpLoading.endAction();this.errorMessage.set(this.apiErrors.normalize(error).message);},
       });
      };
      if(this.flow.activeDraftId()===draft.id){
       this.flow.saveOrderDraft(
        reviewAndConfirm,
-       error=>{this.saving.set(false);this.errorMessage.set(error instanceof Error?error.message:this.apiErrors.normalize(error).message);},
+       error=>{this.saving.set(false);this.httpLoading.endAction();this.errorMessage.set(error instanceof Error?error.message:this.apiErrors.normalize(error).message);},
       );
      }else reviewAndConfirm();
      return;
@@ -91,6 +93,7 @@ export class ReviewOrderComponent implements OnInit{
       ()=>this.reconcileVisitOrders(orderRequest,false),
       error=>{
        this.saving.set(false);
+       this.httpLoading.endAction();
        this.errorMessage.set(error instanceof Error?error.message:this.apiErrors.normalize(error).message);
       },
      );
@@ -100,6 +103,7 @@ export class ReviewOrderComponent implements OnInit{
    },
    error:error=>{
     this.saving.set(false);
+    this.httpLoading.endAction();
     this.errorMessage.set(this.apiErrors.normalize(error).message);
    },
   });
@@ -108,6 +112,7 @@ export class ReviewOrderComponent implements OnInit{
   try{
    this.flow.registerBackendOrder(order);
    this.saving.set(false);
+   this.httpLoading.endAction();
    this.router.navigate(['/dashboard/billing/new']);
   }catch(error){
    this.saving.set(false);
@@ -126,6 +131,7 @@ export class ReviewOrderComponent implements OnInit{
     try{
      this.flow.registerBackendOrder(response.data);
      this.saving.set(false);
+     this.httpLoading.endAction();
      this.router.navigate(['/dashboard/billing/new']);
     }catch(error){
      this.saving.set(false);
@@ -134,6 +140,7 @@ export class ReviewOrderComponent implements OnInit{
    },
    error:error=>{
     this.saving.set(false);
+    this.httpLoading.endAction();
     this.errorMessage.set(this.apiErrors.normalize(error).message);
    },
   });
