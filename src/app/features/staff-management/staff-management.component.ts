@@ -4,6 +4,7 @@ import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { UserSessionService } from '../../core/services/user-session.service';
+import { HttpLoadingService } from '../../core/http/http-loading.service';
 
 type StaffRole = 'ADMINISTRATOR' | 'RECEPTIONIST' | 'LAB_TECHNICIAN' | 'PATHOLOGIST' | 'BILLING_OPERATOR';
 interface StaffMember {
@@ -135,6 +136,7 @@ type DialogMode = 'create' | 'role' | 'password' | null;
 export class StaffManagementComponent implements OnInit {
   readonly session = inject(UserSessionService);
   private readonly http = inject(HttpClient);
+  private readonly httpLoading = inject(HttpLoadingService);
   readonly staff = signal<StaffMember[]>([]);
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -177,6 +179,12 @@ export class StaffManagementComponent implements OnInit {
     if (this.saving()) return;
     const mode = this.dialog(); if (!mode) return;
     this.saving.set(true); this.dialogError.set('');
+    const creatingAccount = mode === 'create';
+    if (creatingAccount) {
+      this.httpLoading.beginAction(this.form.role === 'ADMINISTRATOR'
+        ? 'Creating administrator account…'
+        : 'Creating user account…');
+    }
     try {
       if (mode === 'create') {
         await firstValueFrom(this.http.post<StaffMember>(environment.apiUrl + '/staff', {
@@ -195,7 +203,10 @@ export class StaffManagementComponent implements OnInit {
       }
       this.dialog.set(null); this.selected.set(null); this.resetForm(); await this.loadStaff();
     } catch (error: any) { this.dialogError.set(this.messageFor(error, 'The staff account could not be updated.')); }
-    finally { this.saving.set(false); }
+    finally {
+      if (creatingAccount) this.httpLoading.endAction();
+      this.saving.set(false);
+    }
   }
 
   async toggleStatus(member: StaffMember): Promise<void> {
