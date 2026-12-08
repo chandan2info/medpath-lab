@@ -49,6 +49,7 @@ public class SessionTimeoutController {
     }
 
     @GetMapping("/effective")
+    @PreAuthorize("isAuthenticated()")
     public SessionTimeoutResponse effectivePolicy() {
         return response(settings.current());
     }
