@@ -116,6 +116,7 @@ export class ReviewOrderComponent implements OnInit{
    this.router.navigate(['/dashboard/billing/new']);
   }catch(error){
    this.saving.set(false);
+   this.httpLoading.endAction();
    this.errorMessage.set(error instanceof Error?error.message:'The saved order could not be attached to the active workflow.');
   }
  }
@@ -135,6 +136,7 @@ export class ReviewOrderComponent implements OnInit{
      this.router.navigate(['/dashboard/billing/new']);
     }catch(error){
      this.saving.set(false);
+     this.httpLoading.endAction();
      this.errorMessage.set(error instanceof Error?error.message:'The order was saved but could not be attached to the active workflow.');
     }
    },
