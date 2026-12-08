@@ -7,7 +7,6 @@ import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.Map;
@@ -18,7 +17,14 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class LocalTokenService {
     private static final Logger log = LoggerFactory.getLogger(LocalTokenService.class);
-    public static final long IDLE_TIMEOUT_SECONDS = Duration.ofMinutes(30).toSeconds();
+    private volatile long idleTimeoutSeconds = 5 * 60L;
+
+    public void setIdleTimeoutMinutes(int minutes) {
+        if (minutes < 5 || minutes > 30) throw new IllegalArgumentException("Idle timeout must be between 5 and 30 minutes.");
+        this.idleTimeoutSeconds = minutes * 60L;
+    }
+
+    public long idleTimeoutSeconds() { return idleTimeoutSeconds; }
 
     public record Session(MedPathUser user, Instant lastActivityAt) {}
 
@@ -38,7 +44,7 @@ public class LocalTokenService {
         Session session = sessions.get(token);
         if (session == null) return Optional.empty();
         Instant now = Instant.now();
-        if (now.isAfter(session.lastActivityAt().plusSeconds(IDLE_TIMEOUT_SECONDS))) {
+        if (now.isAfter(session.lastActivityAt().plusSeconds(idleTimeoutSeconds))) {
             sessions.remove(token);
             log.info("Local session expired due to inactivity: username={}, userId={}",
                     session.user().username(), session.user().id());
