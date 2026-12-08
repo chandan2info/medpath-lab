@@ -46,12 +46,37 @@ interface CollectionPaymentPolicy {
       @if (activeSection() === 'security') {
         <section class="workspace-section security-section">
           <div class="section-heading"><div><h2>Security &amp; Sessions</h2><p>Manage the inactivity policy applied to every signed-in user.</p></div><span class="policy-admin-chip"><i class="ti ti-shield-check"></i> Administrator only</span></div>
-          <section class="overview-panel session-policy-panel" aria-labelledby="session-timeout-heading">
-            <div class="overview-panel-heading"><span class="overview-panel-icon"><i class="ti ti-clock"></i></span><div><h3 id="session-timeout-heading">Automatic session timeout</h3><p>Users are signed out after the selected period of inactivity. A warning appears two minutes before sign-out.</p></div></div>
-            <div class="policy-fields policy-fields--single"><label><span>Idle timeout</span><select aria-label="Session idle timeout in minutes" [value]="idleTimeoutMinutes()" (change)="onIdleTimeoutChange($event)" [disabled]="timeoutLoading() || timeoutSaving()">@for (minute of timeoutOptions; track minute) { <option [value]="minute">{{ minute }} minutes</option> }</select></label></div>
-            <p class="policy-example">Allowed range: 5–30 minutes. Default: 30 minutes. This setting applies to all users.</p>
+          <section class="session-timeout-card" aria-labelledby="session-timeout-heading">
+            <div class="session-timeout-header">
+              <span class="session-timeout-icon"><i class="ti ti-clock-shield"></i></span>
+              <div class="session-timeout-title"><h3 id="session-timeout-heading">Automatic Session Timeout</h3><p>Automatically sign out users after a period of inactivity.</p></div>
+              <div class="session-timeout-status"><span [class.status-disabled]="!idleTimeoutEnabledDraft()">{{ idleTimeoutEnabledDraft() ? 'Enabled' : 'Disabled' }}</span>
+                <button type="button" class="policy-switch" role="switch" [attr.aria-checked]="idleTimeoutEnabledDraft()" [attr.aria-label]="'Automatic session timeout ' + (idleTimeoutEnabledDraft() ? 'enabled' : 'disabled')" [class.is-enabled]="idleTimeoutEnabledDraft()" [disabled]="timeoutLoading() || timeoutSaving()" (click)="toggleTimeoutEnabledDraft()"><span></span></button>
+              </div>
+            </div>
+            <div class="session-timeout-duration">
+              <div class="duration-heading"><strong>Session Timeout Duration</strong><p>Select how long a user can remain inactive before automatic sign out.</p></div>
+              <div class="timeout-options" role="group" aria-label="Session timeout duration">
+                @for (minute of timeoutOptions; track minute) {
+                  <button type="button" class="timeout-option" [class.selected]="idleTimeoutMinutesDraft() === minute" [attr.aria-pressed]="idleTimeoutMinutesDraft() === minute" [disabled]="timeoutLoading() || timeoutSaving() || !idleTimeoutEnabledDraft()" (click)="selectTimeoutDuration(minute)"><span class="timeout-option-indicator"></span><span>{{ minute }} min</span></button>
+                }
+              </div>
+              @if (!idleTimeoutEnabledDraft()) { <p class="duration-disabled-note"><i class="ti ti-info-circle"></i> Duration is saved for when automatic timeout is enabled again.</p> }
+            </div>
+            <div class="session-timeout-details">
+              <div class="timeout-detail"><i class="ti ti-users"></i><span><small>Applies to</small><strong>All Users</strong></span></div>
+              <div class="timeout-detail"><i class="ti ti-alert-triangle"></i><span><small>Warning Before Logout</small><strong>2 minutes</strong></span></div>
+              <div class="timeout-detail"><i class="ti ti-logout"></i><span><small>Action on Timeout</small><strong>Automatic sign out</strong></span></div>
+            </div>
+            <div class="session-timeout-footer">
+              <p class="session-timeout-hint"><i class="ti ti-info-circle"></i><span>Users will see a warning dialog 2 minutes before their session expires, with an option to continue the session.</span></p>
+              <div class="session-timeout-actions">
+                <button type="button" class="secondary-button" [disabled]="timeoutLoading() || timeoutSaving() || !timeoutHasChanges()" (click)="resetTimeoutDraft()"><i class="ti ti-refresh"></i> Reset</button>
+                <button type="button" class="primary-button" [disabled]="timeoutLoading() || timeoutSaving() || !timeoutHasChanges()" (click)="saveSessionTimeout()"><i class="ti ti-device-floppy"></i>{{ timeoutSaving() ? 'Saving…' : 'Save Changes' }}</button>
+              </div>
+            </div>
             @if (timeoutLoading()) { <p class="feedback" role="status">Loading security settings…</p> }
-            @if (timeoutSaving()) { <p class="feedback" role="status">Saving session timeout…</p> }
+            @if (timeoutSaving()) { <p class="feedback" role="status">Saving session timeout policy…</p> }
             @if (timeoutError()) { <p class="feedback error" role="alert">{{ timeoutError() }}</p> }
             @if (timeoutMessage()) { <p class="feedback success" role="status">{{ timeoutMessage() }}</p> }
           </section>
@@ -255,6 +280,27 @@ interface CollectionPaymentPolicy {
     .feature-placeholder{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:145px;padding:22px;text-align:center;color:var(--text-secondary)}.feature-placeholder>i{margin-bottom:8px;font-size:24px;color:var(--primary-dark)}.feature-placeholder strong{font-size:11px;color:var(--text-primary)}.feature-placeholder p{max-width:430px;margin:5px 0 0;font-size:9px;line-height:1.5}
     .data-section{padding-bottom:12px}.maintenance-layout{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px;border:1px solid var(--border);border-radius:9px;background:var(--bg-surface-alt)}.maintenance-description{display:flex;align-items:flex-start;gap:11px;min-width:0}.maintenance-icon{width:38px;height:38px;display:grid;place-items:center;flex:0 0 auto;border-radius:9px;background:var(--secondary-xlight);color:var(--color-danger);font-size:19px}.maintenance-description h3{margin:0 0 5px;font-size:12px}.maintenance-description p{max-width:750px;margin:0 0 8px;font-size:9px;line-height:1.5;color:var(--text-secondary)}.availability-label{display:inline-flex;padding:4px 8px;border-radius:15px;background:var(--bg-surface);color:var(--text-secondary);font-size:8px;font-weight:750}.availability-label.available{background:var(--accent-light);color:var(--primary-dark)}.maintenance-action{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex:0 0 auto}.maintenance-action small{display:flex;align-items:center;gap:4px;color:var(--text-tertiary);font-size:8px;white-space:nowrap}.notice{display:flex;gap:7px;margin-top:9px;padding:8px 10px;border-radius:7px;background:var(--primary-xlight);color:var(--text-secondary);font-size:9px;line-height:1.45}.notice i{color:var(--primary-dark);font-size:13px;flex:0 0 auto}
     .activity-section{margin-bottom:0}.refresh-button{display:inline-flex;align-items:center;gap:5px;padding:7px 9px;border:1px solid var(--border);border-radius:7px;background:var(--bg-surface);color:var(--primary-dark);font:650 9px var(--font-sans,system-ui,sans-serif);cursor:pointer}.refresh-button:disabled{opacity:.5;cursor:wait}.activity-table-wrap{width:100%;overflow:auto;border:1px solid var(--border);border-radius:8px}table{width:100%;border-collapse:collapse;font-size:9px}th{text-align:left;padding:9px 10px;background:var(--bg-surface-alt);color:var(--text-primary);font-size:8px;font-weight:750;white-space:nowrap}td{padding:9px 10px;border-top:1px solid var(--border);color:var(--text-secondary);vertical-align:middle}tbody tr:hover{background:var(--bg-surface-alt)}.activity-type{display:inline-flex;align-items:center;gap:5px;color:var(--color-danger);font-size:8px;font-weight:750;white-space:nowrap}.empty-state{text-align:center;padding:20px;color:var(--text-secondary)}
+    .security-section{padding:18px}
+    .session-timeout-card{overflow:hidden;border:1px solid var(--border);border-radius:13px;background:var(--bg-surface);box-shadow:var(--shadow-card)}
+    .session-timeout-header{display:flex;align-items:center;gap:13px;padding:17px 19px;border-bottom:1px solid var(--border);background:linear-gradient(110deg,var(--bg-surface-alt),var(--bg-surface))}
+    .session-timeout-icon{display:grid;place-items:center;width:48px;height:48px;flex:0 0 auto;border-radius:12px;background:var(--primary-xlight);color:var(--primary-dark);font-size:23px}
+    .session-timeout-title{min-width:0;flex:1}.session-timeout-title h3{margin:0 0 4px;font-size:15px;font-weight:750;letter-spacing:-.01em}.session-timeout-title p{margin:0;color:var(--text-secondary);font-size:10px;line-height:1.45}
+    .session-timeout-status{display:flex;align-items:center;gap:11px;font-size:10px;font-weight:750;color:var(--color-success)}.session-timeout-status .status-disabled{color:var(--text-secondary)}
+    .policy-switch{position:relative;width:44px;height:25px;padding:0;border:1px solid var(--border-strong);border-radius:20px;background:var(--bg-surface-alt);cursor:pointer;transition:background var(--transition-fast),border-color var(--transition-fast)}
+    .policy-switch span{position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:var(--text-tertiary);box-shadow:var(--shadow-sm);transition:transform var(--transition-fast),background var(--transition-fast)}
+    .policy-switch.is-enabled{border-color:var(--primary);background:var(--primary)}.policy-switch.is-enabled span{transform:translateX(19px);background:#fff}.policy-switch:disabled{opacity:.55;cursor:wait}
+    .session-timeout-duration{padding:17px 19px 16px}.duration-heading strong{font-size:12px;font-weight:750}.duration-heading p{margin:4px 0 12px;color:var(--text-secondary);font-size:10px}
+    .timeout-options{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+    .timeout-option{display:flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:8px 10px;border:1px solid var(--border-strong);border-radius:9px;background:var(--bg-surface);color:var(--text-primary);font:700 11px var(--font-sans,system-ui,sans-serif);cursor:pointer;transition:border-color var(--transition-fast),background var(--transition-fast),color var(--transition-fast),box-shadow var(--transition-fast)}
+    .timeout-option:hover:not(:disabled){border-color:var(--primary);background:var(--bg-surface-alt)}.timeout-option.selected{border-color:var(--primary);background:var(--primary-xlight);color:var(--primary-dark);box-shadow:inset 0 0 0 1px var(--primary)}
+    .timeout-option-indicator{width:15px;height:15px;flex:0 0 auto;border:1.5px solid var(--text-tertiary);border-radius:50%;background:transparent}.timeout-option.selected .timeout-option-indicator{border:4px solid var(--primary);background:var(--bg-surface)}
+    .timeout-option:disabled{opacity:.5;cursor:not-allowed}.duration-disabled-note{display:flex;align-items:center;gap:6px;margin:10px 0 0;color:var(--text-secondary);font-size:9px}.duration-disabled-note i{color:var(--primary-dark);font-size:13px}
+    .session-timeout-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:13px 19px;border-top:1px solid var(--border);background:var(--bg-surface-alt)}
+    .timeout-detail{display:flex;align-items:center;justify-content:center;gap:10px;min-width:0;padding:2px 12px}.timeout-detail+.timeout-detail{border-left:1px solid var(--border)}.timeout-detail>i{flex:0 0 auto;color:var(--primary-dark);font-size:20px}.timeout-detail span{display:grid;gap:3px;min-width:0}.timeout-detail small{color:var(--text-secondary);font-size:9px}.timeout-detail strong{font-size:10px;font-weight:750}
+    .session-timeout-footer{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 18px;border-top:1px solid var(--border)}.session-timeout-hint{display:flex;align-items:flex-start;gap:8px;max-width:650px;margin:0;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:9px;line-height:1.5}.session-timeout-hint i{flex:0 0 auto;color:var(--primary-dark);font-size:14px}
+    .session-timeout-actions{display:flex;align-items:center;gap:8px;flex:0 0 auto}.session-timeout-actions button{min-height:37px;padding:8px 13px;font-size:10px}
+    @media(max-width:900px){.timeout-options{grid-template-columns:repeat(3,minmax(0,1fr))}.session-timeout-footer{align-items:stretch;flex-direction:column}.session-timeout-actions{justify-content:flex-end}}
+    @media(max-width:560px){.security-section{padding:11px}.session-timeout-header{align-items:flex-start;flex-wrap:wrap;padding:13px}.session-timeout-status{width:100%;justify-content:space-between;padding-left:61px}.session-timeout-duration{padding:13px}.timeout-options{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.timeout-option{min-height:40px}.session-timeout-details{grid-template-columns:1fr;gap:10px;padding:12px 14px}.timeout-detail{justify-content:flex-start;padding:3px 0}.timeout-detail+.timeout-detail{padding-top:10px;border-top:1px solid var(--border);border-left:0}.session-timeout-footer{padding:12px}.session-timeout-actions{display:grid;grid-template-columns:1fr 1fr}.session-timeout-actions button{width:100%}}
     .feedback{display:flex;align-items:flex-start;gap:6px;margin:9px 0 0;font-size:9px;line-height:1.45}.feedback.success{color:var(--color-success)}.feedback.error{color:var(--color-danger)}.permission-warning{display:flex;gap:8px;padding:11px;border-radius:8px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:9px}
     .dialog-backdrop{position:fixed;inset:0;z-index:var(--z-modal,400);display:grid;place-items:center;padding:16px;background:var(--bg-overlay);backdrop-filter:blur(5px)}.confirm-dialog{position:relative;width:min(500px,100%);padding:22px;border:1px solid var(--border-strong);border-radius:14px;background:var(--bg-surface);color:var(--text-primary);box-shadow:var(--shadow-float)}.dialog-close{position:absolute;top:12px;right:12px;width:30px;height:30px;border:0;border-radius:7px;background:var(--bg-surface-alt);color:var(--text-secondary);font-size:15px;cursor:pointer}.dialog-stepper{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 18px}.dialog-stepper span{display:grid;place-items:center;width:25px;height:25px;border:1px solid var(--border-strong);border-radius:50%;color:var(--text-secondary);font-size:10px}.dialog-stepper span.current{border-color:var(--primary);background:var(--primary);color:var(--text-on-primary)}.dialog-stepper span.complete{border-color:var(--color-success);background:var(--color-success);color:#fff}.dialog-stepper i{width:50px;height:1px;background:var(--border-strong)}
     .dialog-warning{display:grid;place-items:center;width:42px;height:42px;margin-bottom:12px;border-radius:11px;background:var(--secondary-xlight);color:var(--color-danger);font-size:22px}.confirm-dialog h2{margin:0 0 7px;font-size:17px;font-weight:750}.dialog-intro{margin:0 0 12px;font-size:10px;line-height:1.5;color:var(--text-secondary)}.reset-impact-list{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:0;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--bg-surface-alt);list-style:none}.reset-impact-list li{display:flex;align-items:center;gap:6px;font-size:9px;color:var(--text-primary)}.reset-impact-list i{color:var(--color-success);font-size:13px}.confirm-dialog label{display:block;margin:12px 0 6px;font-size:9px;font-weight:750}.confirm-dialog input{width:100%;padding:10px;border:1px solid var(--border-strong);border-radius:8px;background:var(--bg-surface);color:var(--text-primary);font:inherit;font-size:10px}.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:17px}
@@ -523,6 +569,9 @@ export class AdminComponent implements OnInit, OnDestroy {
   readonly systemInfo = signal<AdminSystemInfo | null>(null);
   readonly systemError = signal('');
   readonly idleTimeoutMinutes = signal(30);
+  readonly idleTimeoutEnabled = signal(true);
+  readonly idleTimeoutMinutesDraft = signal(30);
+  readonly idleTimeoutEnabledDraft = signal(true);
   readonly timeoutOptions = [5, 10, 15, 20, 25, 30];
   readonly timeoutLoading = signal(false);
   readonly timeoutSaving = signal(false);
@@ -706,26 +755,57 @@ export class AdminComponent implements OnInit, OnDestroy {
     this.timeoutLoading.set(true);
     this.timeoutError.set('');
     try {
-      const result = await firstValueFrom(this.http.get<{ idleTimeoutMinutes: number }>(environment.apiUrl + '/system/settings/session-timeout'));
+      const result = await firstValueFrom(this.http.get<{ enabled: boolean; idleTimeoutMinutes: number }>(environment.apiUrl + '/system/settings/session-timeout'));
+      this.idleTimeoutEnabled.set(result.enabled);
+      this.idleTimeoutEnabledDraft.set(result.enabled);
       this.idleTimeoutMinutes.set(result.idleTimeoutMinutes);
-      this.session.setIdleTimeoutMinutes(result.idleTimeoutMinutes);
+      this.idleTimeoutMinutesDraft.set(result.idleTimeoutMinutes);
+      this.session.setIdleTimeoutPolicy(result.enabled, result.idleTimeoutMinutes);
     } catch (error: any) {
       this.timeoutError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.' : error?.status === 403 ? 'Only an administrator can view session timeout settings.' : 'Session timeout settings could not be loaded.');
       if (error?.status === 401) await this.session.logout();
     } finally { this.timeoutLoading.set(false); }
   }
 
-  async onIdleTimeoutChange(event: Event): Promise<void> {
-    const value = Number((event.target as HTMLSelectElement).value);
-    if (!this.timeoutOptions.includes(value) || this.timeoutSaving()) return;
+  timeoutHasChanges(): boolean {
+    return this.idleTimeoutEnabledDraft() !== this.idleTimeoutEnabled() || this.idleTimeoutMinutesDraft() !== this.idleTimeoutMinutes();
+  }
+
+  toggleTimeoutEnabledDraft(): void {
+    if (this.timeoutLoading() || this.timeoutSaving()) return;
+    this.idleTimeoutEnabledDraft.update(enabled => !enabled);
+    this.timeoutError.set(''); this.timeoutMessage.set('');
+  }
+
+  selectTimeoutDuration(minutes: number): void {
+    if (!this.timeoutOptions.includes(minutes) || this.timeoutLoading() || this.timeoutSaving() || !this.idleTimeoutEnabledDraft()) return;
+    this.idleTimeoutMinutesDraft.set(minutes);
+    this.timeoutError.set(''); this.timeoutMessage.set('');
+  }
+
+  resetTimeoutDraft(): void {
+    this.idleTimeoutEnabledDraft.set(this.idleTimeoutEnabled());
+    this.idleTimeoutMinutesDraft.set(this.idleTimeoutMinutes());
+    this.timeoutError.set(''); this.timeoutMessage.set('');
+  }
+
+  async saveSessionTimeout(): Promise<void> {
+    if (!this.isAdministrator() || !this.session.hasPermission('SETTINGS_MANAGE') || this.timeoutSaving() || !this.timeoutHasChanges()) return;
     this.timeoutSaving.set(true); this.timeoutError.set(''); this.timeoutMessage.set('');
     try {
-      const result = await firstValueFrom(this.http.put<{ idleTimeoutMinutes: number }>(environment.apiUrl + '/system/settings/session-timeout', { idleTimeoutMinutes: value }));
-      this.idleTimeoutMinutes.set(result.idleTimeoutMinutes);
-      this.session.setIdleTimeoutMinutes(result.idleTimeoutMinutes);
-      this.timeoutMessage.set(`Session timeout updated to ${result.idleTimeoutMinutes} minutes for all users.`);
+      const result = await firstValueFrom(this.http.put<{ enabled: boolean; idleTimeoutMinutes: number }>(
+        environment.apiUrl + '/system/settings/session-timeout',
+        { enabled: this.idleTimeoutEnabledDraft(), idleTimeoutMinutes: this.idleTimeoutMinutesDraft() }
+      ));
+      this.idleTimeoutEnabled.set(result.enabled); this.idleTimeoutEnabledDraft.set(result.enabled);
+      this.idleTimeoutMinutes.set(result.idleTimeoutMinutes); this.idleTimeoutMinutesDraft.set(result.idleTimeoutMinutes);
+      this.session.setIdleTimeoutPolicy(result.enabled, result.idleTimeoutMinutes);
+      this.timeoutMessage.set(result.enabled
+        ? `Automatic session timeout enabled for all users. Idle limit: ${result.idleTimeoutMinutes} minutes.`
+        : 'Automatic session timeout disabled for all users.');
+      await this.loadActivities();
     } catch (error: any) {
-      this.timeoutError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.' : error?.status === 403 ? 'Only an administrator can change the session timeout.' : error?.error?.message || 'Session timeout could not be saved. Please try again.');
+      this.timeoutError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.' : error?.status === 403 ? 'Only an administrator can change the session timeout.' : error?.error?.message || 'Session timeout policy could not be saved. Please try again.');
       if (error?.status === 401) await this.session.logout();
     } finally { this.timeoutSaving.set(false); }
   }
