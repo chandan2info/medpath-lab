@@ -34,7 +34,8 @@ interface AuthResponse {
 }
 
 const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
-const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const IDLE_WARNING_MS = 2 * 60 * 1000;
 const IDLE_TIMEOUT_STORAGE_KEY = 'medpath.session-idle-timeout-minutes';
 
 @Injectable({ providedIn: 'root' })
@@ -46,6 +47,8 @@ export class UserSessionService {
   private lastActivityAt = Date.now();
   private idleTimeoutMs = this.loadIdleTimeoutMs();
   private restorePromise: Promise<boolean> | null = null;
+  private readonly _idleWarningSeconds = signal<number | null>(null);
+  readonly idleWarningSeconds = this._idleWarningSeconds.asReadonly();
 
   readonly operator = this._operator.asReadonly();
   readonly profile = this._profile.asReadonly();
@@ -63,7 +66,7 @@ export class UserSessionService {
       for (const eventName of ['pointerdown', 'keydown', 'touchstart']) {
         window.addEventListener(eventName, () => this.recordActivity(), { passive: true });
       }
-      window.setInterval(() => this.expireIfIdle(), 30_000);
+      window.setInterval(() => this.expireIfIdle(), 1_000);
     }
   }
 
@@ -158,6 +161,7 @@ export class UserSessionService {
     this.tokenStore.clear();
     this.clearProfile();
     this.lastActivityAt = 0;
+    this._idleWarningSeconds.set(null);
     try { sessionStorage.removeItem(ACTIVE_FLOW_KEY); } catch { /* Ignore unavailable tab storage. */ }
   }
 
@@ -170,6 +174,7 @@ export class UserSessionService {
 
   private recordActivity(): void {
     if (!this._loggedIn()) return;
+    if (this._idleWarningSeconds() !== null) return;
     if (Date.now() - this.lastActivityAt >= this.idleTimeoutMs) {
       void this.logout();
       return;
@@ -178,9 +183,23 @@ export class UserSessionService {
   }
 
   private expireIfIdle(): void {
-    if (this._loggedIn() && Date.now() - this.lastActivityAt >= this.idleTimeoutMs) {
+    if (!this._loggedIn()) return;
+    const remainingMs = this.idleTimeoutMs - (Date.now() - this.lastActivityAt);
+    if (remainingMs <= 0) {
       void this.logout();
+      return;
     }
+    if (remainingMs <= IDLE_WARNING_MS) {
+      this._idleWarningSeconds.set(Math.max(1, Math.ceil(remainingMs / 1_000)));
+    } else {
+      this._idleWarningSeconds.set(null);
+    }
+  }
+
+  continueSession(): void {
+    if (!this._loggedIn()) return;
+    this.lastActivityAt = Date.now();
+    this._idleWarningSeconds.set(null);
   }
 
   setIdleTimeoutMinutes(minutes: number): void {
