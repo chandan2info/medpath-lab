@@ -115,6 +115,7 @@ export class LisLandingComponent implements OnInit {
 
     this.setupError.set(false);
     this.setupLoading.set(true);
+    this.httpLoading.beginAction('Creating administrator account…');
     try {
       await this.session.setupInitialAdministrator(this.username, this.displayName, this.password);
       await this.router.navigate(['/dashboard/home']);
@@ -130,6 +131,7 @@ export class LisLandingComponent implements OnInit {
       if (status === 409) await this.loadSetupStatus();
     } finally {
       this.setupLoading.set(false);
+      this.httpLoading.endAction();
     }
   }
 
