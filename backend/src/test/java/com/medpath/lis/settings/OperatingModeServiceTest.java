@@ -62,6 +62,25 @@ class OperatingModeServiceTest {
     }
 
     @Test
+    void sessionTimeoutIsPersistedAndAppliedToBackendTokenValidation() {
+        var mapper = JsonMapper.builder().build();
+        var tokens = new LocalTokenService();
+        var service = new OperatingModeServiceImpl(
+                new JsonOperatingModeSettingsRepository(mapper, tempDir.toString()), tokens);
+
+        assertThat(service.current().idleTimeoutMinutes()).isEqualTo(5);
+        assertThat(tokens.idleTimeoutSeconds()).isEqualTo(300L);
+
+        service.setIdleTimeoutMinutes(15, "admin");
+
+        assertThat(service.current().idleTimeoutMinutes()).isEqualTo(15);
+        assertThat(tokens.idleTimeoutSeconds()).isEqualTo(900L);
+        var reloaded = new JsonOperatingModeSettingsRepository(mapper, tempDir.toString());
+        assertThat(reloaded.load().idleTimeoutMinutes()).isEqualTo(15);
+    }
+
+
+    @Test
     void failedSettingsWriteKeepsPreviousEffectiveMode() {
         OperatingModeSettings initial = OperatingModeSettings.defaults();
         OperatingModeSettingsRepository failingRepository = new OperatingModeSettingsRepository() {
