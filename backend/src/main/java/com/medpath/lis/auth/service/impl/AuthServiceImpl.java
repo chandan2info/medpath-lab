@@ -110,7 +110,7 @@ public class AuthServiceImpl implements AuthService {
 
     private AuthService.AuthSession createSession(MedPathUser user) {
         return new AuthService.AuthSession(tokenService.issue(user), AuthConstants.BEARER_TOKEN_TYPE,
-                LocalTokenService.IDLE_TIMEOUT_SECONDS, user.id().toString(), user.staffCode(), user.username(),
+                tokenService.idleTimeoutSeconds(), user.id().toString(), user.staffCode(), user.username(),
                 user.displayName(), user.role());
     }
 
