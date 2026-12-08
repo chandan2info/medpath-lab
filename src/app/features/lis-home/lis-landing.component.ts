@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { UserSessionService } from '../../core/services/user-session.service';
 import { ThemeService } from '../../core/services/theme.service';
+import { HttpLoadingService } from '../../core/http/http-loading.service';
 
 /** localStorage key used to remember the last username when "Remember me" is checked. */
 const REMEMBERED_USERNAME_KEY = 'medpath.lis.rememberedUsername';
@@ -17,6 +18,7 @@ const REMEMBERED_USERNAME_KEY = 'medpath.lis.rememberedUsername';
 })
 export class LisLandingComponent implements OnInit {
   private readonly themeService = inject(ThemeService);
+  private readonly httpLoading = inject(HttpLoadingService);
 
   username = '';
   password = '';
@@ -88,6 +90,7 @@ export class LisLandingComponent implements OnInit {
   async loadSetupStatus(): Promise<void> {
     this.setupStatusLoading.set(true);
     this.setupStatusError.set(false);
+    this.httpLoading.beginAction('Checking connection to MedPath…');
     try {
       this.setupRequired.set(await this.session.checkInitialSetup());
     } catch {
@@ -95,6 +98,7 @@ export class LisLandingComponent implements OnInit {
       this.setupStatusError.set(true);
     } finally {
       this.setupStatusLoading.set(false);
+      this.httpLoading.endAction();
     }
   }
 
