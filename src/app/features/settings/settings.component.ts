@@ -18,6 +18,36 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
     </div>
 
     <div class="settings-layout">
+    @if (canManageOperatingMode()) {
+      <section class="settings-card" aria-labelledby="session-timeout-heading">
+        <div class="settings-card-head">
+          <i class="ti ti-clock-hour-4 settings-card-icon" aria-hidden="true"></i>
+          <div>
+            <h2 id="session-timeout-heading" class="settings-card-title">Session timeout</h2>
+            <p class="settings-card-sub">Automatically sign out after inactivity. This security setting applies to all users and is managed by an administrator.</p>
+          </div>
+        </div>
+        <div class="mode-row">
+          <div class="mode-row-text">
+            <span class="theme-label">Idle timeout</span>
+            <span class="theme-desc">Choose between 5 and 30 minutes. Current default is 5 minutes.</span>
+          </div>
+          <div class="mode-switch-control">
+            <select aria-label="Session idle timeout in minutes" [value]="idleTimeoutMinutes()"
+              [disabled]="timeoutLoading() || timeoutSaving()"
+              (change)="onIdleTimeoutChange($event)">
+              @for (minute of timeoutOptions; track minute) {
+                <option [value]="minute">{{ minute }} minutes</option>
+              }
+            </select>
+          </div>
+        </div>
+        @if (timeoutSaving()) { <p class="theme-desc" role="status">Saving session timeout…</p> }
+        @if (timeoutError()) { <p class="mode-feedback mode-feedback-error" role="alert">{{ timeoutError() }}</p> }
+        @if (timeoutMessage()) { <p class="theme-desc" role="status">{{ timeoutMessage() }}</p> }
+      </section>
+    }
+
     @if (multiStaffEnabled && canManageOperatingMode()) {
       <section class="settings-card operating-mode-card" aria-labelledby="operating-mode-heading">
         <div class="settings-card-head">
@@ -511,6 +541,12 @@ export class SettingsComponent implements OnInit {
   readonly dataResetConfirmation = signal('');
   readonly dataResetMessage = signal('');
   readonly dataResetError = signal('');
+  readonly idleTimeoutMinutes = signal(5);
+  readonly timeoutOptions = [5, 10, 15, 20, 25, 30];
+  readonly timeoutLoading = signal(false);
+  readonly timeoutSaving = signal(false);
+  readonly timeoutError = signal('');
+  readonly timeoutMessage = signal('');
 
   isAdministrator(): boolean {
     return this.session.profile()?.role?.toUpperCase() === 'ADMINISTRATOR';
@@ -521,7 +557,9 @@ export class SettingsComponent implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    if (!this.multiStaffEnabled || !this.canManageOperatingMode()) return;
+    if (!this.canManageOperatingMode()) return;
+    await this.loadSessionTimeout();
+    if (!this.multiStaffEnabled) return;
     this.modeLoading.set(true);
     try {
       const result = await firstValueFrom(this.http.get<{ multiStaffEnabled: boolean }>(
@@ -537,6 +575,44 @@ export class SettingsComponent implements OnInit {
     } finally { this.modeLoading.set(false); }
   }
 
+
+  private async loadSessionTimeout(): Promise<void> {
+    this.timeoutLoading.set(true);
+    try {
+      const result = await firstValueFrom(this.http.get<{ idleTimeoutMinutes: number }>(
+        environment.apiUrl + '/system/settings/session-timeout'
+      ));
+      this.idleTimeoutMinutes.set(result.idleTimeoutMinutes);
+      this.session.setIdleTimeoutMinutes(result.idleTimeoutMinutes);
+    } catch (error: any) {
+      this.timeoutError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : error?.status === 403 ? 'Only an administrator can view session timeout settings.'
+        : 'Session timeout settings could not be loaded.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.timeoutLoading.set(false); }
+  }
+
+  async onIdleTimeoutChange(event: Event): Promise<void> {
+    const value = Number((event.target as HTMLSelectElement).value);
+    if (!this.timeoutOptions.includes(value) || this.timeoutSaving()) return;
+    this.timeoutSaving.set(true);
+    this.timeoutError.set('');
+    this.timeoutMessage.set('');
+    try {
+      const result = await firstValueFrom(this.http.put<{ idleTimeoutMinutes: number }>(
+        environment.apiUrl + '/system/settings/session-timeout',
+        { idleTimeoutMinutes: value }
+      ));
+      this.idleTimeoutMinutes.set(result.idleTimeoutMinutes);
+      this.session.setIdleTimeoutMinutes(result.idleTimeoutMinutes);
+      this.timeoutMessage.set(`Session timeout updated to ${result.idleTimeoutMinutes} minutes for all users.`);
+    } catch (error: any) {
+      this.timeoutError.set(error?.status === 401 ? 'Your session has expired. Please sign in again.'
+        : error?.status === 403 ? 'Only an administrator can change the session timeout.'
+        : error?.error?.message || 'Session timeout could not be saved. Please try again.');
+      if (error?.status === 401) await this.session.logout();
+    } finally { this.timeoutSaving.set(false); }
+  }
 
   private async loadDataResetStatus(): Promise<void> {
     this.dataResetLoading.set(true);
