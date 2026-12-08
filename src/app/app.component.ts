@@ -58,7 +58,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
   }
 
   private syncDialogFocus(): void {
-    const dialog = this.root.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
+    const dialog = this.root.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]');
     if (dialog && dialog !== this.activeDialog) {
       this.returnFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
       this.activeDialog = dialog;
@@ -126,7 +126,7 @@ export class AppComponent implements AfterViewInit, OnDestroy {
 
   @HostListener('document:keydown', ['$event'])
   onDocumentKeydown(event: KeyboardEvent): void {
-    const dialog = this.root.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"]');
+    const dialog = this.root.querySelector<HTMLElement>('[role="dialog"][aria-modal="true"], [role="alertdialog"][aria-modal="true"]');
     if (dialog) {
       if (event.key === 'Escape') {
         const close = dialog.querySelector<HTMLElement>('[data-dialog-close], button[aria-label*="close" i], button[title*="close" i]');
