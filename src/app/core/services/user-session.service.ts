@@ -34,7 +34,7 @@ interface AuthResponse {
 }
 
 const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
-const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
 @Injectable({ providedIn: 'root' })
 export class UserSessionService {
