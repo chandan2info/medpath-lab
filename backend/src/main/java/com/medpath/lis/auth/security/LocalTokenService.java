@@ -18,6 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class LocalTokenService {
     private static final Logger log = LoggerFactory.getLogger(LocalTokenService.class);
     private volatile long idleTimeoutSeconds = 30 * 60L;
+    private volatile boolean idleTimeoutEnabled = true;
 
     public void setIdleTimeoutMinutes(int minutes) {
         if (minutes < 5 || minutes > 30) throw new IllegalArgumentException("Idle timeout must be between 5 and 30 minutes.");
@@ -25,6 +26,13 @@ public class LocalTokenService {
     }
 
     public long idleTimeoutSeconds() { return idleTimeoutSeconds; }
+
+    public void setIdleTimeoutPolicy(boolean enabled, int minutes) {
+        setIdleTimeoutMinutes(minutes);
+        this.idleTimeoutEnabled = enabled;
+    }
+
+    public boolean idleTimeoutEnabled() { return idleTimeoutEnabled; }
 
     public record Session(MedPathUser user, Instant lastActivityAt) {}
 
@@ -44,7 +52,7 @@ public class LocalTokenService {
         Session session = sessions.get(token);
         if (session == null) return Optional.empty();
         Instant now = Instant.now();
-        if (now.isAfter(session.lastActivityAt().plusSeconds(idleTimeoutSeconds))) {
+        if (idleTimeoutEnabled && now.isAfter(session.lastActivityAt().plusSeconds(idleTimeoutSeconds))) {
             sessions.remove(token);
             log.info("Local session expired due to inactivity: username={}, userId={}",
                     session.user().username(), session.user().id());
