@@ -68,8 +68,8 @@ class OperatingModeServiceTest {
         var service = new OperatingModeServiceImpl(
                 new JsonOperatingModeSettingsRepository(mapper, tempDir.toString()), tokens);
 
-        assertThat(service.current().idleTimeoutMinutes()).isEqualTo(5);
-        assertThat(tokens.idleTimeoutSeconds()).isEqualTo(300L);
+        assertThat(service.current().idleTimeoutMinutes()).isEqualTo(30);
+        assertThat(tokens.idleTimeoutSeconds()).isEqualTo(1800L);
 
         service.setIdleTimeoutMinutes(15, "admin");
 
