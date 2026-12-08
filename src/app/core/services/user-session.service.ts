@@ -34,7 +34,8 @@ interface AuthResponse {
 }
 
 const ACTIVE_FLOW_KEY = 'medpath.active-patient-flow.v2';
-const IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+const DEFAULT_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+const IDLE_TIMEOUT_STORAGE_KEY = 'medpath.session-idle-timeout-minutes';
 
 @Injectable({ providedIn: 'root' })
 export class UserSessionService {
@@ -43,6 +44,7 @@ export class UserSessionService {
   private readonly _loggedIn = signal(false);
   private readonly _permissions = signal<ReadonlySet<string>>(new Set());
   private lastActivityAt = Date.now();
+  private idleTimeoutMs = this.loadIdleTimeoutMs();
   private restorePromise: Promise<boolean> | null = null;
 
   readonly operator = this._operator.asReadonly();
@@ -83,6 +85,7 @@ export class UserSessionService {
     this.tokenStore.set(response.accessToken);
     try {
       await this.refreshProfile();
+      this.applyAuthTimeout(response.expiresInSeconds);
       this.lastActivityAt = Date.now();
     } catch (error) {
       this.tokenStore.clear();
@@ -101,6 +104,7 @@ export class UserSessionService {
     this.tokenStore.set(response.accessToken);
     try {
       await this.refreshProfile();
+      this.applyAuthTimeout(response.expiresInSeconds);
       this.lastActivityAt = Date.now();
     } catch (error) {
       this.tokenStore.clear();
@@ -166,7 +170,7 @@ export class UserSessionService {
 
   private recordActivity(): void {
     if (!this._loggedIn()) return;
-    if (Date.now() - this.lastActivityAt >= IDLE_TIMEOUT_MS) {
+    if (Date.now() - this.lastActivityAt >= this.idleTimeoutMs) {
       void this.logout();
       return;
     }
@@ -177,6 +181,24 @@ export class UserSessionService {
     if (this._loggedIn() && Date.now() - this.lastActivityAt >= IDLE_TIMEOUT_MS) {
       void this.logout();
     }
+  }
+
+  setIdleTimeoutMinutes(minutes: number): void {
+    if (!Number.isInteger(minutes) || minutes < 5 || minutes > 30) return;
+    this.idleTimeoutMs = minutes * 60_000;
+    try { localStorage.setItem(IDLE_TIMEOUT_STORAGE_KEY, String(minutes)); } catch { /* Storage may be unavailable. */ }
+  }
+
+  private applyAuthTimeout(expiresInSeconds: number): void {
+    const minutes = Math.round(expiresInSeconds / 60);
+    this.setIdleTimeoutMinutes(minutes);
+  }
+
+  private loadIdleTimeoutMs(): number {
+    try {
+      const minutes = Number(localStorage.getItem(IDLE_TIMEOUT_STORAGE_KEY));
+      return Number.isInteger(minutes) && minutes >= 5 && minutes <= 30 ? minutes * 60_000 : DEFAULT_IDLE_TIMEOUT_MS;
+    } catch { return DEFAULT_IDLE_TIMEOUT_MS; }
   }
 
   private initials(name: string): string {
