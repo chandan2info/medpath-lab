@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap;
 @Service
 public class LocalTokenService {
     private static final Logger log = LoggerFactory.getLogger(LocalTokenService.class);
-    private volatile long idleTimeoutSeconds = 5 * 60L;
+    private volatile long idleTimeoutSeconds = 30 * 60L;
 
     public void setIdleTimeoutMinutes(int minutes) {
         if (minutes < 5 || minutes > 30) throw new IllegalArgumentException("Idle timeout must be between 5 and 30 minutes.");
