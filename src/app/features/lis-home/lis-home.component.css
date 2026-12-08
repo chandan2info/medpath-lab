@@ -285,9 +285,118 @@
 .activity-day:nth-child(7n + 5) { --activity-fill: #FACC15; }
 .activity-day:nth-child(7n + 6) { --activity-fill: #818CF8; }
 .activity-day:nth-child(7n + 7) { --activity-fill: #FB7185; }
-.activity-bar-track { display: flex; align-items: end; width: min(100%, 23px); height: 60px; overflow: hidden; border: 1px solid #66899A; border-radius: 7px; background: color-mix(in srgb, var(--bg-surface) 88%, #66899A 12%); }
-.activity-bar { display: block; width: 100%; min-height: 3px; border-radius: 5px 5px 3px 3px; background: var(--activity-fill); }
-.activity-day--today .activity-bar-track { border: 2px solid #66899A; box-shadow: 0 0 0 1px rgb(102 137 154 / 28%); }
+/* Glass specimen tubes with a restrained liquid surface. The fill height
+   remains data-driven; only its material treatment is decorative. */
+.activity-bar-track {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: end;
+  width: min(100%, 23px);
+  height: 60px;
+  overflow: hidden;
+  border: 1px solid rgb(143 185 201 / 72%);
+  border-radius: 8px 8px 7px 7px;
+  background:
+    linear-gradient(90deg, rgb(255 255 255 / 13%), transparent 18%, transparent 72%, rgb(255 255 255 / 7%)),
+    linear-gradient(180deg, rgb(148 190 207 / 7%), rgb(76 111 132 / 14%));
+  box-shadow:
+    inset 1px 0 2px rgb(255 255 255 / 16%),
+    inset -1px 0 2px rgb(255 255 255 / 9%),
+    inset 0 -3px 5px rgb(255 255 255 / 5%),
+    0 2px 5px rgb(0 0 0 / 18%);
+}
+.activity-bar-track::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: 4px;
+  bottom: 5px;
+  left: 3px;
+  width: 2px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 64%), rgb(255 255 255 / 13%) 68%, transparent);
+  box-shadow: 2px 0 4px rgb(255 255 255 / 12%);
+  pointer-events: none;
+}
+.activity-bar-track::after {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: 5px;
+  right: 3px;
+  bottom: 7px;
+  width: 1px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgb(255 255 255 / 34%), transparent 78%);
+  pointer-events: none;
+}
+.activity-bar {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 3px;
+  overflow: hidden;
+  border-radius: 48% 48% 3px 3px / 9px 9px 3px 3px;
+  background: linear-gradient(90deg,
+    color-mix(in srgb, var(--activity-fill) 76%, #fff 24%) 0%,
+    var(--activity-fill) 34%,
+    color-mix(in srgb, var(--activity-fill) 72%, #071827 28%) 100%);
+  box-shadow:
+    inset 1px 0 2px rgb(255 255 255 / 36%),
+    inset -2px 0 3px rgb(0 0 0 / 20%),
+    0 0 7px color-mix(in srgb, var(--activity-fill) 48%, transparent);
+  transition: height 650ms cubic-bezier(.22,.75,.25,1);
+}
+.activity-bar::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: -28%;
+  width: 156%;
+  height: 7px;
+  border-radius: 50%;
+  background: linear-gradient(180deg,
+    rgb(255 255 255 / 82%),
+    color-mix(in srgb, var(--activity-fill) 70%, #fff 30%) 45%,
+    color-mix(in srgb, var(--activity-fill) 82%, transparent));
+  box-shadow: 0 0 5px color-mix(in srgb, var(--activity-fill) 68%, transparent);
+  animation: activity-liquid-wave 4.8s ease-in-out infinite alternate;
+}
+.activity-bar::after {
+  content: "";
+  position: absolute;
+  inset: 5px 2px 3px;
+  opacity: .52;
+  background-image:
+    radial-gradient(circle, rgb(255 255 255 / 88%) 0 1px, transparent 1.6px),
+    radial-gradient(circle, rgb(255 255 255 / 62%) 0 .8px, transparent 1.5px),
+    radial-gradient(circle, color-mix(in srgb, var(--activity-fill) 55%, #fff 45%) 0 1px, transparent 1.7px);
+  background-size: 11px 17px, 13px 23px, 17px 25px;
+  background-position: 1px 15px, 6px 5px, 3px 20px;
+  animation: activity-liquid-bubbles 6s linear infinite;
+}
+@keyframes activity-liquid-wave {
+  from { transform: translateX(-2%) rotate(-2deg); }
+  to { transform: translateX(2%) rotate(2deg); }
+}
+@keyframes activity-liquid-bubbles {
+  from { background-position: 1px 17px, 6px 8px, 3px 23px; }
+  to { background-position: 1px -8px, 6px -17px, 3px -2px; }
+}
+.activity-day--today .activity-bar-track {
+  border-color: rgb(170 211 225 / 88%);
+  box-shadow:
+    0 0 0 1px rgb(102 137 154 / 28%),
+    0 0 9px color-mix(in srgb, var(--activity-fill) 22%, transparent),
+    inset 1px 0 2px rgb(255 255 255 / 18%);
+}
+/* Keep the liquid calm for users who prefer reduced motion. */
+@media (prefers-reduced-motion: reduce) {
+  .activity-bar { transition: none; }
+  .activity-bar::before,
+  .activity-bar::after { animation: none; }
+}
 .activity-day small { color: var(--text-secondary); font-size: 9px; }
 .activity-summary { display: grid; align-content: center; gap: 10px; padding-left: 12px; border-left: 1px solid var(--border); }
 .activity-summary > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
