@@ -178,7 +178,7 @@ export class UserSessionService {
   }
 
   private expireIfIdle(): void {
-    if (this._loggedIn() && Date.now() - this.lastActivityAt >= IDLE_TIMEOUT_MS) {
+    if (this._loggedIn() && Date.now() - this.lastActivityAt >= this.idleTimeoutMs) {
       void this.logout();
     }
   }
