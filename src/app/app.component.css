@@ -22,3 +22,14 @@
 .liquid-ring__core{position:relative;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:color-mix(in srgb,var(--loading-accent) 16%,var(--card-bg,var(--bg-surface)));color:var(--loading-accent);font-size:21px}
 @keyframes liquidRingSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.liquid-ring{animation-duration:3s}}
+
+
+.session-timeout-backdrop{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;padding:20px;background:rgba(10,20,30,.48);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.session-timeout-dialog{width:min(420px,100%);padding:28px;border:1px solid var(--border-color);border-radius:18px;background:var(--card-bg,var(--bg-surface));box-shadow:0 24px 70px rgba(0,0,0,.28);text-align:center}
+.session-timeout-icon{display:grid;place-items:center;width:54px;height:54px;margin:0 auto 15px;border-radius:16px;background:var(--primary-xlight);color:var(--primary-deeper);font-size:26px}
+.session-timeout-dialog h2{margin:0;color:var(--text-primary);font-size:19px;font-weight:700}
+.session-timeout-dialog p{margin:12px 0 20px;color:var(--text-secondary);font-size:13px;line-height:1.6}
+.session-timeout-dialog p strong{display:inline-block;color:var(--primary-deeper);font-variant-numeric:tabular-nums;font-size:18px}
+.session-continue-button{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:44px;padding:10px 16px;border:0;border-radius:10px;background:var(--primary-deeper);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.session-continue-button:hover{filter:brightness(1.06)}
+.session-timeout-note{display:block;margin-top:13px;color:var(--text-secondary);font-size:10px;line-height:1.5}
