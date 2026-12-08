@@ -49,6 +49,10 @@ public class LocalTokenService {
     }
 
     public Optional<MedPathUser> authenticate(String token) {
+        return authenticate(token, true);
+    }
+
+    public Optional<MedPathUser> authenticate(String token, boolean refreshActivity) {
         Session session = sessions.get(token);
         if (session == null) return Optional.empty();
         Instant now = Instant.now();
@@ -58,7 +62,7 @@ public class LocalTokenService {
                     session.user().username(), session.user().id());
             return Optional.empty();
         }
-        sessions.put(token, new Session(session.user(), now));
+        if (refreshActivity) sessions.put(token, new Session(session.user(), now));
         return Optional.of(session.user());
     }
 
