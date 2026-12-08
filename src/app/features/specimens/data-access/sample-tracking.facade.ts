@@ -3,6 +3,7 @@ import { Observable, map, switchMap, tap, finalize } from 'rxjs';
 import { Sample } from '../../../shared/models/lis.models';
 import { SpecimenApiService, SpecimenDto } from './specimen-api.service';
 import { IdempotencyKeyService } from '../../../core/http/idempotency-key.service';
+import { HttpLoadingService } from '../../../core/http/http-loading.service';
 
 export type SpecimenAction = 'receive' | 'start-processing' | 'results-entered' | 'reject' | 'recollect';
 
@@ -10,6 +11,7 @@ export type SpecimenAction = 'receive' | 'start-processing' | 'results-entered' 
 export class SampleTrackingFacade {
   private readonly specimenApi = inject(SpecimenApiService);
   private readonly idempotency = inject(IdempotencyKeyService);
+  private readonly httpLoading = inject(HttpLoadingService);
   private readonly _samples = signal<Sample[]>([]);
   private readonly pendingActionKeys = new Map<string, string>();
   private readonly pendingActionSignatures = new Map<string, string>();
@@ -19,7 +21,12 @@ export class SampleTrackingFacade {
   readonly error = signal('');
 
   constructor() {
-    this.loadSamples().subscribe({ error: () => undefined });
+    // The initial dashboard worklist is part of the first dashboard data load.
+    // Share the global loading message with the dashboard's other startup requests.
+    this.httpLoading.beginAction('Loading your latest lab data…');
+    this.loadSamples().pipe(
+      finalize(() => this.httpLoading.endAction()),
+    ).subscribe({ error: () => undefined });
   }
 
   loadSamples(): Observable<Sample[]> {
