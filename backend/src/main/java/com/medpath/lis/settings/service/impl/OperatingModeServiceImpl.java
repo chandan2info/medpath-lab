@@ -5,6 +5,7 @@ import com.medpath.lis.settings.domain.model.OperatingModeSettings;
 import com.medpath.lis.settings.repository.OperatingModeSettingsRepository;
 import com.medpath.lis.settings.service.OperatingModeService;
 import com.medpath.lis.system.service.AdminAuditService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -16,6 +17,7 @@ public class OperatingModeServiceImpl implements OperatingModeService {
     private final LocalTokenService tokenService;
     private final AdminAuditService auditService;
 
+    @Autowired
     public OperatingModeServiceImpl(OperatingModeSettingsRepository repository, LocalTokenService tokenService,
                                     AdminAuditService auditService) {
         this.repository = repository;
@@ -23,6 +25,10 @@ public class OperatingModeServiceImpl implements OperatingModeService {
         this.auditService = auditService;
         OperatingModeSettings initial = repository.load();
         this.tokenService.setIdleTimeoutPolicy(initial.idleTimeoutEnabled(), initial.idleTimeoutMinutes());
+    }
+
+    public OperatingModeServiceImpl(OperatingModeSettingsRepository repository, LocalTokenService tokenService) {
+        this(repository, tokenService, null);
     }
 
     @Override public OperatingModeSettings current() { return repository.load(); }
@@ -58,8 +64,10 @@ public class OperatingModeServiceImpl implements OperatingModeService {
         String previous = current.idleTimeoutEnabled()
                 ? "Enabled (" + current.idleTimeoutMinutes() + " minutes)" : "Disabled";
         String next = enabled ? "Enabled (" + minutes + " minutes)" : "Disabled";
-        auditService.record(safe(actorUsername), "SESSION_TIMEOUT_POLICY_UPDATED", "SECURITY",
-                "Automatic session timeout changed from " + previous + " to " + next + ".", "SUCCESS");
+        if (auditService != null) {
+            auditService.record(safe(actorUsername), "SESSION_TIMEOUT_POLICY_UPDATED", "SECURITY",
+                    "Automatic session timeout changed from " + previous + " to " + next + ".", "SUCCESS");
+        }
         log.info("Session timeout policy changed: enabled={}, minutes={}, actor={}",
                 enabled, minutes, safe(actorUsername));
         return updated;
