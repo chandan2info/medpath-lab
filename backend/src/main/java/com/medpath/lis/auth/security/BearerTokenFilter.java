@@ -37,7 +37,8 @@ public class BearerTokenFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             String token = header.substring(7);
-            var user = tokenService.authenticate(token);
+            boolean policyRead = request.getRequestURI().endsWith("/system/settings/session-timeout/effective");
+            var user = tokenService.authenticate(token, !policyRead);
             if (user.isPresent()) {
                 MedPathUser authenticatedUser = user.get();
                 if (!AuthConstants.ADMINISTRATOR_ROLE.equals(authenticatedUser.role())
