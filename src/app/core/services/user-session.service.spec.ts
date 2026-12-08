@@ -43,6 +43,8 @@ describe('UserSessionService backend authentication', () => {
       userId: 'u-1', username: 'admin', displayName: 'Lab Admin',
       role: 'ADMINISTRATOR', permissions: ['SETTINGS_MANAGE', 'STAFF_MANAGE'],
     });
+    await Promise.resolve();
+    await Promise.resolve();
     const policyRequest = http.expectOne('/api/v1/system/settings/session-timeout/effective');
     policyRequest.flush({ enabled: true, idleTimeoutMinutes: 30, minimumMinutes: 5, maximumMinutes: 30 });
     await login;
