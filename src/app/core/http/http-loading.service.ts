@@ -34,7 +34,7 @@ export class HttpLoadingService {
     if (this.pending() === 0) {
       const alternatives = this.palettes.filter(palette => palette !== this.palette());
       this.palette.set(alternatives[Math.floor(Math.random() * alternatives.length)]);
-      this.message.set(message);
+      this.message.set(this.actionMessage() ?? message);
     }
     this.pending.update(count => count + 1);
   }
