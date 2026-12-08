@@ -21,7 +21,7 @@
       <h2 id="session-timeout-title">Your session is about to expire</h2>
       <p id="session-timeout-description">
         You will be automatically signed out in
-        <strong>{{ (session.idleWarningSeconds()! / 60) | number:'1.0-0' }}:{{ (session.idleWarningSeconds()! % 60).toString().padStart(2, '0') }}</strong>
+        <strong>{{ sessionWarningTime() }}</strong>
         due to inactivity.
       </p>
       <button type="button" class="session-continue-button" (click)="session.continueSession()">
