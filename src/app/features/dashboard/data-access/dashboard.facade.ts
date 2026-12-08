@@ -7,6 +7,7 @@ import { SampleTrackingFacade } from '../../../features/specimens/data-access/sa
 import { DashboardApiService, AlertDto, DashboardSummaryDto } from './dashboard-api.service';
 import { BillingApiService, InvoiceDto } from '../../billing/data-access/billing-api.service';
 import { VisitApiService, VisitDto } from '../../patient-registration/data-access/visit-api.service';
+import { HttpLoadingService } from '../../../core/http/http-loading.service';
 
 export interface DashboardAlert {
   id: string;
@@ -24,6 +25,7 @@ export class DashboardFacade {
   private readonly billingApi = inject(BillingApiService);
   private readonly visitApi = inject(VisitApiService);
   private readonly tracking = inject(SampleTrackingFacade);
+  private readonly httpLoading = inject(HttpLoadingService);
 
   private readonly _summary = signal<DashboardSummaryDto>({
     pendingSpecimens: 0, resultsAwaitingReview: 0, reportsReady: 0,
@@ -60,10 +62,11 @@ export class DashboardFacade {
     reportsDone: this._summary().reportsReady,
   }));
 
-  constructor() { this.refresh(); }
+  constructor() { this.refresh(true); }
 
-  refresh(): void {
+  refresh(initialLoad = false): void {
     this._loading.set(true);
+    if (initialLoad) this.httpLoading.beginAction('Loading your latest lab data…');
     this._error.set('');
     const failedSources: string[] = [];
     forkJoin({
@@ -71,7 +74,10 @@ export class DashboardFacade {
       alerts: this.dashboardApi.alerts(undefined, 50).pipe(catchError(() => { failedSources.push('alerts'); return of(null); })),
       invoices: this.billingApi.invoices(undefined, 100).pipe(catchError(() => { failedSources.push('billing'); return of(null); })),
       visits: this.visitApi.all().pipe(catchError(() => { failedSources.push('visits'); return of(null); })),
-    }).pipe(finalize(() => this._loading.set(false))).subscribe(data => {
+    }).pipe(finalize(() => {
+      this._loading.set(false);
+      if (initialLoad) this.httpLoading.endAction();
+    })).subscribe(data => {
       if (data.summary) this._summary.set(data.summary.data);
       if (data.invoices) this._invoices.set(data.invoices.data.items);
       if (data.visits) this._visits.set(data.visits.data.items);
