@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping(AppConstants.API_V1_BASE_PATH + "/system/settings/session-timeout")
-@PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
 public class SessionTimeoutController {
     private final OperatingModeService settings;
 
@@ -26,17 +25,19 @@ public class SessionTimeoutController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     public SessionTimeoutResponse get(Authentication authentication) {
         requireAdministrator(authentication);
         return response(settings.current());
     }
 
     @PutMapping
+    @PreAuthorize("hasAuthority('SETTINGS_MANAGE')")
     @ResponseStatus(HttpStatus.OK)
     public SessionTimeoutResponse update(@Valid @RequestBody SessionTimeoutRequest request,
                                          Authentication authentication) {
         MedPathUser actor = requireAdministrator(authentication);
-        return response(settings.setIdleTimeoutMinutes(request.idleTimeoutMinutes(), actor.username()));
+        return response(settings.setSessionTimeoutPolicy(request.enabled(), request.idleTimeoutMinutes(), actor.username()));
     }
 
     private MedPathUser requireAdministrator(Authentication authentication) {
@@ -47,12 +48,19 @@ public class SessionTimeoutController {
         return actor;
     }
 
+    @GetMapping("/effective")
+    public SessionTimeoutResponse effectivePolicy() {
+        return response(settings.current());
+    }
+
     private SessionTimeoutResponse response(OperatingModeSettings value) {
-        return new SessionTimeoutResponse(value.idleTimeoutMinutes(),
+        return new SessionTimeoutResponse(value.idleTimeoutEnabled(), value.idleTimeoutMinutes(),
                 OperatingModeSettings.MIN_IDLE_TIMEOUT_MINUTES,
                 OperatingModeSettings.MAX_IDLE_TIMEOUT_MINUTES);
     }
 
-    public record SessionTimeoutRequest(@NotNull @Min(5) @Max(30) Integer idleTimeoutMinutes) {}
-    public record SessionTimeoutResponse(int idleTimeoutMinutes, int minimumMinutes, int maximumMinutes) {}
+    public record SessionTimeoutRequest(@NotNull Boolean enabled,
+                                        @NotNull @Min(5) @Max(30) Integer idleTimeoutMinutes) {}
+    public record SessionTimeoutResponse(boolean enabled, int idleTimeoutMinutes,
+                                          int minimumMinutes, int maximumMinutes) {}
 }
