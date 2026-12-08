@@ -30,7 +30,7 @@ import { InteractionPreferencesService, INTERACTION_EFFECTS } from '../../core/s
         <div class="mode-row">
           <div class="mode-row-text">
             <span class="theme-label">Idle timeout</span>
-            <span class="theme-desc">Choose between 5 and 30 minutes. Current default is 5 minutes.</span>
+            <span class="theme-desc">Choose between 5 and 30 minutes. Default is 30 minutes.</span>
           </div>
           <div class="mode-switch-control">
             <select aria-label="Session idle timeout in minutes" [value]="idleTimeoutMinutes()"
@@ -541,7 +541,7 @@ export class SettingsComponent implements OnInit {
   readonly dataResetConfirmation = signal('');
   readonly dataResetMessage = signal('');
   readonly dataResetError = signal('');
-  readonly idleTimeoutMinutes = signal(5);
+  readonly idleTimeoutMinutes = signal(30);
   readonly timeoutOptions = [5, 10, 15, 20, 25, 30];
   readonly timeoutLoading = signal(false);
   readonly timeoutSaving = signal(false);
