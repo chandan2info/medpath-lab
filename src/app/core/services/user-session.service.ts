@@ -49,7 +49,7 @@ export class UserSessionService {
   private idleTimeoutMs = this.loadIdleTimeoutMs();
   private idleTimeoutEnabled = this.loadIdleTimeoutEnabled();
   private lastPolicyRefreshAt = 0;
-  private policyRefreshInFlight = false;
+  private policyRefreshPromise: Promise<void> | null = null;
   private restorePromise: Promise<boolean> | null = null;
   private readonly _idleWarningSeconds = signal<number | null>(null);
   readonly idleWarningSeconds = this._idleWarningSeconds.asReadonly();
@@ -180,7 +180,10 @@ export class UserSessionService {
     if (!this.idleTimeoutEnabled) { this.lastActivityAt = Date.now(); return; }
     if (this._idleWarningSeconds() !== null) return;
     if (Date.now() - this.lastActivityAt >= this.idleTimeoutMs) {
-      void this.logout();
+      void this.refreshGlobalSessionPolicy().then(() => {
+        if (this._loggedIn() && this.idleTimeoutEnabled
+            && Date.now() - this.lastActivityAt >= this.idleTimeoutMs) void this.logout();
+      });
       return;
     }
     this.lastActivityAt = Date.now();
@@ -192,7 +195,10 @@ export class UserSessionService {
     if (!this.idleTimeoutEnabled) { this._idleWarningSeconds.set(null); return; }
     const remainingMs = this.idleTimeoutMs - (Date.now() - this.lastActivityAt);
     if (remainingMs <= 0) {
-      void this.logout();
+      void this.refreshGlobalSessionPolicy().then(() => {
+        if (this._loggedIn() && this.idleTimeoutEnabled
+            && Date.now() - this.lastActivityAt >= this.idleTimeoutMs) void this.logout();
+      });
       return;
     }
     if (remainingMs <= IDLE_WARNING_MS) {
@@ -219,21 +225,23 @@ export class UserSessionService {
     } catch { /* Storage may be unavailable. */ }
   }
 
-  private async refreshGlobalSessionPolicy(): Promise<void> {
-    if (this.policyRefreshInFlight || !this.tokenStore.get()) return;
-    this.policyRefreshInFlight = true;
-    try {
-      const policy = await firstValueFrom(this.http.get<{ enabled: boolean; idleTimeoutMinutes: number }>(
-        `${environment.apiUrl}/system/settings/session-timeout/effective`
-      ));
-      this.setIdleTimeoutPolicy(policy.enabled, policy.idleTimeoutMinutes);
-      this.lastPolicyRefreshAt = Date.now();
-    } catch {
-      // Authentication and API availability must not depend on the optional policy refresh.
-      this.lastPolicyRefreshAt = Date.now();
-    } finally {
-      this.policyRefreshInFlight = false;
-    }
+  private refreshGlobalSessionPolicy(): Promise<void> {
+    if (this.policyRefreshPromise) return this.policyRefreshPromise;
+    if (!this.tokenStore.get()) return Promise.resolve();
+    this.policyRefreshPromise = (async () => {
+      try {
+        const policy = await firstValueFrom(this.http.get<{ enabled: boolean; idleTimeoutMinutes: number }>(
+          `${environment.apiUrl}/system/settings/session-timeout/effective`
+        ));
+        this.setIdleTimeoutPolicy(policy.enabled, policy.idleTimeoutMinutes);
+      } catch {
+        // Authentication and API availability must not depend on the optional policy refresh.
+      } finally {
+        this.lastPolicyRefreshAt = Date.now();
+        this.policyRefreshPromise = null;
+      }
+    })();
+    return this.policyRefreshPromise;
   }
 
   private loadIdleTimeoutEnabled(): boolean {
