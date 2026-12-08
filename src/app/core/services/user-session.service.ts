@@ -110,7 +110,6 @@ export class UserSessionService {
     this.tokenStore.set(response.accessToken);
     try {
       await this.refreshProfile();
-      this.applyAuthTimeout(response.expiresInSeconds);
       this.lastActivityAt = Date.now();
     } catch (error) {
       this.tokenStore.clear();
